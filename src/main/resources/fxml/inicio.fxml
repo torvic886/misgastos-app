@@ -20,11 +20,10 @@
 <?import javafx.scene.shape.Circle?>
 <?import javafx.scene.shape.SVGPath?>
 
-<ScrollPane fitToWidth="true" fitToHeight="true"
+<ScrollPane styleClass="pantalla-inicio" fitToWidth="true" fitToHeight="true"
 	xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
-	fx:controller="com.misgastos.controller.InicioController"
-	style="-fx-background-color: #f1f5f9; -fx-background: #f1f5f9;">
-	<VBox spacing="8" style="-fx-background-color: #f1f5f9;">
+	fx:controller="com.misgastos.controller.InicioController">
+	<VBox styleClass="ini-caja" spacing="8">
 		<padding>
 			<Insets top="10" right="14" bottom="10" left="14" />
 		</padding>
@@ -38,8 +37,7 @@
 			</VBox>
 
 			<VBox spacing="1" alignment="CENTER" HBox.hgrow="ALWAYS"
-				maxWidth="Infinity" styleClass="inicio-card"
-				style="-fx-padding: 4 8;">
+				maxWidth="Infinity" styleClass="inicio-card, ini-caja-2">
 				<Label text="Hoy" styleClass="inicio-kpi-titulo">
 					<graphic>
 						<Region styleClass="icono, icono-calendario" />
@@ -54,8 +52,7 @@
 			</VBox>
 
 			<VBox spacing="1" alignment="CENTER" HBox.hgrow="ALWAYS"
-				maxWidth="Infinity" styleClass="inicio-card"
-				style="-fx-padding: 4 8;">
+				maxWidth="Infinity" styleClass="inicio-card, ini-caja-2">
 				<Label text="Esta Semana" styleClass="inicio-kpi-titulo">
 					<graphic>
 						<Region styleClass="icono, icono-calendario" />
@@ -70,8 +67,7 @@
 			</VBox>
 
 			<VBox spacing="1" alignment="CENTER" HBox.hgrow="ALWAYS"
-				maxWidth="Infinity" styleClass="inicio-card"
-				style="-fx-padding: 4 8;">
+				maxWidth="Infinity" styleClass="inicio-card, ini-caja-2">
 				<Label text="Este Mes" styleClass="inicio-kpi-titulo">
 					<graphic>
 						<Region styleClass="icono, icono-grafico" />
@@ -86,8 +82,7 @@
 			</VBox>
 
 			<VBox spacing="1" alignment="CENTER" HBox.hgrow="ALWAYS"
-				maxWidth="Infinity" styleClass="inicio-card"
-				style="-fx-padding: 4 8;">
+				maxWidth="Infinity" styleClass="inicio-card, ini-caja-2">
 				<Label text="Este Año" styleClass="inicio-kpi-titulo">
 					<graphic>
 						<Region styleClass="icono, icono-tendencia" />
@@ -124,13 +119,11 @@
 			spacing="6" maxWidth="Infinity" styleClass="inicio-card">
 			<HBox alignment="CENTER_LEFT" spacing="8">
 				<Region styleClass="icono, icono-billetera, icono-md" />
-				<Label text="Presupuesto del mes"
-					style="-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #1e293b;" />
+				<Label styleClass="ini-texto-fuerte" text="Presupuesto del mes" />
 				<Region HBox.hgrow="ALWAYS" />
-				<Label fx:id="lblPresupuestoResumen"
-					style="-fx-font-size: 11px; -fx-text-fill: #64748b;" />
+				<Label styleClass="ini-texto-gris" fx:id="lblPresupuestoResumen" />
 			</HBox>
-			<Separator style="-fx-background-color: #e2e8f0;" />
+			<Separator styleClass="ini-separador" />
 			<FlowPane fx:id="flowPresupuestos" hgap="24" vgap="8" />
 		</VBox>
 
@@ -138,9 +131,8 @@
 		<HBox spacing="10" fillHeight="true" minHeight="205"
 			prefHeight="205" maxHeight="205">
 			<VBox spacing="4" HBox.hgrow="ALWAYS" maxWidth="Infinity"
-				prefWidth="100" styleClass="inicio-card" style="-fx-padding: 8 12;">
-				<Label text="Gastos últimos 7 días"
-					style="-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #1e293b; -icono-color: #1e293b;">
+				prefWidth="100" styleClass="inicio-card, ini-caja-3">
+				<Label styleClass="ini-texto-fuerte-2" text="Gastos últimos 7 días">
 					<graphic>
 						<Region styleClass="icono, icono-tendencia" />
 					</graphic>
@@ -157,9 +149,8 @@
 			</VBox>
 
 			<VBox spacing="4" HBox.hgrow="ALWAYS" maxWidth="Infinity"
-				prefWidth="100" styleClass="inicio-card" style="-fx-padding: 8 12;">
-				<Label text="Distribución por Categoría"
-					style="-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #1e293b; -icono-color: #1e293b;">
+				prefWidth="100" styleClass="inicio-card, ini-caja-3">
+				<Label styleClass="ini-texto-fuerte-2" text="Distribución por Categoría">
 					<graphic>
 						<Region styleClass="icono, icono-pastel" />
 					</graphic>
@@ -173,15 +164,12 @@
 						<Circle radius="30" fill="white" mouseTransparent="true" />
 						<VBox alignment="CENTER" spacing="0" mouseTransparent="true"
 							maxWidth="60">
-							<Label text="Total"
-								style="-fx-font-size: 8px; -fx-text-fill: #64748b;" />
-							<Label fx:id="lblTotalCentro" text="0"
-								style="-fx-font-size: 9px; -fx-font-weight: bold; -fx-text-fill: #1e293b;" />
+							<Label styleClass="ini-nota-gris" text="Total" />
+							<Label styleClass="ini-nota" fx:id="lblTotalCentro" text="0" />
 						</VBox>
 					</StackPane>
-					<ScrollPane fitToWidth="true" hbarPolicy="NEVER"
-						HBox.hgrow="ALWAYS" maxHeight="Infinity"
-						style="-fx-background-color: transparent; -fx-background: transparent;">
+					<ScrollPane styleClass="ini-desplazable" fitToWidth="true" hbarPolicy="NEVER"
+						HBox.hgrow="ALWAYS" maxHeight="Infinity">
 						<VBox fx:id="vboxLeyendaCategorias" spacing="4"
 							alignment="CENTER_LEFT" />
 					</ScrollPane>
@@ -193,10 +181,8 @@
 		<HBox spacing="10" fillHeight="true" VBox.vgrow="ALWAYS"
 			minHeight="260">
 			<VBox spacing="4" HBox.hgrow="ALWAYS" maxWidth="Infinity"
-				maxHeight="Infinity" prefWidth="100" styleClass="inicio-card"
-				style="-fx-padding: 8 12;">
-				<Label text="Tendencia mensual (12 meses)"
-					style="-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #1e293b; -icono-color: #1e293b;">
+				maxHeight="Infinity" prefWidth="100" styleClass="inicio-card, ini-caja-3">
+				<Label styleClass="ini-texto-fuerte-2" text="Tendencia mensual (12 meses)">
 					<graphic>
 						<Region styleClass="icono, icono-baja" />
 					</graphic>
@@ -215,8 +201,7 @@
 			</VBox>
 
 			<VBox spacing="4" HBox.hgrow="ALWAYS" maxWidth="Infinity"
-				maxHeight="Infinity" prefWidth="100" styleClass="inicio-card"
-				style="-fx-padding: 8 12;">
+				maxHeight="Infinity" prefWidth="100" styleClass="inicio-card, ini-caja-3">
 				<TabPane styleClass="inicio-tabs"
 					tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
 					<tabs>
@@ -225,10 +210,8 @@
 								<Region styleClass="icono, icono-carpeta" />
 							</graphic>
 							<content>
-								<ScrollPane fitToWidth="true" hbarPolicy="NEVER"
-									style="-fx-background-color: transparent; -fx-background: transparent;">
-									<VBox fx:id="vboxCategorias" spacing="4"
-										style="-fx-padding: 6 0 0 0;" />
+								<ScrollPane styleClass="ini-desplazable" fitToWidth="true" hbarPolicy="NEVER">
+									<VBox styleClass="ini-caja-4" fx:id="vboxCategorias" spacing="4" />
 								</ScrollPane>
 							</content>
 						</Tab>
@@ -237,10 +220,8 @@
 								<Region styleClass="icono, icono-estrella" />
 							</graphic>
 							<content>
-								<ScrollPane fitToWidth="true" hbarPolicy="NEVER"
-									style="-fx-background-color: transparent; -fx-background: transparent;">
-									<VBox fx:id="vboxTopProductos" spacing="4"
-										style="-fx-padding: 6 0 0 0;" />
+								<ScrollPane styleClass="ini-desplazable" fitToWidth="true" hbarPolicy="NEVER">
+									<VBox styleClass="ini-caja-4" fx:id="vboxTopProductos" spacing="4" />
 								</ScrollPane>
 							</content>
 						</Tab>

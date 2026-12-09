@@ -2266,3 +2266,268 @@
 	-fx-font-weight: bold;
 	-fx-text-fill: #2563eb;
 }
+
+/* ===========================
+   CONTADORES (contadores.fxml): estilos que estaban escritos dentro de la pantalla (UI-01).
+   Mismos valores; van bajo .pantalla-contadores para que ganen a las reglas generales.
+   =========================== */
+.pantalla-contadores {
+	-fx-padding: 0;
+}
+.pantalla-contadores .con-caja {
+	-fx-background-color: white;
+	-fx-background-radius: 12;
+}
+.pantalla-contadores .con-caja-2 {
+	-fx-background-color: white;
+	-fx-background-radius: 12;
+	-fx-padding: 6 10 2 10;
+}
+.pantalla-contadores .con-texto {
+	-fx-font-size: 11px;
+}
+.pantalla-contadores .con-campo {
+	-fx-font-size: 11px;
+	-fx-min-height: 26px;
+	-fx-padding: 0 6;
+	-fx-pref-height: 26px;
+}
+.pantalla-contadores .con-nota-gris {
+	-fx-font-size: 10px;
+	-fx-text-fill: #64748b;
+}
+.pantalla-contadores .con-campo-2 {
+	-fx-font-size: 11px;
+	-fx-min-height: 26px;
+	-fx-pref-height: 26px;
+}
+.pantalla-contadores .con-texto-2 {
+	-fx-font-size: 11px;
+	-fx-padding: 4 0 0 0;
+	-fx-text-fill: #0f172a;
+}
+.pantalla-contadores .con-texto-3 {
+	-fx-font-size: 11px;
+	-fx-padding: 2 0 0 0;
+	-fx-text-fill: #0f172a;
+}
+.pantalla-contadores .con-nota-gris-2 {
+	-fx-font-size: 10px;
+	-fx-padding: 2 0 0 0;
+	-fx-text-fill: #64748b;
+}
+.pantalla-contadores .con-caja-3 {
+	-fx-padding: 4 10 8 10;
+}
+.pantalla-contadores .con-boton {
+	-fx-pref-height: 30px;
+}
+.pantalla-contadores .con-boton-2 {
+	-fx-pref-height: 32px;
+}
+.pantalla-contadores .con-tabla {
+	-fx-fixed-cell-size: 34px;
+}
+.pantalla-contadores .con-columna-centro {
+	-fx-alignment: CENTER;
+}
+.pantalla-contadores .con-subtitulo {
+	-fx-font-size: 15px;
+	-fx-font-weight: bold;
+}
+
+/* ===========================
+   INICIO (inicio.fxml): estilos que estaban escritos dentro de la pantalla (UI-01).
+   Mismos valores; van bajo .pantalla-inicio para que ganen a las reglas generales.
+   =========================== */
+.pantalla-inicio {
+	-fx-background: #f1f5f9;
+	-fx-background-color: #f1f5f9;
+}
+.pantalla-inicio .ini-caja {
+	-fx-background-color: #f1f5f9;
+}
+.pantalla-inicio .ini-caja-2 {
+	-fx-padding: 4 8;
+}
+.pantalla-inicio .ini-texto-fuerte {
+	-fx-font-size: 13px;
+	-fx-font-weight: bold;
+	-fx-text-fill: #1e293b;
+}
+.pantalla-inicio .ini-texto-gris {
+	-fx-font-size: 11px;
+	-fx-text-fill: #64748b;
+}
+.pantalla-inicio .ini-separador {
+	-fx-background-color: #e2e8f0;
+}
+.pantalla-inicio .ini-caja-3 {
+	-fx-padding: 8 12;
+}
+.pantalla-inicio .ini-texto-fuerte-2 {
+	-fx-font-size: 12px;
+	-fx-font-weight: bold;
+	-fx-text-fill: #1e293b;
+	-icono-color: #1e293b;
+}
+.pantalla-inicio .ini-nota-gris {
+	-fx-font-size: 8px;
+	-fx-text-fill: #64748b;
+}
+.pantalla-inicio .ini-nota {
+	-fx-font-size: 9px;
+	-fx-font-weight: bold;
+	-fx-text-fill: #1e293b;
+}
+.pantalla-inicio .ini-desplazable {
+	-fx-background: transparent;
+	-fx-background-color: transparent;
+}
+.pantalla-inicio .ini-caja-4 {
+	-fx-padding: 6 0 0 0;
+}
+
+/* ===========================
+   RESPALDO (respaldo.fxml): estilos que estaban escritos dentro de la pantalla (UI-01).
+   Mismos valores; van bajo .pantalla-respaldo para que ganen a las reglas generales.
+   =========================== */
+.pantalla-respaldo {
+	-fx-background: transparent;
+	-fx-background-color: transparent;
+}
+.pantalla-respaldo .res-titulo {
+	-fx-font-size: 18px;
+	-fx-font-weight: bold;
+	-fx-text-fill: #1e293b;
+	-icono-color: #1e293b;
+}
+.pantalla-respaldo .res-texto-gris {
+	-fx-font-size: 12px;
+	-fx-text-fill: #64748b;
+}
+.pantalla-respaldo .res-subtitulo {
+	-fx-font-size: 14px;
+	-fx-font-weight: bold;
+	-fx-text-fill: #1e293b;
+}
+.pantalla-respaldo .res-texto-fuerte-gris {
+	-fx-font-size: 12px;
+	-fx-font-weight: bold;
+	-fx-text-fill: #475569;
+}
+.pantalla-respaldo .res-boton {
+	-fx-background-color: #e2e8f0;
+	-fx-background-radius: 6;
+	-fx-cursor: hand;
+	-fx-font-size: 11px;
+	-fx-font-weight: bold;
+	-fx-padding: 4 10;
+	-fx-text-fill: #334155;
+	-icono-color: #334155;
+}
+.pantalla-respaldo .res-texto-gris-2 {
+	-fx-font-size: 12px;
+	-fx-text-fill: #475569;
+}
+.pantalla-respaldo .res-boton-2 {
+	-fx-background-color: #e2e8f0;
+	-fx-background-radius: 6;
+	-fx-cursor: hand;
+	-fx-font-weight: bold;
+	-fx-padding: 8 16;
+	-fx-text-fill: #334155;
+	-icono-color: #334155;
+}
+.pantalla-respaldo .res-boton-3 {
+	-fx-font-size: 13px;
+}
+.pantalla-respaldo .res-boton-4 {
+	-fx-background-color: #fee2e2;
+	-fx-background-radius: 6;
+	-fx-cursor: hand;
+	-fx-font-size: 13px;
+	-fx-font-weight: bold;
+	-fx-text-fill: #b91c1c;
+	-icono-color: #b91c1c;
+}
+.pantalla-respaldo .res-texto {
+	-fx-font-size: 11px;
+	-fx-text-fill: #94a3b8;
+}
+.pantalla-respaldo .res-boton-5 {
+	-fx-background-color: #e2e8f0;
+	-fx-background-radius: 6;
+	-fx-cursor: hand;
+	-fx-font-weight: bold;
+	-fx-padding: 8 16;
+	-fx-text-fill: #334155;
+}
+.pantalla-respaldo .res-texto-2 {
+	-fx-background-color: #fef3c7;
+	-fx-background-radius: 8;
+	-fx-font-size: 12px;
+	-fx-padding: 8 12;
+	-fx-text-fill: #b45309;
+}
+
+/* ===========================
+   MÁQUINAS (gestion-maquinas.fxml): estilos que estaban escritos dentro de la pantalla (UI-01).
+   Mismos valores; van bajo .pantalla-maquinas para que ganen a las reglas generales.
+   =========================== */
+.pantalla-maquinas {
+	-fx-padding: 0;
+}
+.pantalla-maquinas .maq-tabla {
+	-fx-fixed-cell-size: 34px;
+}
+.pantalla-maquinas .maq-columna-centro {
+	-fx-alignment: CENTER;
+}
+.pantalla-maquinas .maq-columna {
+	-fx-alignment: CENTER_LEFT;
+}
+.pantalla-maquinas .maq-columna-2 {
+	-fx-alignment: CENTER_RIGHT;
+}
+.pantalla-maquinas .maq-columna-3 {
+	-fx-alignment: CENTER-RIGHT;
+}
+
+/* ===========================
+   TURNOS (gestion-turnos.fxml): estilos que estaban escritos dentro de la pantalla (UI-01).
+   Mismos valores; van bajo .pantalla-turnos para que ganen a las reglas generales.
+   =========================== */
+.pantalla-turnos {
+	-fx-padding: 0;
+}
+.pantalla-turnos .tur-boton {
+	-fx-text-fill: #BE123C;
+}
+.pantalla-turnos .tur-columna-centro {
+	-fx-alignment: CENTER;
+}
+
+/* ===========================
+   CALENDARIO (calendario-turnos.fxml): estilos que estaban escritos dentro de la pantalla (UI-01).
+   Mismos valores; van bajo .pantalla-calendario para que ganen a las reglas generales.
+   =========================== */
+.pantalla-calendario {
+	-fx-padding: 0;
+}
+.pantalla-calendario .cal-desplazable {
+	-fx-background: transparent;
+	-fx-background-color: transparent;
+}
+
+/* ===========================
+   REPARTO (reparto-turnos.fxml): estilos que estaban escritos dentro de la pantalla (UI-01).
+   Mismos valores; van bajo .pantalla-reparto para que ganen a las reglas generales.
+   =========================== */
+.pantalla-reparto {
+	-fx-padding: 0;
+}
+.pantalla-reparto .rep-texto-fuerte {
+	-fx-font-size: 12px;
+	-fx-font-weight: bold;
+}

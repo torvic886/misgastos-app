@@ -4,8 +4,8 @@
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.shape.SVGPath?>
 
-<VBox spacing="12" style="-fx-padding: 0;"
-	styleClass="content, gasto-screen" xmlns="http://javafx.com/javafx/17"
+<VBox spacing="12"
+	styleClass="content, gasto-screen, pantalla-turnos" xmlns="http://javafx.com/javafx/17"
 	xmlns:fx="http://javafx.com/fxml/1"
 	fx:controller="com.misgastos.controller.GestionTurnosController">
 
@@ -29,8 +29,7 @@
 		<HBox fx:id="boxBotonesCalendario" spacing="10"
 			alignment="CENTER_RIGHT">
 			<Button text="Borrar rango"
-				styleClass="toolbar-button, toolbar-neutral"
-				style="-fx-text-fill: #BE123C;" onAction="#handleCalBorrarRango" />
+				styleClass="toolbar-button, toolbar-neutral, tur-boton" onAction="#handleCalBorrarRango" />
 			<Button text="Exportar"
 				styleClass="toolbar-button, toolbar-neutral"
 				onAction="#handleCalExportar" />
@@ -101,11 +100,10 @@
 										prefWidth="110" />
 									<TableColumn fx:id="colEmpRetiro" text="Retiro"
 										prefWidth="110" />
-									<TableColumn fx:id="colEmpEstado" text="Estado"
-										prefWidth="100" style="-fx-alignment: CENTER;" />
-									<TableColumn fx:id="colEmpAcciones" text="Acciones"
-										prefWidth="150" sortable="false"
-										style="-fx-alignment: CENTER;" />
+									<TableColumn styleClass="tur-columna-centro" fx:id="colEmpEstado" text="Estado"
+										prefWidth="100" />
+									<TableColumn styleClass="tur-columna-centro" fx:id="colEmpAcciones" text="Acciones"
+										prefWidth="150" sortable="false" />
 								</columns>
 								<placeholder>
 									<Label text="No hay empleados registrados"
@@ -143,26 +141,24 @@
 									<TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
 								</columnResizePolicy>
 								<columns>
-									<TableColumn fx:id="colTurOrden" text="Orden"
-										prefWidth="70" style="-fx-alignment: CENTER;" />
+									<TableColumn styleClass="tur-columna-centro" fx:id="colTurOrden" text="Orden"
+										prefWidth="70" />
 									<TableColumn fx:id="colTurNombre" text="Nombre"
 										prefWidth="200" />
-									<TableColumn fx:id="colTurEtiqueta" text="Etiqueta"
-										prefWidth="80" style="-fx-alignment: CENTER;" />
-									<TableColumn fx:id="colTurHorario" text="Horario"
-										prefWidth="160" style="-fx-alignment: CENTER;" />
-									<TableColumn fx:id="colTurSabado" text="Sábado"
-										prefWidth="130" style="-fx-alignment: CENTER;" />
-									<TableColumn fx:id="colTurDomingo"
-										text="Dom. o festivo" prefWidth="130"
-										style="-fx-alignment: CENTER;" />
-									<TableColumn fx:id="colTurCupos" text="Cupos"
-										prefWidth="70" style="-fx-alignment: CENTER;" />
-									<TableColumn fx:id="colTurEstado" text="Estado"
-										prefWidth="90" style="-fx-alignment: CENTER;" />
-									<TableColumn fx:id="colTurAcciones" text="Acciones"
-										prefWidth="150" sortable="false"
-										style="-fx-alignment: CENTER;" />
+									<TableColumn styleClass="tur-columna-centro" fx:id="colTurEtiqueta" text="Etiqueta"
+										prefWidth="80" />
+									<TableColumn styleClass="tur-columna-centro" fx:id="colTurHorario" text="Horario"
+										prefWidth="160" />
+									<TableColumn styleClass="tur-columna-centro" fx:id="colTurSabado" text="Sábado"
+										prefWidth="130" />
+									<TableColumn styleClass="tur-columna-centro" fx:id="colTurDomingo"
+										text="Dom. o festivo" prefWidth="130" />
+									<TableColumn styleClass="tur-columna-centro" fx:id="colTurCupos" text="Cupos"
+										prefWidth="70" />
+									<TableColumn styleClass="tur-columna-centro" fx:id="colTurEstado" text="Estado"
+										prefWidth="90" />
+									<TableColumn styleClass="tur-columna-centro" fx:id="colTurAcciones" text="Acciones"
+										prefWidth="150" sortable="false" />
 								</columns>
 								<placeholder>
 									<Label text="No hay turnos registrados"
@@ -205,15 +201,14 @@
 									<TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
 								</columnResizePolicy>
 								<columns>
-									<TableColumn fx:id="colFesFecha" text="Fecha"
-										prefWidth="120" style="-fx-alignment: CENTER;" />
-									<TableColumn fx:id="colFesDia" text="Día"
-										prefWidth="120" style="-fx-alignment: CENTER;" />
+									<TableColumn styleClass="tur-columna-centro" fx:id="colFesFecha" text="Fecha"
+										prefWidth="120" />
+									<TableColumn styleClass="tur-columna-centro" fx:id="colFesDia" text="Día"
+										prefWidth="120" />
 									<TableColumn fx:id="colFesNombre" text="Nombre"
 										prefWidth="300" />
-									<TableColumn fx:id="colFesAcciones" text="Acciones"
-										prefWidth="150" sortable="false"
-										style="-fx-alignment: CENTER;" />
+									<TableColumn styleClass="tur-columna-centro" fx:id="colFesAcciones" text="Acciones"
+										prefWidth="150" sortable="false" />
 								</columns>
 								<placeholder>
 									<Label text="No hay festivos cargados para este año"
@@ -270,23 +265,22 @@
 								<columns>
 									<TableColumn fx:id="colNovEmpleado" text="Empleado"
 										prefWidth="140" />
-									<TableColumn fx:id="colNovTipo" text="Tipo"
-										prefWidth="110" style="-fx-alignment: CENTER;" />
-									<TableColumn fx:id="colNovDesde" text="Desde"
-										prefWidth="95" style="-fx-alignment: CENTER;" />
-									<TableColumn fx:id="colNovHasta" text="Hasta"
-										prefWidth="95" style="-fx-alignment: CENTER;" />
-									<TableColumn fx:id="colNovDias" text="Días"
-										prefWidth="55" style="-fx-alignment: CENTER;" />
+									<TableColumn styleClass="tur-columna-centro" fx:id="colNovTipo" text="Tipo"
+										prefWidth="110" />
+									<TableColumn styleClass="tur-columna-centro" fx:id="colNovDesde" text="Desde"
+										prefWidth="95" />
+									<TableColumn styleClass="tur-columna-centro" fx:id="colNovHasta" text="Hasta"
+										prefWidth="95" />
+									<TableColumn styleClass="tur-columna-centro" fx:id="colNovDias" text="Días"
+										prefWidth="55" />
 									<TableColumn fx:id="colNovSegunda"
 										text="Segunda persona" prefWidth="130" />
 									<TableColumn fx:id="colNovMotivo" text="Motivo"
 										prefWidth="200" />
 									<TableColumn fx:id="colNovRegistrado"
 										text="Registrado por" prefWidth="110" />
-									<TableColumn fx:id="colNovAcciones" text="Acciones"
-										prefWidth="150" sortable="false"
-										style="-fx-alignment: CENTER;" />
+									<TableColumn styleClass="tur-columna-centro" fx:id="colNovAcciones" text="Acciones"
+										prefWidth="150" sortable="false" />
 								</columns>
 								<placeholder>
 									<Label text="No hay novedades en este mes"

@@ -4,8 +4,8 @@
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.shape.SVGPath?>
 
-<VBox spacing="12" style="-fx-padding: 0;"
-	styleClass="content, gasto-screen" xmlns="http://javafx.com/javafx/17"
+<VBox spacing="12"
+	styleClass="content, gasto-screen, pantalla-maquinas" xmlns="http://javafx.com/javafx/17"
 	xmlns:fx="http://javafx.com/fxml/1"
 	fx:controller="com.misgastos.controller.GestionMaquinasController">
 
@@ -78,32 +78,26 @@
 			<tabs>
 				<Tab fx:id="tabActivas" text="Activas">
 					<content>
-						<TableView fx:id="tablaActivas"
-							style="-fx-fixed-cell-size: 34px;">
+						<TableView styleClass="maq-tabla" fx:id="tablaActivas">
 							<columnResizePolicy>
 								<TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
 							</columnResizePolicy>
 							<columns>
-								<TableColumn fx:id="colActCodigo" text="Código"
-									prefWidth="90" style="-fx-alignment: CENTER;" />
-								<TableColumn fx:id="colActNombre" text="Nombre"
-									prefWidth="130" style="-fx-alignment: CENTER_LEFT;" />
-								<TableColumn fx:id="colActSerial" text="Serial"
-									prefWidth="110" style="-fx-alignment: CENTER;" />
-								<TableColumn fx:id="colActJuego" text="Juego"
-									prefWidth="130" style="-fx-alignment: CENTER_LEFT;" />
-								<TableColumn fx:id="colActDenominacion"
-									text="Denominación" prefWidth="110"
-									style="-fx-alignment: CENTER_RIGHT;" />
-								<TableColumn fx:id="colActIn" text="Contador_In"
-									style="-fx-alignment: CENTER-RIGHT;" />
-								<TableColumn fx:id="colActOut" text="Contador_Out"
-									style="-fx-alignment: CENTER-RIGHT;" />
-								<TableColumn fx:id="colActPrem" text="Prem(Jackpot)"
-									style="-fx-alignment: CENTER-RIGHT;" />
-								<TableColumn fx:id="colActFechaAlta"
-									text="Fecha de alta" prefWidth="110"
-									style="-fx-alignment: CENTER;" />
+								<TableColumn styleClass="maq-columna-centro" fx:id="colActCodigo" text="Código"
+									prefWidth="90" />
+								<TableColumn styleClass="maq-columna" fx:id="colActNombre" text="Nombre"
+									prefWidth="130" />
+								<TableColumn styleClass="maq-columna-centro" fx:id="colActSerial" text="Serial"
+									prefWidth="110" />
+								<TableColumn styleClass="maq-columna" fx:id="colActJuego" text="Juego"
+									prefWidth="130" />
+								<TableColumn styleClass="maq-columna-2" fx:id="colActDenominacion"
+									text="Denominación" prefWidth="110" />
+								<TableColumn styleClass="maq-columna-3" fx:id="colActIn" text="Contador_In" />
+								<TableColumn styleClass="maq-columna-3" fx:id="colActOut" text="Contador_Out" />
+								<TableColumn styleClass="maq-columna-3" fx:id="colActPrem" text="Prem(Jackpot)" />
+								<TableColumn styleClass="maq-columna-centro" fx:id="colActFechaAlta"
+									text="Fecha de alta" prefWidth="110" />
 
 							</columns>
 							<placeholder>
@@ -115,35 +109,29 @@
 				</Tab>
 				<Tab fx:id="tabBajas" text="Bajas">
 					<content>
-						<TableView fx:id="tablaBajas"
-							style="-fx-fixed-cell-size: 34px;">
+						<TableView styleClass="maq-tabla" fx:id="tablaBajas">
 							<columnResizePolicy>
 								<TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
 							</columnResizePolicy>
 							<columns>
-								<TableColumn fx:id="colBajaCodigo" text="Código"
-									prefWidth="90" style="-fx-alignment: CENTER;" />
-								<TableColumn fx:id="colBajaNombre" text="Nombre"
-									prefWidth="120" style="-fx-alignment: CENTER_LEFT;" />
-								<TableColumn fx:id="colBajaJuego" text="Juego"
-									prefWidth="120" style="-fx-alignment: CENTER_LEFT;" />
-								<TableColumn fx:id="colBajaDenominacion"
-									text="Denominación" prefWidth="110"
-									style="-fx-alignment: CENTER_RIGHT;" />
-								<TableColumn fx:id="colBajaFecha"
-									text="Fecha de baja" prefWidth="110"
-									style="-fx-alignment: CENTER;" />
-								<TableColumn fx:id="colBajaIn" text="Contador_In"
-									minWidth="100" prefWidth="110"
-									style="-fx-alignment: CENTER-RIGHT;" />
-								<TableColumn fx:id="colBajaOut" text="Contador_Out"
-									minWidth="100" prefWidth="110"
-									style="-fx-alignment: CENTER-RIGHT;" />
-								<TableColumn fx:id="colBajaPrem"
-									text="Prem(Jackpot)" minWidth="100" prefWidth="110"
-									style="-fx-alignment: CENTER-RIGHT;" />
-								<TableColumn fx:id="colBajaMotivo" text="Motivo"
-									prefWidth="200" style="-fx-alignment: CENTER_LEFT;" />
+								<TableColumn styleClass="maq-columna-centro" fx:id="colBajaCodigo" text="Código"
+									prefWidth="90" />
+								<TableColumn styleClass="maq-columna" fx:id="colBajaNombre" text="Nombre"
+									prefWidth="120" />
+								<TableColumn styleClass="maq-columna" fx:id="colBajaJuego" text="Juego"
+									prefWidth="120" />
+								<TableColumn styleClass="maq-columna-2" fx:id="colBajaDenominacion"
+									text="Denominación" prefWidth="110" />
+								<TableColumn styleClass="maq-columna-centro" fx:id="colBajaFecha"
+									text="Fecha de baja" prefWidth="110" />
+								<TableColumn styleClass="maq-columna-3" fx:id="colBajaIn" text="Contador_In"
+									minWidth="100" prefWidth="110" />
+								<TableColumn styleClass="maq-columna-3" fx:id="colBajaOut" text="Contador_Out"
+									minWidth="100" prefWidth="110" />
+								<TableColumn styleClass="maq-columna-3" fx:id="colBajaPrem"
+									text="Prem(Jackpot)" minWidth="100" prefWidth="110" />
+								<TableColumn styleClass="maq-columna" fx:id="colBajaMotivo" text="Motivo"
+									prefWidth="200" />
 
 							</columns>
 							<placeholder>

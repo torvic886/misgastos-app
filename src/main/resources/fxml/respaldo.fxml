@@ -4,11 +4,10 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 
-<ScrollPane xmlns="http://javafx.com/javafx/17"
+<ScrollPane styleClass="pantalla-respaldo" xmlns="http://javafx.com/javafx/17"
 	xmlns:fx="http://javafx.com/fxml/1"
 	fx:controller="com.misgastos.controller.RespaldoController"
-	fitToWidth="true" hbarPolicy="NEVER"
-	style="-fx-background-color: transparent; -fx-background: transparent;">
+	fitToWidth="true" hbarPolicy="NEVER">
 
 	<VBox spacing="16" styleClass="content">
 		<padding>
@@ -16,30 +15,25 @@
 		</padding>
 
 		<VBox spacing="2">
-			<Label text="Respaldo de datos"
-				style="-fx-font-weight: bold; -fx-font-size: 18px; -fx-text-fill: #1e293b; -icono-color: #1e293b;">
+			<Label styleClass="res-titulo" text="Respaldo de datos">
 				<graphic>
 					<Region styleClass="icono, icono-guardar" />
 				</graphic>
 			</Label>
-			<Label
+			<Label styleClass="res-texto-gris"
 				text="Todos tus datos están en un solo archivo. Aquí puedes ver dónde está, llevarte una copia o volver a una copia anterior."
-				wrapText="true" style="-fx-font-size: 12px; -fx-text-fill: #64748b;" />
+				wrapText="true" />
 		</VBox>
 
 		<!-- Tus datos -->
 		<VBox spacing="8" styleClass="form-card">
 			<HBox alignment="CENTER_LEFT">
-				<Label text="Tus datos"
-					style="-fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: #1e293b;" />
+				<Label styleClass="res-subtitulo" text="Tus datos" />
 				<Region HBox.hgrow="ALWAYS" />
-				<Label fx:id="lblLicencia"
-					style="-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #475569;" />
-				<Label fx:id="lblLicencia"
-					style="-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #475569;" />
-				<Button text="Activar / renovar"
-					onAction="#handleActivarLicencia"
-					style="-fx-background-color: #e2e8f0; -fx-text-fill: #334155; -fx-font-weight: bold; -fx-font-size: 11px; -fx-background-radius: 6; -fx-padding: 4 10; -fx-cursor: hand; -icono-color: #334155;">
+				<Label styleClass="res-texto-fuerte-gris" fx:id="lblLicencia" />
+				<Label styleClass="res-texto-fuerte-gris" fx:id="lblLicencia" />
+				<Button styleClass="res-boton" text="Activar / renovar"
+					onAction="#handleActivarLicencia">
 					<graphic>
 						<Region styleClass="icono, icono-llave" />
 					</graphic>
@@ -48,12 +42,9 @@
 					</HBox.margin>
 				</Button>
 			</HBox>
-			<Label fx:id="lblCarpeta" wrapText="true"
-				style="-fx-font-size: 12px; -fx-text-fill: #475569;" />
-			<Label fx:id="lblBase"
-				style="-fx-font-size: 12px; -fx-text-fill: #475569;" />
-			<Label fx:id="lblRespaldos" wrapText="true"
-				style="-fx-font-size: 12px; -fx-text-fill: #475569;" />
+			<Label styleClass="res-texto-gris-2" fx:id="lblCarpeta" wrapText="true" />
+			<Label styleClass="res-texto-gris-2" fx:id="lblBase" />
+			<Label styleClass="res-texto-gris-2" fx:id="lblRespaldos" wrapText="true" />
 			<HBox spacing="10" alignment="CENTER_LEFT">
 				<Button text="Abrir carpeta de datos"
 					onAction="#handleAbrirCarpetaDatos" styleClass="secondary-button">
@@ -61,53 +52,47 @@
 						<Region styleClass="icono, icono-carpeta" />
 					</graphic>
 				</Button>
-				<Button text="Abrir carpeta de respaldos"
-					onAction="#handleAbrirCarpetaRespaldos"
-					style="-fx-background-color: #e2e8f0; -fx-text-fill: #334155; -fx-font-weight: bold; -fx-background-radius: 6; -fx-padding: 8 16; -fx-cursor: hand; -icono-color: #334155;">
+				<Button styleClass="res-boton-2" text="Abrir carpeta de respaldos"
+					onAction="#handleAbrirCarpetaRespaldos">
 					<graphic>
 						<Region styleClass="icono, icono-carpeta" />
 					</graphic>
 				</Button>
 				<Region HBox.hgrow="ALWAYS" />
-				<Label text="Contadores:"
-					style="-fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: #475569;" />
+				<Label styleClass="res-texto-fuerte-gris" text="Contadores:" />
 				<Button text="Importar Excel"
-					onAction="#handleImportarContadores" styleClass="primary-button"
-					minWidth="160" prefWidth="160" minHeight="34" prefHeight="34"
-					style="-fx-font-size: 13px;">
+					onAction="#handleImportarContadores" styleClass="primary-button, res-boton-3"
+					minWidth="160" prefWidth="160" minHeight="34" prefHeight="34">
 					<graphic>
 						<Region styleClass="icono, icono-importar" />
 					</graphic>
 				</Button>
 				<Button text="Exportar Excel"
-					onAction="#handleExportarContadores" styleClass="primary-button"
-					minWidth="160" prefWidth="160" minHeight="34" prefHeight="34"
-					style="-fx-font-size: 13px;">
+					onAction="#handleExportarContadores" styleClass="primary-button, res-boton-3"
+					minWidth="160" prefWidth="160" minHeight="34" prefHeight="34">
 					<graphic>
 						<Region styleClass="icono, icono-exportar" />
 					</graphic>
 				</Button>
-				<Button text="Borrar lecturas"
+				<Button styleClass="res-boton-4" text="Borrar lecturas"
 					onAction="#handleBorrarLecturas" minWidth="160" prefWidth="160"
-					minHeight="34" prefHeight="34"
-					style="-fx-background-color: #fee2e2; -fx-text-fill: #b91c1c; -fx-font-weight: bold; -fx-font-size: 13px; -fx-background-radius: 6; -fx-cursor: hand; -icono-color: #b91c1c;">
+					minHeight="34" prefHeight="34">
 					<graphic>
 						<Region styleClass="icono, icono-eliminar" />
 					</graphic>
 				</Button>
 			</HBox>
-			<Label
+			<Label styleClass="res-texto"
 				text="Cada día, la primera vez que abres el programa, se guarda una copia automática (se conservan las últimas 30). Antes de aplicar una importación también se guarda una copia aparte de tus datos actuales."
-				wrapText="true" style="-fx-font-size: 11px; -fx-text-fill: #94a3b8;" />
+				wrapText="true" />
 		</VBox>
 
 		<!-- Exportar -->
 		<VBox spacing="8" styleClass="form-card">
-			<Label text="Exportar copia"
-				style="-fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: #1e293b;" />
-			<Label
+			<Label styleClass="res-subtitulo" text="Exportar copia" />
+			<Label styleClass="res-texto-gris-2"
 				text="Guarda una copia completa de tus datos donde tú quieras (memoria USB, correo, otro computador)."
-				wrapText="true" style="-fx-font-size: 12px; -fx-text-fill: #475569;" />
+				wrapText="true" />
 			<HBox>
 				<Button text="⬆ Exportar copia" onAction="#handleExportar"
 					styleClass="primary-button" />
@@ -116,21 +101,18 @@
 
 		<!-- Importar -->
 		<VBox spacing="8" styleClass="form-card">
-			<Label text="Importar copia"
-				style="-fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: #1e293b;" />
-			<Label
+			<Label styleClass="res-subtitulo" text="Importar copia" />
+			<Label styleClass="res-texto-gris-2"
 				text="Reemplaza los datos actuales por los de una copia. Antes de aplicarla se guarda una copia de lo que tienes ahora."
-				wrapText="true" style="-fx-font-size: 12px; -fx-text-fill: #475569;" />
+				wrapText="true" />
 			<HBox spacing="10">
 				<Button text="⬇ Importar copia" onAction="#handleImportar"
 					styleClass="primary-button" />
-				<Button fx:id="btnCancelarPendiente"
-					text="Cancelar importación" onAction="#handleCancelarPendiente"
-					style="-fx-background-color: #e2e8f0; -fx-text-fill: #334155; -fx-font-weight: bold; -fx-background-radius: 6; -fx-padding: 8 16; -fx-cursor: hand;" />
+				<Button styleClass="res-boton-5" fx:id="btnCancelarPendiente"
+					text="Cancelar importación" onAction="#handleCancelarPendiente" />
 			</HBox>
-			<Label fx:id="lblPendiente" wrapText="true"
-				text="⚠ Hay una copia lista. Cierra el programa y ábrelo de nuevo para aplicarla."
-				style="-fx-font-size: 12px; -fx-text-fill: #b45309; -fx-background-color: #fef3c7; -fx-background-radius: 8; -fx-padding: 8 12;" />
+			<Label styleClass="res-texto-2" fx:id="lblPendiente" wrapText="true"
+				text="⚠ Hay una copia lista. Cierra el programa y ábrelo de nuevo para aplicarla." />
 		</VBox>
 
 	</VBox>

@@ -3,7 +3,7 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 
-<VBox spacing="8" style="-fx-padding: 0;"
+<VBox styleClass="pantalla-reparto" spacing="8"
 	xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
 	fx:controller="com.misgastos.controller.RepartoTurnosController">
 
@@ -17,8 +17,7 @@
 			onAction="#handleActualizar" />
 	</HBox>
 
-	<Label fx:id="lblDestacado" wrapText="true"
-		style="-fx-font-weight: bold; -fx-font-size: 12px;" />
+	<Label styleClass="rep-texto-fuerte" fx:id="lblDestacado" wrapText="true" />
 
 	<TableView fx:id="tablaReparto" VBox.vgrow="ALWAYS">
 		<columnResizePolicy>

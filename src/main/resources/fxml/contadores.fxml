@@ -4,8 +4,8 @@
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.shape.SVGPath?>
 
-<VBox spacing="12" style="-fx-padding: 0;"
-	styleClass="content, gasto-screen" xmlns="http://javafx.com/javafx/17"
+<VBox spacing="12"
+	styleClass="content, gasto-screen, pantalla-contadores" xmlns="http://javafx.com/javafx/17"
 	xmlns:fx="http://javafx.com/fxml/1"
 	fx:controller="com.misgastos.controller.ContadoresController">
 
@@ -30,74 +30,55 @@
 
 	<HBox spacing="12" VBox.vgrow="ALWAYS">
 
-		<VBox prefWidth="240" minWidth="240" maxWidth="240"
-			style="-fx-background-color: white; -fx-background-radius: 12;">
+		<VBox styleClass="con-caja" prefWidth="240" minWidth="240" maxWidth="240">
 			<ScrollPane fitToWidth="true" hbarPolicy="NEVER"
 				vbarPolicy="AS_NEEDED" styleClass="form-scroll" VBox.vgrow="ALWAYS">
-				<VBox spacing="1" styleClass="form-card, contadores-form"
-					style="-fx-padding: 6 10 2 10; -fx-background-color: white; -fx-background-radius: 12;">
+				<VBox spacing="1" styleClass="form-card, contadores-form, con-caja-2">
 
-					<Label text="N.º de máquina:" styleClass="form-label"
-						style="-fx-font-size: 11px;" />
+					<Label text="N.º de máquina:" styleClass="form-label, con-texto" />
 					<TextField fx:id="txtCodigo" promptText="Ej: 9033"
-						styleClass="search-field, campo-grande"
-						style="-fx-pref-height: 26px; -fx-min-height: 26px; -fx-font-size: 11px; -fx-padding: 0 6;" />
-					<Label fx:id="lblMaquina" text="" wrapText="true"
-						style="-fx-font-size: 10px; -fx-text-fill: #64748b;" />
+						styleClass="search-field, campo-grande, con-campo" />
+					<Label styleClass="con-nota-gris" fx:id="lblMaquina" text="" wrapText="true" />
 
-					<Label text="Fecha del periodo:" styleClass="form-label"
-						style="-fx-font-size: 11px;" />
+					<Label text="Fecha del periodo:" styleClass="form-label, con-texto" />
 					<DatePicker fx:id="dpFecha" maxWidth="Infinity"
-						styleClass="campo-grande"
-						style="-fx-pref-height: 26px; -fx-min-height: 26px; -fx-font-size: 11px;" />
+						styleClass="campo-grande, con-campo-2" />
 
-					<Label text="Periodo:" styleClass="form-label"
-						style="-fx-font-size: 11px;" />
+					<Label text="Periodo:" styleClass="form-label, con-texto" />
 					<ComboBox fx:id="cmbPeriodo" maxWidth="Infinity"
-						styleClass="campo-grande"
-						style="-fx-pref-height: 26px; -fx-min-height: 26px; -fx-font-size: 11px;" />
+						styleClass="campo-grande, con-campo-2" />
 
-					<Label text="Contador In:" styleClass="form-label"
-						style="-fx-font-size: 11px;" />
+					<Label text="Contador In:" styleClass="form-label, con-texto" />
 					<TextField fx:id="txtIn" promptText="Ej: 92.480.000"
-						styleClass="search-field, campo-grande"
-						style="-fx-pref-height: 26px; -fx-min-height: 26px; -fx-font-size: 11px; -fx-padding: 0 6;" />
+						styleClass="search-field, campo-grande, con-campo" />
 
-					<Label text="Contador Out:" styleClass="form-label"
-						style="-fx-font-size: 11px;" />
+					<Label text="Contador Out:" styleClass="form-label, con-texto" />
 					<TextField fx:id="txtOut" promptText="Ej: 65.015.100"
-						styleClass="search-field, campo-grande"
-						style="-fx-pref-height: 26px; -fx-min-height: 26px; -fx-font-size: 11px; -fx-padding: 0 6;" />
+						styleClass="search-field, campo-grande, con-campo" />
 
-					<Label text="Prem (Jackpot):" styleClass="form-label"
-						style="-fx-font-size: 11px;" />
+					<Label text="Prem (Jackpot):" styleClass="form-label, con-texto" />
 					<TextField fx:id="txtPrem" promptText="Ej: 1.018.443"
-						styleClass="search-field, campo-grande"
-						style="-fx-pref-height: 26px; -fx-min-height: 26px; -fx-font-size: 11px; -fx-padding: 0 6;" />
+						styleClass="search-field, campo-grande, con-campo" />
 
 					<CheckBox fx:id="chkReinicio" text="Reinicio de contador"
-						styleClass="check-reinicio" wrapText="true" maxWidth="Infinity"
-						style="-fx-text-fill: #0f172a; -fx-font-size: 11px; -fx-padding: 4 0 0 0;" />
+						styleClass="check-reinicio, con-texto-2" wrapText="true" maxWidth="Infinity" />
 
-					<CheckBox fx:id="chkIntermedia"
+					<CheckBox styleClass="con-texto-3" fx:id="chkIntermedia"
 						text="Lectura intermedia (daño/cambio)" wrapText="true"
-						maxWidth="Infinity"
-						style="-fx-text-fill: #0f172a; -fx-font-size: 11px; -fx-padding: 2 0 0 0;" />
+						maxWidth="Infinity" />
 
-					<Label fx:id="lblUltima" text="" wrapText="true"
-						style="-fx-font-size: 10px; -fx-text-fill: #64748b; -fx-padding: 2 0 0 0;" />
+					<Label styleClass="con-nota-gris-2" fx:id="lblUltima" text="" wrapText="true" />
 				</VBox>
 			</ScrollPane>
 
-			<VBox spacing="4" style="-fx-padding: 4 10 8 10;">
+			<VBox styleClass="con-caja-3" spacing="4">
 				<Label fx:id="lblEstado" text="" wrapText="true"
 					managed="false" visible="false" />
 				<HBox spacing="6" alignment="CENTER">
-					<Button text="Limpiar" styleClass="btn-limpiar, btn-form"
-						style="-fx-pref-height: 30px;" onAction="#handleLimpiar"
+					<Button text="Limpiar" styleClass="btn-limpiar, btn-form, con-boton" onAction="#handleLimpiar"
 						HBox.hgrow="ALWAYS" maxWidth="Infinity" />
 					<Button fx:id="btnGuardar" text="Guardar"
-						styleClass="btn-guardar, btn-form" style="-fx-pref-height: 30px;"
+						styleClass="btn-guardar, btn-form, con-boton"
 						onAction="#handleGuardar" HBox.hgrow="ALWAYS" maxWidth="Infinity" />
 				</HBox>
 			</VBox>
@@ -120,35 +101,34 @@
 			</HBox>
 			<HBox spacing="6" alignment="CENTER_RIGHT">
 				<Button text="◀ Anterior" onAction="#handleMesAnterior"
-					styleClass="btn-limpiar, btn-form" style="-fx-pref-height: 32px;"
+					styleClass="btn-limpiar, btn-form, con-boton-2"
 					minWidth="-Infinity" />
 				<Button text="Este mes" onAction="#handleEsteMes"
-					styleClass="btn-limpiar, btn-form" style="-fx-pref-height: 32px;"
+					styleClass="btn-limpiar, btn-form, con-boton-2"
 					minWidth="-Infinity" />
 				<Button text="Siguiente ▶" onAction="#handleMesSiguiente"
-					styleClass="btn-limpiar, btn-form" style="-fx-pref-height: 32px;"
+					styleClass="btn-limpiar, btn-form, con-boton-2"
 					minWidth="-Infinity" />
 				<Button text="1ª quincena" onAction="#handleQuincena1"
-					styleClass="btn-limpiar, btn-form" style="-fx-pref-height: 32px;"
+					styleClass="btn-limpiar, btn-form, con-boton-2"
 					minWidth="-Infinity" />
 				<Button text="2ª quincena" onAction="#handleQuincena2"
-					styleClass="btn-limpiar, btn-form" style="-fx-pref-height: 32px;"
+					styleClass="btn-limpiar, btn-form, con-boton-2"
 					minWidth="-Infinity" />
 			</HBox>
-			<TableView fx:id="tabla" VBox.vgrow="ALWAYS"
-				style="-fx-fixed-cell-size: 34px;">
+			<TableView styleClass="con-tabla" fx:id="tabla" VBox.vgrow="ALWAYS">
 				<columnResizePolicy>
 					<TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
 				</columnResizePolicy>
 				<columns>
-					<TableColumn fx:id="colFecha" minWidth="85"
-						prefWidth="85" text="Fecha" style="-fx-alignment: CENTER;" />
-					<TableColumn fx:id="colDen" minWidth="40"
-						prefWidth="40" text="Den" style="-fx-alignment: CENTER;" />
-					<TableColumn fx:id="colMaquina" minWidth="65"
-						prefWidth="65" text="Máquina" style="-fx-alignment: CENTER;" />
-					<TableColumn fx:id="colPeriodo" minWidth="55"
-						prefWidth="55" text="Periodo" style="-fx-alignment: CENTER;" />
+					<TableColumn styleClass="con-columna-centro" fx:id="colFecha" minWidth="85"
+						prefWidth="85" text="Fecha" />
+					<TableColumn styleClass="con-columna-centro" fx:id="colDen" minWidth="40"
+						prefWidth="40" text="Den" />
+					<TableColumn styleClass="con-columna-centro" fx:id="colMaquina" minWidth="65"
+						prefWidth="65" text="Máquina" />
+					<TableColumn styleClass="con-columna-centro" fx:id="colPeriodo" minWidth="55"
+						prefWidth="55" text="Periodo" />
 					<TableColumn fx:id="colIn" minWidth="95" prefWidth="95"
 						text="Contador_In" />
 					<TableColumn fx:id="colOut" minWidth="95"
@@ -169,8 +149,7 @@
 
 			<HBox alignment="CENTER_RIGHT" spacing="8">
 				<Label text="Total del rango" styleClass="form-label" />
-				<Label fx:id="lblTotalHistorial" text="0"
-					style="-fx-font-size: 15px; -fx-font-weight: bold;" />
+				<Label styleClass="con-subtitulo" fx:id="lblTotalHistorial" text="0" />
 			</HBox>
 
 		</VBox>
