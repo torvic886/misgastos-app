@@ -236,6 +236,10 @@ public class ModalSemanaController {
 		dibujarCuadricula();
 	}
 
+	private boolean hayRefuerzoRecaudo() {
+		return turnosActivos.stream().anyMatch(Turno::isRefuerzoRecaudo);
+	}
+
 	private boolean vigenteAlgunDia(Empleado e) {
 		for (int i = 0; i < 7; i++) {
 			if (e.vigenteEn(lunes.plusDays(i))) {
@@ -269,8 +273,16 @@ public class ModalSemanaController {
 			encabezado.setMaxWidth(Double.MAX_VALUE);
 			encabezado.setAlignment(Pos.CENTER);
 			encabezado.setStyle("-fx-font-weight: bold; -fx-text-fill: " + (especial ? ROJO : "#3A4056") + ";");
+			List<String> notas = new ArrayList<>();
 			if (festivos.containsKey(fecha)) {
-				encabezado.setTooltip(new Tooltip("Festivo: " + festivos.get(fecha)));
+				notas.add("Festivo: " + festivos.get(fecha));
+			}
+			if (hayRefuerzoRecaudo() && ProgramacionService.esDiaRecaudo(fecha)) {
+				encabezado.setText(encabezado.getText() + " · Recaudo");
+				notas.add("Día de recaudo: una encargada más en el turno con refuerzo");
+			}
+			if (!notas.isEmpty()) {
+				encabezado.setTooltip(new Tooltip(String.join("\n", notas)));
 			}
 			gridSemana.add(encabezado, d + 1, 0);
 		}
@@ -466,6 +478,10 @@ public class ModalSemanaController {
 				continue;
 			}
 			buscar: for (int d = 0; d < 7; d++) {
+				// El día de recaudo hay dos encargadas en ese turno: no sirve para saber cuál es la suya
+				if (t.isRefuerzoRecaudo() && ProgramacionService.esDiaRecaudo(lunes.plusDays(d))) {
+					continue;
+				}
 				for (Empleado e : filas) {
 					if (e.isEsEncargada() && t.getId().equals(celdas.get(e.getId())[d])) {
 						resultado.put(t.getId(), e.getId());

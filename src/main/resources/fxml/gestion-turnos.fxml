@@ -31,7 +31,7 @@
 			<Button text="Borrar rango"
 				styleClass="toolbar-button, toolbar-neutral"
 				style="-fx-text-fill: #BE123C;" onAction="#handleCalBorrarRango" />
-			<Button text="Exportar Excel"
+			<Button text="Exportar"
 				styleClass="toolbar-button, toolbar-neutral"
 				onAction="#handleCalExportar" />
 			<Button text="Importar Excel"

@@ -59,6 +59,8 @@
                                 <Button text="+" styleClass="toolbar-button, toolbar-neutral"
                                         onAction="#handleMasCupos" />
                         </HBox>
+                        <CheckBox fx:id="chkRefuerzo" wrapText="true"
+                                text="Una persona más los días de recaudo (1 y 16; si cae domingo, el lunes)" />
 
                         <Label fx:id="lblResumen" text="" wrapText="true"
                                 style="-fx-font-weight: bold; -fx-padding: 8 0 0 0;" />

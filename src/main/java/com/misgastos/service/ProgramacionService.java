@@ -308,6 +308,22 @@ public class ProgramacionService {
 	 * Lunes de la semana a la que pertenece la fecha (si ya es lunes, la misma
 	 * fecha).
 	 */
+	/**
+	 * Día de recaudo: el 1 y el 16 de cada mes. Si cae domingo pasa al lunes, aunque
+	 * ese lunes sea festivo. Ese día los turnos con refuerzo de recaudo llevan una
+	 * persona más (una encargada que deja su turno habitual para hacer el recaudo).
+	 */
+	public static boolean esDiaRecaudo(LocalDate fecha) {
+		if (fecha == null || fecha.getDayOfWeek() == DayOfWeek.SUNDAY) {
+			return false;
+		}
+		int dia = fecha.getDayOfMonth();
+		if (dia == 1 || dia == 16) {
+			return true;
+		}
+		return fecha.getDayOfWeek() == DayOfWeek.MONDAY && (dia == 2 || dia == 17);
+	}
+
 	public static LocalDate lunesDe(LocalDate fecha) {
 		return fecha.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
 	}
@@ -452,9 +468,21 @@ public class ProgramacionService {
 		}
 
 		Map<Long, Long> rotacion = rotacionRotativos(lunes);
+		Set<Long> turnosConRefuerzo = turnoService.listarTodos().stream().filter(Turno::isRefuerzoRecaudo)
+				.map(Turno::getId).collect(Collectors.toSet());
 		List<Asignacion> copiadas = new ArrayList<>();
 		for (Asignacion a : aAsignaciones(diasAnterior)) {
 			Long turno = a.turnoId();
+			// El refuerzo de recaudo no se arrastra: la encargada que lo hizo vuelve a su turno
+			// habitual de esa semana (si no se sabe cuál, la celda queda vacía)
+			if (turno != null && turnosConRefuerzo.contains(turno) && esDiaRecaudo(a.fecha())
+					&& encargadasAnteriores.containsValue(a.empleadoId())
+					&& !a.empleadoId().equals(encargadasAnteriores.get(turno))) {
+				turno = turnoHabitual(encargadasAnteriores, a.empleadoId(), turno);
+				if (turno == null) {
+					continue;
+				}
+			}
 			boolean esEncargada = a.empleadoId().equals(encargada1) || a.empleadoId().equals(encargada2);
 			if (intercambiar && turno != null && esEncargada) {
 				if (turno.equals(turno1)) {
@@ -468,6 +496,16 @@ public class ProgramacionService {
 		}
 		log.debug("Semana del {} propuesta copiando la anterior: {} celdas", lunes, copiadas.size());
 		return new PropuestaSemana(lunes, true, copiadas, encargadasNuevas);
+	}
+
+	/** Turno del que la encargada es encargada esa semana, distinto del indicado (o null). */
+	private static Long turnoHabitual(Map<Long, Long> encargadas, Long empleadoId, Long distintoDe) {
+		for (Map.Entry<Long, Long> en : encargadas.entrySet()) {
+			if (en.getValue().equals(empleadoId) && !en.getKey().equals(distintoDe)) {
+				return en.getKey();
+			}
+		}
+		return null;
 	}
 
 	/**
@@ -520,7 +558,8 @@ public class ProgramacionService {
 			for (Turno t : turnos) {
 				long n = delDia.stream().filter(a -> t.getId().equals(a.turnoId())).count();
 				boolean esMedio = ETIQUETA_MEDIO.equals(t.getEtiqueta());
-				long esperado = (esMedio && !viernesOSabado) ? 0 : t.getCupos();
+				boolean refuerzo = !esMedio && t.isRefuerzoRecaudo() && esDiaRecaudo(fecha);
+				long esperado = (esMedio && !viernesOSabado) ? 0 : t.getCupos() + (refuerzo ? 1 : 0);
 				if (n > esperado) {
 					if (esMedio && !viernesOSabado) {
 						avisos.add(new Aviso(fecha, t.getNombre() + " asignado fuera de viernes y sábado"));
@@ -529,7 +568,10 @@ public class ProgramacionService {
 								"Sobra gente en " + t.getNombre() + ": hay " + n + " y los cupos son " + esperado));
 					}
 				} else if (n < esperado) {
-					if (!(esMedio && empleados.values().stream()
+					if (refuerzo && n == esperado - 1) {
+						avisos.add(new Aviso(fecha, "Día de recaudo: falta el refuerzo en " + t.getNombre()
+								+ " (hay " + n + " de " + esperado + ")"));
+					} else if (!(esMedio && empleados.values().stream()
 							.anyMatch(e -> tieneNovedadQueQuitaTurno(novedadesSemana, e.getId(), fecha)))) {
 						avisos.add(
 								new Aviso(fecha, "Falta gente en " + t.getNombre() + ": hay " + n + " de " + esperado));

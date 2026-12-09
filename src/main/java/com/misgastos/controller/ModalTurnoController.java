@@ -61,6 +61,7 @@ public class ModalTurnoController {
     @FXML private ComboBox<String> cmbDomingoFin;
     @FXML private Label lblResumenDomingo;
     @FXML private CheckBox chkActivo;
+    @FXML private CheckBox chkRefuerzo;
     @FXML private Label lblError;
 
     @Autowired
@@ -121,6 +122,7 @@ public class ModalTurnoController {
                 cmbHoraInicio.setValue(turno.getHoraInicio().format(FORMATO_HORA));
                 cmbHoraFin.setValue(turno.getHoraFin().format(FORMATO_HORA));
                 cupos = turno.getCupos();
+                chkRefuerzo.setSelected(turno.isRefuerzoRecaudo());
                 chkActivo.setSelected(turno.isActivo());
                 chkActivo.setVisible(true);
                 chkActivo.setManaged(true);
@@ -228,6 +230,9 @@ public class ModalTurnoController {
     private void mostrarEspeciales(boolean visible) {
         boxEspeciales.setVisible(visible);
         boxEspeciales.setManaged(visible);
+        // El medio turno no lleva refuerzo de recaudo
+        chkRefuerzo.setVisible(visible);
+        chkRefuerzo.setManaged(visible);
     }
 
     private void cargarEspeciales(Long turnoId) {
@@ -344,6 +349,8 @@ public class ModalTurnoController {
                 turnoId = turno.getId();
             }
 
+            // El medio turno no lleva refuerzo de recaudo
+            turnoService.cambiarRefuerzoRecaudo(turnoId, !medio && chkRefuerzo.isSelected());
             guardarEspecial(turnoId, TipoDiaHorario.SABADO, sabado);
             guardarEspecial(turnoId, TipoDiaHorario.DOMINGO_FESTIVO, domingo);
 

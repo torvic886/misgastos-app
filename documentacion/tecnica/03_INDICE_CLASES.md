@@ -24,7 +24,7 @@
 | Componente | Módulo | Responsabilidad | Referencias internas |
 |---|---|---|---|
 | [BuscarEditarGastosController](../../src/main/java/com/misgastos/controller/BuscarEditarGastosController.java) | Gastos | Busca y edita gastos | Categoria, Gasto, Subcategoria, CategoriaService, GastoService, FiltroExcel, SelectorFecha |
-| [CalendarioTurnosController](../../src/main/java/com/misgastos/controller/CalendarioTurnosController.java) | Turnos | Gestiona el calendario semanal | Empleado, Programacion, Turno, EmpleadoService, ProgramacionService, TurnoService, TurnosBorradoService, TurnosImportService |
+| [CalendarioTurnosController](../../src/main/java/com/misgastos/controller/CalendarioTurnosController.java) | Turnos | Gestiona el calendario semanal; exporta a Excel o a PDF (estilo del comprobante) y marca los días de recaudo | Empleado, Programacion, Turno, CalendarioExportService, EmpleadoService, ProgramacionService, TurnoService, TurnosBorradoService, TurnosImportService |
 | [ClaveRespaldo](../../src/main/java/com/misgastos/controller/ClaveRespaldo.java) | Respaldos | Presenta comprobación de acceso administrativo | — |
 | [ClientesController](../../src/main/java/com/misgastos/controller/ClientesController.java) | Clientes | Mantiene fichas y movimientos | ClienteExcelService, ClienteMovimientoService, CopiarTabla, SelectorFecha, Cliente, ClienteRepository, ClienteImportService, ClienteService |
 | [ConsultaTotalesController](../../src/main/java/com/misgastos/controller/ConsultaTotalesController.java) | Reportes | Filtra y desglosa gastos | Categoria, Gasto, Subcategoria, Usuario, ConsultaTotalesService, SelectorFecha, ConsultaExcelService |
@@ -51,7 +51,7 @@
 | [ModalNovedadController](../../src/main/java/com/misgastos/controller/ModalNovedadController.java) | Nomina | Edita novedades del personal | Empleado, Novedad, TipoNovedad, EmpleadoService, NovedadService, SelectorFecha |
 | [ModalParametroNominaController](../../src/main/java/com/misgastos/controller/ModalParametroNominaController.java) | Nomina | Edita parámetros vigentes | ClaveParametro, ParametroNomina, ParametroNominaService, SelectorFecha |
 | [ModalSemanaController](../../src/main/java/com/misgastos/controller/ModalSemanaController.java) | Turnos | Edita la grilla y sus responsables | Empleado, Turno, EmpleadoService, ProgramacionService, TurnoService, Novedad, NovedadService |
-| [ModalTurnoController](../../src/main/java/com/misgastos/controller/ModalTurnoController.java) | Turnos | Edita horarios y cupos | HorarioEspecial, TipoDiaHorario, Turno, HorarioEspecialService, TurnoService |
+| [ModalTurnoController](../../src/main/java/com/misgastos/controller/ModalTurnoController.java) | Turnos | Edita horarios, cupos y refuerzo de recaudo | HorarioEspecial, TipoDiaHorario, Turno, HorarioEspecialService, TurnoService |
 | [NominaController](../../src/main/java/com/misgastos/controller/NominaController.java) | Nomina | Coordina horas, recibos y parámetros | ClaveParametro, ParametroNomina, ParametroNominaService, RecibosQuincenaController, HorasQuincenaController |
 | [PapeleraController](../../src/main/java/com/misgastos/controller/PapeleraController.java) | Gastos | Consulta y restaura eliminados | Gasto, GastoService, Diseno |
 | [PresupuestosController](../../src/main/java/com/misgastos/controller/PresupuestosController.java) | Presupuestos | Edita topes por categoría | PresupuestoService |
@@ -187,7 +187,7 @@
 | [ParametroNominaService](../../src/main/java/com/misgastos/service/ParametroNominaService.java) | Nomina | Mantiene parámetros por vigencia | ClaveParametro, ParametroNomina, ParametroNominaRepository, AuditoriaService |
 | [PreferenciaService](../../src/main/java/com/misgastos/service/PreferenciaService.java) | Turnos | Mantiene preferencias de descanso | DiaSemanaEs, Empleado, PreferenciaEmpleado, EmpleadoRepository, PreferenciaEmpleadoRepository, AuditoriaService |
 | [PresupuestoService](../../src/main/java/com/misgastos/service/PresupuestoService.java) | Presupuestos | Calcula consumo, límites y alertas | Categoria, Gasto, PresupuestoCategoria, CategoriaRepository, PresupuestoCategoriaRepository, GastoService, AuditoriaService |
-| [ProgramacionService](../../src/main/java/com/misgastos/service/ProgramacionService.java) | Turnos | Propone, valida y guarda semanas | Descanso, DiaSemanaEs, Empleado, EncargadaSemana, Festivo, Programacion, Turno, DescansoRepository |
+| [ProgramacionService](../../src/main/java/com/misgastos/service/ProgramacionService.java) | Turnos | Propone, valida y guarda semanas; regla de días de recaudo (`esDiaRecaudo`) | Descanso, DiaSemanaEs, Empleado, EncargadaSemana, Festivo, Programacion, Turno, DescansoRepository |
 | [PromedioService](../../src/main/java/com/misgastos/service/PromedioService.java) | Lecturas | Consolida acumulados por mes | FilaContador, Lectura, LecturaService |
 | [ReciboExportacionService](../../src/main/java/com/misgastos/service/ReciboExportacionService.java) | Nomina | Selecciona quincenas y prepara recibos | ComprobanteNomina, Empleado, HorasQuincenaService, ReciboService, Diseno, ComprobanteNominaService |
 | [ReciboService](../../src/main/java/com/misgastos/service/ReciboService.java) | Nomina | Ensambla entradas y liquida la quincena | ClaveParametro, Empleado, CalculadoraRecibo, HorasQuincenaService, NovedadesQuincena, NovedadService, ParametroNominaService |
@@ -195,9 +195,10 @@
 | [ReporteService](../../src/main/java/com/misgastos/service/ReporteService.java) | Reportes | Exporta listados de gastos | Gasto, Diseno, ExcelEstilo, HojaExcel, PdfEstilo, GastoService |
 | [SesionActual](../../src/main/java/com/misgastos/service/SesionActual.java) | Seguridad | Conserva el usuario de la sesión | — |
 | [SesionRecordadaService](../../src/main/java/com/misgastos/service/SesionRecordadaService.java) | Seguridad | Gestiona el recuerdo, la caducidad y la revocación de sesión | SesionRecordada, SesionRecordadaRepository |
-| [TurnoService](../../src/main/java/com/misgastos/service/TurnoService.java) | Turnos | Mantiene turnos, cupos y vigencia | Turno, EncargadaSemanaRepository, ProgramacionRepository, TurnoRepository, AuditoriaService |
+| [TurnoService](../../src/main/java/com/misgastos/service/TurnoService.java) | Turnos | Mantiene turnos, cupos, refuerzo de recaudo y vigencia | Turno, EncargadaSemanaRepository, ProgramacionRepository, TurnoRepository, AuditoriaService |
 | [TurnosBorradoService](../../src/main/java/com/misgastos/service/TurnosBorradoService.java) | Turnos | Borra programación del período | Descanso, EncargadaSemana, Programacion, DescansoRepository, EncargadaSemanaRepository, ProgramacionRepository, AuditoriaService |
 | [TurnosExportService](../../src/main/java/com/misgastos/service/TurnosExportService.java) | Turnos | Exporta la grilla a Excel | Empleado, Programacion, ProgramacionService, ExcelEstilo |
+| [CalendarioExportService](../../src/main/java/com/misgastos/service/CalendarioExportService.java) | Turnos | Arma el calendario del mes como lo muestra la pantalla y lo guarda en PDF; no escribe si el mes está vacío | CalendarioPdf, EmpleadoService, ProgramacionService, TurnoService |
 | [TurnosImportService](../../src/main/java/com/misgastos/service/TurnosImportService.java) | Turnos | Previsualiza y aplica celdas Excel | Empleado, Turno, ProgramacionService, Programacion, EmpleadoService, TurnoService, AuditoriaService |
 | [TurnosRespaldoService](../../src/main/java/com/misgastos/service/TurnosRespaldoService.java) | Turnos | Respalda la programación | TurnosExportService |
 | [UsuarioService](../../src/main/java/com/misgastos/service/UsuarioService.java) | Seguridad | Autentica y administra cuentas; revoca sesiones recordadas al desactivar, cambiar contraseña o eliminar | Usuario, Rol, UsuarioRepository, Ventana, AuditoriaService, SesionRecordadaService |
@@ -211,6 +212,7 @@
 | [HojaExcel](../../src/main/java/com/misgastos/service/diseno/HojaExcel.java) | Reportes | Construye hojas y tablas | ExcelEstilo |
 | [InformeGastosPdf](../../src/main/java/com/misgastos/service/diseno/InformeGastosPdf.java) | Reportes | Genera un PDF específico de gastos | Gasto |
 | [PdfEstilo](../../src/main/java/com/misgastos/service/diseno/PdfEstilo.java) | Reportes | Define elementos visuales PDF | — |
+| [CalendarioPdf](../../src/main/java/com/misgastos/service/diseno/CalendarioPdf.java) | Turnos | Dibuja el calendario del mes en blanco y negro con el estilo del comprobante: encabezado, resumen, cuadrícula lunes–domingo y leyenda, en carta horizontal | Diseno, PdfEstilo |
 | [ReciboPdf](../../src/main/java/com/misgastos/service/diseno/ReciboPdf.java) | Reportes | Maqueta y emite recibos | CalculadoraRecibo, EmpresaDatos, HorasQuincenaService, ReciboExportacionService, ReciboService |
 
 ## util

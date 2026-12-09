@@ -36,6 +36,10 @@ public class Turno {
     @Column(nullable = false)
     private boolean activo = true;
 
+    /** Lleva una persona más los días de recaudo (1 y 16; si cae domingo, el lunes). V19. */
+    @Column(name = "refuerzo_recaudo", nullable = false)
+    private boolean refuerzoRecaudo = false;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
@@ -59,6 +63,9 @@ public class Turno {
 
     public boolean isActivo() { return activo; }
     public void setActivo(boolean activo) { this.activo = activo; }
+
+    public boolean isRefuerzoRecaudo() { return refuerzoRecaudo; }
+    public void setRefuerzoRecaudo(boolean refuerzoRecaudo) { this.refuerzoRecaudo = refuerzoRecaudo; }
 
     @Override
     public String toString() {

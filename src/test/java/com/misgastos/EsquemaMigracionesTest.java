@@ -82,9 +82,9 @@ class EsquemaMigracionesTest {
         String url = "jdbc:sqlite:" + db;
         MigracionesBase.aplicar(db);
 
-        // Se simula una base en V17 con las columnas ya creadas por Hibernate y un dato sintético
+        // Se simula una base en V17 (con las columnas ya creadas por Hibernate) y un dato sintético
         try (Connection c = DriverManager.getConnection(url)) {
-            c.createStatement().execute("DELETE FROM schema_migraciones WHERE version = 18");
+            c.createStatement().execute("DELETE FROM schema_migraciones WHERE version >= 18");
             c.createStatement().execute("INSERT INTO clientes (cedula, nombre, telefono, etiqueta) "
                     + "VALUES ('0000000001', 'Cliente sintético', '3000000000', 'Tipo 1')");
         }
@@ -97,7 +97,7 @@ class EsquemaMigracionesTest {
             assertThat(rs.next()).isTrue();
             assertThat(rs.getString(1)).isEqualTo("3000000000");
             assertThat(rs.getString(2)).isEqualTo("Tipo 1");
-            assertThat(rs.getInt(3)).isEqualTo(18);
+            assertThat(rs.getInt(3)).isEqualTo(MigracionesBase.ultimaVersion());
         }
     }
 

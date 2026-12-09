@@ -1,5 +1,7 @@
 package com.misgastos.controller;
 
+import com.misgastos.service.CalendarioExportService;
+import javafx.scene.control.ButtonBar;
 import com.misgastos.model.Empleado;
 import com.misgastos.model.Programacion;
 import com.misgastos.model.Turno;
@@ -98,11 +100,17 @@ public class CalendarioTurnosController {
 
     private YearMonth mes = YearMonth.now();
 
+    /** Algún turno activo lleva refuerzo de recaudo: se marcan los días 1 y 16 (domingo → lunes). */
+    private boolean hayRefuerzoRecaudo;
+
     private Map<LocalDate, List<Novedad>> novedadesPorDia = new HashMap<>();
 
     @Autowired
     private NovedadService novedadService;
     
+    @Autowired
+    private CalendarioExportService calendarioExportService;
+
     @Autowired
     private TurnosExportService turnosExportService;
     
@@ -185,7 +193,60 @@ public class CalendarioTurnosController {
      * Exporta a Excel los turnos del mes que se ve en el calendario (hoja "Turnos" y hoja "Configuracion").
      * Solo lee: no cambia ningún dato.
      */
+    /**
+     * Botón Exportar del calendario: pregunta el formato. Excel exporta la tabla del mes;
+     * PDF guarda el calendario tal como se ve en pantalla. Ninguno cambia datos.
+     */
     public void handleExportar() {
+        ButtonType excel = new ButtonType("Excel");
+        ButtonType pdf = new ButtonType("PDF (como se ve)");
+        ButtonType cancelar = new ButtonType("Cancelar", ButtonBar.ButtonData.CANCEL_CLOSE);
+        Alert formato = new Alert(Alert.AlertType.CONFIRMATION,
+                "¿En qué formato quieres exportar el calendario del mes?", excel, pdf, cancelar);
+        formato.setTitle("Exportar calendario");
+        formato.setHeaderText(null);
+        Optional<ButtonType> r = formato.showAndWait();
+        if (r.isEmpty() || r.get() == cancelar) {
+            return;
+        }
+        if (r.get() == pdf) {
+            exportarPdf();
+        } else {
+            exportarExcel();
+        }
+    }
+
+    /** Guarda el calendario del mes en PDF, con el estilo del comprobante de nómina (blanco y negro). */
+    private void exportarPdf() {
+        String nombreMes = mes.getMonth().getDisplayName(TextStyle.FULL, ES);
+        nombreMes = Character.toUpperCase(nombreMes.charAt(0)) + nombreMes.substring(1);
+        try {
+            FileChooser selector = new FileChooser();
+            selector.setTitle("Exportar calendario a PDF");
+            selector.setInitialFileName("Calendario_" + nombreMes + "_" + mes.getYear() + ".pdf");
+            selector.getExtensionFilters().add(new FileChooser.ExtensionFilter("PDF (*.pdf)", "*.pdf"));
+            File archivo = selector.showSaveDialog(gridMes.getScene().getWindow());
+            if (archivo == null) {
+                log.debug("Exportar calendario a PDF cancelado por el usuario");
+                return;
+            }
+            if (!calendarioExportService.exportarPdf(mes, archivo)) {
+                avisoExportacion(Alert.AlertType.INFORMATION, "Exportar calendario",
+                        "No hay turnos guardados en " + nombreMes + " " + mes.getYear() + " para exportar.");
+                return;
+            }
+            avisoExportacion(Alert.AlertType.INFORMATION, "Calendario exportado",
+                    "Se exportó el calendario de " + nombreMes + " " + mes.getYear() + ".\n\n"
+                            + archivo.getAbsolutePath());
+        } catch (Exception e) {
+            log.error("No se pudo exportar el calendario a PDF", e);
+            avisoExportacion(Alert.AlertType.ERROR, "No se pudo exportar",
+                    "Revisa que el archivo no esté abierto en otro programa.\n\n"
+                            + (e.getMessage() == null ? "Error inesperado" : e.getMessage()));
+        }
+    }
+
+    private void exportarExcel() {
         String nombreMes = mes.getMonth().getDisplayName(TextStyle.FULL, ES);
         nombreMes = Character.toUpperCase(nombreMes.charAt(0)) + nombreMes.substring(1);
         try {
@@ -357,6 +418,7 @@ public class CalendarioTurnosController {
     private void cargar() {
         try {
             List<Turno> turnos = turnoService.listarTodos();
+            hayRefuerzoRecaudo = turnos.stream().anyMatch(t -> t.isActivo() && t.isRefuerzoRecaudo());
             Map<Long, String[]> colores = coloresPorTurno(turnos);
 
             LocalDate primero = mes.atDay(1);
@@ -560,6 +622,14 @@ public class CalendarioTurnosController {
                 + (especial ? ROJO : "#3A4056") + ";");
         HBox cabecera = new HBox(numero);
         cabecera.setAlignment(Pos.CENTER_LEFT);
+        boolean recaudo = hayRefuerzoRecaudo && ProgramacionService.esDiaRecaudo(dia.fecha());
+        if (recaudo) {
+            Label marca = new Label("Recaudo");
+            marca.setStyle("-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #0B6B5C; "
+                    + "-fx-background-color: #D5F1EB; -fx-background-radius: 6; -fx-padding: 0 4;");
+            cabecera.setSpacing(6);
+            cabecera.getChildren().add(marca);
+        }
         if (avisosDelDia != null && !avisosDelDia.isEmpty()) {
             Region relleno = new Region();
             HBox.setHgrow(relleno, Priority.ALWAYS);
@@ -614,6 +684,9 @@ public class CalendarioTurnosController {
         List<String> lineas = new ArrayList<>();
         if (dia.esFestivo()) {
             lineas.add("Festivo: " + dia.nombreFestivo());
+        }
+        if (recaudo) {
+            lineas.add("Día de recaudo: una encargada más en el turno con refuerzo");
         }
         if (avisosDelDia != null) {
             for (String a : avisosDelDia) {

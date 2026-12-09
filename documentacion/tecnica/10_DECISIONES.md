@@ -35,5 +35,8 @@ Actual: se truncan fracciones antes de sumar billeteros y después de agregar ga
 
 La aprobación de DEC-001–008 y DEC-010 sigue pendiente. Las políticas operativas de autorización, revocación y límites de importación se precisan en los criterios de DT-015–019. Cualquier cambio de contrato se registra antes de implementarlo.
 
+### DEC-012 · Refuerzo de recaudo
+**Aprobada por el propietario el 2026-12-08.** Los días 1 y 16 son de recaudo: el turno 1 lleva una persona más, una encargada que hace el recaudo y deja su turno habitual ese día (no es un día extra; ellas eligen quién). Si el día cae domingo pasa al lunes, aunque sea festivo. Se configura por turno con una casilla y no se añaden botones nuevos. Regla [TUR-009](06_REGLAS_NEGOCIO.md). Efecto conocido: el turno que deja la encargada puede mostrar el aviso «Falta gente» ese día.
+
 ### DEC-011 · Revocación de sesiones recordadas
 **Aprobada por el propietario el 2026-12-08.** Una sesión recordada solo abre la aplicación si la cuenta existe y está activa; en otro caso se elimina y se muestra el login. Desactivar, cambiar la contraseña o eliminar una cuenta revoca sus sesiones recordadas en todos los equipos. Reactivar no restaura sesiones. Cambiar la propia contraseña también revoca la propia sesión recordada. SEG-002, DT-015, [TASK-010](11_PLAN_MEJORAS.md#task-010).

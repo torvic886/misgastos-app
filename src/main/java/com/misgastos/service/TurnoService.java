@@ -109,6 +109,23 @@ public class TurnoService {
         return guardado;
     }
 
+    /**
+     * Marca o desmarca el refuerzo de recaudo del turno: los días 1 y 16 (domingo → lunes)
+     * se espera una persona más. No cambia días ya guardados.
+     */
+    public Turno cambiarRefuerzoRecaudo(Long id, boolean refuerzo) {
+        Turno t = obtener(id);
+        if (t.isRefuerzoRecaudo() == refuerzo) {
+            return t;
+        }
+        t.setRefuerzoRecaudo(refuerzo);
+        Turno guardado = turnoRepository.save(t);
+        log.info("Refuerzo de recaudo del turno cambiado");
+        auditoriaService.registrarCambio("EDITAR_TURNO", "Turno " + t.getNombre() + ": refuerzo de recaudo "
+                + (refuerzo ? "activado" : "desactivado"));
+        return guardado;
+    }
+
     public Turno desactivar(Long id) {
         Turno t = obtener(id);
         if (!t.isActivo()) {
