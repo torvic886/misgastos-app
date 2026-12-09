@@ -99,6 +99,12 @@
 							source="recibos-quincena.fxml" />
 					</content>
 				</Tab>
+				<Tab fx:id="tabHorasCambiadas" text="Horas cambiadas">
+					<content>
+						<fx:include fx:id="horasCambiadas"
+							source="horas-cambiadas.fxml" />
+					</content>
+				</Tab>
 			</tabs>
 		</TabPane>
 	</VBox>

@@ -58,6 +58,11 @@ public class NominaController {
     private Tab tabRecibos;
     @FXML
     private RecibosQuincenaController recibosQuincenaController;
+    /** Pestaña «Horas cambiadas» (mejora 7). */
+    @FXML
+    private Tab tabHorasCambiadas;
+    @FXML
+    private HorasCambiadasController horasCambiadasController;
 	@FXML
 	private HorasQuincenaController horasQuincenaController;
 	@FXML
@@ -102,6 +107,11 @@ public class NominaController {
 				horasQuincenaController.recargar();
 			}
 		});
+        tabHorasCambiadas.setOnSelectionChanged(e -> {
+            if (tabHorasCambiadas.isSelected()) {
+                horasCambiadasController.recargar();
+            }
+        });
         tabRecibos.setOnSelectionChanged(e -> {
             if (tabRecibos.isSelected()) {
                     recibosQuincenaController.recargar();

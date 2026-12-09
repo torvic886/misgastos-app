@@ -99,7 +99,7 @@ Las encargadas siempre intercambian turno (Ana→T2, Bea→T1).
 - **Propuesta:** al aprobar DEC-004, excluir de las horas los días con novedad que quita turno, o bloquear el guardado hasta que se aplique la cobertura.
 - **Riesgo:** alto, porque afecta la nómina. **Prioridad:** **Alta**, pendiente de decisión.
 
-### H-07 · No hay comparación entre lo programado y lo trabajado 🟡
+### H-07 · No hay comparación entre lo programado y lo trabajado ✅ pestaña «Horas cambiadas» en Nómina (2026-12-09)
 
 - **Propuesta:** un reporte por quincena con las filas cuya hora real difiere del horario del turno y su motivo. Solo lectura.
 - **Complejidad:** baja. **Riesgo:** bajo. **Prioridad:** Media.
