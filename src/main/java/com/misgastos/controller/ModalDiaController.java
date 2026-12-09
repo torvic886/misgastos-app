@@ -34,6 +34,8 @@ public class ModalDiaController {
 
     @Autowired
     private ProgramacionService programacionService;
+    @Autowired
+    private com.misgastos.service.ImpactoNominaService impactoNominaService;
 
     private Programacion programacion;
     private Runnable onGuardarCallback;
@@ -109,8 +111,18 @@ public class ModalDiaController {
                 }
             }
 
-            boolean cambio = programacionService.editarHorasDia(programacion.getId(), entrada, salida,
-                    txtMotivo.getText());
+            boolean distintas = !entrada.equals(programacion.getHoraEntrada())
+                    || !salida.equals(programacion.getHoraSalida());
+            String motivo = txtMotivo.getText();
+            boolean[] cambios = { false };
+            if (!AvisoQuincenaCerrada.guardar(impactoNominaService,
+                    distintas ? java.util.List.of(programacion.getFecha()) : java.util.List.of(),
+                    "editar horas de " + programacion.getEmpleado().getNombre() + " el " + programacion.getFecha(),
+                    () -> cambios[0] = programacionService.editarHorasDia(programacion.getId(), entrada, salida,
+                            motivo))) {
+                return;
+            }
+            boolean cambio = cambios[0];
             log.info(cambio ? "Horas del día guardadas" : "Horas del día sin cambios");
             terminar();
         } catch (Exception e) {
@@ -123,7 +135,14 @@ public class ModalDiaController {
     private void handleRestablecer() {
         ocultarError();
         try {
-            boolean cambio = programacionService.restablecerHorasDia(programacion.getId());
+            boolean[] cambios = { false };
+            if (!AvisoQuincenaCerrada.guardar(impactoNominaService, java.util.List.of(programacion.getFecha()),
+                    "restablecer horas de " + programacion.getEmpleado().getNombre() + " el "
+                            + programacion.getFecha(),
+                    () -> cambios[0] = programacionService.restablecerHorasDia(programacion.getId()))) {
+                return;
+            }
+            boolean cambio = cambios[0];
             log.info(cambio ? "Horas del día restablecidas" : "El día ya tenía el horario del turno");
             terminar();
         } catch (Exception e) {

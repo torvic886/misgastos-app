@@ -39,7 +39,7 @@ No se ejecutó la aplicación con la base real, para no tocar los datos de produ
 | 19 | Empleados inactivos conservan historial | ✅ | Las llaves foráneas usan `on delete restrict`, y la vigencia por `fecha_ingreso`/`fecha_retiro` (TUR-001). |
 | 20 | Horario histórico al cambiar un turno | ✅ | Cada fila guarda `hora_entrada`/`hora_salida`. «Recalcular horas» es manual, con vista previa. |
 | 21 | Control de cambios (quién, cuándo, por qué) | 🟡 | `GUARDAR_SEMANA` queda en auditoría con el detalle de celdas, usuario y fecha. El «por qué» solo se pide al editar las horas de un día. |
-| 22 | Bloqueo de quincenas liquidadas | ⬜ | Se puede modificar una semana cuyo comprobante ya se emitió, y la reimpresión cambia el valor (DT-005). Ver H-08. |
+| 22 | Bloqueo de quincenas liquidadas | 🟡 aviso por fecha antes de guardar (DEC-016), sin bloqueo | Se puede modificar una semana cuyo comprobante ya se emitió, y la reimpresión cambia el valor (DT-005). Ver H-08. |
 
 ## 3. Resultado de la sonda de rotación
 
@@ -104,7 +104,7 @@ Las encargadas siempre intercambian turno (Ana→T2, Bea→T1).
 - **Propuesta:** un reporte por quincena con las filas cuya hora real difiere del horario del turno y su motivo. Solo lectura.
 - **Complejidad:** baja. **Riesgo:** bajo. **Prioridad:** Media.
 
-### H-08 · Se pueden modificar quincenas ya liquidadas ⬜ (relacionado con DT-005 y DEC-007)
+### H-08 · Se pueden modificar quincenas ya liquidadas 🟡 aviso por fecha implementado el 2026-12-09 (DEC-016); el valor al reimprimir sigue siendo recalculado (DT-005)
 
 - **Propuesta:** advertir, o pedir confirmación con motivo, al guardar o editar una semana que cae en una quincena con comprobante emitido.
 - **Complejidad:** media. **Riesgo:** medio. **Prioridad:** **Alta**.

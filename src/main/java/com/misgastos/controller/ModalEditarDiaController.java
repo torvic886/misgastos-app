@@ -62,6 +62,8 @@ public class ModalEditarDiaController {
     private EmpleadoService empleadoService;
     @Autowired
     private TurnoService turnoService;
+    @Autowired
+    private com.misgastos.service.ImpactoNominaService impactoNominaService;
 
     private LocalDate fecha;
     private Runnable onGuardarCallback;
@@ -235,7 +237,13 @@ public class ModalEditarDiaController {
             return;
         }
         try {
-            int n = programacionService.guardarDia(fecha, celdasDelDia());
+            List<ProgramacionService.Asignacion> delDia = celdasDelDia();
+            int[] cambios = { 0 };
+            if (!AvisoQuincenaCerrada.guardar(impactoNominaService, List.of(fecha), "editar el día " + fecha,
+                    () -> cambios[0] = programacionService.guardarDia(fecha, delDia))) {
+                return;
+            }
+            int n = cambios[0];
             log.info("Día guardado desde el calendario");
             log.debug("Día {} guardado: {} cambios", fecha, n);
             if (onGuardarCallback != null) {

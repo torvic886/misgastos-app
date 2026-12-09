@@ -77,6 +77,9 @@ public class ModalTurnoController {
     @Autowired
     private ProgramacionService programacionService;
 
+    @Autowired
+    private com.misgastos.service.ImpactoNominaService impactoNominaService;
+
     private Turno turno;
     private Runnable onGuardarCallback;
     private int cupos = 1;
@@ -411,7 +414,14 @@ public class ModalTurnoController {
             if (r.isEmpty() || r.get() != ButtonType.YES) {
                 return;
             }
-            int n = programacionService.recalcularHorasTurno(turnoId, desde, hasta);
+            int[] actualizadas = { 0 };
+            if (!AvisoQuincenaCerrada.guardar(impactoNominaService,
+                    cambios.stream().map(ProgramacionService.CambioHora::fecha).toList(),
+                    "horario del turno " + turno.getNombre(),
+                    () -> actualizadas[0] = programacionService.recalcularHorasTurno(turnoId, desde, hasta))) {
+                return;
+            }
+            int n = actualizadas[0];
             log.debug("Horario del turno {} actualizado en {} celdas", turnoId, n);
         } catch (Exception e) {
             // El turno ya quedó guardado: solo se informa

@@ -1405,6 +1405,52 @@ public class ProgramacionService {
 	}
 	
 
+    // ====================== QUINCENAS CERRADAS (DEC-016) ======================
+
+    /**
+     * Aviso para quien va a cambiar turnos u horas en esas fechas: nombra cada quincena que ya
+     * terminó antes de {@code hoy} (la 1 termina el 15; la 2, el último día del mes). Devuelve null
+     * si ninguna. No mira la base ni la nómina: es solo por fecha y no bloquea.
+     */
+    public static String avisoQuincenasCerradas(java.util.Collection<LocalDate> fechas, LocalDate hoy) {
+        java.util.SortedSet<LocalDate> finesCerrados = finesQuincenasCerradas(fechas, hoy);
+        if (finesCerrados.isEmpty()) {
+            return null;
+        }
+        List<String> lineas = new ArrayList<>();
+        for (LocalDate fin : finesCerrados) {
+            lineas.add("• " + nombreQuincena(fin));
+        }
+        log.debug("Cambio en {} quincena(s) ya terminada(s)", lineas.size());
+        return String.join("\n", lineas);
+    }
+
+    /** Último día de cada quincena tocada por esas fechas que ya terminó antes de hoy, en orden. */
+    public static java.util.SortedSet<LocalDate> finesQuincenasCerradas(java.util.Collection<LocalDate> fechas,
+            LocalDate hoy) {
+        java.util.TreeSet<LocalDate> fines = new java.util.TreeSet<>();
+        if (fechas == null || hoy == null) {
+            return fines;
+        }
+        for (LocalDate f : fechas) {
+            if (f == null) {
+                continue;
+            }
+            LocalDate fin = f.getDayOfMonth() <= 15 ? f.withDayOfMonth(15) : YearMonth.from(f).atEndOfMonth();
+            if (fin.isBefore(hoy)) {
+                fines.add(fin);
+            }
+        }
+        return fines;
+    }
+
+    /** "Quincena del 1 al 15 de diciembre de 2026", a partir del último día de la quincena. */
+    public static String nombreQuincena(LocalDate fin) {
+        String desde = fin.getDayOfMonth() == 15 ? "1" : "16";
+        String mes = fin.getMonth().getDisplayName(java.time.format.TextStyle.FULL, new java.util.Locale("es", "CO"));
+        return "Quincena del " + desde + " al " + fin.getDayOfMonth() + " de " + mes + " de " + fin.getYear();
+    }
+
     // ====================== EDITAR UN DÍA (horas reales) ======================
 
     private static final int MAX_MOTIVO = 200;

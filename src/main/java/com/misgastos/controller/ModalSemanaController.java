@@ -94,6 +94,8 @@ public class ModalSemanaController {
 
 	@Autowired
 	private ProgramacionService programacionService;
+	@Autowired
+	private com.misgastos.service.ImpactoNominaService impactoNominaService;
 
 	@Autowired
 	private EmpleadoService empleadoService;
@@ -554,19 +556,50 @@ public class ModalSemanaController {
 	private void handleGuardar() {
 		ocultarError();
 		try {
-			guardarSemanaActual();
-			cerrar();
+			if (guardarSemanaActual()) {
+				cerrar();
+			}
 		} catch (Exception e) {
 			log.error("No se pudo guardar la semana", e);
 			mostrarError(e.getMessage());
 		}
 	}
 
-	private void guardarSemanaActual() {
-		int cambios = programacionService.guardarSemana(lunes, aAsignaciones(), encargadasDerivadas());
+	/** Días de la semana con alguna celda distinta a lo que había al abrir. */
+	private List<LocalDate> diasCambiados() {
+		java.util.Set<Long> personas = new java.util.HashSet<>(celdas.keySet());
+		personas.addAll(original.keySet());
+		List<LocalDate> dias = new ArrayList<>();
+		for (int d = 0; d < 7; d++) {
+			for (Long id : personas) {
+				Long[] ahora = celdas.get(id);
+				Long[] antes = original.get(id);
+				if (!java.util.Objects.equals(ahora == null ? null : ahora[d], antes == null ? null : antes[d])) {
+					dias.add(lunes.plusDays(d));
+					break;
+				}
+			}
+		}
+		return dias;
+	}
+
+	/**
+	 * Guarda la semana. Si algún día cambiado cae en una quincena con comprobantes
+	 * emitidos, pregunta antes; si la respuesta es no, no guarda y devuelve false.
+	 */
+	private boolean guardarSemanaActual() {
+		List<ProgramacionService.Asignacion> asignaciones = aAsignaciones();
+		Map<Long, Long> encargadas = encargadasDerivadas();
+		int[] cambios = { 0 };
+		if (!AvisoQuincenaCerrada.guardar(impactoNominaService, diasCambiados(), "semana del " + lunes,
+				() -> cambios[0] = programacionService.guardarSemana(lunes, asignaciones, encargadas))) {
+			log.info("Guardado de la semana cancelado: quincena terminada");
+			return false;
+		}
 		original = copiarCeldas();
 		log.info("Semana guardada desde el ingreso rápido");
-		log.debug("Guardado de la semana del {}: {} cambios", lunes, cambios);
+		log.debug("Guardado de la semana del {}: {} cambios", lunes, cambios[0]);
+		return true;
 	}
 
 	@FXML
@@ -786,7 +819,9 @@ public class ModalSemanaController {
 			}
 			if (r.get() == guardar) {
 				try {
-					guardarSemanaActual();
+					if (!guardarSemanaActual()) {
+						return;
+					}
 				} catch (Exception e) {
 					log.error("No se pudo guardar la semana antes de cambiar", e);
 					mostrarError(e.getMessage());
