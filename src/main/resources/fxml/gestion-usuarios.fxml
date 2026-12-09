@@ -4,10 +4,9 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 
-<BorderPane xmlns="http://javafx.com/javafx/17"
+<BorderPane styleClass="pantalla-usuarios" xmlns="http://javafx.com/javafx/17"
             xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="com.misgastos.controller.GestionUsuariosController"
-            style="-fx-background-color: #f1f5f9;">
+            fx:controller="com.misgastos.controller.GestionUsuariosController">
 
     <padding>
         <Insets top="15" right="15" bottom="15" left="15"/>
@@ -15,10 +14,9 @@
 
     <!-- PANEL IZQUIERDO: FORMULARIO -->
     <left>
-        <ScrollPane fitToWidth="true" style="-fx-background-color: transparent; -fx-background: transparent;">
-            <VBox spacing="10" 
-                  prefWidth="320" maxWidth="320"
-                  style="-fx-background-color: white; -fx-background-radius: 12; -fx-padding: 16; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.12), 15, 0, 0, 3); -fx-border-color: #cbd5e1; -fx-border-width: 1.5; -fx-border-radius: 12;">
+        <ScrollPane styleClass="usr-desplazable" fitToWidth="true">
+            <VBox styleClass="usr-tarjeta" spacing="10" 
+                  prefWidth="320" maxWidth="320">
                 
                 <VBox.margin>
                     <Insets right="12"/>
@@ -26,121 +24,123 @@
 
             <!-- Header del formulario -->
             <HBox alignment="CENTER_LEFT" spacing="10">
-                <Label text="👤" style="-fx-font-size: 22px;"/>
+                <Region styleClass="icono, icono-usuario, icono-lg" />
                 <VBox spacing="1">
-                    <Label text="Gestión de Usuarios" 
-                           style="-fx-font-weight: bold; -fx-font-size: 15px; -fx-text-fill: #1e293b;"/>
-                    <Label text="Administra usuarios del sistema" 
-                           style="-fx-font-size: 11px; -fx-text-fill: #64748b;"/>
+                    <Label styleClass="usr-titulo" text="Gestión de Usuarios"/>
+                    <Label styleClass="usr-subtitulo" text="Administra usuarios del sistema"/>
                 </VBox>
             </HBox>
 
-            <Separator style="-fx-background-color: #e2e8f0;"/>
+            <Separator styleClass="usr-separador"/>
 
             <!-- Username -->
             <VBox spacing="5">
-                <Label text="Usuario:" 
-                       style="-fx-font-size: 11px; -fx-font-weight: 600; -fx-text-fill: #334155;"/>
-                <TextField fx:id="txtUsername" 
-                           promptText="Nombre de usuario"
-                           style="-fx-background-color: white; -fx-border-color: #cbd5e1; -fx-border-width: 1; -fx-border-radius: 6; -fx-background-radius: 6; -fx-padding: 6 8; -fx-font-size: 12px;"/>
+                <Label styleClass="usr-etiqueta" text="Usuario:"/>
+                <TextField styleClass="usr-campo" fx:id="txtUsername" 
+                           promptText="Nombre de usuario"/>
             </VBox>
 
             <!-- Contraseña -->
             <VBox spacing="5">
-                <Label text="Contraseña:" 
-                       style="-fx-font-size: 11px; -fx-font-weight: 600; -fx-text-fill: #334155;"/>
-                <PasswordField fx:id="txtPassword" 
-                               promptText="Contraseña"
-                               style="-fx-background-color: white; -fx-border-color: #cbd5e1; -fx-border-width: 1; -fx-border-radius: 6; -fx-background-radius: 6; -fx-padding: 6 8; -fx-font-size: 12px;"/>
+                <Label styleClass="usr-etiqueta" text="Contraseña:"/>
+                <PasswordField styleClass="usr-campo" fx:id="txtPassword" 
+                               promptText="Contraseña"/>
             </VBox>
 
             <!-- Rol -->
             <VBox spacing="5">
-                <Label text="Rol:" 
-                       style="-fx-font-size: 11px; -fx-font-weight: 600; -fx-text-fill: #334155;"/>
-                <ComboBox fx:id="cmbRol" 
+                <Label styleClass="usr-etiqueta" text="Rol:"/>
+                <ComboBox styleClass="usr-selector" fx:id="cmbRol" 
                           maxWidth="Infinity"
-                          promptText="Seleccione rol"
-                          style="-fx-background-color: white; -fx-border-color: #cbd5e1; -fx-border-width: 1; -fx-border-radius: 6; -fx-background-radius: 6; -fx-padding: 5;"/>
+                          promptText="Seleccione rol"/>
             </VBox>
 
             <!-- Avatar -->
             <VBox spacing="5">
-                <Label text="Avatar:"
-                       style="-fx-font-size: 11px; -fx-font-weight: 600; -fx-text-fill: #334155;"/>
-                <ComboBox fx:id="cmbAvatar"
+                <Label styleClass="usr-etiqueta" text="Avatar:"/>
+                <ComboBox styleClass="usr-selector" fx:id="cmbAvatar"
                           maxWidth="Infinity"
-                          promptText="Seleccione avatar"
-                          style="-fx-background-color: white; -fx-border-color: #cbd5e1; -fx-border-width: 1; -fx-border-radius: 6; -fx-background-radius: 6; -fx-padding: 5;"/>
+                          promptText="Seleccione avatar"/>
             </VBox>
 
             <!-- Usuario Activo -->
-            <HBox spacing="8" alignment="CENTER_LEFT" 
-                  style="-fx-background-color: #f8fafc; -fx-padding: 8 10; -fx-background-radius: 6; -fx-border-color: #e2e8f0; -fx-border-width: 1; -fx-border-radius: 6;">
-                <CheckBox fx:id="chkActivo" 
-                          selected="true"
-                          style="-fx-font-size: 12px;"/>
-                <Label text="Usuario activo" 
-                       style="-fx-font-size: 12px; -fx-text-fill: #475569; -fx-font-weight: 500;"/>
+            <HBox styleClass="usr-caja-activo" spacing="8" alignment="CENTER_LEFT">
+                <CheckBox styleClass="usr-casilla" fx:id="chkActivo" 
+                          selected="true"/>
+                <Label styleClass="usr-texto-casilla" text="Usuario activo"/>
             </HBox>
 
-            <Separator style="-fx-background-color: #e2e8f0;"/>
+            <Separator styleClass="usr-separador"/>
 
             <!-- Botones de acción -->
             <VBox spacing="8">
                 <!-- Crear Usuario -->
-                <Button text="✓ Crear Usuario" 
+                <Button styleClass="usr-boton-crear" text="Crear Usuario" 
                         onAction="#handleCrear"
                         maxWidth="Infinity"
-                        prefHeight="34"
-                        style="-fx-background-color: #2563eb; -fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 12px; -fx-background-radius: 6; -fx-cursor: hand;"/>
+                        prefHeight="34">
+                	<graphic>
+                		<Region styleClass="icono, icono-check" />
+                	</graphic>
+                </Button>
 
                 <!-- Guardar Cambios -->
-                <Button text="💾 Guardar Cambios" 
+                <Button styleClass="usr-boton-guardar" text="Guardar Cambios" 
                         onAction="#handleActualizar"
                         maxWidth="Infinity"
-                        prefHeight="32"
-                        style="-fx-background-color: #059669; -fx-text-fill: white; -fx-font-weight: 600; -fx-font-size: 11px; -fx-background-radius: 6; -fx-cursor: hand;"/>
+                        prefHeight="32">
+                	<graphic>
+                		<Region styleClass="icono, icono-guardar" />
+                	</graphic>
+                </Button>
 
                 <!-- Cambiar Contraseña -->
-                <Button text="🔑 Cambiar Contraseña" 
+                <Button styleClass="usr-boton-clave" text="Cambiar Contraseña" 
                         onAction="#handleCambiarPassword"
                         maxWidth="Infinity"
-                        prefHeight="32"
-                        style="-fx-background-color: #d97706; -fx-text-fill: white; -fx-font-weight: 600; -fx-font-size: 11px; -fx-background-radius: 6; -fx-cursor: hand;"/>
+                        prefHeight="32">
+                	<graphic>
+                		<Region styleClass="icono, icono-llave" />
+                	</graphic>
+                </Button>
 
                 <!-- Eliminar Usuario -->
-                <Button text="✕ Eliminar Usuario" 
+                <Button styleClass="usr-boton-eliminar" text="Eliminar Usuario" 
                         onAction="#handleEliminar"
                         maxWidth="Infinity"
-                        prefHeight="32"
-                        style="-fx-background-color: #dc2626; -fx-text-fill: white; -fx-font-weight: 600; -fx-font-size: 11px; -fx-background-radius: 6; -fx-cursor: hand;"/>
+                        prefHeight="32">
+                	<graphic>
+                		<Region styleClass="icono, icono-cerrar" />
+                	</graphic>
+                </Button>
 
-                <Separator style="-fx-background-color: #e2e8f0;"/>
+                <Separator styleClass="usr-separador"/>
 
                 <!-- Limpiar Formulario -->
-                <Button text="⟲ Limpiar Formulario" 
+                <Button styleClass="usr-boton-neutro" text="Limpiar Formulario" 
                         onAction="#handleLimpiar"
                         maxWidth="Infinity"
-                        prefHeight="30"
-                        style="-fx-background-color: #64748b; -fx-text-fill: white; -fx-font-weight: 600; -fx-font-size: 11px; -fx-background-radius: 6; -fx-cursor: hand;"/>
+                        prefHeight="30">
+                	<graphic>
+                		<Region styleClass="icono, icono-actualizar" />
+                	</graphic>
+                </Button>
             </VBox>
 
-            <Separator style="-fx-background-color: #e2e8f0;"/>
+            <Separator styleClass="usr-separador"/>
 
             <!-- Panel de información adicional -->
-            <VBox spacing="8" style="-fx-background-color: #f0f9ff; -fx-padding: 12; -fx-background-radius: 8; -fx-border-color: #bae6fd; -fx-border-width: 1; -fx-border-radius: 8;">
-                <Label text="ℹ️ Información" 
-                       style="-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #0369a1;"/>
+            <VBox styleClass="usr-caja-info" spacing="8">
+                <Label styleClass="usr-titulo-info" text="Información">
+                	<graphic>
+                		<Region styleClass="icono, icono-info" />
+                	</graphic>
+                </Label>
                 
                 <VBox spacing="4">
-                    <Label text="• Al crear un usuario, asigne un rol apropiado" 
-                           style="-fx-font-size: 10px; -fx-text-fill: #475569; -fx-wrap-text: true;"/>
-                    <Label text="• Las contraseñas deben ser seguras" 
-                           style="-fx-font-size: 10px; -fx-text-fill: #475569; -fx-wrap-text: true;"/>
-                    <Label text="• Usuarios inactivos no pueden ingresar" 
-                           style="-fx-font-size: 10px; -fx-text-fill: #475569; -fx-wrap-text: true;"/>
+                    <Label styleClass="usr-nota" text="• Al crear un usuario, asigne un rol apropiado"/>
+                    <Label styleClass="usr-nota" text="• Las contraseñas deben ser seguras"/>
+                    <Label styleClass="usr-nota" text="• Usuarios inactivos no pueden ingresar"/>
                 </VBox>
             </VBox>
 
@@ -150,83 +150,74 @@
 
     <!-- PANEL DERECHO: TABLA DE USUARIOS -->
     <center>
-        <VBox spacing="12" 
-              style="-fx-background-color: white; -fx-background-radius: 12; -fx-padding: 16; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.12), 15, 0, 0, 3); -fx-border-color: #cbd5e1; -fx-border-width: 1.5; -fx-border-radius: 12;">
+        <VBox styleClass="usr-tarjeta" spacing="12">
 
             <!-- Header de la tabla -->
             <HBox alignment="CENTER_LEFT" spacing="10">
                 <HBox alignment="CENTER_LEFT" spacing="10" HBox.hgrow="ALWAYS">
-                    <Label text="📋" style="-fx-font-size: 20px;"/>
+                    <Region styleClass="icono, icono-lista, icono-lg" />
                     <VBox spacing="1">
-                        <Label text="Lista de Usuarios" 
-                               style="-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #1e293b;"/>
-                        <Label text="Visualiza y gestiona usuarios" 
-                               style="-fx-font-size: 11px; -fx-text-fill: #64748b;"/>
+                        <Label styleClass="usr-titulo" text="Lista de Usuarios"/>
+                        <Label styleClass="usr-subtitulo" text="Visualiza y gestiona usuarios"/>
                     </VBox>
                 </HBox>
                 
-                <Button text="🔄 Actualizar" 
-                        onAction="#handleRefrescar"
-                        style="-fx-background-color: #e0e7ff; -fx-text-fill: #4f46e5; -fx-font-weight: 600; -fx-padding: 6 12; -fx-background-radius: 6; -fx-cursor: hand; -fx-font-size: 11px;"/>
+                <Button styleClass="usr-boton-suave" text="Actualizar" 
+                        onAction="#handleRefrescar">
+                	<graphic>
+                		<Region styleClass="icono, icono-actualizar" />
+                	</graphic>
+                </Button>
             </HBox>
 
-            <Separator style="-fx-background-color: #e2e8f0;"/>
+            <Separator styleClass="usr-separador"/>
 
             <!-- Tabla -->
-            <TableView fx:id="tblUsuarios" VBox.vgrow="ALWAYS"
-                       style="-fx-background-color: transparent; -fx-background-radius: 8; -fx-border-color: #e2e8f0; -fx-border-width: 1; -fx-border-radius: 8;">
+            <TableView styleClass="usr-tabla" fx:id="tblUsuarios" VBox.vgrow="ALWAYS">
                 <columns>
-                    <TableColumn fx:id="colId" text="ID" prefWidth="60" 
-                                 style="-fx-alignment: CENTER;"/>
+                    <TableColumn styleClass="usr-centro" fx:id="colId" text="ID" prefWidth="60"/>
                     <TableColumn fx:id="colUsername" text="Usuario" prefWidth="160"/>
                     <TableColumn fx:id="colRol" text="Rol" prefWidth="130"/>
-                    <TableColumn fx:id="colActivo" text="Estado" prefWidth="90" 
-                                 style="-fx-alignment: CENTER;"/>
+                    <TableColumn styleClass="usr-centro" fx:id="colActivo" text="Estado" prefWidth="90"/>
                     <TableColumn fx:id="colFechaCreacion" text="Fecha Creación" prefWidth="150"/>
                 </columns>
+            	<placeholder>
+            		<Label text="No hay usuarios registrados" styleClass="card-hint" />
+            	</placeholder>
             	<placeholder>
             		<Label text="No hay usuarios registrados" styleClass="card-hint" />
             	</placeholder>
             </TableView>
             
                         <!-- PERMISOS POR VENTANA -->
-            <VBox fx:id="panelPermisos" spacing="10" disable="true"
-                  style="-fx-background-color: #f8fafc; -fx-padding: 12; -fx-background-radius: 8; -fx-border-color: #e2e8f0; -fx-border-width: 1; -fx-border-radius: 8;">
+            <VBox styleClass="usr-panel-permisos" fx:id="panelPermisos" spacing="10" disable="true">
 
                 <HBox alignment="CENTER_LEFT" spacing="8">
-                    <Label fx:id="lblPermisosDe" text="Permisos: seleccione un usuario"
-                           maxWidth="Infinity" HBox.hgrow="ALWAYS"
-                           style="-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #1e293b;"/>
-                    <Label text="Plantilla:" style="-fx-font-size: 11px; -fx-text-fill: #475569;"/>
+                    <Label styleClass="usr-titulo-permisos" fx:id="lblPermisosDe" text="Permisos: seleccione un usuario"
+                           maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+                    <Label styleClass="usr-texto-plantilla" text="Plantilla:"/>
                     <ComboBox fx:id="cmbPlantilla" prefWidth="150"/>
-                    <Button text="Aplicar" onAction="#handleAplicarPlantilla"
-                            style="-fx-background-color: #e0e7ff; -fx-text-fill: #4f46e5; -fx-font-weight: 600; -fx-background-radius: 6; -fx-cursor: hand; -fx-font-size: 11px;"/>
+                    <Button styleClass="usr-boton-suave" text="Aplicar" onAction="#handleAplicarPlantilla"/>
                 </HBox>
 
                 <HBox fx:id="boxPermisos" spacing="40"/>
 
                 <HBox alignment="CENTER_LEFT" spacing="8">
-                    <Label fx:id="lblPermisosEstado" text=""
-                           maxWidth="Infinity" HBox.hgrow="ALWAYS"
-                           style="-fx-font-size: 11px; -fx-text-fill: #64748b;"/>
-                    <Button text="Volver a los del rol" onAction="#handleRestaurarPermisos"
-                            style="-fx-background-color: #64748b; -fx-text-fill: white; -fx-font-weight: 600; -fx-background-radius: 6; -fx-cursor: hand; -fx-font-size: 11px;"/>
-                    <Button text="Guardar permisos" onAction="#handleGuardarPermisos"
-                            style="-fx-background-color: #059669; -fx-text-fill: white; -fx-font-weight: 600; -fx-background-radius: 6; -fx-cursor: hand; -fx-font-size: 11px;"/>
+                    <Label styleClass="usr-subtitulo" fx:id="lblPermisosEstado" text=""
+                           maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+                    <Button styleClass="usr-boton-neutro" text="Volver a los del rol" onAction="#handleRestaurarPermisos"/>
+                    <Button styleClass="usr-boton-guardar" text="Guardar permisos" onAction="#handleGuardarPermisos"/>
                 </HBox>
             </VBox>
 
             <!-- Footer con totales -->
-            <HBox spacing="8" alignment="CENTER" 
-                  style="-fx-background-color: linear-gradient(to right, #f8fafc, #f1f5f9); -fx-padding: 10; -fx-background-radius: 8; -fx-border-color: #e2e8f0; -fx-border-width: 1; -fx-border-radius: 8;">
+            <HBox styleClass="usr-barra-total" spacing="8" alignment="CENTER">
                 
                 <HBox spacing="6" alignment="CENTER">
-                    <Label text="👥" style="-fx-font-size: 16px;"/>
-                    <Label text="Total:" 
-                           style="-fx-font-size: 12px; -fx-text-fill: #64748b; -fx-font-weight: 500;"/>
-                    <Label fx:id="lblTotalUsuarios" 
-                           text="0" 
-                           style="-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #2563eb;"/>
+                    <Region styleClass="icono, icono-usuarios, icono-md" />
+                    <Label styleClass="usr-total-etiqueta" text="Total:"/>
+                    <Label styleClass="usr-total-valor" fx:id="lblTotalUsuarios" 
+                           text="0"/>
                 </HBox>
             </HBox>
 

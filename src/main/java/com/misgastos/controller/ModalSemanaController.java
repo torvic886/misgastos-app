@@ -1,5 +1,6 @@
 package com.misgastos.controller;
 
+import com.misgastos.util.ColoresTurno;
 import com.misgastos.model.Empleado;
 import com.misgastos.model.Turno;
 import com.misgastos.service.EmpleadoService;
@@ -68,11 +69,8 @@ public class ModalSemanaController {
 	private static final String[] NOMBRES_DIA = { "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom" };
 
 	// Colores {fondo, texto}, los mismos del calendario
-	private static final String[] AZUL = { "#DCE7FF", "#1D3FA8" };
-	private static final String[] VERDE = { "#D5F1EB", "#0B6B5C" };
-	private static final String[] NARANJA = { "#FFE6C7", "#8A4B08" };
-	private static final String[] MORADO = { "#EDE9FE", "#5B21B6" };
-	private static final String[] GRIS = { "#ECEEF4", "#5B6378" };
+	private static final String[] AZUL = ColoresTurno.AZUL;
+	private static final String[] GRIS = ColoresTurno.GRIS;
 	private static final String ROJO = "#BE123C";
 
 	@FXML
@@ -141,17 +139,11 @@ public class ModalSemanaController {
 
 	private void cargarTurnos() {
 		turnosPorId = new HashMap<>();
-		colores = new HashMap<>();
-		int indice = 0;
-		for (Turno t : turnoService.listarTodos()) {
+		List<Turno> todos = turnoService.listarTodos();
+		for (Turno t : todos) {
 			turnosPorId.put(t.getId(), t);
-			if (ETIQUETA_MEDIO.equals(t.getEtiqueta())) {
-				colores.put(t.getId(), NARANJA);
-			} else {
-				colores.put(t.getId(), indice == 0 ? AZUL : indice == 1 ? VERDE : MORADO);
-				indice++;
-			}
 		}
+		colores = ColoresTurno.porTurno(todos, ETIQUETA_MEDIO);
 		turnosActivos = turnoService.listarActivos().stream().sorted(Comparator.comparingInt(Turno::getOrden))
 				.collect(Collectors.toList());
 	}

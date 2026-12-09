@@ -1,5 +1,6 @@
 package com.misgastos.controller;
 
+import com.misgastos.util.Iconos;
 import com.misgastos.model.ClaveParametro;
 import com.misgastos.model.ParametroNomina;
 import com.misgastos.service.ParametroNominaService;
@@ -143,8 +144,8 @@ public class NominaController {
 				c -> new SimpleStringProperty(c.getValue().getNota() == null ? "" : c.getValue().getNota()));
 
 		colParAcciones.setCellFactory(column -> new TableCell<ParametroNomina, Void>() {
-			private final Button btnEditar = new Button("✏ Editar");
-			private final Button btnEliminar = new Button("🗑");
+			private final Button btnEditar = Iconos.boton("editar", "Editar");
+			private final Button btnEliminar = Iconos.botonSoloIcono("eliminar", "Eliminar");
 			private final HBox contenedor = new HBox(5, btnEditar, btnEliminar);
 
 			{
@@ -153,7 +154,7 @@ public class NominaController {
 
 				btnEliminar.getStyleClass().add("danger-button");
 				btnEliminar.setStyle("-fx-font-size: 11px; -fx-padding: 5 10; "
-						+ "-fx-background-color: #ef4444; -fx-text-fill: white;");
+						+ "-fx-background-color: #dc2626; -fx-text-fill: white; -icono-color: white;");
 
 				btnEditar.setOnAction(e -> abrirModal(getTableView().getItems().get(getIndex())));
 				btnEliminar.setOnAction(e -> eliminar(getTableView().getItems().get(getIndex())));

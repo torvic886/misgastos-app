@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.scene.layout.Region?>
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.DatePicker?>
@@ -14,7 +15,11 @@
     </padding>
 
     <children>
-        <Label text="📄 Reportes y Exportación" styleClass="content-title"/>
+        <Label text="Reportes y Exportación" styleClass="content-title">
+        	<graphic>
+        		<Region styleClass="icono, icono-documento" />
+        	</graphic>
+        </Label>
         <Label text="Exporta tus gastos a Excel o PDF para análisis externos" styleClass="content-subtitle"/>
 
         <!-- Exportar todos -->
@@ -23,8 +28,16 @@
             <Label text="Genera un archivo con todos tus gastos registrados" style="-fx-text-fill: #718096;"/>
             
             <HBox spacing="15">
-                <Button text="📊 Exportar a Excel" onAction="#handleExportarTodosExcel" styleClass="primary-button" prefWidth="200"/>
-                <Button text="📑 Exportar a PDF" onAction="#handleExportarTodosPDF" styleClass="secondary-button" prefWidth="200"/>
+                <Button text="Exportar a Excel" onAction="#handleExportarTodosExcel" styleClass="primary-button" prefWidth="200">
+                	<graphic>
+                		<Region styleClass="icono, icono-grafico" />
+                	</graphic>
+                </Button>
+                <Button text="Exportar a PDF" onAction="#handleExportarTodosPDF" styleClass="secondary-button" prefWidth="200">
+                	<graphic>
+                		<Region styleClass="icono, icono-documento" />
+                	</graphic>
+                </Button>
             </HBox>
         </VBox>
 
@@ -48,8 +61,16 @@
             </HBox>
 
             <HBox spacing="15">
-                <Button text="📅 Exportar a Excel" onAction="#handleExportarPorFechaExcel" styleClass="primary-button" prefWidth="200"/>
-                <Button text="📅 Exportar a PDF" onAction="#handleExportarPorFechaPDF" styleClass="secondary-button" prefWidth="200"/>
+                <Button text="Exportar a Excel" onAction="#handleExportarPorFechaExcel" styleClass="primary-button" prefWidth="200">
+                	<graphic>
+                		<Region styleClass="icono, icono-calendario" />
+                	</graphic>
+                </Button>
+                <Button text="Exportar a PDF" onAction="#handleExportarPorFechaPDF" styleClass="secondary-button" prefWidth="200">
+                	<graphic>
+                		<Region styleClass="icono, icono-calendario" />
+                	</graphic>
+                </Button>
             </HBox>
         </VBox>
 
@@ -57,12 +78,20 @@
         <VBox spacing="10" style="-fx-background-color: #ebf8ff; -fx-background-radius: 8; -fx-padding: 20;">
             <Label text="ℹ️ Información sobre los reportes:" style="-fx-font-weight: bold; -fx-text-fill: #2c5282;"/>
             
-            <Label text="📊 Reportes Excel:" style="-fx-font-weight: bold; -fx-text-fill: #2d3748; -fx-padding: 10 0 5 0;"/>
+            <Label text="Reportes Excel:" style="-fx-font-weight: bold; -fx-text-fill: #2d3748; -fx-padding: 10 0 5 0; -icono-color: #2d3748;">
+            	<graphic>
+            		<Region styleClass="icono, icono-grafico" />
+            	</graphic>
+            </Label>
             <Label text="• Formato .xlsx con encabezados y filtros automáticos" style="-fx-text-fill: #2d3748;"/>
             <Label text="• Se calculan totales automáticamente" style="-fx-text-fill: #2d3748;"/>
             <Label text="• Compatible con Excel, Google Sheets y LibreOffice" style="-fx-text-fill: #2d3748;"/>
             
-            <Label text="📑 Reportes PDF:" style="-fx-font-weight: bold; -fx-text-fill: #2d3748; -fx-padding: 10 0 5 0;"/>
+            <Label text="Reportes PDF:" style="-fx-font-weight: bold; -fx-text-fill: #2d3748; -fx-padding: 10 0 5 0; -icono-color: #2d3748;">
+            	<graphic>
+            		<Region styleClass="icono, icono-documento" />
+            	</graphic>
+            </Label>
             <Label text="• Formato profesional listo para imprimir o compartir" style="-fx-text-fill: #2d3748;"/>
             <Label text="• Incluye fecha de generación y totales" style="-fx-text-fill: #2d3748;"/>
             <Label text="• Ideal para presentaciones y reportes formales" style="-fx-text-fill: #2d3748;"/>

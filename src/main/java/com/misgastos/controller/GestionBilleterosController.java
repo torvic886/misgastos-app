@@ -1,5 +1,6 @@
 package com.misgastos.controller;
 
+import com.misgastos.util.Iconos;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -189,8 +190,8 @@ public class GestionBilleterosController {
 		// Columna Acciones
 
 		colAcciones.setCellFactory(column -> new TableCell<Billetero, Void>() {
-			private final Button btnEditar = new Button("✏ Editar");
-			private final Button btnEliminar = new Button("🗑");
+			private final Button btnEditar = Iconos.boton("editar", "Editar");
+			private final Button btnEliminar = Iconos.botonSoloIcono("eliminar", "Eliminar");
 			private final HBox container = new HBox(5, btnEditar, btnEliminar);
 
 			{
@@ -199,7 +200,7 @@ public class GestionBilleterosController {
 
 				btnEliminar.getStyleClass().add("danger-button");
 				btnEliminar.setStyle(
-						"-fx-font-size: 11px; -fx-padding: 5 10; -fx-background-color: #ef4444; -fx-text-fill: white;");
+						"-fx-font-size: 11px; -fx-padding: 5 10; -fx-background-color: #dc2626; -fx-text-fill: white; -icono-color: white;");
 
 				// container.setAlignment(Pos.CENTER);
 

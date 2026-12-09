@@ -40,7 +40,11 @@
 			<VBox spacing="1" alignment="CENTER" HBox.hgrow="ALWAYS"
 				maxWidth="Infinity" styleClass="inicio-card"
 				style="-fx-padding: 4 8;">
-				<Label text="📅 Hoy" styleClass="inicio-kpi-titulo" />
+				<Label text="Hoy" styleClass="inicio-kpi-titulo">
+					<graphic>
+						<Region styleClass="icono, icono-calendario" />
+					</graphic>
+				</Label>
 				<Label fx:id="lblTotalHoy" text="0"
 					styleClass="inicio-kpi-valor" />
 				<HBox fx:id="hboxCambioHoy" alignment="CENTER"
@@ -52,7 +56,11 @@
 			<VBox spacing="1" alignment="CENTER" HBox.hgrow="ALWAYS"
 				maxWidth="Infinity" styleClass="inicio-card"
 				style="-fx-padding: 4 8;">
-				<Label text="📆 Esta Semana" styleClass="inicio-kpi-titulo" />
+				<Label text="Esta Semana" styleClass="inicio-kpi-titulo">
+					<graphic>
+						<Region styleClass="icono, icono-calendario" />
+					</graphic>
+				</Label>
 				<Label fx:id="lblTotalSemana" text="0"
 					styleClass="inicio-kpi-valor" />
 				<HBox fx:id="hboxCambioSemana" alignment="CENTER"
@@ -64,7 +72,11 @@
 			<VBox spacing="1" alignment="CENTER" HBox.hgrow="ALWAYS"
 				maxWidth="Infinity" styleClass="inicio-card"
 				style="-fx-padding: 4 8;">
-				<Label text="📊 Este Mes" styleClass="inicio-kpi-titulo" />
+				<Label text="Este Mes" styleClass="inicio-kpi-titulo">
+					<graphic>
+						<Region styleClass="icono, icono-grafico" />
+					</graphic>
+				</Label>
 				<Label fx:id="lblTotalMes" text="0"
 					styleClass="inicio-kpi-valor" />
 				<HBox fx:id="hboxCambioMes" alignment="CENTER"
@@ -76,7 +88,11 @@
 			<VBox spacing="1" alignment="CENTER" HBox.hgrow="ALWAYS"
 				maxWidth="Infinity" styleClass="inicio-card"
 				style="-fx-padding: 4 8;">
-				<Label text="📈 Este Año" styleClass="inicio-kpi-titulo" />
+				<Label text="Este Año" styleClass="inicio-kpi-titulo">
+					<graphic>
+						<Region styleClass="icono, icono-tendencia" />
+					</graphic>
+				</Label>
 				<Label fx:id="lblTotalAnio" text="0"
 					styleClass="inicio-kpi-valor" />
 				<HBox fx:id="hboxCambioAnio" alignment="CENTER"
@@ -107,7 +123,7 @@
 		<VBox fx:id="panelPresupuestos" visible="false" managed="false"
 			spacing="6" maxWidth="Infinity" styleClass="inicio-card">
 			<HBox alignment="CENTER_LEFT" spacing="8">
-				<Label text="💰" style="-fx-font-size: 14px;" />
+				<Region styleClass="icono, icono-billetera, icono-md" />
 				<Label text="Presupuesto del mes"
 					style="-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #1e293b;" />
 				<Region HBox.hgrow="ALWAYS" />
@@ -123,8 +139,12 @@
 			prefHeight="205" maxHeight="205">
 			<VBox spacing="4" HBox.hgrow="ALWAYS" maxWidth="Infinity"
 				prefWidth="100" styleClass="inicio-card" style="-fx-padding: 8 12;">
-				<Label text="📈 Gastos últimos 7 días"
-					style="-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #1e293b;" />
+				<Label text="Gastos últimos 7 días"
+					style="-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #1e293b; -icono-color: #1e293b;">
+					<graphic>
+						<Region styleClass="icono, icono-tendencia" />
+					</graphic>
+				</Label>
 				<BarChart fx:id="chartUltimosDias" legendVisible="false"
 					animated="false" VBox.vgrow="ALWAYS" styleClass="bar-chart">
 					<xAxis>
@@ -138,8 +158,12 @@
 
 			<VBox spacing="4" HBox.hgrow="ALWAYS" maxWidth="Infinity"
 				prefWidth="100" styleClass="inicio-card" style="-fx-padding: 8 12;">
-				<Label text="🍰 Distribución por Categoría"
-					style="-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #1e293b;" />
+				<Label text="Distribución por Categoría"
+					style="-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #1e293b; -icono-color: #1e293b;">
+					<graphic>
+						<Region styleClass="icono, icono-pastel" />
+					</graphic>
+				</Label>
 				<HBox spacing="10" alignment="CENTER_LEFT" VBox.vgrow="ALWAYS">
 					<StackPane prefWidth="130" prefHeight="130"
 						minWidth="130" minHeight="130" maxWidth="130" maxHeight="130">
@@ -171,8 +195,12 @@
 			<VBox spacing="4" HBox.hgrow="ALWAYS" maxWidth="Infinity"
 				maxHeight="Infinity" prefWidth="100" styleClass="inicio-card"
 				style="-fx-padding: 8 12;">
-				<Label text="📉 Tendencia mensual (12 meses)"
-					style="-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #1e293b;" />
+				<Label text="Tendencia mensual (12 meses)"
+					style="-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #1e293b; -icono-color: #1e293b;">
+					<graphic>
+						<Region styleClass="icono, icono-baja" />
+					</graphic>
+				</Label>
 				<LineChart fx:id="chartTendencia" legendVisible="false"
 					animated="false" createSymbols="true" VBox.vgrow="ALWAYS"
 					styleClass="bar-chart">
@@ -192,7 +220,10 @@
 				<TabPane styleClass="inicio-tabs"
 					tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
 					<tabs>
-						<Tab text="📂 Categorías">
+						<Tab text="Categorías">
+							<graphic>
+								<Region styleClass="icono, icono-carpeta" />
+							</graphic>
 							<content>
 								<ScrollPane fitToWidth="true" hbarPolicy="NEVER"
 									style="-fx-background-color: transparent; -fx-background: transparent;">
@@ -201,7 +232,10 @@
 								</ScrollPane>
 							</content>
 						</Tab>
-						<Tab text="🏆 Top Productos">
+						<Tab text="Top Productos">
+							<graphic>
+								<Region styleClass="icono, icono-estrella" />
+							</graphic>
 							<content>
 								<ScrollPane fitToWidth="true" hbarPolicy="NEVER"
 									style="-fx-background-color: transparent; -fx-background: transparent;">

@@ -29,6 +29,18 @@
 	-danger: #dc2626;
 	-danger-dark: #b91c1c;
 
+	/* Turnos (calendario y Programar semana; usados desde util/ColoresTurno) */
+	-turno-1-fondo: #DCE7FF;
+	-turno-1-texto: #1D3FA8;
+	-turno-2-fondo: #D5F1EB;
+	-turno-2-texto: #0B6B5C;
+	-turno-medio-fondo: #FFE6C7;
+	-turno-medio-texto: #8A4B08;
+	-turno-otro-fondo: #EDE9FE;
+	-turno-otro-texto: #5B21B6;
+	-turno-descanso-fondo: #ECEEF4;
+	-turno-descanso-texto: #5B6378;
+
 	/* Superficies y texto */
 	-background: #f5f7fb;
 	-card-bg: #ffffff;
@@ -2021,3 +2033,236 @@
 /* JavaFX no soporta transiciones en CSS (la propiedad -fx-transition no existe), asi que los
    cambios de hover/pressed son instantaneos, que es lo que da sensacion de respuesta inmediata.
    Las animaciones suaves, si se quieren, se hacen desde Java (Timeline / ScaleTransition). */
+
+/* ===========================
+   ICONOS DIBUJADOS (reemplazan los emoji, UI-07)
+   Uso: <Region styleClass="icono, icono-guardar"/> como graphic. El color sale de -icono-color,
+   que cada contenedor puede cambiar (botones con texto blanco, barra superior...).
+   =========================== */
+.root { -icono-color: #334155; }
+.top-bar { -icono-color: white; }
+.top-bar Button { -icono-color: #fca5a5; }
+.primary-button, .secondary-button, .login-button, .btn-guardar, .danger-button { -icono-color: white; }
+.inicio-kpi-titulo { -icono-color: #64748b; }
+.icono {
+	-fx-background-color: -icono-color;
+	-fx-scale-shape: true;
+	-fx-min-width: 14px; -fx-pref-width: 14px; -fx-max-width: 14px;
+	-fx-min-height: 14px; -fx-pref-height: 14px; -fx-max-height: 14px;
+}
+.icono.icono-md { -fx-min-width: 18px; -fx-pref-width: 18px; -fx-max-width: 18px; -fx-min-height: 18px; -fx-pref-height: 18px; -fx-max-height: 18px; }
+.icono.icono-lg { -fx-min-width: 22px; -fx-pref-width: 22px; -fx-max-width: 22px; -fx-min-height: 22px; -fx-pref-height: 22px; -fx-max-height: 22px; }
+.icono.icono-xl { -fx-min-width: 32px; -fx-pref-width: 32px; -fx-max-width: 32px; -fx-min-height: 32px; -fx-pref-height: 32px; -fx-max-height: 32px; }
+.icono-editar { -fx-shape: "M4 16 L14 6 L18 10 L8 20 L4 20 Z M15 5 L17 3 L21 7 L19 9 Z"; }
+.icono-eliminar { -fx-shape: "M9 2 H15 V4 H20 V6 H4 V4 H9 Z M5 8 H19 L18 22 H6 Z M9 10 V19 H11 V10 Z M13 10 V19 H15 V10 Z"; }
+.icono-guardar { -fx-shape: "M4 3 H17 L21 7 V21 H4 Z M7 5 V9 H15 V5 Z M7 13 V19 H17 V13 Z"; }
+.icono-llave { -fx-shape: "M8 5 A5 5 0 1 1 8 15 A5 5 0 1 1 8 5 Z M8 8 A2 2 0 1 0 8 12 A2 2 0 1 0 8 8 Z M12 9 H22 V12 H20 V15 H17 V12 H12 Z"; }
+.icono-carpeta { -fx-shape: "M2 5 H9 L11 7 H22 V20 H2 Z"; }
+.icono-importar { -fx-shape: "M11 3 H13 V12 H16 L12 17 L8 12 H11 Z M3 15 H5 V19 H19 V15 H21 V21 H3 Z"; }
+.icono-exportar { -fx-shape: "M12 3 L16 8 H13 V16 H11 V8 H8 Z M3 15 H5 V19 H19 V15 H21 V21 H3 Z"; }
+.icono-actualizar { -fx-shape: "M12 4 A8 8 0 0 1 19 8 L21 6 V12 H15 L17.5 9.5 A6 6 0 0 0 6 12 H4 A8 8 0 0 1 12 4 Z M12 20 A8 8 0 0 1 5 16 L3 18 V12 H9 L6.5 14.5 A6 6 0 0 0 18 12 H20 A8 8 0 0 1 12 20 Z"; }
+.icono-usuario { -fx-shape: "M12 3 A4 4 0 1 1 12 11 A4 4 0 1 1 12 3 Z M4 21 C4 16 8 13 12 13 C16 13 20 16 20 21 Z"; }
+.icono-usuarios { -fx-shape: "M9 4 A3.5 3.5 0 1 1 9 11 A3.5 3.5 0 1 1 9 4 Z M2 20 C2 15.5 5 13 9 13 C13 13 16 15.5 16 20 Z M16 5 A3 3 0 1 1 16 11 A3 3 0 1 1 16 5 Z M17 13 C20 13 22 15.5 22 19 H18 C18 16.5 17.6 14.5 17 13 Z"; }
+.icono-candado { -fx-shape: "M6 10 H18 V21 H6 Z M8 10 V7 A4 4 0 0 1 16 7 V10 H14 V7 A2 2 0 0 0 10 7 V10 Z"; }
+.icono-abierto { -fx-shape: "M6 10 H18 V21 H6 Z M8 10 V7 A4 4 0 0 1 16 6 H14 A2 2 0 0 0 10 7 V10 Z"; }
+.icono-salir { -fx-shape: "M4 3 H14 V8 H12 V5 H6 V19 H12 V16 H14 V21 H4 Z M15 8 L20 12 L15 16 V13 H9 V11 H15 Z"; }
+.icono-calendario { -fx-shape: "M3 5 H21 V21 H3 Z M5 10 V19 H19 V10 Z M7 2 H9 V6 H7 Z M15 2 H17 V6 H15 Z"; }
+.icono-grafico { -fx-shape: "M4 13 H7 V20 H4 Z M10 8 H13 V20 H10 Z M16 4 H19 V20 H16 Z M3 21 H21 V22 H3 Z"; }
+.icono-tendencia { -fx-shape: "M2 16 L9 9 L13 13 L18 8 H15 V6 H21 V12 H19 V9.5 L13 15.5 L9 11.5 L3.5 17 Z"; }
+.icono-baja { -fx-shape: "M2 8 L3.5 6.5 L9 12 L13 8 L19 14 V11.5 H21 V18 H15 V16 H17.5 L13 11 L9 15 Z"; }
+.icono-check { -fx-shape: "M4 12 L6 10 L10 14 L18 6 L20 8 L10 18 Z"; }
+.icono-cerrar { -fx-shape: "M5 7 L7 5 L12 10 L17 5 L19 7 L14 12 L19 17 L17 19 L12 14 L7 19 L5 17 L10 12 Z"; }
+.icono-documento { -fx-shape: "M5 2 H14 L19 7 V22 H5 Z M8 11 V13 H16 V11 Z M8 15 V17 H16 V15 Z"; }
+.icono-lista { -fx-shape: "M3 5 H5 V7 H3 Z M7 5 H21 V7 H7 Z M3 11 H5 V13 H3 Z M7 11 H21 V13 H7 Z M3 17 H5 V19 H3 Z M7 17 H21 V19 H7 Z"; }
+.icono-billetera { -fx-shape: "M3 6 H18 V9 H21 V20 H3 Z M14 12 V17 H20 V12 Z"; }
+.icono-estrella { -fx-shape: "M12 2 L15 9 L22 9.5 L16.5 14 L18.5 21 L12 17 L5.5 21 L7.5 14 L2 9.5 L9 9 Z"; }
+.icono-pastel { -fx-shape: "M11 3 V13 H21 A10 10 0 1 1 11 3 Z M13 1 A10 10 0 0 1 23 11 H13 Z"; }
+.icono-info { -fx-shape: "M12 2 A10 10 0 1 1 12 22 A10 10 0 1 1 12 2 Z M11 10 V17 H13 V10 Z M11 6 V8 H13 V6 Z"; }
+
+/* ===========================
+   USUARIOS (gestion-usuarios.fxml): estilos que estaban escritos dentro de la pantalla (UI-01).
+   Mismos valores; van bajo .pantalla-usuarios para que ganen a las reglas generales.
+   =========================== */
+.pantalla-usuarios {
+	-fx-background-color: #f1f5f9;
+}
+.pantalla-usuarios .usr-desplazable {
+	-fx-background: transparent;
+	-fx-background-color: transparent;
+}
+.pantalla-usuarios .usr-tarjeta {
+	-fx-background-color: white;
+	-fx-background-radius: 12;
+	-fx-border-color: #cbd5e1;
+	-fx-border-radius: 12;
+	-fx-border-width: 1.5;
+	-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.12), 15, 0, 0, 3);
+	-fx-padding: 16;
+}
+.pantalla-usuarios .usr-titulo {
+	-fx-font-size: 15px;
+	-fx-font-weight: bold;
+	-fx-text-fill: #1e293b;
+}
+.pantalla-usuarios .usr-subtitulo {
+	-fx-font-size: 11px;
+	-fx-text-fill: #64748b;
+}
+.pantalla-usuarios .usr-separador {
+	-fx-background-color: #e2e8f0;
+}
+.pantalla-usuarios .usr-etiqueta {
+	-fx-font-size: 11px;
+	-fx-font-weight: 600;
+	-fx-text-fill: #334155;
+}
+.pantalla-usuarios .usr-campo {
+	-fx-background-color: white;
+	-fx-background-radius: 6;
+	-fx-border-color: #cbd5e1;
+	-fx-border-radius: 6;
+	-fx-border-width: 1;
+	-fx-font-size: 12px;
+	-fx-padding: 6 8;
+}
+.pantalla-usuarios .usr-selector {
+	-fx-background-color: white;
+	-fx-background-radius: 6;
+	-fx-border-color: #cbd5e1;
+	-fx-border-radius: 6;
+	-fx-border-width: 1;
+	-fx-padding: 5;
+}
+.pantalla-usuarios .usr-caja-activo {
+	-fx-background-color: #f8fafc;
+	-fx-background-radius: 6;
+	-fx-border-color: #e2e8f0;
+	-fx-border-radius: 6;
+	-fx-border-width: 1;
+	-fx-padding: 8 10;
+}
+.pantalla-usuarios .usr-casilla {
+	-fx-font-size: 12px;
+}
+.pantalla-usuarios .usr-texto-casilla {
+	-fx-font-size: 12px;
+	-fx-font-weight: 500;
+	-fx-text-fill: #475569;
+}
+.pantalla-usuarios .usr-boton-crear {
+	-fx-background-color: #2563eb;
+	-fx-background-radius: 6;
+	-fx-cursor: hand;
+	-fx-font-size: 12px;
+	-fx-font-weight: bold;
+	-fx-text-fill: white;
+	-icono-color: white;
+}
+.pantalla-usuarios .usr-boton-guardar {
+	-fx-background-color: #059669;
+	-fx-background-radius: 6;
+	-fx-cursor: hand;
+	-fx-font-size: 11px;
+	-fx-font-weight: 600;
+	-fx-text-fill: white;
+	-icono-color: white;
+}
+.pantalla-usuarios .usr-boton-clave {
+	-fx-background-color: #d97706;
+	-fx-background-radius: 6;
+	-fx-cursor: hand;
+	-fx-font-size: 11px;
+	-fx-font-weight: 600;
+	-fx-text-fill: white;
+	-icono-color: white;
+}
+.pantalla-usuarios .usr-boton-eliminar {
+	-fx-background-color: #dc2626;
+	-fx-background-radius: 6;
+	-fx-cursor: hand;
+	-fx-font-size: 11px;
+	-fx-font-weight: 600;
+	-fx-text-fill: white;
+	-icono-color: white;
+}
+.pantalla-usuarios .usr-boton-neutro {
+	-fx-background-color: #64748b;
+	-fx-background-radius: 6;
+	-fx-cursor: hand;
+	-fx-font-size: 11px;
+	-fx-font-weight: 600;
+	-fx-text-fill: white;
+}
+.pantalla-usuarios .usr-caja-info {
+	-fx-background-color: #f0f9ff;
+	-fx-background-radius: 8;
+	-fx-border-color: #bae6fd;
+	-fx-border-radius: 8;
+	-fx-border-width: 1;
+	-fx-padding: 12;
+}
+.pantalla-usuarios .usr-titulo-info {
+	-fx-font-size: 12px;
+	-fx-font-weight: bold;
+	-fx-text-fill: #0369a1;
+}
+.pantalla-usuarios .usr-nota {
+	-fx-font-size: 10px;
+	-fx-text-fill: #475569;
+	-fx-wrap-text: true;
+}
+.pantalla-usuarios .usr-boton-suave {
+	-fx-background-color: #e0e7ff;
+	-fx-background-radius: 6;
+	-fx-cursor: hand;
+	-fx-font-size: 11px;
+	-fx-font-weight: 600;
+	-fx-padding: 6 12;
+	-fx-text-fill: #4f46e5;
+	-icono-color: #4f46e5;
+}
+.pantalla-usuarios .usr-tabla {
+	-fx-background-color: transparent;
+	-fx-background-radius: 8;
+	-fx-border-color: #e2e8f0;
+	-fx-border-radius: 8;
+	-fx-border-width: 1;
+}
+.pantalla-usuarios .usr-centro {
+	-fx-alignment: CENTER;
+}
+.pantalla-usuarios .usr-panel-permisos {
+	-fx-background-color: #f8fafc;
+	-fx-background-radius: 8;
+	-fx-border-color: #e2e8f0;
+	-fx-border-radius: 8;
+	-fx-border-width: 1;
+	-fx-padding: 12;
+}
+.pantalla-usuarios .usr-titulo-permisos {
+	-fx-font-size: 13px;
+	-fx-font-weight: bold;
+	-fx-text-fill: #1e293b;
+}
+.pantalla-usuarios .usr-texto-plantilla {
+	-fx-font-size: 11px;
+	-fx-text-fill: #475569;
+}
+.pantalla-usuarios .usr-barra-total {
+	-fx-background-color: linear-gradient(to right, #f8fafc, #f1f5f9);
+	-fx-background-radius: 8;
+	-fx-border-color: #e2e8f0;
+	-fx-border-radius: 8;
+	-fx-border-width: 1;
+	-fx-padding: 10;
+}
+.pantalla-usuarios .usr-total-etiqueta {
+	-fx-font-size: 12px;
+	-fx-font-weight: 500;
+	-fx-text-fill: #64748b;
+}
+.pantalla-usuarios .usr-total-valor {
+	-fx-font-size: 18px;
+	-fx-font-weight: bold;
+	-fx-text-fill: #2563eb;
+}

@@ -234,6 +234,8 @@
 | [ProductoNuevoResult](../../src/main/java/com/misgastos/util/ProductoNuevoResult.java) | Gastos | Transporta un resultado de alta | Categoria, Subcategoria |
 | [SceneManager](../../src/main/java/com/misgastos/util/SceneManager.java) | Infra | Carga escenas FXML y aplica estilos | — |
 | [EstilosVentanas](../../src/main/java/com/misgastos/util/EstilosVentanas.java) | Infra | Al arrancar escucha `Window.getWindows()` y añade `styles.css` y el icono a cada ventana nueva (avisos, diálogos y modales) que no los tenga. Solo aspecto | — |
+| [Iconos](../../src/main/java/com/misgastos/util/Iconos.java) | Infra | Crea iconos dibujados con las clases CSS `icono-*` (en lugar de emoji) y botones con icono; `botonSoloIcono` añade texto de ayuda | — |
+| [ColoresTurno](../../src/main/java/com/misgastos/util/ColoresTurno.java) | Turnos | Asigna a cada turno su par de colores (fondo, texto) como colores con nombre de styles.css (`-turno-1-fondo`…); lo usan el calendario y Programar semana | Turno |
 | [SeleccionProductoNueva](../../src/main/java/com/misgastos/util/SeleccionProductoNueva.java) | Gastos | Transporta la clasificación elegida | Categoria, Subcategoria |
 | [SelectorFecha](../../src/main/java/com/misgastos/util/SelectorFecha.java) | Infra | Unifica controles de fecha | — |
 

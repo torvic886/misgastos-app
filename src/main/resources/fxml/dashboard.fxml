@@ -18,7 +18,11 @@
 	<top>
 		<HBox styleClass="top-bar" spacing="15" alignment="CENTER_LEFT">
 
-			<Label text="💰 ExpenseFlow" styleClass="title" />
+			<Label text="ExpenseFlow" styleClass="title">
+				<graphic>
+					<Region styleClass="icono, icono-billetera" />
+				</graphic>
+			</Label>
 
 			<Region HBox.hgrow="ALWAYS" />
 
@@ -37,7 +41,11 @@
 			<Region styleClass="top-bar-separator" prefWidth="1"
 				prefHeight="30" />
 
-			<Button text="🚪 Cerrar Sesión" onAction="#handleCerrarSesion" />
+			<Button text="Cerrar Sesión" onAction="#handleCerrarSesion">
+				<graphic>
+					<Region styleClass="icono, icono-salir" />
+				</graphic>
+			</Button>
 
 		</HBox>
 	</top>

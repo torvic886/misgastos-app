@@ -1,5 +1,6 @@
 package com.misgastos.controller;
 
+import com.misgastos.util.Iconos;
 import com.misgastos.model.Empleado;
 import com.misgastos.service.EmpleadoService;
 import com.misgastos.model.Turno;
@@ -160,8 +161,8 @@ public class GestionTurnosController {
                 new SimpleStringProperty(c.getValue().getFechaRetiro() == null ? "Activo" : "Retirado"));
         // Columna Acciones: selecciona la fila y reutiliza los handlers de siempre
         colEmpAcciones.setCellFactory(column -> new TableCell<Empleado, Void>() {
-            private final Button btnEditar = new Button("✏ Editar");
-            private final Button btnEliminar = new Button("🗑");
+            private final Button btnEditar = Iconos.boton("editar", "Editar");
+            private final Button btnEliminar = Iconos.botonSoloIcono("eliminar", "Eliminar");
             private final HBox contenedor = new HBox(5, btnEditar, btnEliminar);
 
             {
@@ -170,7 +171,7 @@ public class GestionTurnosController {
 
                 btnEliminar.getStyleClass().add("danger-button");
                 btnEliminar.setStyle("-fx-font-size: 11px; -fx-padding: 5 10; "
-                        + "-fx-background-color: #ef4444; -fx-text-fill: white;");
+                        + "-fx-background-color: #dc2626; -fx-text-fill: white; -icono-color: white;");
 
                 btnEditar.setOnAction(e -> {
                     tablaEmpleados.getSelectionModel().select(getIndex());
@@ -309,8 +310,8 @@ public class GestionTurnosController {
         colFesNombre.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getNombre()));
 
         colFesAcciones.setCellFactory(column -> new TableCell<Festivo, Void>() {
-            private final Button btnEditar = new Button("✏ Editar");
-            private final Button btnEliminar = new Button("🗑");
+            private final Button btnEditar = Iconos.boton("editar", "Editar");
+            private final Button btnEliminar = Iconos.botonSoloIcono("eliminar", "Eliminar");
             private final HBox contenedor = new HBox(5, btnEditar, btnEliminar);
 
             {
@@ -319,7 +320,7 @@ public class GestionTurnosController {
 
                 btnEliminar.getStyleClass().add("danger-button");
                 btnEliminar.setStyle("-fx-font-size: 11px; -fx-padding: 5 10; "
-                        + "-fx-background-color: #ef4444; -fx-text-fill: white;");
+                        + "-fx-background-color: #dc2626; -fx-text-fill: white; -icono-color: white;");
 
                 btnEditar.setOnAction(e -> abrirModalFestivo(getTableView().getItems().get(getIndex())));
                 btnEliminar.setOnAction(e -> eliminarFestivo(getTableView().getItems().get(getIndex())));
@@ -509,8 +510,8 @@ public class GestionTurnosController {
 colTurDomingo.setCellValueFactory(c ->
         new SimpleStringProperty(textoEspecial(c.getValue(), TipoDiaHorario.DOMINGO_FESTIVO)));
         colTurAcciones.setCellFactory(column -> new TableCell<Turno, Void>() {
-            private final Button btnEditar = new Button("✏ Editar");
-            private final Button btnEliminar = new Button("🗑");
+            private final Button btnEditar = Iconos.boton("editar", "Editar");
+            private final Button btnEliminar = Iconos.botonSoloIcono("eliminar", "Eliminar");
             private final HBox contenedor = new HBox(5, btnEditar, btnEliminar);
 
             {
@@ -519,7 +520,7 @@ colTurDomingo.setCellValueFactory(c ->
 
                 btnEliminar.getStyleClass().add("danger-button");
                 btnEliminar.setStyle("-fx-font-size: 11px; -fx-padding: 5 10; "
-                        + "-fx-background-color: #ef4444; -fx-text-fill: white;");
+                        + "-fx-background-color: #dc2626; -fx-text-fill: white; -icono-color: white;");
 
                 btnEditar.setOnAction(e -> abrirModalTurno(getTableView().getItems().get(getIndex())));
                 btnEliminar.setOnAction(e -> eliminarTurno(getTableView().getItems().get(getIndex())));
@@ -711,8 +712,8 @@ colTurDomingo.setCellValueFactory(c ->
                 c.getValue().getRegistradoPor() == null ? "" : c.getValue().getRegistradoPor().getUsername()));
 
         colNovAcciones.setCellFactory(column -> new TableCell<Novedad, Void>() {
-            private final Button btnEditar = new Button("✏ Editar");
-            private final Button btnEliminar = new Button("🗑");
+            private final Button btnEditar = Iconos.boton("editar", "Editar");
+            private final Button btnEliminar = Iconos.botonSoloIcono("eliminar", "Eliminar");
             private final HBox contenedor = new HBox(5, btnEditar, btnEliminar);
 
             {
@@ -721,7 +722,7 @@ colTurDomingo.setCellValueFactory(c ->
 
                 btnEliminar.getStyleClass().add("danger-button");
                 btnEliminar.setStyle("-fx-font-size: 11px; -fx-padding: 5 10; "
-                        + "-fx-background-color: #ef4444; -fx-text-fill: white;");
+                        + "-fx-background-color: #dc2626; -fx-text-fill: white; -icono-color: white;");
 
                 btnEditar.setOnAction(e -> abrirModalNovedad(getTableView().getItems().get(getIndex())));
                 btnEliminar.setOnAction(e -> eliminarNovedad(getTableView().getItems().get(getIndex())));

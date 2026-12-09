@@ -1,5 +1,6 @@
 package com.misgastos.controller;
 
+import com.misgastos.util.ColoresTurno;
 import com.misgastos.service.CalendarioExportService;
 import javafx.scene.control.ButtonBar;
 import com.misgastos.model.Empleado;
@@ -74,10 +75,7 @@ public class CalendarioTurnosController {
     private static final String[] NOMBRES_DIA = {"LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB", "DOM"};
 
     // Colores {fondo, texto}
-    private static final String[] AZUL = {"#DCE7FF", "#1D3FA8"};
-    private static final String[] VERDE = {"#D5F1EB", "#0B6B5C"};
-    private static final String[] NARANJA = {"#FFE6C7", "#8A4B08"};
-    private static final String[] MORADO = {"#EDE9FE", "#5B21B6"};
+    private static final String[] AZUL = ColoresTurno.AZUL;
     private static final String TEXTO_GRIS = "#5B6378";
     private static final String ROJO = "#BE123C";
 
@@ -475,17 +473,7 @@ public class CalendarioTurnosController {
 
     /** Turno completo 1 = azul, el 2 = verde, otros = morado, medio turno = naranja. */
     private Map<Long, String[]> coloresPorTurno(List<Turno> turnos) {
-        Map<Long, String[]> colores = new HashMap<>();
-        int indice = 0;
-        for (Turno t : turnos) {
-            if (ETIQUETA_MEDIO.equals(t.getEtiqueta())) {
-                colores.put(t.getId(), NARANJA);
-            } else {
-                colores.put(t.getId(), indice == 0 ? AZUL : indice == 1 ? VERDE : MORADO);
-                indice++;
-            }
-        }
-        return colores;
+        return ColoresTurno.porTurno(turnos, ETIQUETA_MEDIO);
     }
 
     /**

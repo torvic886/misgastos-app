@@ -29,7 +29,7 @@
                 <!-- Icono más pequeño -->
                 <StackPane prefHeight="70" prefWidth="70">
                     <Circle radius="35" styleClass="login-icon-bg"/>
-                    <Label text="💎" styleClass="login-icon" style="-fx-font-size: 32px;"/>
+                    <Region styleClass="icono, icono-billetera, icono-xl" style="-icono-color: white;" />
                 </StackPane>
 
                 <!-- Título más pequeño -->
@@ -61,7 +61,7 @@
                           styleClass="input-box"
                           minHeight="42"
                           prefHeight="42">
-                        <Label text="👤" styleClass="input-icon" style="-fx-font-size: 15px;"/>
+                        <Region styleClass="icono, icono-usuario, icono-md" />
                         <TextField fx:id="txtUsername"
                                    promptText="Ingrese su usuario"
                                    styleClass="input-field"
@@ -79,7 +79,7 @@
                           styleClass="input-box"
                           minHeight="42"
                           prefHeight="42">
-                        <Label text="🔒" styleClass="input-icon" style="-fx-font-size: 15px;"/>
+                        <Region styleClass="icono, icono-candado, icono-md" />
                         <PasswordField fx:id="txtPassword"
                                        promptText="Ingrese su contraseña"
                                        styleClass="input-field"
@@ -101,7 +101,7 @@
 
                 <!-- Botón Iniciar Sesión -->
                 <Button fx:id="btnLogin"
-                        text="🔓 Iniciar Sesión"
+                        text="Iniciar Sesión"
                         maxWidth="Infinity"
                         minHeight="44"
                         prefHeight="44"
@@ -109,6 +109,9 @@
                         styleClass="login-button"
                         style="-fx-font-size: 13.5px;"
                         focusTraversable="true">
+                	<graphic>
+                		<Region styleClass="icono, icono-abierto" />
+                	</graphic>
                     <VBox.margin>
                         <Insets top="5"/>
                     </VBox.margin>
