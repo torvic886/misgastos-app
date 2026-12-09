@@ -65,7 +65,7 @@
 								<columns>
 									<TableColumn fx:id="colParConcepto" text="Concepto"
 										prefWidth="240" />
-									<TableColumn fx:id="colParValor" text="Valor"
+									<TableColumn styleClass="col-numero" fx:id="colParValor" text="Valor"
 										prefWidth="90" style="-fx-alignment: CENTER;" />
 									<TableColumn fx:id="colParDesde"
 										text="Vigente desde" prefWidth="120"

@@ -436,8 +436,10 @@ public class LoginController implements Initializable {
             lblAvisoLicencia.setAlignment(Pos.CENTER);
             lblAvisoLicencia.setTextAlignment(javafx.scene.text.TextAlignment.CENTER);
             lblAvisoLicencia.setStyle(
-                "-fx-background-color: #dc2626; -fx-text-fill: white; -fx-font-size: 12.5px; "
-                + "-fx-font-weight: bold; -fx-padding: 10 12; -fx-background-radius: 6;");
+                "-fx-background-color: #fffbeb; -fx-text-fill: #92400e; -fx-font-size: 12.5px; "
+                + "-fx-font-weight: bold; -fx-padding: 10 12; -fx-background-radius: 8; "
+                + "-fx-border-color: #fcd34d; -fx-border-radius: 8;");
+            VBox.setMargin(lblAvisoLicencia, new Insets(10, 0, 0, 0)); // separacion del boton
             Parent padre = btnLogin.getParent();
             if (padre instanceof Pane p) {
                 p.getChildren().add(p.getChildren().indexOf(btnLogin) + 1, lblAvisoLicencia);

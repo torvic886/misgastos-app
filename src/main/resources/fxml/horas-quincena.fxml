@@ -36,18 +36,18 @@
 		<columns>
 			<TableColumn fx:id="colEmpleado" text="Empleado"
 				prefWidth="200" />
-			<TableColumn fx:id="colDiasTrabajados"
+			<TableColumn styleClass="col-numero" fx:id="colDiasTrabajados"
 				text="Días trabajados" prefWidth="110"
 				style="-fx-alignment: CENTER;" />
-			<TableColumn fx:id="colRN" text="RN" prefWidth="80"
+			<TableColumn styleClass="col-numero" fx:id="colRN" text="RN" prefWidth="80"
 				style="-fx-alignment: CENTER;" />
-			<TableColumn fx:id="colHED" text="HED" prefWidth="80"
+			<TableColumn styleClass="col-numero" fx:id="colHED" text="HED" prefWidth="80"
 				style="-fx-alignment: CENTER;" />
-			<TableColumn fx:id="colHEN" text="HEN" prefWidth="80"
+			<TableColumn styleClass="col-numero" fx:id="colHEN" text="HEN" prefWidth="80"
 				style="-fx-alignment: CENTER;" />
-			<TableColumn fx:id="colHDF" text="HDF 175%"
+			<TableColumn styleClass="col-numero" fx:id="colHDF" text="HDF 175%"
 				prefWidth="90" style="-fx-alignment: CENTER;" />
-			<TableColumn fx:id="colHFN" text="HFN 210%"
+			<TableColumn styleClass="col-numero" fx:id="colHFN" text="HFN 210%"
 				prefWidth="90" style="-fx-alignment: CENTER;" />
 			<TableColumn fx:id="colObservaciones"
 				text="Observaciones" prefWidth="320" />

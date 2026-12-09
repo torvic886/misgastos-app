@@ -81,9 +81,9 @@
 					minWidth="100" />
 				<TableColumn fx:id="colNombre" text="Nombre" prefWidth="150"
 					minWidth="120" />
-				<TableColumn fx:id="colCantidad" text="Cant." prefWidth="65"
+				<TableColumn styleClass="col-numero" fx:id="colCantidad" text="Cant." prefWidth="65"
 					minWidth="60" />
-				<TableColumn fx:id="colTotal" text="Total" prefWidth="110"
+				<TableColumn styleClass="col-numero" fx:id="colTotal" text="Total" prefWidth="110"
 					minWidth="100" />
 			</columns>
 			<placeholder>

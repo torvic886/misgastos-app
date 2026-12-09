@@ -54,6 +54,25 @@ Siguen fuera de alcance:
 - la paleta propia del calendario de turnos;
 - el tema oscuro.
 
+**Segunda fase, aprobada el 2026-12-09 (solo CSS y FXML).**
+
+Paleta refinada:
+- Menú `#111827`, con la opción activa en índigo profundo `#312E81`.
+- Acentos: violeta, azul informativo y turquesa para gráficos, cada uno con su fondo suave.
+- Fondo `#F1F5F9`, bordes `#CBD5E1` y texto secundario `#475569`. El texto terciario usa `-text-subtle` (`#5B6B82`), que cumple AA sobre el fondo.
+
+Correcciones de causa raíz:
+- Las casillas y los radios tienen un tamaño fijo de 17 px; antes dependían del tamaño de letra.
+- La regla global de alineación de las celdas anulaba el `setAlignment` del Java.
+- Las 50 columnas de cifras van a la derecha con la clase `col-numero`.
+- Barras de desplazamiento de 8 px, botones de una sola altura y títulos de pantalla de 20 px.
+- El avatar del administrador pasa a índigo profundo redefiniendo `-warning` solo en `.user-avatar`.
+- El aviso de licencia de la barra superior tiene separación y no se corta.
+
+Luego el propietario autorizó dos ajustes solo de aspecto en el Java:
+- la fila de total de Contadores pasa del amarillo a `-total-fondo` (índigo suave);
+- el aviso de licencia del login pasa del rojo sólido al ámbar suave, con borde y 10 px de separación del botón.
+
 Sustituye como dirección visual la recomendación A «Libro mayor» de la [propuesta](14_PROPUESTA_DISENO_UI.md).
 
 ### DEC-022 · Copia de seguridad antes de cambiar una quincena terminada

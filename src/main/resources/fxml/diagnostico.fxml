@@ -27,7 +27,7 @@
                        style="-fx-font-weight: bold; -fx-font-size: 18px; -fx-text-fill: #1e293b;"/>
                 <Label text="Consulta los registros del sistema y revisa posibles errores o advertencias."
                        wrapText="true"
-                       style="-fx-font-size: 12px; -fx-text-fill: #64748b;"/>
+                       style="-fx-font-size: 12px; -fx-text-fill: -text-subtle;"/>
             </VBox>
         </HBox>
 
@@ -169,7 +169,7 @@
                        text="Límite total (80 MB): máximo aproximado entre archivos archivados; el archivo activo puede sumar hasta 10 MB más."/>
                 <Label wrapText="true" style="-fx-font-size: 12px; -fx-text-fill: #475569;"
                        text="Compresión (GZ) y limpieza automática: los archivos antiguos se comprimen y los que ya no corresponden se borran solos, también al iniciar el programa."/>
-                <Label wrapText="true" style="-fx-font-size: 11px; -fx-text-fill: #94a3b8;"
+                <Label wrapText="true" style="-fx-font-size: 11px; -fx-text-fill: -text-subtle;"
                        text="Si el programa falla antes de arrancar, el detalle queda en los archivos consola-AAAA-MM-DD.log de la misma carpeta."/>
             </VBox>
         </HBox>

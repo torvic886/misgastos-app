@@ -168,9 +168,9 @@
 					minHeight="90" prefHeight="150" maxHeight="150" style="-fx-fixed-cell-size: 34px;">
 					<columns>
 						<TableColumn fx:id="colGrupoNombre" text="Nombre" prefWidth="320" minWidth="120" />
-						<TableColumn fx:id="colGrupoCantidad" text="Gastos" prefWidth="80" minWidth="70" style="-fx-alignment: CENTER;" />
-						<TableColumn fx:id="colGrupoTotal" text="Total" prefWidth="150" minWidth="110" />
-						<TableColumn fx:id="colGrupoPorcentaje" text="Del total (%)" prefWidth="110" minWidth="95" />
+						<TableColumn styleClass="col-numero" fx:id="colGrupoCantidad" text="Gastos" prefWidth="80" minWidth="70" style="-fx-alignment: CENTER;" />
+						<TableColumn styleClass="col-numero" fx:id="colGrupoTotal" text="Total" prefWidth="150" minWidth="110" />
+						<TableColumn styleClass="col-numero" fx:id="colGrupoPorcentaje" text="Del total (%)" prefWidth="110" minWidth="95" />
 					</columns>
 					<columnResizePolicy>
 						<TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
@@ -188,9 +188,9 @@
 						<TableColumn fx:id="colCategoria" text="Categoría" prefWidth="140" minWidth="100" />
 						<TableColumn fx:id="colSubcategoria" text="Subcategoría" prefWidth="140" minWidth="100" />
 						<TableColumn fx:id="colProducto" text="Producto" prefWidth="180" minWidth="110" />
-						<TableColumn fx:id="colCantidad" text="Cant." prefWidth="55" minWidth="50" style="-fx-alignment: CENTER;" />
-						<TableColumn fx:id="colValorUnitario" text="Valor unit." prefWidth="110" minWidth="95" />
-						<TableColumn fx:id="colValorTotal" text="Total" prefWidth="120" minWidth="100" />
+						<TableColumn styleClass="col-numero" fx:id="colCantidad" text="Cant." prefWidth="55" minWidth="50" style="-fx-alignment: CENTER;" />
+						<TableColumn styleClass="col-numero" fx:id="colValorUnitario" text="Valor unit." prefWidth="110" minWidth="95" />
+						<TableColumn styleClass="col-numero" fx:id="colValorTotal" text="Total" prefWidth="120" minWidth="100" />
 						<TableColumn fx:id="colUsuario" text="Registrado por" prefWidth="110" minWidth="90" />
 						<TableColumn fx:id="colPersona" text="Persona" prefWidth="150" minWidth="100" />
 					</columns>

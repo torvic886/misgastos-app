@@ -32,8 +32,8 @@
 
 		<VBox styleClass="con-caja" prefWidth="240" minWidth="240" maxWidth="240">
 			<ScrollPane fitToWidth="true" hbarPolicy="NEVER"
-				vbarPolicy="AS_NEEDED" styleClass="form-scroll" VBox.vgrow="ALWAYS">
-				<VBox spacing="1" styleClass="form-card, contadores-form, con-caja-2">
+				vbarPolicy="AS_NEEDED" styleClass="form-scroll" VBox.vgrow="ALWAYS" fitToHeight="true">
+				<VBox spacing="4" styleClass="form-card, contadores-form, con-caja-2">
 
 					<Label text="N.º de máquina:" styleClass="form-label, con-texto" />
 					<TextField fx:id="txtCodigo" promptText="Ej: 9033"

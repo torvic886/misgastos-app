@@ -46,9 +46,9 @@
                 <columns>
                     <TableColumn fx:id="colValor" text="Como está escrito ahora"
                                  prefWidth="420" minWidth="200" />
-                    <TableColumn fx:id="colCantidad" text="Gastos"
+                    <TableColumn styleClass="col-numero" fx:id="colCantidad" text="Gastos"
                                  prefWidth="90" minWidth="90" maxWidth="90" />
-                	                    <TableColumn fx:id="colTotal" text="Total"
+                	                    <TableColumn styleClass="col-numero" fx:id="colTotal" text="Total"
                                  prefWidth="130" minWidth="130" maxWidth="130" />
                 </columns>
             </TableView>

@@ -3,22 +3,40 @@
    Unica fuente de colores. JavaFX solo admite variables de color
    ("looked-up colors"); medidas, radios y sombras se documentan en
    styles.css y se aplican con clases.
-   Contraste medido (WCAG 2.2): texto >= 4,5:1, bordes de campo >= 3:1.
+
+   Armonia: neutros pizarra (60 %: fondo y superficies), medianoche e
+   indigo profundo (30 %: menu, encabezados, totales) y acentos (10 %:
+   indigo de accion, violeta, azul informativo, turquesa analitico y los
+   semanticos). Cada color tiene su fondo suave derivado (-*-suave).
+   Contraste medido (WCAG 2.2 AA): texto >= 4,5:1; bordes de campo y
+   elementos graficos >= 3:1. Los valores van junto a cada token.
    ===================================================================== */
 .root {
-	/* Marca: indigo (texto blanco encima 6,3:1; como texto sobre blanco 6,3:1) */
+	/* Marca indigo: texto blanco encima 6,3:1; como texto sobre su fondo suave 5,6:1 */
 	-primary: #4f46e5;
 	-primary-dark: #4338ca;
-	-primary-darker: #3730a3;
-	-primary-suave: #eef2ff;
+	-primary-darker: #312e81;    /* indigo profundo: 10,2:1 sobre -primary-suave */
+	-primary-suave: #eef2ff;     /* seleccion y subtotales */
+	-primary-suave-2: #e0e7ff;   /* totales y hover sobre seleccion */
 	-primary-borde: #c7d2fe;
-	-violeta: #818cf8;           /* solo sobre fondo oscuro (menu): 5,0:1 */
 
-	/* Un solo color de accion: el azul anterior pasa a la marca (UI-13) */
+	/* Acentos de apoyo */
+	-violeta: #7c3aed;           /* texto blanco encima 5,7:1 */
+	-violeta-claro: #a78bfa;     /* solo sobre el menu oscuro: 6,5:1 */
+	-violeta-suave: #f5f3ff;
+	-violeta-texto: #6d28d9;     /* 6,5:1 sobre -violeta-suave */
+	-info: #2563eb;              /* 5,2:1 sobre blanco */
+	-info-dark: #1d4ed8;
+	-info-suave: #eff6ff;
+	-analitica: #0891b2;         /* turquesa: solo graficos y bordes (3,7:1) */
+	-analitica-texto: #0e7490;   /* 5,4:1 sobre blanco */
+	-analitica-suave: #ecfeff;
+
+	/* Un solo color de accion (UI-13) */
 	-accent: -primary;
 	-accent-dark: -primary-dark;
 
-	/* Semanticos (texto y fondo solido con texto blanco >= 4,5:1) */
+	/* Semanticos: texto sobre su fondo suave >= 4,8:1; texto blanco encima >= 4,5:1 */
 	-success: #047857;
 	-success-dark: #065f46;
 	-success-suave: #ecfdf5;
@@ -42,30 +60,36 @@
 	-turno-descanso-texto: #5b6378;
 
 	/* Superficies */
-	-background: #f5f7fb;
+	-background: #f1f5f9;
 	-card-bg: #ffffff;
-	-superficie-2: #f8fafc;      /* cabeceras de tabla, zonas tenues */
-	-superficie-3: #f1f5f9;      /* campos deshabilitados, pistas */
+	-superficie-2: #f8fafc;      /* cabeceras de tabla, filas alternas, zonas tenues */
+	-superficie-3: #eef2f6;      /* campos deshabilitados, pistas */
 
-	/* Menu lateral (azul medianoche) */
-	-sidebar-bg: #0b1120;
-	-sidebar-hover: #131c31;
-	-sidebar-activo: #1e2547;
-	-sidebar-borde: #1e293b;
-	-sidebar-texto: #cbd5e1;     /* 12,7:1 */
-	-sidebar-tenue: #94a3b8;     /* 7,3:1 */
+	/* Menu lateral */
+	-sidebar-bg: #111827;
+	-sidebar-hover: #1f2937;
+	-sidebar-activo: #312e81;    /* indigo profundo: texto blanco 11,4:1 */
+	-sidebar-borde: #1f2937;
+	-sidebar-texto: #cbd5e1;     /* 12,0:1 */
+	-sidebar-tenue: #94a3b8;     /* 6,9:1 */
 
 	/* Texto */
 	-text-main: #0f172a;
 	-text-body: #1e293b;
 	-text-label: #334155;
-	-text-muted: #5b6b82;        /* 5,1:1 sobre el fondo; 5,4:1 sobre blanco */
-	-text-subtle: #64748b;       /* solo sobre blanco: 4,8:1 */
+	-text-muted: #475569;        /* secundario: 6,9:1 sobre el fondo; 7,6:1 sobre blanco */
+	-text-subtle: #5b6b82;       /* terciario: 4,9:1 sobre el fondo; 5,4:1 sobre blanco */
 
 	/* Bordes */
-	-border: #e2e8f0;            /* separadores y tarjetas */
+	-border: #cbd5e1;            /* tarjetas, tablas y separadores (decorativo) */
+	-border-suave: #e2e8f0;      /* divisores internos */
 	-field-border: #8291a5;      /* borde de campos: 3,2:1 (WCAG 1.4.11) */
 	-field-border-hover: #64748b;
+
+	/* Tablas */
+	-subtotal-fondo: -primary-suave;
+	-total-fondo: -primary-suave-2;
+	-total-texto: -primary-darker;
 
 	/* Controles estandar de JavaFX con la marca (listas, calendario, casillas, foco) */
 	-fx-accent: -primary;

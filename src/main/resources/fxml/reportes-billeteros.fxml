@@ -198,21 +198,21 @@
 			<columns>
 				<TableColumn fx:id="colPeriodo" text="Periodo" prefWidth="90"
 					minWidth="80" />
-				<TableColumn fx:id="colBilletero" text="Acum. Billetero"
+				<TableColumn styleClass="col-numero" fx:id="colBilletero" text="Acum. Billetero"
 					prefWidth="115" minWidth="90" />
-				<TableColumn fx:id="colPremios" text="Acum. Premios"
+				<TableColumn styleClass="col-numero" fx:id="colPremios" text="Acum. Premios"
 					prefWidth="115" minWidth="90" />
-				<TableColumn fx:id="colDiferencia" text="Diferencia"
+				<TableColumn styleClass="col-numero" fx:id="colDiferencia" text="Diferencia"
 					prefWidth="105" minWidth="85" />
-				<TableColumn fx:id="colGastosLocal" text="Gastos Local"
+				<TableColumn styleClass="col-numero" fx:id="colGastosLocal" text="Gastos Local"
 					prefWidth="105" minWidth="85" />
-				<TableColumn fx:id="colPagosManuel" text="Pagos Manuel"
+				<TableColumn styleClass="col-numero" fx:id="colPagosManuel" text="Pagos Manuel"
 					prefWidth="105" minWidth="85" />
-				<TableColumn fx:id="colInversion" text="Inversión"
+				<TableColumn styleClass="col-numero" fx:id="colInversion" text="Inversión"
 					prefWidth="100" minWidth="80" />
-				<TableColumn fx:id="colGastoTotal" text="Gasto Total"
+				<TableColumn styleClass="col-numero" fx:id="colGastoTotal" text="Gasto Total"
 					prefWidth="105" minWidth="85" />
-				<TableColumn fx:id="colUtilidadNeta" text="Utilidad Neta"
+				<TableColumn styleClass="col-numero" fx:id="colUtilidadNeta" text="Utilidad Neta"
 					prefWidth="110" minWidth="90" />
 			</columns>
 			<placeholder>

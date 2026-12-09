@@ -100,9 +100,9 @@
 				<TableColumn fx:id="colProducto" text="Producto" prefWidth="200" />
 				<TableColumn fx:id="colCedula" text="Cédula" prefWidth="120" />
 				<TableColumn fx:id="colNombre" text="Nombre" prefWidth="160" />
-				<TableColumn fx:id="colCantidad" text="Cantidad" prefWidth="105" />
-				<TableColumn fx:id="colValorUnitario" text="Valor Unit." prefWidth="120" />
-				<TableColumn fx:id="colValorTotal" text="Total" prefWidth="110" />
+				<TableColumn styleClass="col-numero" fx:id="colCantidad" text="Cantidad" prefWidth="105" />
+				<TableColumn styleClass="col-numero" fx:id="colValorUnitario" text="Valor Unit." prefWidth="120" />
+				<TableColumn styleClass="col-numero" fx:id="colValorTotal" text="Total" prefWidth="110" />
 			</columns>
 			<placeholder>
 				<Label text="No hay gastos con estos filtros" styleClass="card-hint" />

@@ -117,15 +117,15 @@
 			<columns>
 				<TableColumn fx:id="colFecha" text="Fecha"
 					prefWidth="130" style="-fx-alignment: CENTER;" />
-				<TableColumn fx:id="colBilletero" text="Billetero"
+				<TableColumn styleClass="col-numero" fx:id="colBilletero" text="Billetero"
 					prefWidth="180" style="-fx-alignment: CENTER_RIGHT;" />
-				<TableColumn fx:id="colPremios" text="Premios"
+				<TableColumn styleClass="col-numero" fx:id="colPremios" text="Premios"
 					prefWidth="180" style="-fx-alignment: CENTER_RIGHT;" />
-				<TableColumn fx:id="colDiferencia" text="Diferencia"
+				<TableColumn styleClass="col-numero" fx:id="colDiferencia" text="Diferencia"
 					prefWidth="180" style="-fx-alignment: CENTER_RIGHT;" />
-				<TableColumn fx:id="colAcumulada" text="Dif. acumulada"
+				<TableColumn styleClass="col-numero" fx:id="colAcumulada" text="Dif. acumulada"
 					prefWidth="180" style="-fx-alignment: CENTER_RIGHT;" />
-				<TableColumn fx:id="colPromedio" text="Promedio día"
+				<TableColumn styleClass="col-numero" fx:id="colPromedio" text="Promedio día"
 					prefWidth="160" style="-fx-alignment: CENTER_RIGHT;" />
 				<TableColumn fx:id="colAcciones" text="Acciones"
 					prefWidth="120" style="-fx-alignment: CENTER;" />

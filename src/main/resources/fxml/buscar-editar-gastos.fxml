@@ -109,9 +109,9 @@
 				<TableColumn fx:id="colProducto" text="Producto" prefWidth="180" />
 				<TableColumn fx:id="colCedula" text="Cédula" prefWidth="120" />
 				<TableColumn fx:id="colNombre" text="Nombre" prefWidth="160" />
-				<TableColumn fx:id="colCantidad" text="Cant." prefWidth="85" style="-fx-alignment: CENTER;" />
-				<TableColumn fx:id="colValorUnitario" text="Valor Unit." prefWidth="120" style="-fx-alignment: CENTER_RIGHT;" />
-				<TableColumn fx:id="colTotal" text="Total" prefWidth="110" style="-fx-alignment: CENTER_RIGHT;" />
+				<TableColumn styleClass="col-numero" fx:id="colCantidad" text="Cant." prefWidth="85" style="-fx-alignment: CENTER;" />
+				<TableColumn styleClass="col-numero" fx:id="colValorUnitario" text="Valor Unit." prefWidth="120" style="-fx-alignment: CENTER_RIGHT;" />
+				<TableColumn styleClass="col-numero" fx:id="colTotal" text="Total" prefWidth="110" style="-fx-alignment: CENTER_RIGHT;" />
 			</columns>
 
 			<placeholder>

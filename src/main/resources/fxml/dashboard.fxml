@@ -27,7 +27,11 @@
 			<Region HBox.hgrow="ALWAYS" />
 
 			<Label fx:id="lblAvisoLicencia" styleClass="aviso-licencia"
-				visible="false" managed="false" />
+				visible="false" managed="false" minWidth="-Infinity">
+				<HBox.margin>
+					<Insets left="8" right="12" />
+				</HBox.margin>
+			</Label>
 
 			<HBox styleClass="user-info-container" spacing="10"
 				alignment="CENTER">

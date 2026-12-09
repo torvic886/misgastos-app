@@ -898,7 +898,7 @@ public class ContadoresController {
 						setTooltip(new Tooltip("Lectura base: el primer Total del mes se calculó contra esta fila. "
 								+ "No suma en el total."));
 					} else if (h.clase() == Clase.TOTAL) {
-						setStyle("-fx-background-color: #fef9c3; -fx-font-weight: bold;");
+						setStyle("-fx-background-color: -total-fondo; -fx-font-weight: bold;");
 					} else if (h.clase() == Clase.ENCABEZADO) {
 						setStyle("-fx-background-color: #e8eef9; -fx-font-weight: bold;");
 					} else {
