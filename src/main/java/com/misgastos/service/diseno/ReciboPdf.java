@@ -139,6 +139,16 @@ public final class ReciboPdf {
         if (res.auxilioTransporte() > 0) {
             lineas.add(new Linea("Auxilio de transporte", r.diasLiquidados() + " días", res.auxilioTransporte()));
         }
+        // DEC-019: días pagados aparte del básico
+        int diasIncapacidad = en.diasIncapacidadComun() + en.diasIncapacidadLaboral();
+        if (res.incapacidad() > 0) {
+            lineas.add(new Linea("Incapacidad", diasIncapacidad + (diasIncapacidad == 1 ? " día" : " días"),
+                    res.incapacidad()));
+        }
+        if (res.vacaciones() > 0) {
+            lineas.add(new Linea("Vacaciones", en.diasVacaciones() + (en.diasVacaciones() == 1 ? " día" : " días"),
+                    res.vacaciones()));
+        }
         conHoras(lineas, "Horas extras diurnas", en.minHED(), res.horasExtraDiurnas());
         conHoras(lineas, "Horas extras nocturnas", en.minHEN(), res.horasExtraNocturnas());
         conHoras(lineas, "Recargo nocturno", en.minRN(), res.recargoNocturno());

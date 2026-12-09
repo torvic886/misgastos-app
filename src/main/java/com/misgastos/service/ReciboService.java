@@ -29,6 +29,9 @@ public class ReciboService {
     /** Dias de cada quincena, como la tabla en papel. Las novedades los descuentan. */
     static final int DIAS_QUINCENA = 15;
 
+    /** 66,67 % en centésimas: lo que paga la ley por incapacidad común si no hay parámetro (DEC-019). */
+    static final int PCT_INCAPACIDAD_COMUN_POR_DEFECTO = 6667;
+
     public record Recibo(Empleado empleado, int diasLiquidados, Entrada entrada, Resultado resultado) {
     }
 
@@ -57,6 +60,9 @@ public class ReciboService {
         int pctDominical = parametros.valorVigente(ClaveParametro.RECARGO_DOMINICAL_FESTIVO, dia);
         int pctSalud = parametros.valorVigente(ClaveParametro.PCT_SALUD_TRABAJADOR, dia);
         int pctPension = parametros.valorVigente(ClaveParametro.PCT_PENSION_TRABAJADOR, dia);
+        // DEC-019: si no se ha cargado, 66,67 % (lo de ley)
+        int pctIncapacidad = parametros.valorVigenteODefecto(ClaveParametro.PCT_INCAPACIDAD_COMUN, dia,
+                PCT_INCAPACIDAD_COMUN_POR_DEFECTO);
 
         Map<Long, Resumen> resumenes = NovedadesQuincena.resumir(
                 novedadService.listarEntre(q.desde(), q.hasta()), q.desde(), q.hasta());
@@ -71,17 +77,32 @@ public class ReciboService {
             if (salario == null || salario <= 0) {
                 throw new RuntimeException("Falta el salario mensual de " + e.getNombre());
             }
-            int descontados = resumenes.getOrDefault(e.getId(), Resumen.VACIO).diasDescontados();
+            Resumen nov = resumenes.getOrDefault(e.getId(), Resumen.VACIO);
+            int descontados = nov.diasDescontados();
             int dias = Math.max(0, DIAS_QUINCENA - descontados);
+            int[] pagados = diasPagadosAparte(nov, DIAS_QUINCENA - dias);
 
             // minRN va SIN las HEN: la calculadora paga las HEN aparte
             Entrada entrada = new Entrada(salario, dias, auxilioMensual(salario, salarioMinimo, auxilio),
             		divisor, f.minHED(), f.minHEN(), f.minRN() + f.minHEN(), f.minHDF(), f.minHFN(),
-                    pctNocturno, pctHED, pctHEN, pctDominical, pctSalud, pctPension, 0, 0);
+                    pctNocturno, pctHED, pctHEN, pctDominical, pctSalud, pctPension, 0, 0,
+                    pagados[0], pagados[1], pagados[2], pctIncapacidad, salarioMinimo);
             recibos.add(new Recibo(e, dias, entrada, CalculadoraRecibo.calcular(entrada)));
         }
         log.debug("Recibos calculados: {} empleados, {}", recibos.size(), q);
         return recibos;
+    }
+
+    /**
+     * Días de incapacidad común, laboral y vacaciones que se pagan aparte, sin pasar de los días
+     * descontados de la quincena de 15 (un mes de 31 días puede traer 16). Si sobran, se recorta
+     * primero vacaciones, luego común y por último laboral.
+     */
+    static int[] diasPagadosAparte(Resumen nov, int maximo) {
+        int laboral = Math.min(nov.diasIncapacidadLaboral(), Math.max(0, maximo));
+        int comun = Math.min(nov.diasIncapacidadComun(), Math.max(0, maximo - laboral));
+        int vacaciones = Math.min(nov.diasVacaciones(), Math.max(0, maximo - laboral - comun));
+        return new int[] { comun, laboral, vacaciones };
     }
 
     /** El auxilio solo aplica a quien gana hasta 2 salarios minimos (igual a 2 si recibe). */

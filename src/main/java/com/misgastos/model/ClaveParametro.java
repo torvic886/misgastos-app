@@ -17,7 +17,9 @@ public enum ClaveParametro {
     AUXILIO_TRANSPORTE("Auxilio de transporte mensual", "$", 0, 5000000),
     PCT_SALUD_TRABAJADOR("Salud del trabajador", "%", 0, 100),
     PCT_PENSION_TRABAJADOR("Pensión del trabajador", "%", 0, 100),
-    DIVISOR_HORA("Divisor de la hora ordinaria", "horas/mes", 1, 300);
+    DIVISOR_HORA("Divisor de la hora ordinaria", "horas/mes", 1, 300),
+    /** Centésimas de %: 6667 = 66,67 %. Si no hay valor vigente se usa 6667 (DEC-019). */
+    PCT_INCAPACIDAD_COMUN("Pago de incapacidad de origen común (6667 = 66,67 %)", "% × 100", 0, 10000);
 
     private final String etiqueta;
     private final String unidad;

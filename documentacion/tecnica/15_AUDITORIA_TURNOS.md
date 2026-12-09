@@ -34,7 +34,7 @@ No se ejecutó la aplicación con la base real, para no tocar los datos de produ
 | 14 | Horas por quincena 1–15 / 16–fin | ✅ | NOM-001. 19 pruebas de `HorasQuincenaServiceTest` correctas. |
 | 15 | Clasificación HOD, RN, HED, HEN, HDF, HFN | 🟡 | Implementada (NOM-002/003). Sigue abierta la decisión sobre extras dominicales y festivas como clase aparte (DEC-003) y sobre RN+HEN (DEC-001). |
 | 16 | Programado contra trabajado | 🟡 | Cada fila guarda la hora real editable, y «Restablecer» vuelve al horario del turno. No hay comparación ni reporte de diferencias (H-07). |
-| 17 | Novedades no liquidadas como trabajadas | ❌ | Las horas siguen la grilla aunque exista una incapacidad, un permiso o una falta (NOM-004, DEC-004). Solo hay un aviso en la semana. Ver H-06. |
+| 17 | Novedades no liquidadas como trabajadas | ✅ DEC-004 A (2026-12-09) | Las horas siguen la grilla aunque exista una incapacidad, un permiso o una falta (NOM-004, DEC-004). Solo hay un aviso en la semana. Ver H-06. |
 | 18 | Descanso remunerado y compensatorio | ⬜ | El descanso solo se lista; no existe concepto compensatorio (NOM-004). |
 | 19 | Empleados inactivos conservan historial | ✅ | Las llaves foráneas usan `on delete restrict`, y la vigencia por `fecha_ingreso`/`fecha_retiro` (TUR-001). |
 | 20 | Horario histórico al cambiar un turno | ✅ | Cada fila guarda `hora_entrada`/`hora_salida`. «Recalcular horas» es manual, con vista previa. |
@@ -92,7 +92,7 @@ Las encargadas siempre intercambian turno (Ana→T2, Bea→T1).
 - **Propuesta:** buscar la última semana guardada, hasta 4 atrás, e informarlo en pantalla.
 - **Complejidad:** baja. **Riesgo:** bajo. **Prioridad:** Media.
 
-### H-06 · Una novedad no quita horas de la liquidación ❌ (ya registrado en DEC-004)
+### H-06 · Una novedad no quita horas de la liquidación ✅ resuelto el 2026-12-09 con DEC-004 opción A (la novedad prevalece)
 
 - **Actual:** si la grilla mantiene el turno de alguien incapacitado, se pagan sus recargos (RN, HDF…) y, además, se descuentan sus días.
 - **Evidencia:** `HorasQuincenaService` no lee novedades (NOM-004).

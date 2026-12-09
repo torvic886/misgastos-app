@@ -715,8 +715,7 @@ public class ProgramacionService {
 						continue;
 					}
 					TipoNovedad tipo = TipoNovedad.deNombre(n.getTipo());
-					if (tipo == TipoNovedad.INCAPACIDAD || tipo == TipoNovedad.VACACIONES || tipo == TipoNovedad.PERMISO
-							|| tipo == TipoNovedad.FALTA) {
+					if (tipo != null && tipo.impideTrabajar()) {
 						avisos.add(new Aviso(fecha,
 								n.getEmpleado().getNombre() + " tiene " + tipo.getEtiqueta().toLowerCase() + " el "
 										+ fecha.format(FORMATO_DIA) + " y está asignado a un turno"));
@@ -740,8 +739,7 @@ public class ProgramacionService {
 				continue;
 			}
 			TipoNovedad tipo = TipoNovedad.deNombre(n.getTipo());
-			if (tipo == TipoNovedad.INCAPACIDAD || tipo == TipoNovedad.VACACIONES || tipo == TipoNovedad.PERMISO
-					|| tipo == TipoNovedad.FALTA) {
+			if (tipo != null && tipo.impideTrabajar()) {
 				return true;
 			}
 		}

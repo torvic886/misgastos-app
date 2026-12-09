@@ -12,7 +12,7 @@ Actual: clave configurable disponible y tope fijo por lunes en el algoritmo. Dec
 Actual: HDF/HFN domina la clasificación. Decidir si se requiere una clase adicional, otro porcentaje o mantener la prioridad. Revisar acumulación de excesos y presentación. NOM-003/006, DT-006.
 
 ### DEC-004 · Novedades y días liquidados
-Actual: cuatro tipos descuentan días únicos y las horas siguen la grilla. Decidir elegibilidad, efecto sobre básico/auxilio y qué hacer con turnos solapados. NOM-004, DT-006.
+**Pregunta 1 aprobada por el propietario el 2026-12-09 (opción A):** si el mismo día hay turno y una novedad que impide trabajar (incapacidad, permiso, vacaciones o falta), la novedad prevalece: ese turno no suma horas, recargos ni tope semanal. El calendario no cambia; para que quien cubre cobre, debe quedar en el calendario. [HorasQuincenaService](../../src/main/java/com/misgastos/service/HorasQuincenaService.java). **Pregunta 2 resuelta en DEC-019:** incapacidad y vacaciones se pagan aparte; permiso y falta siguen sin pagarse. NOM-004, DT-006.
 
 ### DEC-005 · Ingresos y retiros
 Actual: vigencia afecta inclusión en el período, con base de 15 días. Decidir prorrateo, límites inclusivos y tratamiento de períodos parciales. NOM-001/004, DT-006.
@@ -34,6 +34,9 @@ Actual: baseline implícita y DDL concurrente de migraciones e Hibernate. Propue
 Actual: se truncan fracciones antes de sumar billeteros y después de agregar gastos. Decidir escala, etapa de redondeo y coherencia entre vista, Excel y PDF. Mantener el comportamiento durante la caracterización. [DT-023](09_DEUDA_TECNICA.md#dt-023).
 
 La aprobación de DEC-001–008 y DEC-010 sigue pendiente. Las políticas operativas de autorización, revocación y límites de importación se precisan en los criterios de DT-015–019. Cualquier cambio de contrato se registra antes de implementarlo.
+
+### DEC-019 · Pago de incapacidad y vacaciones
+**Aprobada por el propietario el 2026-12-09** (pregunta 2 de DEC-004), a confirmar con el contador. Los días de incapacidad y vacaciones se siguen descontando del básico y del auxilio, pero se pagan aparte en el recibo. Incapacidad común: porcentaje del parámetro «Pago de incapacidad de origen común» (6667 = 66,67 %, el valor de ley si no se carga), nunca menos que el salario mínimo diario. Nuevo tipo «Incapacidad laboral»: 100 %. Vacaciones: 100 %. Todos los días de incapacidad se pagan en la nómina; el cobro a la EPS o la ARL queda fuera del programa. Permiso y falta siguen sin pagarse. Sin cambios en la base de datos. NOM-011. [CalculadoraRecibo](../../src/main/java/com/misgastos/service/CalculadoraRecibo.java) · [ReciboService](../../src/main/java/com/misgastos/service/ReciboService.java).
 
 ### DEC-018 · Permiso para modificar quincenas terminadas
 **Aprobada por el propietario el 2026-12-09.** Nuevo permiso de acción «Modificar quincenas terminadas», que aparece como casilla en Usuarios (grupo PERSONAS). El Administrador general siempre lo tiene. Administrador y Usuario no lo tienen por su rol: solo si el Administrador general lo marca. Sin el permiso, el aviso de quincena terminada muestra el valor antes → después, el cambio no se guarda y el Registro de cambios anota QUINCENA_TERMINADA_SIN_PERMISO. La revisión se hace en la pantalla, como los demás permisos por ventana; los servicios de turnos no la repiten. No cambia la base de datos: se guarda en `usuario.permisos`. [Ventana](../../src/main/java/com/misgastos/model/Ventana.java) · [UsuarioService.puedeModificarQuincenasTerminadas](../../src/main/java/com/misgastos/service/UsuarioService.java) · [AvisoQuincenaCerrada](../../src/main/java/com/misgastos/controller/AvisoQuincenaCerrada.java).

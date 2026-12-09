@@ -50,7 +50,8 @@ class HorasQuincenaServiceTest {
         festivoService = mock(FestivoService.class);
         empleadoService = mock(EmpleadoService.class);
         parametros = mock(ParametroNominaService.class);
-        servicio = new HorasQuincenaService(progRepo, descRepo, festivoService, empleadoService, parametros);
+        servicio = new HorasQuincenaService(progRepo, descRepo, festivoService, empleadoService, parametros,
+                mock(com.misgastos.repository.NovedadRepository.class));
 
         katherine = empleado(1L, "Katherine López", LocalDate.of(2026, 1, 1), null);
         cristian = empleado(3L, "Cristian Angarita", LocalDate.of(2026, 1, 1), null);

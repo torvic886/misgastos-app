@@ -54,7 +54,8 @@ class HorasPapelReglaTest {
         when(parametros.valorVigente(eq(ClaveParametro.FIN_JORNADA_NOCTURNA), any())).thenReturn(6);
 
         HorasQuincenaService servicio = new HorasQuincenaService(programacionRepo, descansoRepo, festivoService,
-                empleadoService, parametros);
+                empleadoService, parametros,
+                mock(com.misgastos.repository.NovedadRepository.class));
         servicio.setReglaPapel(papel);
         List<FilaHoras> resultado = servicio.calcular(desde, hasta);
         assertThat(resultado).hasSize(1);

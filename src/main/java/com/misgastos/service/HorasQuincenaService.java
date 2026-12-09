@@ -5,6 +5,7 @@ import com.misgastos.model.Descanso;
 import com.misgastos.model.Empleado;
 import com.misgastos.model.Programacion;
 import com.misgastos.repository.DescansoRepository;
+import com.misgastos.repository.NovedadRepository;
 import com.misgastos.repository.ProgramacionRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -162,14 +163,17 @@ public class HorasQuincenaService {
 	private final FestivoService festivoService;
 	private final EmpleadoService empleadoService;
 	private final ParametroNominaService parametroService;
+	private final NovedadRepository novedadRepository;
 
 	public HorasQuincenaService(ProgramacionRepository programacionRepository, DescansoRepository descansoRepository,
-			FestivoService festivoService, EmpleadoService empleadoService, ParametroNominaService parametroService) {
+			FestivoService festivoService, EmpleadoService empleadoService, ParametroNominaService parametroService,
+			NovedadRepository novedadRepository) {
 		this.programacionRepository = programacionRepository;
 		this.descansoRepository = descansoRepository;
 		this.festivoService = festivoService;
 		this.empleadoService = empleadoService;
 		this.parametroService = parametroService;
+		this.novedadRepository = novedadRepository;
 	}
 
 	/** Quincena 1 = del 1 al 15; quincena 2 = del 16 al último día del mes. */
@@ -212,8 +216,11 @@ public class HorasQuincenaService {
 		Set<LocalDate> festivos = festivoService.fechasEntre(desde, hasta);
 		// Un día antes: un turno del día anterior que termina después de medianoche
 		// aporta minutos al primer día
-		List<Programacion> filas = programacionRepository.findByFechaBetweenOrderByFechaAscTurnoOrdenAscPosicionAsc(
-				ProgramacionService.lunesDe(desde.minusDays(1)), ProgramacionService.lunesDe(hasta).plusDays(6));
+		LocalDate primerDia = ProgramacionService.lunesDe(desde.minusDays(1));
+		LocalDate ultimoDia = ProgramacionService.lunesDe(hasta).plusDays(6);
+		List<Programacion> filas = sinDiasConNovedad(
+				programacionRepository.findByFechaBetweenOrderByFechaAscTurnoOrdenAscPosicionAsc(primerDia, ultimoDia),
+				primerDia, ultimoDia);
 		List<Descanso> descansos = descansoRepository.findByFechaBetweenOrderByFechaAsc(desde, hasta);
 
 		Map<Long, Acumulado> porEmpleado = new LinkedHashMap<>();
@@ -272,6 +279,33 @@ public class HorasQuincenaService {
 		log.debug("Horas calculadas del {} al {}: {} empleados, {} filas de programación", desde, hasta,
 				resultado.size(), filas.size());
 		return resultado;
+	}
+
+	/**
+	 * Quita los turnos de los días en que la persona tiene incapacidad, permiso, vacaciones o
+	 * falta: la novedad prevalece y esas horas no se pagan ni cuentan para el tope semanal
+	 * (DEC-004, opción A). El calendario no cambia.
+	 */
+	private List<Programacion> sinDiasConNovedad(List<Programacion> filas, LocalDate desde, LocalDate hasta) {
+		Map<Long, Set<LocalDate>> sinTrabajo = NovedadesQuincena.diasSinTrabajo(novedadRepository
+				.findByFechaDesdeLessThanEqualAndFechaHastaGreaterThanEqualOrderByFechaDesdeAsc(hasta, desde), desde,
+				hasta);
+		if (sinTrabajo.isEmpty()) {
+			return filas;
+		}
+		List<Programacion> quedan = new ArrayList<>();
+		int quitadas = 0;
+		for (Programacion p : filas) {
+			if (sinTrabajo.getOrDefault(p.getEmpleado().getId(), Set.of()).contains(p.getFecha())) {
+				quitadas++;
+			} else {
+				quedan.add(p);
+			}
+		}
+		if (quitadas > 0) {
+			log.debug("Turnos no pagados por novedad: {}", quitadas);
+		}
+		return quedan;
 	}
 
     private void acumular(Programacion p, Acumulado a, LocalDate desde, LocalDate hasta, Set<LocalDate> festivos,

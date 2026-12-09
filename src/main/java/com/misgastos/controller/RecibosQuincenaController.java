@@ -51,6 +51,8 @@ public class RecibosQuincenaController {
     @FXML private TableColumn<Recibo, String> colSalario;
     @FXML private TableColumn<Recibo, String> colAuxilio;
     @FXML private TableColumn<Recibo, String> colExtras;
+    /** Incapacidad y vacaciones pagadas aparte (DEC-019). */
+    @FXML private TableColumn<Recibo, String> colIncapVac;
     @FXML private TableColumn<Recibo, String> colDevengado;
     @FXML private TableColumn<Recibo, String> colSalud;
     @FXML private TableColumn<Recibo, String> colPension;
@@ -112,6 +114,8 @@ public class RecibosQuincenaController {
         colSalario.setCellValueFactory(c -> pesos(c.getValue().resultado().salario()));
         colAuxilio.setCellValueFactory(c -> pesos(c.getValue().resultado().auxilioTransporte()));
         colExtras.setCellValueFactory(c -> pesos(extras(c.getValue().resultado())));
+        colIncapVac.setCellValueFactory(
+                c -> pesos(c.getValue().resultado().incapacidad() + c.getValue().resultado().vacaciones()));
         colDevengado.setCellValueFactory(c -> pesos(c.getValue().resultado().totalDevengado()));
         colSalud.setCellValueFactory(c -> pesos(c.getValue().resultado().salud()));
         colPension.setCellValueFactory(c -> pesos(c.getValue().resultado().pension()));

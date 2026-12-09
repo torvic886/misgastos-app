@@ -818,6 +818,7 @@ public class CalendarioTurnosController {
         } else {
             switch (tipo) {
                 case INCAPACIDAD -> abreviatura = "Inc.";
+                case INCAPACIDAD_LABORAL -> abreviatura = "Inc. lab.";
                 case PERMISO -> abreviatura = "Perm.";
                 case VACACIONES -> abreviatura = "Vac.";
                 case FALTA -> abreviatura = "Falta";

@@ -97,6 +97,13 @@ public class ParametroNominaService {
         return parametroRepository.findAllByOrderByClaveAscFechaDesdeDesc();
     }
 
+    /** Como valorVigente, pero si no hay valor vigente devuelve {@code defecto} en vez de detenerse. */
+    @Transactional(readOnly = true)
+    public int valorVigenteODefecto(ClaveParametro clave, LocalDate dia, int defecto) {
+        return parametroRepository.findFirstByClaveAndFechaDesdeLessThanEqualOrderByFechaDesdeDesc(clave.name(), dia)
+                .map(ParametroNomina::getValor).orElse(defecto);
+    }
+
     /** Valor vigente de un parametro en un dia. Si no hay ninguno, se detiene con un mensaje claro. */
     @Transactional(readOnly = true)
     public int valorVigente(ClaveParametro clave, LocalDate dia) {

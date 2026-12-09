@@ -259,6 +259,8 @@ public class NominaController {
 			"$ " + String.format(java.util.Locale.forLanguageTag("es-CO"), "%,d", v);
 		case DIVISOR_HORA -> v + " h/mes";
 		case JORNADA_SEMANAL_HORAS -> v + " h";
+		// Centésimas de %: 6667 se muestra 66,67 % (DEC-019)
+		case PCT_INCAPACIDAD_COMUN -> String.format(java.util.Locale.forLanguageTag("es-CO"), "%.2f %%", v / 100.0);
 		default -> v + " %";
 		};
 	}

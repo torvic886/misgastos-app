@@ -48,7 +48,21 @@ public final class CalculadoraRecibo {
             int pctSalud,
             int pctPension,
             long prestamos,
-            long otrasDeducciones) {
+            long otrasDeducciones,
+            int diasIncapacidadComun,
+            int diasIncapacidadLaboral,
+            int diasVacaciones,
+            int pctIncapacidadComunCentesimas,
+            long salarioMinimoMensual) {
+
+        /** Sin incapacidades ni vacaciones pagadas: el recibo de siempre. */
+        public Entrada(long salarioMensual, int diasLiquidados, long auxilioMensual, int divisorHora, int minHED,
+                int minHEN, int minRN, int minHDF, int minHFN, int pctRecargoNocturno, int pctHED, int pctHEN,
+                int pctRecargoDominical, int pctSalud, int pctPension, long prestamos, long otrasDeducciones) {
+            this(salarioMensual, diasLiquidados, auxilioMensual, divisorHora, minHED, minHEN, minRN, minHDF, minHFN,
+                    pctRecargoNocturno, pctHED, pctHEN, pctRecargoDominical, pctSalud, pctPension, prestamos,
+                    otrasDeducciones, 0, 0, 0, 0, 0);
+        }
     }
 
     public record Resultado(
@@ -66,7 +80,18 @@ public final class CalculadoraRecibo {
             long prestamos,
             long otrasDeducciones,
             long totalDeducciones,
-            long neto) {
+            long neto,
+            long incapacidad,
+            long vacaciones) {
+
+        public Resultado(long salario, long auxilioTransporte, long horasExtraDiurnas, long horasExtraNocturnas,
+                long recargoNocturno, long recargoDominicalDiurno, long recargoDominicalNocturno, long totalDevengado,
+                long baseSaludPension, long salud, long pension, long prestamos, long otrasDeducciones,
+                long totalDeducciones, long neto) {
+            this(salario, auxilioTransporte, horasExtraDiurnas, horasExtraNocturnas, recargoNocturno,
+                    recargoDominicalDiurno, recargoDominicalNocturno, totalDevengado, baseSaludPension, salud, pension,
+                    prestamos, otrasDeducciones, totalDeducciones, neto, 0, 0);
+        }
     }
 
     public static Resultado calcular(Entrada e) {
@@ -85,10 +110,14 @@ public final class CalculadoraRecibo {
         long hfn = valorHoras(e.salarioMensual(), e.divisorHora(),
                 PCT_HORA_BASE + e.pctRecargoDominical() + e.pctRecargoNocturno(), e.minHFN());
 
-        long totalDevengado = salario + auxilio + hed + hen + rn + hdf + hfn;
+        // DEC-019: días de incapacidad y vacaciones se pagan aparte; el auxilio no (va con diasLiquidados).
+        long incapacidad = valorIncapacidad(e);
+        long vacaciones = proporcional(e.salarioMensual(), e.diasVacaciones());
 
-        // Salud y pension: sobre sueldo + extras + recargos, SIN auxilio de transporte.
-        long base = salario + hed + hen + rn + hdf + hfn;
+        long totalDevengado = salario + auxilio + hed + hen + rn + hdf + hfn + incapacidad + vacaciones;
+
+        // Salud y pension: sobre sueldo + extras + recargos + incapacidad + vacaciones, SIN auxilio.
+        long base = salario + hed + hen + rn + hdf + hfn + incapacidad + vacaciones;
         long salud = porcentajeCentena(base, e.pctSalud());
         long pension = porcentajeCentena(base, e.pctPension());
 
@@ -97,7 +126,24 @@ public final class CalculadoraRecibo {
 
         log.debug("Recibo calculado: {} dias liquidados, divisor {}", e.diasLiquidados(), e.divisorHora());
         return new Resultado(salario, auxilio, hed, hen, rn, hdf, hfn, totalDevengado,
-                base, salud, pension, e.prestamos(), e.otrasDeducciones(), totalDeducciones, neto);
+                base, salud, pension, e.prestamos(), e.otrasDeducciones(), totalDeducciones, neto,
+                incapacidad, vacaciones);
+    }
+
+    /**
+     * Incapacidad laboral al 100 %. Común: salario diario × porcentaje (centésimas), redondeado al
+     * peso, y nunca menos que el salario mínimo diario de esos días (DEC-019).
+     */
+    static long valorIncapacidad(Entrada e) {
+        long laboral = proporcional(e.salarioMensual(), e.diasIncapacidadLaboral());
+        if (e.diasIncapacidadComun() == 0) {
+            return laboral;
+        }
+        long comun = BigDecimal.valueOf(e.salarioMensual()).multiply(BigDecimal.valueOf(e.diasIncapacidadComun()))
+                .multiply(BigDecimal.valueOf(e.pctIncapacidadComunCentesimas()))
+                .divide(BigDecimal.valueOf(DIAS_MES * 10_000L), 0, RoundingMode.HALF_UP).longValueExact();
+        long piso = proporcional(e.salarioMinimoMensual(), e.diasIncapacidadComun());
+        return laboral + Math.max(comun, piso);
     }
 
     /** monto mensual * dias / 30, redondeado al peso. */
@@ -143,6 +189,11 @@ public final class CalculadoraRecibo {
         }
         if (e.minHED() < 0 || e.minHEN() < 0 || e.minRN() < 0 || e.minHDF() < 0 || e.minHFN() < 0) {
             throw new IllegalArgumentException("Los minutos no pueden ser negativos");
+        }
+        if (e.diasIncapacidadComun() < 0 || e.diasIncapacidadLaboral() < 0 || e.diasVacaciones() < 0
+                || e.diasLiquidados() + e.diasIncapacidadComun() + e.diasIncapacidadLaboral()
+                        + e.diasVacaciones() > DIAS_MES) {
+            throw new IllegalArgumentException("Los días de incapacidad y vacaciones no cuadran con la quincena");
         }
     }
 }

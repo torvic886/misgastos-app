@@ -109,7 +109,8 @@
 - **Aceptación:** Casos límite reproducen resultados aprobados por concepto y vigencia.
 - **Pruebas sintéticas:** Extra festiva, cambio de jornada y tarifa, novedad con turno y quincena parcial.
 - **Dependencias:** DT-004/005/024.
-- **Decisión pendiente:** DEC-002, DEC-003, DEC-004, DEC-005, DEC-006.
+- **Avance 2026-12-09:** novedad con turno resuelta (DEC-004 A): la novedad prevalece y el turno no suma horas. Incapacidad y vacaciones pagadas aparte (DEC-019).
+- **Decisión pendiente:** DEC-002, DEC-003, DEC-005, DEC-006.
 - **Implementación:** abierta, sin evidencia de corrección.
 
 ### DT-007
