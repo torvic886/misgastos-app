@@ -91,7 +91,7 @@
 
 		<!-- ============ BOTONES ============ -->
 		<HBox spacing="10" alignment="CENTER">
-			<Button text="Cancelar" styleClass="btn-limpiar"
+			<Button text="Cancelar" cancelButton="true" styleClass="btn-limpiar"
 				onAction="#handleCancelar" HBox.hgrow="ALWAYS" maxWidth="Infinity">
 				<graphic>
 					<SVGPath styleClass="icon-slate"

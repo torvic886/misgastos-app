@@ -202,6 +202,8 @@ public class MisGastosApplication extends Application {
         if (icono != null) {
             stage.getIcons().add(icono);
         }
+        // Avisos, diálogos y modales con el estilo de la aplicación (no el de JavaFX)
+        com.misgastos.util.EstilosVentanas.instalar(icono);
 
         FXMLLoader loader = new FXMLLoader(
                 getClass().getResource("/fxml/login.fxml")

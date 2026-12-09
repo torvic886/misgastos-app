@@ -251,11 +251,11 @@ Los tokens `-ef-*` se traducen uno a uno a propiedades CSS `--ef-*`. Los compone
 
 | # | Módulo | Archivo afectado | Problema | Evidencia | Mejora | Impacto visual | Impacto en usabilidad | Complejidad | Riesgo | Prioridad |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 1 | Global | `styles.css` | Contraste insuficiente | UI-12 | Ajustar 5 tokens a AA | Medio | Alto | Baja | Bajo | **Alta** |
+| 1 | Global | `styles.css` | Contraste insuficiente | UI-12 | Ajustar 5 tokens a AA | Medio | Alto | Baja | Bajo | **Alta** ✅ hecho 2026-12-09 (tokens y degradados con texto blanco) |
 | 2 | Global | `styles.css` → `css/*` | CSS monolítico y redefiniciones | UI-06 | Dividir sin cambiar el aspecto (tokens, base, componentes) | Nulo | — | Media | Medio | **Alta** |
-| 3 | Global | 31 clases con `Alert` | Diálogos inconsistentes | UI-08 | Utilidad única de diálogos con estilo | Alto | Alto | Media | Bajo | **Alta** |
-| 4 | Modales | `modal-*.fxml` (11) | Sin Enter ni Esc | UI-09 | `defaultButton` y `cancelButton` | Nulo | Alto | Baja | Bajo | **Alta** |
-| 5 | Tablas | 22 tablas | Sin estado vacío | UI-10 | `<placeholder>` estándar | Medio | Medio | Baja | Bajo | **Alta** |
+| 3 | Global | 31 clases con `Alert` | Diálogos inconsistentes | UI-08 | Utilidad única de diálogos con estilo | Alto | Alto | Media | Bajo | **Alta** ✅ hecho 2026-12-09 (`EstilosVentanas` global, reglas `.dialog-pane` unificadas) |
+| 4 | Modales | `modal-*.fxml` (11) | Sin Enter ni Esc | UI-09 | `defaultButton` y `cancelButton` | Nulo | Alto | Baja | Bajo | **Alta** ✅ hecho 2026-12-09 (Esc en las 11; Enter en 9: no en semana ni en máquina) |
+| 5 | Tablas | 22 tablas | Sin estado vacío | UI-10 | `<placeholder>` estándar | Medio | Medio | Baja | Bajo | **Alta** ✅ hecho 2026-12-09 (quedaban 3 en FXML: usuarios, lista y registro de gastos) |
 | 6 | Navegación y acciones | `dashboard.fxml` y otros | Emoji como iconos | UI-07 | Iconos `-fx-shape` | Alto | Medio | Media | Bajo | Media |
 | 7 | Usuarios, Contadores, Inicio, Respaldo, Máquinas, Turnos | FXML con más `style=` | Estilos en línea | UI-01 | Pasar a clases, un módulo por entrega | Medio | — | Media | Medio | Media |
 | 8 | Turnos | `CalendarioTurnosController`, `ModalSemanaController` | Colores duplicados en Java | UI-03 | Clases `turno-1/2/medio` con tokens | Bajo | — | Baja | Bajo | Media |

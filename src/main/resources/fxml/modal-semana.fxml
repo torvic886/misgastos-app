@@ -64,7 +64,7 @@
 			managed="false" visible="false" wrapText="true" />
 
 		<HBox spacing="10" alignment="CENTER_RIGHT">
-			<Button text="Cancelar" styleClass="btn-limpiar"
+			<Button text="Cancelar" cancelButton="true" styleClass="btn-limpiar"
 				onAction="#handleCancelar" prefWidth="170">
 				<graphic>
 					<SVGPath styleClass="icon-slate"

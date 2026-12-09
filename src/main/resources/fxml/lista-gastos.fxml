@@ -104,6 +104,9 @@
 				<TableColumn fx:id="colValorUnitario" text="Valor Unit." prefWidth="120" />
 				<TableColumn fx:id="colValorTotal" text="Total" prefWidth="110" />
 			</columns>
+			<placeholder>
+				<Label text="No hay gastos con estos filtros" styleClass="card-hint" />
+			</placeholder>
 		</TableView>
 
 		<HBox alignment="CENTER_LEFT" spacing="10" styleClass="total-bar">

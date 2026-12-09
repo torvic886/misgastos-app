@@ -184,6 +184,9 @@
                                  style="-fx-alignment: CENTER;"/>
                     <TableColumn fx:id="colFechaCreacion" text="Fecha Creación" prefWidth="150"/>
                 </columns>
+            	<placeholder>
+            		<Label text="No hay usuarios registrados" styleClass="card-hint" />
+            	</placeholder>
             </TableView>
             
                         <!-- PERMISOS POR VENTANA -->

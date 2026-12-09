@@ -221,6 +221,9 @@
 				<TableColumn fx:id="colBeneficiario" text="Beneficiario"
 					prefWidth="190" minWidth="150" />
 			</columns>
+			<placeholder>
+				<Label text="Todavía no hay gastos registrados" styleClass="card-hint" />
+			</placeholder>
 		</TableView>
 
 		<HBox alignment="CENTER_LEFT" spacing="10" styleClass="total-bar">

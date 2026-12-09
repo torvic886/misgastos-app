@@ -43,9 +43,9 @@
                 <Region VBox.vgrow="ALWAYS" />
 
                 <HBox spacing="10" alignment="CENTER">
-                        <Button text="Cancelar" styleClass="btn-limpiar"
+                        <Button text="Cancelar" cancelButton="true" styleClass="btn-limpiar"
                                 onAction="#handleCancelar" HBox.hgrow="ALWAYS" maxWidth="Infinity" />
-                        <Button text="Exportar" styleClass="btn-guardar"
+                        <Button text="Exportar" defaultButton="true" styleClass="btn-guardar"
                                 onAction="#handleExportar" HBox.hgrow="ALWAYS" maxWidth="Infinity" />
                 </HBox>
         </VBox>

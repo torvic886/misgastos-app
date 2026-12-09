@@ -16,17 +16,18 @@
 /* ===============================
    TOKENS DE COLOR
    =============================== */
+/* Colores ajustados a contraste AA (4,5:1) con texto blanco o sobre blanco (UI-12, 2026-12-09) */
 .root {
 	/* Marca */
-	-primary: #6f6dd9;
-	-primary-dark: #5a58c8;
-	-primary-darker: #4f4db8;
-	-accent: #3b82f6;
-	-accent-dark: #2563eb;
-	-success: #48bb78;
-	-success-dark: #38a169;
-	-danger: #ef4444;
-	-danger-dark: #dc2626;
+	-primary: #5b59c7;
+	-primary-dark: #4f4db8;
+	-primary-darker: #43419f;
+	-accent: #2563eb;
+	-accent-dark: #1d4ed8;
+	-success: #15803d;
+	-success-dark: #166534;
+	-danger: #dc2626;
+	-danger-dark: #b91c1c;
 
 	/* Superficies y texto */
 	-background: #f5f7fb;
@@ -36,7 +37,7 @@
 	-text-body: #1e293b;
 	-text-label: #334155;
 	-text-muted: #6b7280;
-	-text-subtle: #94a3b8;
+	-text-subtle: #64748b;
 
 	/* Bordes */
 	-border: #e5e7eb;
@@ -45,7 +46,7 @@
 
 	/* Ajustes de los controles estandar de JavaFX para que usen la marca
        (listas desplegables, calendario, casillas, aro de foco) */
-	-fx-accent: #3b82f6;
+	-fx-accent: #2563eb;
 	-fx-focus-color: #3b82f6;
 	-fx-faint-focus-color: rgba(59, 130, 246, 0.20);
 
@@ -390,7 +391,7 @@
             disabled (opaco y sin cursor de mano).
    =========================== */
 .primary-button {
-	-fx-background-color: linear-gradient(to right, #6f6dd9, #7b5cc9);
+	-fx-background-color: linear-gradient(to right, #5b59c7, #6a4bb8);
 	-fx-text-fill: white;
 	-fx-font-weight: bold;
 	-fx-font-size: 13px;
@@ -641,7 +642,7 @@
 	-fx-max-width: 40px;
 	-fx-max-height: 40px;
 	-fx-alignment: center;
-	-fx-background-color: linear-gradient(to bottom right, #3b82f6, #2563eb);
+	-fx-background-color: linear-gradient(to bottom right, #2563eb, #1d4ed8);
 	-fx-background-radius: 20;
 	-fx-text-fill: white;
 	-fx-font-size: 16px;
@@ -914,6 +915,36 @@
 .dialog-pane {
 	-fx-background-color: white;
 	-fx-font-size: 13px;
+	-fx-min-width: 380px;
+}
+
+/* Encabezado limpio en lugar del degradado gris de JavaFX */
+.dialog-pane>.header-panel {
+	-fx-background-color: #f8fafc;
+	-fx-border-color: transparent transparent #e2e8f0 transparent;
+	-fx-border-width: 0 0 1 0;
+	-fx-padding: 14 18 12 18;
+}
+
+.dialog-pane>.header-panel .label {
+	-fx-font-size: 15px;
+	-fx-font-weight: bold;
+	-fx-text-fill: #0f172a;
+}
+
+.dialog-pane>.content.label,
+.dialog-pane>.content {
+	-fx-padding: 14 18 8 18;
+	-fx-text-fill: #334155;
+	-fx-line-spacing: 2px;
+}
+
+.dialog-pane>.button-bar>.container {
+	-fx-padding: 8 18 14 18;
+}
+
+.dialog-pane .text-area {
+	-fx-font-size: 12px;
 }
 
 .dialog-pane .button {
@@ -966,19 +997,19 @@
 }
 
 .log-error {
-	-fx-background-color: #ef4444;
+	-fx-background-color: #dc2626;
 }
 
 .log-warn {
-	-fx-background-color: #f59e0b;
+	-fx-background-color: #b45309;
 }
 
 .log-info {
-	-fx-background-color: #3b82f6;
+	-fx-background-color: #2563eb;
 }
 
 .log-debug {
-	-fx-background-color: #22c55e;
+	-fx-background-color: #15803d;
 }
 
 .log-trace {
@@ -1968,31 +1999,6 @@
 	-fx-text-fill: #334155;
 	-fx-alignment: CENTER;
 	-fx-padding: 8 8;
-}
-
-.dialog-pane {
-	-fx-background-color: white;
-	-fx-font-size: 13px;
-}
-
-.dialog-pane>.header-panel {
-	-fx-background-color: #f1f5f9;
-	-fx-padding: 14 18 12 18;
-}
-
-.dialog-pane>.header-panel .label {
-	-fx-font-size: 15px;
-	-fx-font-weight: bold;
-	-fx-text-fill: #0f172a;
-}
-
-.dialog-pane>.content.label {
-	-fx-padding: 14 18 8 18;
-	-fx-text-fill: #334155;
-}
-
-.dialog-pane>.button-bar>.container {
-	-fx-padding: 8 18 14 18;
 }
 
 .text-field.fecha-invalida {
