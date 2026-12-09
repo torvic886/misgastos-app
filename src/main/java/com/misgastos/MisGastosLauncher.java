@@ -1,6 +1,14 @@
 package com.misgastos;
 
 import javafx.application.Application;
+import javafx.application.Platform;
+import javafx.scene.control.Alert;
+
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
+import java.nio.channels.OverlappingFileLockException;
+import java.nio.file.StandardOpenOption;
+import java.util.concurrent.CountDownLatch;
 
 import com.misgastos.service.CopiaBaseDatos;
 
@@ -66,8 +74,102 @@ public class MisGastosLauncher {
             System.setProperty("spring.profiles.active", "dev");
         }
 
+        // DT-001 / TASK-005: una sola ventana a la vez. Si ya hay otra abierta, no se toca la base
+        // (ni respaldo, ni restauración, ni migraciones): se avisa y se sale.
+        Path carpeta = Paths.get(System.getProperty("user.home"), "MisGastos");
+        if (tomarBloqueo(carpeta) == Bloqueo.YA_ABIERTO) {
+            avisarYaAbierto();
+            System.exit(0);
+            return;
+        }
+
         prepararBaseDeDatos();
         Application.launch(MisGastosApplication.class, args);
+    }
+
+    // ==================== UNA SOLA INSTANCIA ====================
+
+    /** Archivo de bloqueo: lo retiene el programa abierto; el sistema lo libera al cerrarse. */
+    static final String ARCHIVO_BLOQUEO = "misgastos.lock";
+
+    enum Bloqueo { TOMADO, YA_ABIERTO, SIN_COMPROBAR }
+
+    /** Se guarda en un campo para que el bloqueo dure mientras el programa esté abierto. */
+    private static volatile FileLock bloqueoInstancia;
+
+    /**
+     * Intenta tomar el bloqueo exclusivo de la carpeta de datos.
+     *
+     * @return TOMADO si este programa es el único abierto; YA_ABIERTO si otro ya lo tiene;
+     *         SIN_COMPROBAR si el archivo de bloqueo no se pudo usar (se sigue como antes)
+     */
+    static Bloqueo tomarBloqueo(Path carpeta) {
+        FileChannel canal = null;
+        try {
+            Files.createDirectories(carpeta);
+            canal = FileChannel.open(carpeta.resolve(ARCHIVO_BLOQUEO),
+                    StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+            FileLock bloqueo = canal.tryLock();
+            if (bloqueo != null) {
+                bloqueoInstancia = bloqueo;
+                return Bloqueo.TOMADO;
+            }
+        } catch (OverlappingFileLockException yaTomado) {
+            // este mismo proceso ya lo tiene
+        } catch (Exception e) {
+            // Si el bloqueo no se puede usar (p. ej. carpeta sin permisos), no se impide abrir
+            // el programa: se sigue como antes y se deja constancia.
+            warn("no se pudo comprobar si MisGastos ya estaba abierto: " + e.getMessage());
+            cerrar(canal);
+            return Bloqueo.SIN_COMPROBAR;
+        }
+        cerrar(canal);
+        return Bloqueo.YA_ABIERTO;
+    }
+
+    /** Suelta el bloqueo (solo para pruebas; el programa lo retiene hasta cerrarse). */
+    static void soltarBloqueo() {
+        FileLock bloqueo = bloqueoInstancia;
+        bloqueoInstancia = null;
+        if (bloqueo != null) {
+            try {
+                bloqueo.release();
+            } catch (Exception ignorada) {
+                // nada más que hacer
+            }
+            cerrar(bloqueo.channel());
+        }
+    }
+
+    private static void cerrar(FileChannel canal) {
+        if (canal != null) {
+            try {
+                canal.close();
+            } catch (Exception ignorada) {
+                // nada más que hacer
+            }
+        }
+    }
+
+    /** Muestra "MisGastos ya está abierto" con JavaFX, antes de que arranque el programa. */
+    private static void avisarYaAbierto() {
+        warn("MisGastos ya está abierto; no se abre una segunda ventana.");
+        try {
+            CountDownLatch cerrado = new CountDownLatch(1);
+            Platform.startup(() -> {
+                Alert aviso = new Alert(Alert.AlertType.INFORMATION);
+                aviso.setTitle("MisGastos");
+                aviso.setHeaderText("MisGastos ya está abierto");
+                aviso.setContentText("Ya hay una ventana del programa abierta en este computador. "
+                        + "Búscala en la barra de tareas.");
+                aviso.setOnHidden(e -> cerrado.countDown());
+                aviso.show();
+            });
+            cerrado.await();
+            Platform.exit();
+        } catch (Exception e) {
+            System.err.println("MisGastos ya está abierto.");
+        }
     }
 
     // ==================== AVISOS (consola + registro) ====================

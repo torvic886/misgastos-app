@@ -45,7 +45,7 @@
 - **Pruebas sintéticas:** Interrumpir antes de confirmar y durante copia, reemplazo y migración posterior; incluir WAL activo.
 - **Dependencias:** DT-002/003/008.
 - **Decisión pendiente:** DEC-009 aprobada 2026-12-08.
-- **Implementación:** corrección parcial 2026-12-08 ([TASK-003](11_PLAN_MEJORAS.md#task-003), fase 1): copias consistentes y verificadas sin alternativa de copia directa. Fase 2 (TASK-004, TASK-005): revalidación antes de aplicar, `-wal` consolidado antes de quitar auxiliares y reemplazo atómico. Fase 3: vuelta automática a la copia previa si la base restaurada no abre el programa o sus migraciones fallan, con aviso en pantalla. Pendiente: acceso exclusivo, verificación manual y prueba de interrupción real.
+- **Implementación:** corrección parcial 2026-12-08 ([TASK-003](11_PLAN_MEJORAS.md#task-003), fase 1): copias consistentes y verificadas sin alternativa de copia directa. Fase 2 (TASK-004, TASK-005): revalidación antes de aplicar, `-wal` consolidado antes de quitar auxiliares y reemplazo atómico. Fase 3: vuelta automática a la copia previa si la base restaurada no abre el programa o sus migraciones fallan, con aviso en pantalla. Acceso exclusivo con bloqueo de instancia única. Pendiente: verificación manual y prueba de interrupción real.
 
 ### DT-002
 

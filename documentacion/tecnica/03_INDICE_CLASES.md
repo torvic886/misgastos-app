@@ -9,7 +9,7 @@
 |---|---|---|---|
 | [MigracionesBase](../../src/main/java/com/misgastos/MigracionesBase.java) | Persistencia | Aplica y registra scripts por versión; informa la última versión incluida | — |
 | [MisGastosApplication](../../src/main/java/com/misgastos/MisGastosApplication.java) | Infra | Coordina JavaFX, Spring y login; confirma la restauración y muestra su aviso | SceneManager, Ventana, MisGastosLauncher |
-| [MisGastosLauncher](../../src/main/java/com/misgastos/MisGastosLauncher.java) | Infra | Prepara base, aplica y revierte restauraciones, y lanza JavaFX | MisGastosApplication, RegistroLog, MigracionesBase, CopiaBaseDatos |
+| [MisGastosLauncher](../../src/main/java/com/misgastos/MisGastosLauncher.java) | Infra | Impide una segunda instancia, prepara base, aplica y revierte restauraciones, y lanza JavaFX | MisGastosApplication, RegistroLog, MigracionesBase, CopiaBaseDatos |
 | [RegistroLog](../../src/main/java/com/misgastos/RegistroLog.java) | Infra | Captura eventos y fallos tempranos | — |
 
 ## config
