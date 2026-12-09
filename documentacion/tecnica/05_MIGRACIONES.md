@@ -1,6 +1,6 @@
 # Migraciones SQLite
 
-V1 es línea base implícita. Los 16 scripts V2–V17 son consecutivos. El launcher copia la plantilla para una base ausente o vacía, intenta respaldo diario, aplica un reemplazo pendiente y ejecuta migraciones antes de Spring. La [base de datos](04_BASE_DATOS.md) registra el esquema esperado.
+V1 es línea base implícita. Los 17 scripts V2–V18 son consecutivos. El launcher copia la plantilla para una base ausente o vacía, intenta respaldo diario, aplica un reemplazo pendiente y ejecuta migraciones antes de Spring. La [base de datos](04_BASE_DATOS.md) registra el esquema esperado.
 
 | Versión | Cambio y dependencias | Riesgo conocido |
 |---|---|---|
@@ -21,9 +21,12 @@ V1 es línea base implícita. Los 16 scripts V2–V17 son consecutivos. El launc
 | [V15](../../src/main/resources/db/migraciones/V15.sql) | Parámetros por fecha de vigencia | Tabla nace vacía |
 | [V16](../../src/main/resources/db/migraciones/V16.sql) | Tres campos de nómina en empleado, sin backfill | Sigue faltando DDL explícito para dos campos del mapeo |
 | [V17](../../src/main/resources/db/migraciones/V17.sql) | Comprobantes, consecutivos e historial de exportación | Depende de empleado y sus UQ; usuario exportador es lógico |
+| [V18](../../src/main/resources/db/migraciones/V18.sql) | Declara seis columnas que solo creaba Hibernate: `clientes.telefono/etiqueta/cumpleanos`, `empleado.nombre_completo/cuenta_bancaria`, `usuarios.avatar` (DEC-008 paso 1) | Donde ya existen se omiten por el mensaje de columna duplicada, sin verificar su definición |
 
 El historial guarda versión, descripción y fecha. Se lee MAX(version), se recorre hasta el primer recurso ausente y se confirman script e historial en la misma transacción. Un fallo revierte la versión actual; las previas permanecen. Se tolera el mensaje de columna duplicada sin verificar su definición. La línea base se registra fuera de la transacción del script. No hay checksums ni validación de huecos o versión futura. El divisor por punto y coma no reconoce literales, bloques o triggers.
 
 Si V1 no se detecta, Hibernate puede crear tablas en el primer arranque y las migraciones continuar en el siguiente. IF NOT EXISTS conserva tablas creadas sin las restricciones SQL. Spring SQL init está habilitado, pero no se hallaron schema.sql/data.sql de aplicación. DataInitializer siembra categorías y no administra DDL. Retirar ddl-auto=update sin completar la línea base y las columnas ausentes puede romper la instalación. La decisión de autoridad sigue pendiente.
 
 Fuentes: [MigracionesBase.aplicar](../../src/main/java/com/misgastos/MigracionesBase.java#L35), [transacción](../../src/main/java/com/misgastos/MigracionesBase.java#L75), [divisor](../../src/main/java/com/misgastos/MigracionesBase.java#L161), [configuración](../../src/main/resources/application.properties#L5), [DEC-008](10_DECISIONES.md#dec-008--autoridad-del-esquema).
+
+**Hallazgo 2026-12-08 ([EsquemaMigracionesTest](../../src/test/java/com/misgastos/EsquemaMigracionesTest.java)):** la plantilla incluida (`plantilla/misgastos.db`) no tiene `gastos.fecha_eliminacion` ni `gastos.nombre_persona`. En una instalación limpia V7 falla (`no such column: fecha_eliminacion`) y el launcher no abre el programa. Las instalaciones antiguas funcionan porque Hibernate añadió esas columnas antes de que existieran V7/V8. **Corregido el mismo día con aprobación del propietario:** se añadieron ambas columnas vacías a la plantilla (solo afecta a instalaciones nuevas). Plantilla + V2–V18 cubre ahora todas las entidades.

@@ -51,14 +51,14 @@
 
 **Autoridad del esquema.** V1 implícita, Hibernate update e inicialización SQL habilitada. Cinco columnas JPA sin migración explícita. Esquemas diferentes y fallo al retirar update. [MigracionesBase:49](../../src/main/java/com/misgastos/MigracionesBase.java#L49) · [Cliente:23](../../src/main/java/com/misgastos/model/Cliente.java#L23) · [Empleado:38](../../src/main/java/com/misgastos/model/Empleado.java#L38) El launcher migra antes de configurar la URL habitual y una V1 parcial puede ser adoptada basándose en usuarios. [MisGastosLauncher:137](../../src/main/java/com/misgastos/MisGastosLauncher.java#L137) · [MigracionesBase:49](../../src/main/java/com/misgastos/MigracionesBase.java#L49)
 
-- **Verificación:** Deriva posible confirmada por las rutas; esquema instalado pendiente.
+- **Verificación:** Confirmada por [EsquemaMigracionesTest](../../src/test/java/com/misgastos/EsquemaMigracionesTest.java) (2026-12-08): seis columnas sin migración (ahora en V18) y la plantilla sin `gastos.fecha_eliminacion` ni `gastos.nombre_persona`, por lo que una instalación limpia fallaba en V7. Plantilla corregida: plantilla + V2–V18 cubre todas las entidades.
 - **Impacto:** deriva del esquema y fallos al actualizar.
 - **Propuesta:** Completar línea base, comprobar instalación y actualización y después retirar Hibernate como escritor de DDL.
 - **Aceptación:** Ambas rutas convergen a las mismas tablas, columnas y restricciones.
 - **Pruebas sintéticas:** Instalación limpia con y sin plantilla y actualización de una V1 parcial.
 - **Dependencias:** DT-001/003/007.
-- **Decisión pendiente:** DEC-008.
-- **Implementación:** abierta, sin evidencia de corrección.
+- **Decisión pendiente:** DEC-008 (pasos 1 y 2 y corrección de plantilla aprobados; `validate` y huérfanos pendientes).
+- **Implementación:** parcial. V18, plantilla corregida y prueba de esquema en verde (tablas y columnas); restricciones e índices sin comparar; `ddl-auto=update` sigue activo.
 
 ### DT-003
 

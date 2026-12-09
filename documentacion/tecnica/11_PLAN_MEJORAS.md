@@ -136,7 +136,9 @@ Los ID son estables. Las dependencias son precedencias de ejecución. Las seccio
 
 ### TASK-007
 
-**Construir una línea base explícita.** P0 · esfuerzo alto · riesgo alto · Pendiente de dependencias y aprobación aplicable.
+**Construir una línea base explícita.** P0 · esfuerzo alto · riesgo alto · **En progreso (2026-12-08).** DEC-008 pasos 1 y 2.
+
+Hecho: [V18](../../src/main/resources/db/migraciones/V18.sql) con seis columnas que solo creaba Hibernate y [EsquemaMigracionesTest](../../src/test/java/com/misgastos/EsquemaMigracionesTest.java), que compara plantilla + migraciones con las entidades y comprueba V18 sobre una base que ya tenía las columnas. La plantilla se corrigió con `gastos.fecha_eliminacion` y `gastos.nombre_persona` (una instalación limpia fallaba en V7). Pendiente: comparar restricciones e índices, probar actualizaciones desde bases antiguas reales (copias) y la aprobación de `validate`.
 
 - **Objetivo y cambio:** Definir esquema versionado de instalación y actualizaciones aditivas para las brechas entre JPA y SQL. Comparar catálogos, columnas, restricciones e índices sin depender de ddl-auto para suplirlos.
 - **Deuda y módulos:** [DT-002](09_DEUDA_TECNICA.md#dt-002). Persistencia.
