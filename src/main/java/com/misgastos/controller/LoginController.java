@@ -249,7 +249,7 @@ public class LoginController implements Initializable {
         listaPopup = new VBox(2);
         listaPopup.setStyle(
             "-fx-background-color: white; -fx-background-radius: 10; "
-            + "-fx-border-color: #d1d5db; -fx-border-radius: 10; -fx-padding: 6; "
+            + "-fx-border-color: #e2e8f0; -fx-border-radius: 10; -fx-padding: 6; "
             + "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.25), 12, 0, 0, 4);");
         popupUsuarios.getContent().add(listaPopup);
         sugerencias = new ArrayList<>();
@@ -350,8 +350,8 @@ public class LoginController implements Initializable {
         for (int i = 0; i < listaPopup.getChildren().size(); i++) {
             Node n = listaPopup.getChildren().get(i);
             n.setStyle(i == indiceSugerencia
-                ? base + " -fx-background-color: #e0e7ff; -fx-text-fill: #1e3a8a; -fx-font-weight: bold;"
-                : base + " -fx-background-color: transparent; -fx-text-fill: #1f2937;");
+                ? base + " -fx-background-color: #eef2ff; -fx-text-fill: #3730a3; -fx-font-weight: bold;"
+                : base + " -fx-background-color: transparent; -fx-text-fill: #1e293b;");
         }
     }
 
@@ -436,7 +436,7 @@ public class LoginController implements Initializable {
             lblAvisoLicencia.setAlignment(Pos.CENTER);
             lblAvisoLicencia.setTextAlignment(javafx.scene.text.TextAlignment.CENTER);
             lblAvisoLicencia.setStyle(
-                "-fx-background-color: #d32f2f; -fx-text-fill: white; -fx-font-size: 12.5px; "
+                "-fx-background-color: #dc2626; -fx-text-fill: white; -fx-font-size: 12.5px; "
                 + "-fx-font-weight: bold; -fx-padding: 10 12; -fx-background-radius: 6;");
             Parent padre = btnLogin.getParent();
             if (padre instanceof Pane p) {
@@ -475,7 +475,7 @@ public class LoginController implements Initializable {
         txtClave.setPrefRowCount(4);
 
         Label lblError = new Label();
-        lblError.setStyle("-fx-text-fill: #c0392b;");
+        lblError.setStyle("-fx-text-fill: #dc2626;");
 
         VBox box = new VBox(10,
             new Label("Código de tu equipo (envíalo para recibir la clave):"),
@@ -582,7 +582,7 @@ public class LoginController implements Initializable {
             scene.getStylesheets().add(getClass().getResource("/css/styles.css").toExternalForm());
 
             stage.setScene(scene);
-            stage.setTitle("ExpenseFlow - Dashboard");
+            stage.setTitle("MisGastos - Dashboard");
 
             // Los mínimos nunca pueden superar el área útil de la pantalla
             Rectangle2D pantalla = Screen.getPrimary().getVisualBounds();

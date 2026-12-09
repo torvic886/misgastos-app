@@ -162,7 +162,7 @@ public class ModalMaquinaController {
         long diferencia = (in == null ? 0 : in) - (out == null ? 0 : out) - (prem == null ? 0 : prem);
         lblDiferencia.setText(plainFormat.format(diferencia));
         lblDiferencia.setStyle("-fx-font-size: 14px; -fx-font-weight: bold;"
-                + (diferencia < 0 ? " -fx-text-fill: #ef4444;" : ""));
+                + (diferencia < 0 ? " -fx-text-fill: -danger;" : ""));
     }
     
     /** Enter pasa al siguiente campo; en el último, presiona Guardar. */
@@ -315,7 +315,7 @@ public class ModalMaquinaController {
         dp.disableProperty().bind(rbFecha.selectedProperty().not());
 
         Label lblErrorFecha = new Label();
-        lblErrorFecha.setStyle("-fx-text-fill: #ef4444;");
+        lblErrorFecha.setStyle("-fx-text-fill: -danger;");
 
         VBox contenido = new VBox(8, rbInicio, rbFecha, dp, lblErrorFecha);
         contenido.setPadding(new Insets(10));

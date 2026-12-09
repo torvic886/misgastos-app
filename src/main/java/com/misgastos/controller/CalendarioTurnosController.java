@@ -380,7 +380,7 @@ public class CalendarioTurnosController {
         alert.setTitle("Muchos cambios");
         alert.setHeaderText(null);
         Label texto = new Label("Vas a cambiar " + n + " celdas de una vez.\n¿Seguro que quieres aplicarlas?");
-        texto.setStyle("-fx-text-fill: #c0392b; -fx-font-weight: bold;");
+        texto.setStyle("-fx-text-fill: -danger; -fx-font-weight: bold;");
         alert.getDialogPane().setContent(texto);
         return alert.showAndWait().filter(b -> b == si).isPresent();
     }
@@ -649,7 +649,7 @@ public class CalendarioTurnosController {
             Region relleno = new Region();
             HBox.setHgrow(relleno, Priority.ALWAYS);
             Label aviso = new Label("⚠");
-            aviso.setStyle("-fx-font-size: 13px; -fx-text-fill: #D97706;");
+            aviso.setStyle("-fx-font-size: 13px; -fx-text-fill: -warning;");
             cabecera.getChildren().addAll(relleno, aviso);
         }
         tarjeta.getChildren().add(cabecera);
@@ -687,7 +687,7 @@ public class CalendarioTurnosController {
         int maxLineas = 2;
         for (int k = 0; k < novedadesDia.size() && k < maxLineas; k++) {
             Label l = new Label(textoCorto(novedadesDia.get(k)));
-            l.setStyle("-fx-text-fill: #B45309; -fx-font-size: 10px; -fx-padding: 0 0 0 2;");
+            l.setStyle("-fx-text-fill: -warning; -fx-font-size: 10px; -fx-padding: 0 0 0 2;");
             tarjeta.getChildren().add(l);
         }
         if (novedadesDia.size() > maxLineas) {

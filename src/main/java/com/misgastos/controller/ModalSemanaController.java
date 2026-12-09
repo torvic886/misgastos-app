@@ -354,7 +354,7 @@ public class ModalSemanaController {
 			chip.setTooltip(null);
 			return;
 		}
-		chip.setStyle(chip.getStyle() + " -fx-border-color: #D97706; -fx-border-width: 2; -fx-border-radius: 10;");
+		chip.setStyle(chip.getStyle() + " -fx-border-color: -warning; -fx-border-width: 2; -fx-border-radius: 10;");
 		chip.setTooltip(new Tooltip(
 				delDia.stream().map(n -> "• " + novedadService.texto(n)).collect(Collectors.joining("\n"))));
 	}
@@ -436,7 +436,7 @@ public class ModalSemanaController {
 				control.setTooltip(null);
 			} else {
 				control.setText("⚠ " + delDia.size() + (delDia.size() == 1 ? " aviso" : " avisos"));
-				control.setStyle("-fx-text-fill: #B45309; -fx-font-weight: bold;");
+				control.setStyle("-fx-text-fill: -warning; -fx-font-weight: bold;");
 				control.setTooltip(new Tooltip(String.join("\n", delDia)));
 			}
 		}
@@ -730,7 +730,7 @@ public class ModalSemanaController {
                             Label aviso = new Label("⚠ " + nombreRot + " ya descansa el " + String.join(", ", yaDescansa)
                                             + " y quedaría con " + (yaDescansa.size() + 1) + " descansos entre semana.");
                             aviso.setWrapText(true);
-                            aviso.setStyle("-fx-text-fill: #b45309;");
+                            aviso.setStyle("-fx-text-fill: -warning;");
                             texto.setText(texto.getText() + "\n\n" + aviso.getText());
                             log.debug("Intercambio: {} ya descansa {} día(s) entre semana", nombreRot, yaDescansa.size());
                     }

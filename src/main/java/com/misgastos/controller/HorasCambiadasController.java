@@ -113,8 +113,8 @@ public class HorasCambiadasController {
                 setText(empty ? null : texto);
                 boolean mas = !empty && texto != null && texto.startsWith("+");
                 boolean menos = !empty && texto != null && texto.startsWith("−");
-                setStyle("-fx-alignment: CENTER;" + (mas ? " -fx-text-fill: #15803d; -fx-font-weight: bold;"
-                        : menos ? " -fx-text-fill: #b91c1c; -fx-font-weight: bold;" : ""));
+                setStyle("-fx-alignment: CENTER;" + (mas ? " -fx-text-fill: -success; -fx-font-weight: bold;"
+                        : menos ? " -fx-text-fill: -danger-dark; -fx-font-weight: bold;" : ""));
             }
         });
         colQuien.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().usuario() == null ? "—"

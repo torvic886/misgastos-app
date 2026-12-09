@@ -162,11 +162,11 @@ public class GestionBilleterosController {
 					BigDecimal diferencia = billetero.getDiferencia();
 
 					if (diferencia.compareTo(BigDecimal.ZERO) > 0) {
-						setStyle("-fx-alignment: CENTER-RIGHT; -fx-text-fill: #22c55e; -fx-font-weight: bold;");
+						setStyle("-fx-alignment: CENTER-RIGHT; -fx-text-fill: -success; -fx-font-weight: bold;");
 					} else if (diferencia.compareTo(BigDecimal.ZERO) < 0) {
-						setStyle("-fx-alignment: CENTER-RIGHT; -fx-text-fill: #ef4444; -fx-font-weight: bold;");
+						setStyle("-fx-alignment: CENTER-RIGHT; -fx-text-fill: -danger; -fx-font-weight: bold;");
 					} else {
-						setStyle("-fx-alignment: CENTER-RIGHT; -fx-text-fill: #6b7280; -fx-font-weight: normal;");
+						setStyle("-fx-alignment: CENTER-RIGHT; -fx-text-fill: -text-muted; -fx-font-weight: normal;");
 					}
 				}
 			}
@@ -200,7 +200,7 @@ public class GestionBilleterosController {
 
 				btnEliminar.getStyleClass().add("danger-button");
 				btnEliminar.setStyle(
-						"-fx-font-size: 11px; -fx-padding: 5 10; -fx-background-color: #dc2626; -fx-text-fill: white; -icono-color: white;");
+						"-fx-font-size: 11px; -fx-padding: 5 10; -fx-background-color: -danger; -fx-text-fill: white; -icono-color: white;");
 
 				// container.setAlignment(Pos.CENTER);
 
@@ -530,11 +530,11 @@ public class GestionBilleterosController {
 
 	private void aplicarEstiloDiferencia(Label label, BigDecimal valor) {
 		if (valor.compareTo(BigDecimal.ZERO) > 0) {
-			label.setStyle("-fx-text-fill: #22c55e; -fx-font-weight: bold; -fx-font-size: 18px;");
+			label.setStyle("-fx-text-fill: -success; -fx-font-weight: bold; -fx-font-size: 18px;");
 		} else if (valor.compareTo(BigDecimal.ZERO) < 0) {
-			label.setStyle("-fx-text-fill: #ef4444; -fx-font-weight: bold; -fx-font-size: 18px;");
+			label.setStyle("-fx-text-fill: -danger; -fx-font-weight: bold; -fx-font-size: 18px;");
 		} else {
-			label.setStyle("-fx-text-fill: #6b7280; -fx-font-weight: normal; -fx-font-size: 18px;");
+			label.setStyle("-fx-text-fill: -text-muted; -fx-font-weight: normal; -fx-font-size: 18px;");
 		}
 	}
 

@@ -1294,9 +1294,9 @@ public class RegistroGastoController {
     }
 
     private static final String ESTILO_FILTRO_NORMAL =
-        "-fx-padding: 0 4 0 4; -fx-font-size: 10px; -fx-background-color: transparent; -fx-text-fill: #64748b; -fx-cursor: hand;";
+        "-fx-padding: 0 4 0 4; -fx-font-size: 10px; -fx-background-color: transparent; -fx-text-fill: -text-muted; -fx-cursor: hand;";
     private static final String ESTILO_FILTRO_ACTIVO =
-        "-fx-padding: 0 4 0 4; -fx-font-size: 10px; -fx-background-color: #dbeafe; -fx-text-fill: #2563eb; -fx-font-weight: bold; -fx-cursor: hand;";
+        "-fx-padding: 0 4 0 4; -fx-font-size: 10px; -fx-background-color: -primary-suave; -fx-text-fill: -primary; -fx-font-weight: bold; -fx-cursor: hand;";
 
     private void mostrarMenuFiltro(TableColumn<Gasto, ?> col, Button anchor) {
         Function<Gasto, String> ext = extractores.get(col);

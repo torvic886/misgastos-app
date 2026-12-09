@@ -124,7 +124,7 @@ public final class ImportarTurnosDialogo {
         Runnable actualizar = () -> {
             int n = TurnosImportService.aplicables(analisis, marcadas(filas), proteger.isSelected()).size();
             if (n > TurnosImportService.UMBRAL_AVISO) {
-                conteo.setStyle("-fx-font-weight: bold; -fx-text-fill: #c0392b;");
+                conteo.setStyle("-fx-font-weight: bold; -fx-text-fill: -danger;");
                 conteo.setText("Se aplicarán " + n + " celdas (más de " + TurnosImportService.UMBRAL_AVISO
                         + "): se pedirá confirmar otra vez.");
             } else {

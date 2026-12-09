@@ -168,17 +168,17 @@ public class ModalBilleteroController {
             
             // Aplicar estilo según el valor
             if (diferencia > 0) {
-                txtDiferencia.setStyle("-fx-text-fill: #22c55e; -fx-font-weight: bold;");
+                txtDiferencia.setStyle("-fx-text-fill: -success; -fx-font-weight: bold;");
             } else if (diferencia < 0) {
-                txtDiferencia.setStyle("-fx-text-fill: #ef4444; -fx-font-weight: bold;");
+                txtDiferencia.setStyle("-fx-text-fill: -danger; -fx-font-weight: bold;");
             } else {
-                txtDiferencia.setStyle("-fx-text-fill: #6b7280;");
+                txtDiferencia.setStyle("-fx-text-fill: -text-muted;");
             }
             
         } catch (Exception e) {
         	log.debug("No se pudo calcular la diferencia: {}", e.getMessage());
         	txtDiferencia.setText("0");
-            txtDiferencia.setStyle("-fx-text-fill: #6b7280;");
+            txtDiferencia.setStyle("-fx-text-fill: -text-muted;");
         }
     }
     

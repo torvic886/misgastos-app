@@ -42,9 +42,16 @@ La aprobación de DEC-001–008 y DEC-010 sigue pendiente. Las políticas operat
 ### DEC-023 · Modernización visual «Enterprise Hybrid»
 **Aprobada por el propietario el 2026-12-09**, con implementación integral restringida a CSS y FXML. El menú lateral es azul medianoche (`#0B1120`), con indicador violeta en la opción activa. La barra superior es clara, el área de trabajo es gris muy claro y la marca es índigo (`#4F46E5`). Los colores viven en `css/tokens.css`, que se importa al inicio de `styles.css`. Los botones son planos, sin degradados. Hay estilos globales para controles que no tenían clase: botón, casilla, pestaña, lista, menú contextual, barra de progreso, barra de desplazamiento y calendario. Los textos y los estados semánticos cumplen contraste AA. El nombre visible pasa de «ExpenseFlow» a «MisGastos» solo en los FXML.
 
-Fuera de alcance, pendiente de autorización:
-- los 145 `setStyle` de los controladores Java, como el avatar, los colores de los gráficos del Inicio y el login;
-- los títulos de ventana «ExpenseFlow» escritos en Java;
+El propietario autorizó después ajustar el Java, solo en el aspecto:
+- 90 colores fijos de los `setStyle` de 22 clases pasan a los tokens.
+- En las ventanas emergentes, que no cargan `styles.css` (lista del login, filtro tipo Excel y pantalla de carga), se usan los mismos valores en HEX.
+- La paleta del gráfico de pastel del Inicio queda en HEX porque también la usa `Color.web`.
+- El avatar tiene un color plano.
+- Los títulos de ventana y la pantalla de carga dicen «MisGastos».
+
+Siguen fuera de alcance:
+- `Diseno.APP` y los pies de página de los PDF y Excel, que dicen «ExpenseFlow», porque son exportaciones;
+- la paleta propia del calendario de turnos;
 - el tema oscuro.
 
 Sustituye como dirección visual la recomendación A «Libro mayor» de la [propuesta](14_PROPUESTA_DISENO_UI.md).

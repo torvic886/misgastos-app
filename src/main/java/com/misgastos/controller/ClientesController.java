@@ -370,7 +370,7 @@ public class ClientesController {
 		cmbOrientacion.setValue("Vertical");
 
 		Label lblError = new Label();
-		lblError.setStyle("-fx-text-fill: #dc2626;");
+		lblError.setStyle("-fx-text-fill: -danger;");
 		lblError.setWrapText(true);
 		lblError.setMaxWidth(380);
 
@@ -594,7 +594,7 @@ public class ClientesController {
 		chkCorregirGastos.setMaxWidth(380);
 
 		Label lblError = new Label();
-		lblError.setStyle("-fx-text-fill: #dc2626;");
+		lblError.setStyle("-fx-text-fill: -danger;");
 		lblError.setWrapText(true);
 		lblError.setMaxWidth(380);
 
@@ -615,7 +615,7 @@ public class ClientesController {
 		int fila = 5;
 		if (editando) {
 			Label nota = new Label("La cédula no se puede cambiar. Si está mal, elimina el cliente y créalo de nuevo.");
-			nota.setStyle("-fx-text-fill: #64748b;");
+			nota.setStyle("-fx-text-fill: -text-muted;");
 			nota.setWrapText(true);
 			nota.setMaxWidth(380);
 			grid.add(nota, 0, fila++, 2, 1);

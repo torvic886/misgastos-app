@@ -306,10 +306,10 @@ public class DashboardController {
         }
 
         Label aviso = new Label("No tienes ventanas asignadas. Pide al administrador que te dé acceso.");
-        aviso.setStyle("-fx-font-size: 14px; -fx-text-fill: #64748b;");
+        aviso.setStyle("-fx-font-size: 14px; -fx-text-fill: -text-muted;");
         VBox contenedor = new VBox(aviso);
         contenedor.setAlignment(Pos.CENTER);
-        contenedor.setStyle("-fx-background-color: #f1f5f9;");
+        contenedor.setStyle("-fx-background-color: -background;");
         mainBorderPane.setCenter(contenedor);
     }
 
@@ -365,11 +365,11 @@ public class DashboardController {
             // Opcional: Cambiar color del avatar según el rol
             if (esAdministrador()) {
                 lblAvatar.setStyle(
-                                "-fx-background-color: linear-gradient(from 0% 0% to 100% 100%, #f59e0b 0%, #d97706 100%);"
+                                "-fx-background-color: -warning;"
                 );
             } else {
                 lblAvatar.setStyle(
-                    "-fx-background-color: linear-gradient(from 0% 0% to 100% 100%, #3b82f6 0%, #2563eb 100%);"
+                    "-fx-background-color: -primary;"
                 );
             }
 
@@ -588,7 +588,7 @@ public class DashboardController {
     private void cargarVistaConSubMenu() {
         try {
             StackPane container = new StackPane();
-            container.setStyle("-fx-padding: 8; -fx-background-color: #f7fafc;");
+            container.setStyle("-fx-padding: 8; -fx-background-color: -background;");
 
             HBox submenu = new HBox(8);
             submenu.setAlignment(Pos.CENTER_RIGHT);
@@ -862,7 +862,7 @@ public class DashboardController {
             stage.setMinHeight(Math.min(700, screenBounds.getHeight()));
             
             // Cambiar escena
-            stage.setTitle("ExpenseFlow - Login");
+            stage.setTitle("MisGastos - Login");
             stage.setScene(scene);
 
             // Usar Platform.runLater para que el cambio de escena se complete primero
@@ -952,10 +952,10 @@ public class DashboardController {
 
             HBox barra = new HBox(btnVolver);
             barra.setAlignment(Pos.CENTER_LEFT);
-            barra.setStyle("-fx-padding: 8 8 0 8; -fx-background-color: #f7fafc;");
+            barra.setStyle("-fx-padding: 8 8 0 8; -fx-background-color: -background;");
 
             VBox contenedor = new VBox(barra, vista);
-            contenedor.setStyle("-fx-background-color: #f7fafc;");
+            contenedor.setStyle("-fx-background-color: -background;");
             VBox.setVgrow(vista, Priority.ALWAYS);
 
             mainBorderPane.setCenter(contenedor);

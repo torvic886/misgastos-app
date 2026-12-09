@@ -46,10 +46,10 @@ public class FiltroExcel<T> {
 
     private static final String ESTILO_NORMAL =
         "-fx-padding: 0 4 0 4; -fx-font-size: 10px; -fx-background-color: transparent; "
-        + "-fx-text-fill: #64748b; -fx-cursor: hand;";
+        + "-fx-text-fill: #5b6b82; -fx-cursor: hand;";
     private static final String ESTILO_ACTIVO =
-        "-fx-padding: 0 4 0 4; -fx-font-size: 10px; -fx-background-color: #dbeafe; "
-        + "-fx-text-fill: #2563eb; -fx-font-weight: bold; -fx-cursor: hand;";
+        "-fx-padding: 0 4 0 4; -fx-font-size: 10px; -fx-background-color: #eef2ff; "
+        + "-fx-text-fill: #4f46e5; -fx-font-weight: bold; -fx-cursor: hand;";
 
     private final ObservableList<T> maestro = FXCollections.observableArrayList();
     private final FilteredList<T> filtrados = new FilteredList<>(maestro, x -> true);

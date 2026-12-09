@@ -104,7 +104,7 @@ public class MisGastosApplication extends Application {
         Platform.runLater(() -> {
             Image icono = cargarIcono();
 
-            Label titulo = new Label("ExpenseFlow");
+            Label titulo = new Label("MisGastos");
             titulo.setStyle("-fx-font-size: 28px; -fx-font-weight: bold; -fx-text-fill: white;");
 
             lblEstado = new Label(mensaje);
@@ -119,7 +119,7 @@ public class MisGastosApplication extends Application {
             VBox caja = new VBox(12);
             caja.setAlignment(Pos.CENTER);
             caja.setPadding(new Insets(30));
-            caja.setStyle("-fx-background-color: #1a2236; -fx-border-color: #3b82f6; -fx-border-width: 2;");
+            caja.setStyle("-fx-background-color: #1a2236; -fx-border-color: #4f46e5; -fx-border-width: 2;");
 
             // Billetera con efecto de latido
             if (icono != null) {
@@ -224,7 +224,7 @@ public class MisGastosApplication extends Application {
 
         SceneManager.applyStyles(scene);
 
-        stage.setTitle("ExpenseFlow - Login");
+        stage.setTitle("MisGastos - Login");
         stage.setScene(scene);
 
 //        stage.setMinWidth(500);

@@ -183,7 +183,7 @@ public final class ClaveRespaldo {
         }
         if (error != null) {
             Label l = new Label(error);
-            l.setStyle("-fx-text-fill: #dc2626; -fx-font-weight: bold;");
+            l.setStyle("-fx-text-fill: -danger; -fx-font-weight: bold;");
             caja.getChildren().add(l);
         }
 

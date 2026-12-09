@@ -431,7 +431,7 @@ public class GestionMaquinasController {
         TextField txtMotivo = new TextField();
         txtMotivo.setPromptText("Motivo de la baja");
         Label lblError = new Label();
-        lblError.setStyle("-fx-text-fill: #ef4444;");
+        lblError.setStyle("-fx-text-fill: -danger;");
 
         VBox contenido = new VBox(8,
                 new Label("Fecha de baja:"), dpFecha,
@@ -674,7 +674,7 @@ public class GestionMaquinasController {
         TextField txtMotivo = new TextField();
         txtMotivo.setPromptText("Motivo de la baja (el mismo para todas)");
         Label lblError = new Label();
-        lblError.setStyle("-fx-text-fill: #ef4444;");
+        lblError.setStyle("-fx-text-fill: -danger;");
 
         VBox contenido = new VBox(8, lblCodigos,
                 new Label("Fecha de baja:"), dpFecha,

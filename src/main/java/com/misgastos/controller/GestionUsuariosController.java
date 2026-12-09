@@ -174,7 +174,7 @@ public class GestionUsuariosController {
 		for (String grupo : GRUPOS) {
 			VBox columna = new VBox(6);
 			Label titulo = new Label("MAQUINAS".equals(grupo) ? "MÁQUINAS" : grupo);
-			titulo.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #64748b;");
+			titulo.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: -text-muted;");
 			columna.getChildren().add(titulo);
 			for (Ventana v : Ventana.values()) {
 				if (grupo.equals(v.getGrupo())) {

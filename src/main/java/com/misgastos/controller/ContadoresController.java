@@ -135,7 +135,7 @@ public class ContadoresController {
 			"Contador_Out", "Prem(Jackpot)", "Diferencia", "Total");
 
 	/** Mismo tamaño y peso que el encabezado de la tabla (11 px, negrita). */
-	private static final String ESTILO_TITULO = "-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #475569;"
+	private static final String ESTILO_TITULO = "-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: -text-label;"
 			+ " -fx-alignment: CENTER; -fx-padding: 8 2 8 2;";
 
 	public ContadoresController() {
@@ -435,7 +435,7 @@ public class ContadoresController {
 
 		lblTotalHistorial.setText(dinero(granTotal));
 		lblTotalHistorial.setStyle("-fx-font-size: 15px; -fx-font-weight: bold;"
-				+ (granTotal.signum() < 0 ? " -fx-text-fill: #dc2626;" : ""));
+				+ (granTotal.signum() < 0 ? " -fx-text-fill: -danger;" : ""));
 
 		if (maquinaActual != null) {
 			for (int i = 0; i < filas.size(); i++) {
@@ -760,7 +760,7 @@ public class ContadoresController {
 		TextField tDen = campoNumero(l.getDenominacion().longValue());
 
 		Label lblError = new Label();
-		lblError.setStyle("-fx-text-fill: #ef4444;");
+		lblError.setStyle("-fx-text-fill: -danger;");
 		lblError.setWrapText(true);
 
 		VBox contenido = new VBox(8, new Label("Fecha:"), dp, new Label("Periodo:"), cbPeriodo,
@@ -893,8 +893,8 @@ public class ContadoresController {
 					if (empty || h == null || h.clase() == Clase.LECTURA) {
 						setStyle("");
 					} else if (h.clase() == Clase.BASE) {
-						setStyle("-fx-background-color: #f1f5f9; -fx-text-background-color: #94a3b8;"
-								+ " -fx-text-fill: #94a3b8; -fx-font-style: italic;");
+						setStyle("-fx-background-color: -background; -fx-text-background-color: -text-subtle;"
+								+ " -fx-text-fill: -text-subtle; -fx-font-style: italic;");
 						setTooltip(new Tooltip("Lectura base: el primer Total del mes se calculó contra esta fila. "
 								+ "No suma en el total."));
 					} else if (h.clase() == Clase.TOTAL) {
@@ -990,7 +990,7 @@ public class ContadoresController {
 					setStyle(ESTILO_TITULO);
 				} else {
 					setStyle("-fx-alignment: CENTER_RIGHT; -fx-padding: 8 10 8 6;"
-							+ (negativo ? " -fx-text-fill: #dc2626;" : ""));
+							+ (negativo ? " -fx-text-fill: -danger;" : ""));
 				}
 			}
 		});
@@ -1101,7 +1101,7 @@ public class ContadoresController {
 				} else {
 					setStyle(
 							(derecha ? "-fx-alignment: CENTER_RIGHT; -fx-padding: 8 10 8 6;" : "-fx-alignment: CENTER;")
-									+ (negativo ? " -fx-text-fill: #dc2626;" : ""));
+									+ (negativo ? " -fx-text-fill: -danger;" : ""));
 				}
 			}
 		});
@@ -1257,7 +1257,7 @@ public class ContadoresController {
 		lblEstado.setWrapText(true);
 		lblEstado.setText(mensaje);
 		lblEstado.setStyle(
-				"-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: " + (error ? "#dc2626" : "#059669") + ";");
+				"-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: " + (error ? "-danger" : "-success") + ";");
 		lblEstado.setVisible(true);
 		lblEstado.setManaged(true);
 	}

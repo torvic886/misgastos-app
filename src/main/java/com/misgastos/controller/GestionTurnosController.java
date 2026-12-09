@@ -171,7 +171,7 @@ public class GestionTurnosController {
 
                 btnEliminar.getStyleClass().add("danger-button");
                 btnEliminar.setStyle("-fx-font-size: 11px; -fx-padding: 5 10; "
-                        + "-fx-background-color: #dc2626; -fx-text-fill: white; -icono-color: white;");
+                        + "-fx-background-color: -danger; -fx-text-fill: white; -icono-color: white;");
 
                 btnEditar.setOnAction(e -> {
                     tablaEmpleados.getSelectionModel().select(getIndex());
@@ -327,7 +327,7 @@ public class GestionTurnosController {
 
                 btnEliminar.getStyleClass().add("danger-button");
                 btnEliminar.setStyle("-fx-font-size: 11px; -fx-padding: 5 10; "
-                        + "-fx-background-color: #dc2626; -fx-text-fill: white; -icono-color: white;");
+                        + "-fx-background-color: -danger; -fx-text-fill: white; -icono-color: white;");
 
                 btnEditar.setOnAction(e -> abrirModalFestivo(getTableView().getItems().get(getIndex())));
                 btnEliminar.setOnAction(e -> eliminarFestivo(getTableView().getItems().get(getIndex())));
@@ -527,7 +527,7 @@ colTurDomingo.setCellValueFactory(c ->
 
                 btnEliminar.getStyleClass().add("danger-button");
                 btnEliminar.setStyle("-fx-font-size: 11px; -fx-padding: 5 10; "
-                        + "-fx-background-color: #dc2626; -fx-text-fill: white; -icono-color: white;");
+                        + "-fx-background-color: -danger; -fx-text-fill: white; -icono-color: white;");
 
                 btnEditar.setOnAction(e -> abrirModalTurno(getTableView().getItems().get(getIndex())));
                 btnEliminar.setOnAction(e -> eliminarTurno(getTableView().getItems().get(getIndex())));
@@ -729,7 +729,7 @@ colTurDomingo.setCellValueFactory(c ->
 
                 btnEliminar.getStyleClass().add("danger-button");
                 btnEliminar.setStyle("-fx-font-size: 11px; -fx-padding: 5 10; "
-                        + "-fx-background-color: #dc2626; -fx-text-fill: white; -icono-color: white;");
+                        + "-fx-background-color: -danger; -fx-text-fill: white; -icono-color: white;");
 
                 btnEditar.setOnAction(e -> abrirModalNovedad(getTableView().getItems().get(getIndex())));
                 btnEliminar.setOnAction(e -> eliminarNovedad(getTableView().getItems().get(getIndex())));

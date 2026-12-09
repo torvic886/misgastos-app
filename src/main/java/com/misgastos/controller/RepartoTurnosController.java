@@ -135,7 +135,7 @@ public class RepartoTurnosController {
                 }
                 setText(fecha == null ? "Ninguno en el último año" : fecha.format(FECHA));
                 boolean atrasado = fecha == null || ChronoUnit.WEEKS.between(fecha, LocalDate.now()) > SEMANAS_ALERTA;
-                setStyle("-fx-alignment: CENTER;" + (atrasado ? " -fx-text-fill: #c2410c; -fx-font-weight: bold;" : ""));
+                setStyle("-fx-alignment: CENTER;" + (atrasado ? " -fx-text-fill: -warning-dark; -fx-font-weight: bold;" : ""));
             }
         });
         tablaReparto.getColumns().add(ultimo);

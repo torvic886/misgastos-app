@@ -154,7 +154,7 @@ public class NominaController {
 
 				btnEliminar.getStyleClass().add("danger-button");
 				btnEliminar.setStyle("-fx-font-size: 11px; -fx-padding: 5 10; "
-						+ "-fx-background-color: #dc2626; -fx-text-fill: white; -icono-color: white;");
+						+ "-fx-background-color: -danger; -fx-text-fill: white; -icono-color: white;");
 
 				btnEditar.setOnAction(e -> abrirModal(getTableView().getItems().get(getIndex())));
 				btnEliminar.setOnAction(e -> eliminar(getTableView().getItems().get(getIndex())));

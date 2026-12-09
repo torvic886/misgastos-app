@@ -220,15 +220,15 @@ public class InicioController {
 
             Label lblPosicion = new Label(posicion + ".");
             lblPosicion.setMinWidth(22);
-            lblPosicion.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #9ca3af;");
+            lblPosicion.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: -text-subtle;");
 
             Label lblProducto = new Label(producto);
             lblProducto.setMaxWidth(Double.MAX_VALUE);
-            lblProducto.setStyle("-fx-font-size: 11px; -fx-text-fill: #334155;");
+            lblProducto.setStyle("-fx-font-size: 11px; -fx-text-fill: -text-label;");
             HBox.setHgrow(lblProducto, Priority.ALWAYS);
 
             Label lblTotal = new Label(formatearMonto(total));
-            lblTotal.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #1e293b;");
+            lblTotal.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: -text-body;");
 
             HBox fila = new HBox(8, lblPosicion, lblProducto, lblTotal);
             fila.setAlignment(Pos.CENTER_LEFT);
@@ -238,7 +238,7 @@ public class InicioController {
 
         if (topProductos.isEmpty()) {
             Label vacio = new Label("No hay productos registrados");
-            vacio.setStyle("-fx-text-fill: #9ca3af; -fx-font-style: italic; -fx-font-size: 11px;");
+            vacio.setStyle("-fx-text-fill: -text-subtle; -fx-font-style: italic; -fx-font-size: 11px;");
             vboxTopProductos.getChildren().add(vacio);
         }
     }
@@ -254,15 +254,15 @@ public class InicioController {
         for (Map.Entry<String, BigDecimal> entry : ordenadas) {
             Label lblPosicion = new Label(posicion + ".");
             lblPosicion.setMinWidth(22);
-            lblPosicion.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #9ca3af;");
+            lblPosicion.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: -text-subtle;");
 
             Label lblCategoria = new Label(entry.getKey());
             lblCategoria.setMaxWidth(Double.MAX_VALUE);
-            lblCategoria.setStyle("-fx-font-size: 11px; -fx-text-fill: #334155;");
+            lblCategoria.setStyle("-fx-font-size: 11px; -fx-text-fill: -text-label;");
             HBox.setHgrow(lblCategoria, Priority.ALWAYS);
 
             Label lblTotal = new Label(formatearMonto(entry.getValue()));
-            lblTotal.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #1e293b;");
+            lblTotal.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: -text-body;");
 
             HBox fila = new HBox(8, lblPosicion, lblCategoria, lblTotal);
             fila.setAlignment(Pos.CENTER_LEFT);
@@ -272,7 +272,7 @@ public class InicioController {
 
         if (categorias.isEmpty()) {
             Label vacio = new Label("No hay categorías registradas");
-            vacio.setStyle("-fx-text-fill: #9ca3af; -fx-font-style: italic; -fx-font-size: 11px;");
+            vacio.setStyle("-fx-text-fill: -text-subtle; -fx-font-style: italic; -fx-font-size: 11px;");
             vboxCategorias.getChildren().add(vacio);
         }
     }
@@ -306,12 +306,12 @@ public class InicioController {
             final int maximo = 6;
             for (PresupuestoService.EstadoPresupuesto fila : filas.subList(0, Math.min(maximo, filas.size()))) {
                 double pct = fila.porcentaje();
-                String colorBarra = pct >= 100 ? "#ef4444" : (pct >= 80 ? "#f59e0b" : "#22c55e");
-                String colorTexto = pct >= 100 ? "#dc2626" : (pct >= 80 ? "#d97706" : "#16a34a");
+                String colorBarra = pct >= 100 ? "-danger" : (pct >= 80 ? "-warning" : "-success");
+                String colorTexto = pct >= 100 ? "-danger" : (pct >= 80 ? "-warning" : "-success");
 
                 Label nombre = new Label(fila.categoria());
                 nombre.setMaxWidth(150);
-                nombre.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #334155;");
+                nombre.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: -text-label;");
 
                 Label porcentaje = new Label(Math.round(pct) + " %");
                 porcentaje.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: " + colorTexto + ";");
@@ -324,7 +324,7 @@ public class InicioController {
                 barra.setStyle("-fx-accent: " + colorBarra + ";");
 
                 Label detalle = new Label(formatearMonto(fila.gastado()) + " de " + formatearMonto(fila.tope()));
-                detalle.setStyle("-fx-font-size: 11px; -fx-text-fill: #64748b;");
+                detalle.setStyle("-fx-font-size: 11px; -fx-text-fill: -text-muted;");
 
                 VBox item = new VBox(4, new HBox(8, nombre, espacio, porcentaje), barra, detalle);
                 item.setPrefWidth(230);
@@ -334,7 +334,7 @@ public class InicioController {
 
             if (filas.size() > maximo) {
                 Label mas = new Label("y " + (filas.size() - maximo) + " más");
-                mas.setStyle("-fx-font-size: 11px; -fx-text-fill: #94a3b8; -fx-font-style: italic;");
+                mas.setStyle("-fx-font-size: 11px; -fx-text-fill: -text-subtle; -fx-font-style: italic;");
                 flowPresupuestos.getChildren().add(mas);
             }
         } catch (Exception e) {
@@ -385,7 +385,7 @@ public class InicioController {
                         label.setStyle(
                             "-fx-font-size: 10px; " +
                             "-fx-font-weight: bold; " +
-                            "-fx-text-fill: #334155; " +
+                            "-fx-text-fill: -text-label; " +
                             "-fx-background-color: rgba(255, 255, 255, 0.95); " +
                             "-fx-background-radius: 4; " +
                             "-fx-padding: 3 8;"
@@ -411,7 +411,7 @@ public class InicioController {
         BigDecimal totalGeneral = categorias.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);
         lblTotalCentro.setText(formatearMonto(totalGeneral));
 
-        String[] colores = {"#2563eb", "#7c3aed", "#0891b2", "#16a34a", "#f59e0b", "#ec4899", "#94a3b8"};
+        String[] colores = {"#4f46e5", "#0891b2", "#7c3aed", "#059669", "#d97706", "#db2777", "#94a3b8"};
 
         List<Map.Entry<String, BigDecimal>> ordenadas = categorias.entrySet().stream()
                 .sorted((a, b) -> b.getValue().compareTo(a.getValue()))
@@ -439,7 +439,7 @@ public class InicioController {
             cuadro.setArcHeight(3);
 
             Label lbl = new Label(entry.getKey() + "  (" + pctTexto + ")");
-            lbl.setStyle("-fx-font-size: 11px; -fx-text-fill: #334155;");
+            lbl.setStyle("-fx-font-size: 11px; -fx-text-fill: -text-label;");
 
             HBox fila = new HBox(8, cuadro, lbl);
             fila.setAlignment(Pos.CENTER_LEFT);
@@ -449,7 +449,7 @@ public class InicioController {
 
         if (ordenadas.isEmpty()) {
             Label vacio = new Label("Sin gastos registrados");
-            vacio.setStyle("-fx-text-fill: #9ca3af; -fx-font-style: italic;");
+            vacio.setStyle("-fx-text-fill: -text-subtle; -fx-font-style: italic;");
             vboxLeyendaCategorias.getChildren().add(vacio);
         }
     }

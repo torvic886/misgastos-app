@@ -130,7 +130,7 @@ private ContadoresExportService contadoresExportService;
 			LicenciaService.Resultado r = licenciaService.evaluar();
 			long dias = r.diasRestantes();
 			String texto;
-			String color = "#475569";
+			String color = "-text-label";
 			String fin = r.vence() == null ? ""
 					: " (hasta el " + r.vence().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ")";
 			if (r.estado() == LicenciaService.Estado.LICENCIADA) {
@@ -141,14 +141,14 @@ private ContadoresExportService contadoresExportService;
 				texto = com.misgastos.licencia.ModoSoloConsulta.activo()
 						? "Prueba terminada: modo solo consulta (no se guardan cambios)"
 						: "Licencia vencida";
-				color = "#c0392b";
+				color = "-danger";
 			}
 			if (r.licenciaGuardadaNoValida()) {
 				texto += "\nHay una licencia guardada que no es válida para este equipo o ya venció. "
 						+ "Pide una nueva con el código del equipo (botón «Activar / renovar»).";
 			}
 			if (r.estado() != LicenciaService.Estado.VENCIDA && dias <= DIAS_AVISO_LICENCIA) {
-				color = "#c2410c";
+				color = "-warning-dark";
 			}
 			lblLicencia.setText(texto);
 			lblLicencia.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: " + color + ";");
@@ -177,7 +177,7 @@ private ContadoresExportService contadoresExportService;
 		txtClave.setPrefRowCount(4);
 
 		Label lblError = new Label();
-		lblError.setStyle("-fx-text-fill: #c0392b;");
+		lblError.setStyle("-fx-text-fill: -danger;");
 
 		VBox caja = new VBox(10, new Label("Código de tu equipo (envíalo para recibir la clave):"), txtCodigo,
 				new Label("Clave de activación:"), txtClave, lblError);
@@ -541,7 +541,7 @@ private ContadoresExportService contadoresExportService;
             Label lblAyuda = new Label("fecha_1 = último día del mes anterior, fecha_2 = día 16, fecha_3 = último día del mes.");
             lblAyuda.setWrapText(true);
             Label lblError = new Label();
-            lblError.setStyle("-fx-text-fill: #c0392b;");
+            lblError.setStyle("-fx-text-fill: -danger;");
 
             VBox caja = new VBox(10, new Label("Mes:"), cmbMes, new Label("Año:"), txtAnio, lblAyuda, lblError);
             caja.setPadding(new Insets(20));
@@ -684,7 +684,7 @@ private ContadoresExportService contadoresExportService;
                             + "fecha_2 = día 16, fecha_3 = último día del mes.");
             lblAyuda.setWrapText(true);
             Label lblError = new Label();
-            lblError.setStyle("-fx-text-fill: #c0392b;");
+            lblError.setStyle("-fx-text-fill: -danger;");
 
             VBox caja = new VBox(10, new Label("Mes:"), cmbMes, new Label("Año:"), txtAnio, lblAyuda, lblError);
             caja.setPadding(new Insets(20));
@@ -750,7 +750,7 @@ private ContadoresExportService contadoresExportService;
             Label lblNota = new Label("La primera lectura de cada máquina (la fila gris del periodo 1) nunca se borra.");
             lblNota.setWrapText(true);
             Label lblError = new Label();
-            lblError.setStyle("-fx-text-fill: #c0392b;");
+            lblError.setStyle("-fx-text-fill: -danger;");
 
             VBox caja = new VBox(10, rbMes, rbDesde, rbTodo, new Label("Mes:"), cmbMes, new Label("Año:"), txtAnio,
                             lblNota, lblError);
@@ -819,7 +819,7 @@ private ContadoresExportService contadoresExportService;
             TextField txtConfirmar = new TextField();
             txtConfirmar.setPromptText("Escribe BORRAR");
             Label lblErrorConf = new Label();
-            lblErrorConf.setStyle("-fx-text-fill: #c0392b;");
+            lblErrorConf.setStyle("-fx-text-fill: -danger;");
             VBox cajaConf = new VBox(10, detalle, new Label("Para continuar escribe BORRAR:"), txtConfirmar, lblErrorConf);
             cajaConf.setPadding(new Insets(20));
             cajaConf.setPrefWidth(440);
