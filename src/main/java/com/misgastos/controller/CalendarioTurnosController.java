@@ -9,16 +9,28 @@ import com.misgastos.service.ProgramacionService.Asignacion;
 import com.misgastos.service.ProgramacionService.Aviso;
 import com.misgastos.service.ProgramacionService.DiaProgramado;
 import com.misgastos.service.TurnoService;
+import com.misgastos.service.TurnosBorradoService;
+
 import javafx.fxml.FXML;
+import com.misgastos.service.TurnosImportService;
+import com.misgastos.service.TurnosRespaldoService;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.ChoiceDialog;
+import javafx.scene.control.Label;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Alert;
-import javafx.scene.control.Label;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.RowConstraints;
 import javafx.scene.control.Tooltip;
-import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -40,14 +52,13 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.TextStyle;
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import com.misgastos.model.Novedad;
 import com.misgastos.model.TipoNovedad;
 import com.misgastos.service.NovedadService;
+import com.misgastos.service.TurnosExportService;
+import javafx.stage.FileChooser;
+import java.io.File;
 import java.util.stream.Collectors;
 
 /** Calendario mensual de turnos (solo lectura). Es la pestaña "Calendario" de la pantalla Turnos. */
@@ -91,6 +102,18 @@ public class CalendarioTurnosController {
 
     @Autowired
     private NovedadService novedadService;
+    
+    @Autowired
+    private TurnosExportService turnosExportService;
+    
+    @Autowired
+    private TurnosImportService turnosImportService;
+    
+    @Autowired
+    private TurnosRespaldoService turnosRespaldoService;
+    
+    @Autowired
+    private TurnosBorradoService turnosBorradoService;
     
     @FXML
     public void initialize() {
@@ -157,7 +180,180 @@ public class CalendarioTurnosController {
             alert.showAndWait();
         }
     }
+    
+    /**
+     * Exporta a Excel los turnos del mes que se ve en el calendario (hoja "Turnos" y hoja "Configuracion").
+     * Solo lee: no cambia ningún dato.
+     */
+    public void handleExportar() {
+        String nombreMes = mes.getMonth().getDisplayName(TextStyle.FULL, ES);
+        nombreMes = Character.toUpperCase(nombreMes.charAt(0)) + nombreMes.substring(1);
+        try {
+            TurnosExportService.Tabla tabla = turnosExportService.tabla(mes);
+            if (tabla.vacia()) {
+                log.info("Exportar turnos: el mes no tiene turnos guardados");
+                avisoExportacion(Alert.AlertType.INFORMATION, "Exportar turnos",
+                        "No hay turnos guardados en " + nombreMes + " " + mes.getYear() + " para exportar.");
+                return;
+            }
 
+            FileChooser selector = new FileChooser();
+            selector.setTitle("Exportar turnos a Excel");
+            selector.setInitialFileName("Turnos_" + nombreMes + "_" + mes.getYear() + ".xlsx");
+            selector.getExtensionFilters().add(new FileChooser.ExtensionFilter("Excel (*.xlsx)", "*.xlsx"));
+            File archivo = selector.showSaveDialog(gridMes.getScene().getWindow());
+            if (archivo == null) {
+                log.debug("Exportar turnos cancelado por el usuario");
+                return;
+            }
+
+            turnosExportService.guardar(tabla, archivo);
+            avisoExportacion(Alert.AlertType.INFORMATION, "Turnos exportados",
+                    "Se exportaron " + tabla.fechas().size() + " días y " + tabla.empleados().size()
+                            + " empleado(s) (" + nombreMes + " " + mes.getYear() + ").\n\n"
+                            + archivo.getAbsolutePath());
+        } catch (Exception e) {
+            log.error("No se pudieron exportar los turnos a Excel", e);
+            avisoExportacion(Alert.AlertType.ERROR, "No se pudo exportar",
+                    "Revisa que el archivo no esté abierto en otro programa.\n\n"
+                            + (e.getMessage() == null ? "Error inesperado" : e.getMessage()));
+        }
+    }
+
+    private void avisoExportacion(Alert.AlertType tipo, String titulo, String mensaje) {
+        Alert alert = new Alert(tipo, mensaje);
+        alert.setTitle(titulo);
+        alert.setHeaderText(null);
+        alert.showAndWait();
+    }
+    
+    /**
+     * Importa turnos desde Excel: lee, pide resolver columnas dudosas, muestra la vista previa y, solo si
+     * confirmas, guarda un respaldo (.db y Excel del mes) y aplica todo en una transacción.
+     */
+    public void handleImportar() {
+        try {
+            FileChooser selector = new FileChooser();
+            selector.setTitle("Importar turnos desde Excel");
+            selector.getExtensionFilters().add(new FileChooser.ExtensionFilter("Excel (*.xlsx)", "*.xlsx"));
+            File archivo = selector.showOpenDialog(gridMes.getScene().getWindow());
+            if (archivo == null) {
+                log.debug("Importar turnos cancelado al elegir archivo");
+                return;
+            }
+
+            Map<String, Long> manual = new HashMap<>();
+            TurnosImportService.Analisis analisis = turnosImportService.analizar(archivo, manual);
+            if (analisis.mes() == null) {
+                avisoExportacion(Alert.AlertType.INFORMATION, "Importar turnos",
+                        "El archivo no tiene filas con una fecha válida en la columna A.");
+                return;
+            }
+
+            if (!analisis.sinResolver().isEmpty()) {
+                Map<String, Long> porNombre = new LinkedHashMap<>();
+                turnosImportService.empleados().forEach(e -> porNombre.put(e.getNombre(), e.getId()));
+                final String OMITIR = "(Omitir esta columna)";
+                for (String enc : analisis.sinResolver()) {
+                    List<String> opciones = new java.util.ArrayList<>(porNombre.keySet());
+                    opciones.add(OMITIR);
+                    ChoiceDialog<String> d = new ChoiceDialog<>(opciones.get(0), opciones);
+                    d.setTitle("Importar turnos");
+                    d.setHeaderText("La columna «" + enc + "» no coincide con ningún empleado.");
+                    d.setContentText("¿A quién corresponde?");
+                    Optional<String> elegido = d.showAndWait();
+                    if (elegido.isEmpty()) {
+                        log.info("Importar turnos cancelado al resolver la columna {}", enc);
+                        return;
+                    }
+                    if (!OMITIR.equals(elegido.get())) {
+                        manual.put(enc, porNombre.get(elegido.get()));
+                    }
+                }
+                if (!manual.isEmpty()) {
+                    analisis = turnosImportService.analizar(archivo, manual);
+                }
+            }
+
+            Optional<ImportarTurnosDialogo.Seleccion> sel = ImportarTurnosDialogo
+                    .mostrar(gridMes.getScene().getWindow(), analisis);
+            if (sel.isEmpty()) {
+                log.info("Importar turnos cancelado en la vista previa");
+                return;
+            }
+            Set<String> marcadas = sel.get().marcadas();
+            boolean proteger = sel.get().proteger();
+            int n = TurnosImportService.aplicables(analisis, marcadas, proteger).size();
+            if (n == 0) {
+                return;
+            }
+            if (n > TurnosImportService.UMBRAL_AVISO && !confirmarMuchasCeldas(n)) {
+                log.info("Importar turnos cancelado en la confirmación de {} celdas", n);
+                return;
+            }
+
+            TurnosRespaldoService.Copia copia = turnosRespaldoService.crear(analisis.mes());
+            TurnosImportService.Resultado r = turnosImportService.aplicar(analisis, marcadas, proteger);
+
+            StringBuilder msg = new StringBuilder();
+            msg.append("Celdas aplicadas: ").append(r.celdasAplicadas()).append(" en ").append(r.semanas())
+                    .append(" semana(s).\nCambios guardados: ").append(r.cambios()).append('\n');
+            if (r.celdasProtegidas() > 0) {
+                msg.append("Celdas protegidas (semana guardada): ").append(r.celdasProtegidas()).append('\n');
+            }
+            msg.append("\nRespaldo de la base: ").append(copia.base());
+            if (copia.excel() != null) {
+                msg.append("\nPara deshacer, importa: ").append(copia.excel());
+            }
+            avisoExportacion(Alert.AlertType.INFORMATION, "Turnos importados", msg.toString());
+            cargar();
+        } catch (Exception e) {
+            log.error("No se pudieron importar los turnos", e);
+            avisoExportacion(Alert.AlertType.ERROR, "No se importó nada",
+                    "No se cambió ningún dato.\n\n" + (e.getMessage() == null ? "Error inesperado" : e.getMessage()));
+        }
+    }
+
+    private boolean confirmarMuchasCeldas(int n) {
+        ButtonType si = new ButtonType("Sí, aplicar", javafx.scene.control.ButtonBar.ButtonData.OK_DONE);
+        ButtonType no = new ButtonType("Cancelar", javafx.scene.control.ButtonBar.ButtonData.CANCEL_CLOSE);
+        Alert alert = new Alert(Alert.AlertType.WARNING, "", si, no);
+        alert.setTitle("Muchos cambios");
+        alert.setHeaderText(null);
+        Label texto = new Label("Vas a cambiar " + n + " celdas de una vez.\n¿Seguro que quieres aplicarlas?");
+        texto.setStyle("-fx-text-fill: #c0392b; -fx-font-weight: bold;");
+        alert.getDialogPane().setContent(texto);
+        return alert.showAndWait().filter(b -> b == si).isPresent();
+    }
+
+    /** Abre el modal "Editar un día" para una persona; al guardar se redibuja el calendario. */
+    private void abrirModalDia(Programacion fila) {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/modal-dia.fxml"));
+            loader.setControllerFactory(springContext::getBean);
+            Parent root = loader.load();
+
+            ModalDiaController controller = loader.getController();
+            controller.setProgramacion(fila);
+            controller.setOnGuardarCallback(this::cargar);
+
+            Stage stage = new Stage();
+            stage.setTitle("Editar un día");
+            stage.initModality(Modality.APPLICATION_MODAL);
+            stage.setScene(new Scene(root));
+            stage.setResizable(false);
+            stage.getScene().getStylesheets().add(getClass().getResource("/css/styles.css").toExternalForm());
+            stage.showAndWait();
+        } catch (Exception e) {
+            log.error("No se pudo abrir el modal de editar un día", e);
+            Alert alert = new Alert(Alert.AlertType.ERROR,
+                    e.getMessage() == null ? "Error inesperado" : e.getMessage());
+            alert.setTitle("Error al abrir la ventana");
+            alert.setHeaderText(null);
+            alert.showAndWait();
+        }
+    }
+    
     private void cargar() {
         try {
             List<Turno> turnos = turnoService.listarTodos();
@@ -210,6 +406,14 @@ public class CalendarioTurnosController {
     private Map<LocalDate, List<String>> avisosPorDia(List<DiaProgramado> dias,
                                                       LocalDate primero, LocalDate ultimo) {
         Map<LocalDate, List<String>> resultado = new HashMap<>();
+        
+        boolean mesConDatos = dias.stream()
+                .filter(d -> !d.fecha().isBefore(primero) && !d.fecha().isAfter(ultimo))
+                .anyMatch(d -> !d.trabajan().isEmpty() || !d.descansan().isEmpty());
+        if (!mesConDatos) {
+            return resultado;
+        }
+        
         for (int i = 0; i + 7 <= dias.size(); i += 7) {
             List<DiaProgramado> semana = dias.subList(i, i + 7);
             boolean hayDatos = semana.stream()
@@ -438,7 +642,24 @@ public class CalendarioTurnosController {
                 flujo.getChildren().add(texto(" · ", color[1], false));
             }
             Empleado empleado = grupo.get(i).getEmpleado();
-            flujo.getChildren().add(texto(primerNombre(empleado.getNombre()), color[1], empleado.isEsEncargada()));
+            final Programacion fila = grupo.get(i);
+            Text nombre = texto(primerNombre(empleado.getNombre()), color[1], empleado.isEsEncargada());
+            nombre.setCursor(javafx.scene.Cursor.HAND);
+            Tooltip.install(nombre, new Tooltip(fila.getHoraEntrada() + " - " + fila.getHoraSalida()
+                    + "\nDoble clic o clic derecho para editar las horas"));
+            javafx.scene.control.MenuItem editarHoras = new javafx.scene.control.MenuItem("Editar horas");
+            editarHoras.setOnAction(ev -> abrirModalDia(fila));
+            javafx.scene.control.ContextMenu menuDia = new javafx.scene.control.ContextMenu(editarHoras);
+            nombre.setOnContextMenuRequested(ev -> {
+                menuDia.show(nombre, ev.getScreenX(), ev.getScreenY());
+                ev.consume();
+            });
+            nombre.setOnMouseClicked(ev -> {
+                if (ev.getClickCount() == 2) {
+                    abrirModalDia(fila);
+                }
+            });
+            flujo.getChildren().add(nombre);
         }
         return flujo;
     }
@@ -499,4 +720,71 @@ public class CalendarioTurnosController {
         }
         return texto;
     }
+    
+    /** Borra la programación entre dos fechas, de un turno o de todos. Respalda antes. */
+    @FXML
+    public void handleBorrarRango() {
+        try {
+            javafx.scene.control.DatePicker dpDesde = new javafx.scene.control.DatePicker(mes.atDay(1));
+            javafx.scene.control.DatePicker dpHasta = new javafx.scene.control.DatePicker(mes.atEndOfMonth());
+
+            Map<String, Long> opciones = new LinkedHashMap<>();
+            opciones.put("Todos (incluye descansos)", null);
+            turnoService.listarTodos().forEach(t -> opciones.put(t.getNombre(), t.getId()));
+            javafx.scene.control.ComboBox<String> cbTurno = new javafx.scene.control.ComboBox<>();
+            cbTurno.getItems().addAll(opciones.keySet());
+
+            GridPane form = new GridPane();
+            form.setHgap(10);
+            form.setVgap(10);
+            form.addRow(0, new Label("Fecha inicio:"), dpDesde);
+            form.addRow(1, new Label("Fecha fin:"), dpHasta);
+            form.addRow(2, new Label("Turno:"), cbTurno);
+
+            javafx.scene.control.Dialog<ButtonType> dialogo = new javafx.scene.control.Dialog<>();
+            dialogo.setTitle("Borrar rango");
+            dialogo.getDialogPane().setContent(form);
+            dialogo.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+            if (dialogo.showAndWait().filter(b -> b == ButtonType.OK).isEmpty()) {
+                return;
+            }
+
+            // Toma también las fechas escritas a mano sin presionar Enter
+            LocalDate desde = dpDesde.getConverter().fromString(dpDesde.getEditor().getText());
+            LocalDate hasta = dpHasta.getConverter().fromString(dpHasta.getEditor().getText());
+            String turno = cbTurno.getValue();
+            if (turno == null) {
+                avisoExportacion(Alert.AlertType.WARNING, "Borrar rango", "Elige un turno o «Todos».");
+                return;
+            }
+            Long turnoId = opciones.get(turno);
+
+            var conteo = turnosBorradoService.contar(desde, hasta, turnoId);
+            if (conteo.vacio()) {
+                avisoExportacion(Alert.AlertType.INFORMATION, "Borrar rango", "No hay nada que borrar en ese rango.");
+                return;
+            }
+
+            var formato = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
+            Alert confirmar = new Alert(Alert.AlertType.CONFIRMATION,
+                    "Del " + desde.format(formato) + " al " + hasta.format(formato) + " (" + turno + ")\n\n"
+                            + "Se borrarán " + conteo.turnos() + " turno(s) y " + conteo.descansos()
+                            + " descanso(s). ¿Continuar?");
+            confirmar.setHeaderText(null);
+            if (confirmar.showAndWait().filter(b -> b == ButtonType.OK).isEmpty()) {
+                return;
+            }
+
+            TurnosRespaldoService.Copia copia = turnosRespaldoService.crear(YearMonth.from(desde));
+            turnosBorradoService.borrar(desde, hasta, turnoId, turno);
+            cargar();
+            avisoExportacion(Alert.AlertType.INFORMATION, "Borrar rango",
+                    "Listo.\n\nRespaldo de la base: " + copia.base());
+        } catch (Exception e) {
+            log.error("No se pudo borrar el rango", e);
+            avisoExportacion(Alert.AlertType.ERROR, "No se pudo borrar",
+                    e.getMessage() == null ? "Revisa las fechas." : e.getMessage());
+        }
+    }
+    
 }

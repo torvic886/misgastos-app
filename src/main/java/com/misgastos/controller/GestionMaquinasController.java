@@ -7,6 +7,7 @@ import com.misgastos.service.MaquinaService;
 import com.misgastos.util.CopiarTabla;
 import com.misgastos.util.SelectorFecha;
 import com.misgastos.service.MaquinaImportService;
+import com.misgastos.service.MaquinaExportService;
 import javafx.stage.FileChooser;
 import java.io.File;
 import javafx.scene.control.TabPane;
@@ -82,6 +83,10 @@ public class GestionMaquinasController {
 
     @Autowired
     private MaquinaImportService importService;
+    
+
+    @Autowired
+    private MaquinaExportService exportService;
     
     private final java.util.Map<Long, Lectura> ultimasLecturas = new java.util.HashMap<>();
 
@@ -530,6 +535,30 @@ public class GestionMaquinasController {
         } catch (Exception e) {
             mostrarError("Error al abrir la ventana", e.getMessage());
             log.error("No se pudo abrir el modal de máquina", e);
+        }
+    }
+    
+    @FXML
+    private void handleExportar() {
+        FileChooser selector = new FileChooser();
+        selector.setTitle("Exportar máquinas a Excel");
+        selector.setInitialFileName("maquinas_" + LocalDate.now() + ".xlsx");
+        selector.getExtensionFilters().add(new FileChooser.ExtensionFilter("Excel (*.xlsx)", "*.xlsx"));
+        File archivo = selector.showSaveDialog(tablaActivas.getScene().getWindow());
+        if (archivo == null) {
+            return;
+        }
+        try {
+            exportService.exportar(new java.util.ArrayList<>(activas), new java.util.ArrayList<>(bajas), archivo);
+            Alert listo = new Alert(Alert.AlertType.INFORMATION,
+                    "Máquinas exportadas: " + activas.size() + " activas y " + bajas.size()
+                    + " de baja.\n\n" + archivo.getAbsolutePath());
+            listo.setHeaderText(null);
+            listo.showAndWait();
+        } catch (Exception e) {
+            log.error("No se pudieron exportar las máquinas a Excel", e);
+            mostrarError("No se pudo exportar",
+                    "Revisa que el archivo no esté abierto en otro programa.\n\n" + e.getMessage());
         }
     }
 

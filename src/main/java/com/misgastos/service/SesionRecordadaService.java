@@ -90,6 +90,17 @@ public class SesionRecordadaService {
     }
     
     /**
+     * Revoca las sesiones recordadas de un usuario solo en BD (TASK-010).
+     * No borra el token local: este PC puede ser el de quien hace el cambio.
+     * Un token local huérfano se descarta al validarlo en el siguiente arranque.
+     */
+    @Transactional
+    public void revocarSesiones(Long usuarioId) {
+        sesionRepository.deleteByUsuarioId(usuarioId);
+        log.info("Sesiones recordadas revocadas para usuario {}", usuarioId);
+    }
+
+    /**
      * Limpia tokens expirados de la BD (ejecutar periódicamente)
      */
     @Transactional

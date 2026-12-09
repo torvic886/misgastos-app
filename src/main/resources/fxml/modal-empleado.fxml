@@ -7,7 +7,7 @@
 <VBox xmlns="http://javafx.com/javafx/17"
 	xmlns:fx="http://javafx.com/fxml/1"
 	fx:controller="com.misgastos.controller.ModalEmpleadoController"
-	styleClass="content, gasto-screen" prefWidth="420" prefHeight="470">
+	styleClass="content, gasto-screen" prefWidth="420" prefHeight="840">
 
 	<VBox spacing="10" styleClass="form-card" VBox.vgrow="ALWAYS">
 
@@ -42,6 +42,13 @@
 			<DatePicker fx:id="dpRetiro" maxWidth="Infinity" />
 			<Label
 				text="Déjala vacía si sigue trabajando. Para reactivar a alguien, bórrala."
+				wrapText="true" styleClass="form-hint" />
+
+			<Label text="Días preferidos de descanso:"
+				styleClass="form-label, campo-sep" />
+			<FlowPane fx:id="panelDias" hgap="12" vgap="6" />
+			<Label
+				text="Opcional. Solo sugiere y avisa, nunca bloquea. Déjalos vacíos si su descanso cambia cada semana."
 				wrapText="true" styleClass="form-hint" />
 		</VBox>
 

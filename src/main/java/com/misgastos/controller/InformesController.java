@@ -181,10 +181,18 @@ public class InformesController {
 			popupProductos.hide();
 		}
 	}
+	
+    /** Fin del rango de gastos: la Fecha fin, pero sin pasar del último día del mes de la Fecha inicio. */
+    private LocalDate recortarFinAlMes(LocalDate inicio, LocalDate fin) {
+        LocalDate finMes = java.time.YearMonth.of(inicio.getYear(), inicio.getMonthValue()).atEndOfMonth();
+        return fin.isAfter(finMes) ? finMes : fin;
+    }
 
     /** Pregunta los ingresos o gastos extraordinarios del mes. Devuelve null si se cancela. */
-    private List<InformeGestionService.Extra> pedirExtras(int anio, int mes) {
-            List<InformeGestionService.Extra> sugeridos = informeGestionService.sugeridos(anio, mes);
+    private List<InformeGestionService.Extra> pedirExtras(int anio, int mes, LocalDate gastosDesde,
+            LocalDate gastosHasta) {
+    List<InformeGestionService.Extra> sugeridos = informeGestionService.sugeridos(anio, mes, gastosDesde,
+                    gastosHasta);
             String[] efectos = {"Suma a la utilidad", "Resta a la utilidad", "Solo informativo"};
 
             Dialog<ButtonType> dialogo = new Dialog<>();
@@ -509,8 +517,10 @@ public class InformesController {
 
 			if (tipoInforme.contains(CLAVE_GESTION)) {
 				esClientes = true; // pone sus propias cifras
-				var r = informeGestionService.resumen(inicio.getYear(), inicio.getMonthValue());
-				informe = informeGestionService.textoVistaPrevia(inicio.getYear(), inicio.getMonthValue(), r);
+                LocalDate finGastos = recortarFinAlMes(inicio, fin);
+                var r = informeGestionService.resumen(inicio.getYear(), inicio.getMonthValue(), inicio, finGastos);
+                informe = informeGestionService.textoVistaPrevia(inicio.getYear(), inicio.getMonthValue(), r,
+                                inicio, finGastos);
 				lblTotalGastos.setText(String.valueOf(r.transacciones()));
 				lblMontoTotal.setText(Diseno.moneda(r.gastos()));
 				lblCategorias.setText(String.valueOf(r.categorias()));
@@ -721,7 +731,9 @@ public class InformesController {
 
 		List<InformeGestionService.Extra> extrasGestion = null;
 		if (cmbTipoInforme.getValue().contains(CLAVE_GESTION)) {
-			extrasGestion = pedirExtras(dpFechaInicio.getValue().getYear(), dpFechaInicio.getValue().getMonthValue());
+            LocalDate gIni = dpFechaInicio.getValue();
+            extrasGestion = pedirExtras(gIni.getYear(), gIni.getMonthValue(), gIni,
+                            recortarFinAlMes(gIni, dpFechaFin.getValue()));
 			if (extrasGestion == null) {
 				log.debug("Informe de gestión: exportación cancelada en el diálogo de extraordinarios");
 				return;
@@ -742,8 +754,8 @@ public class InformesController {
 				} else if (tipoInforme.contains(CLAVE_CAT_PROD)) {
 					informeService.exportarCategoriaProductoExcel(inicio, fin, archivo.getAbsolutePath());
 				} else if (tipoInforme.contains(CLAVE_GESTION)) {
-					informeGestionService.exportarExcel(inicio.getYear(), inicio.getMonthValue(), extrasGestion,
-							archivo.getAbsolutePath());
+                    informeGestionService.exportarExcel(inicio.getYear(), inicio.getMonthValue(), inicio,
+                            recortarFinAlMes(inicio, fin), extrasGestion, archivo.getAbsolutePath());
 				} else if (tipoInforme.contains(CLAVE_CLIENTES)) { // NUEVO
 					exportarClientes(true, archivo, inicio, fin);
 				} else if (tipoInforme.contains("General Mensual")) {

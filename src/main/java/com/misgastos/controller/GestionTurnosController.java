@@ -29,8 +29,6 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
-import javafx.scene.layout.ColumnConstraints;
-import javafx.scene.layout.RowConstraints;
 import javafx.scene.Scene;
 import javafx.scene.control.Tab;
 import javafx.scene.control.Alert;
@@ -842,5 +840,8 @@ colTurDomingo.setCellValueFactory(c ->
     @FXML private void handleCalSiguiente() { calendarioController.handleSiguiente(); }
     @FXML private void handleCalActualizar() { calendarioController.handleActualizar(); }
     @FXML private void handleCalIngresarSemana() { calendarioController.handleIngresarSemana(); }
+    @FXML private void handleCalExportar() { calendarioController.handleExportar(); }
+    @FXML private void handleCalImportar() { calendarioController.handleImportar(); }
+    @FXML private void handleCalBorrarRango() { calendarioController.handleBorrarRango(); }
     
 }

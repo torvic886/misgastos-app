@@ -1,0 +1,147 @@
+package com.misgastos.controller;
+
+import com.misgastos.model.ClaveParametro;
+import com.misgastos.model.ParametroNomina;
+import com.misgastos.service.ParametroNominaService;
+import com.misgastos.util.SelectorFecha;
+import javafx.collections.FXCollections;
+import javafx.fxml.FXML;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.DatePicker;
+import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
+import javafx.stage.Stage;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+
+import java.time.LocalDate;
+
+/** Modal para crear o editar un parámetro de nómina. Al editar, el concepto queda bloqueado. */
+@Slf4j
+@Component
+public class ModalParametroNominaController {
+
+    @FXML private Label lblTitulo;
+    @FXML private ComboBox<ClaveParametro> cmbConcepto;
+    @FXML private TextField txtValor;
+    @FXML private Label lblUnidad;
+    @FXML private DatePicker dpDesde;
+    @FXML private TextField txtNota;
+    @FXML private Label lblError;
+
+    @Autowired
+    private ParametroNominaService parametroService;
+
+    private ParametroNomina parametro;
+    private Runnable onGuardarCallback;
+
+    @FXML
+    public void initialize() {
+        log.debug("Inicializando modal de parámetro de nómina");
+        SelectorFecha.configurar(dpDesde);
+        cmbConcepto.setItems(FXCollections.observableArrayList(ClaveParametro.values()));
+        cmbConcepto.valueProperty().addListener((o, a, c) -> actualizarUnidad(c));
+    }
+
+    public void setParametro(ParametroNomina parametro) {
+        this.parametro = parametro;
+        ocultarError();
+        if (parametro != null) {
+            lblTitulo.setText("Editar parámetro");
+            cmbConcepto.setValue(ClaveParametro.deNombre(parametro.getClave()));
+            cmbConcepto.setDisable(true);
+            txtValor.setText(String.valueOf(parametro.getValor()));
+            dpDesde.setValue(parametro.getFechaDesde());
+            txtNota.setText(parametro.getNota() == null ? "" : parametro.getNota());
+        } else {
+            lblTitulo.setText("Nuevo parámetro");
+            cmbConcepto.setDisable(false);
+            cmbConcepto.setValue(null);
+            txtValor.clear();
+            dpDesde.setValue(LocalDate.now());
+            txtNota.clear();
+        }
+        log.debug("Modal de parámetro de nómina preparado: {}", parametro == null ? "nuevo" : "edición");
+    }
+
+    public void setOnGuardarCallback(Runnable callback) {
+        this.onGuardarCallback = callback;
+    }
+
+    private void actualizarUnidad(ClaveParametro c) {
+        if (c == null) {
+            lblUnidad.setText("");
+        } else {
+            lblUnidad.setText("Unidad: " + c.getUnidad() + " · entre " + c.getMinimo() + " y " + c.getMaximo());
+        }
+    }
+
+    @FXML
+    private void handleGuardar() {
+        ocultarError();
+        try {
+            ClaveParametro clave = cmbConcepto.getValue();
+            if (clave == null) {
+                log.warn("No se guardó el parámetro de nómina: falta el concepto");
+                throw new RuntimeException("Elija el concepto");
+            }
+            Integer valor = leerValor();
+            LocalDate desde = dpDesde.getValue();
+            if (desde == null) {
+                log.warn("No se guardó el parámetro de nómina: falta la fecha de vigencia");
+                throw new RuntimeException("Elija la fecha desde la que vale");
+            }
+
+            if (parametro == null) {
+                parametroService.crear(clave, valor, desde, txtNota.getText());
+            } else {
+                parametroService.actualizar(parametro.getId(), valor, desde, txtNota.getText());
+            }
+
+            log.info("Parámetro de nómina guardado correctamente");
+            if (onGuardarCallback != null) {
+                onGuardarCallback.run();
+            }
+            cerrar();
+        } catch (Exception e) {
+            mostrarError(e.getMessage());
+            log.error("No se pudo guardar el parámetro de nómina", e);
+        }
+    }
+
+    private Integer leerValor() {
+        String texto = txtValor.getText() == null ? "" : txtValor.getText().trim();
+        if (texto.isEmpty()) {
+            log.warn("No se guardó el parámetro de nómina: falta el valor");
+            throw new RuntimeException("Escriba el valor");
+        }
+        try {
+            return Integer.valueOf(texto);
+        } catch (NumberFormatException e) {
+            log.warn("No se guardó el parámetro de nómina: el valor no es un número entero");
+            throw new RuntimeException("El valor debe ser un número entero, sin decimales");
+        }
+    }
+
+    @FXML
+    private void handleCancelar() {
+        cerrar();
+    }
+
+    private void mostrarError(String mensaje) {
+        lblError.setText("⚠ " + mensaje);
+        lblError.setVisible(true);
+        lblError.setManaged(true);
+    }
+
+    private void ocultarError() {
+        lblError.setVisible(false);
+        lblError.setManaged(false);
+    }
+
+    private void cerrar() {
+        Stage stage = (Stage) txtValor.getScene().getWindow();
+        stage.close();
+    }
+}

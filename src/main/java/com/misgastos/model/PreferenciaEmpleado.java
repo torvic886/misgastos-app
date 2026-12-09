@@ -6,8 +6,8 @@ import jakarta.persistence.*;
 @Table(name = "preferencia_empleado")
 public class PreferenciaEmpleado {
 
-    /** Tipo de preferencia: el empleado descansa ese día de la semana, todas las semanas. */
-    public static final String DESCANSO_FIJO = "DESCANSO_FIJO";
+    /** Tipo de preferencia: día de la semana en que normalmente descansa. Solo sugiere y avisa, nunca bloquea. */
+    public static final String DESCANSO_PREFERIDO = "DESCANSO_PREFERIDO";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

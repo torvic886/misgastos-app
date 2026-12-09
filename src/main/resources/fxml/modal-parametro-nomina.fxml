@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.SVGPath?>
+
+<VBox xmlns="http://javafx.com/javafx/17"
+	xmlns:fx="http://javafx.com/fxml/1"
+	fx:controller="com.misgastos.controller.ModalParametroNominaController"
+	styleClass="content, gasto-screen" prefWidth="440" prefHeight="470">
+
+	<VBox spacing="10" styleClass="form-card" VBox.vgrow="ALWAYS">
+
+		<HBox spacing="10" alignment="CENTER_LEFT"
+			styleClass="panel-header">
+			<Label styleClass="icon-circle">
+				<graphic>
+					<SVGPath styleClass="icon-white"
+						content="M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z" />
+				</graphic>
+			</Label>
+			<VBox spacing="2">
+				<Label fx:id="lblTitulo" text="Nuevo parámetro"
+					styleClass="panel-title" />
+				<Label text="Valor de nómina con fecha de vigencia"
+					styleClass="panel-subtitle" />
+			</VBox>
+		</HBox>
+
+		<VBox spacing="4" styleClass="form-fields">
+			<Label text="Concepto:" styleClass="form-label" />
+			<ComboBox fx:id="cmbConcepto" maxWidth="Infinity" />
+
+			<Label text="Valor:" styleClass="form-label, campo-sep" />
+			<TextField fx:id="txtValor" promptText="Número entero"
+				styleClass="search-field" />
+			<Label fx:id="lblUnidad" text="" styleClass="card-hint" />
+
+			<Label text="Vigente desde:" styleClass="form-label, campo-sep" />
+			<DatePicker fx:id="dpDesde" maxWidth="Infinity" />
+
+			<Label text="Nota (opcional):"
+				styleClass="form-label, campo-sep" />
+			<TextField fx:id="txtNota"
+				promptText="Ej: Ley 2466 de 2025" styleClass="search-field" />
+		</VBox>
+
+		<Label fx:id="lblError" text="" styleClass="error-message"
+			managed="false" visible="false" wrapText="true" />
+
+		<Region VBox.vgrow="ALWAYS" />
+
+		<HBox spacing="10" alignment="CENTER">
+			<Button text="Cancelar" styleClass="btn-limpiar"
+				onAction="#handleCancelar" HBox.hgrow="ALWAYS" maxWidth="Infinity">
+				<graphic>
+					<SVGPath styleClass="icon-slate"
+						content="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
+				</graphic>
+			</Button>
+			<Button text="Guardar" styleClass="btn-guardar"
+				onAction="#handleGuardar" HBox.hgrow="ALWAYS" maxWidth="Infinity">
+				<graphic>
+					<SVGPath styleClass="icon-white"
+						content="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zm-5 16c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm3-10H5V5h10v4z" />
+				</graphic>
+			</Button>
+		</HBox>
+
+	</VBox>
+</VBox>

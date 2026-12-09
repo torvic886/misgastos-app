@@ -116,6 +116,8 @@ public class GestionBilleterosController {
 		cargarDatos();
 		actualizarResumen();
 		irAMes(YearMonth.now()); // la pantalla abre en el mes actual
+		dpFechaDesde.valueProperty().addListener((obs, anterior, nuevo) -> buscarSiRangoCompleto());
+		dpFechaHasta.valueProperty().addListener((obs, anterior, nuevo) -> buscarSiRangoCompleto());
 	}
 
 	private void configurarTabla() {
@@ -279,6 +281,16 @@ public class GestionBilleterosController {
 		dpFechaHasta.setValue(null);
 		txtBuscar.clear();
 	}
+	
+	/** Busca solo cuando Desde y Hasta están puestas y son coherentes; si no, no hace nada ni muestra errores. */
+	private void buscarSiRangoCompleto() {
+	    LocalDate desde = dpFechaDesde.getValue();
+	    LocalDate hasta = dpFechaHasta.getValue();
+	    if (desde == null || hasta == null || desde.isAfter(hasta)) {
+	        return;
+	    }
+	    handleBuscar();
+	}
 
 	@FXML
 	private void handleBuscar() {
@@ -440,8 +452,7 @@ public class GestionBilleterosController {
 		if (resultado.isPresent() && resultado.get() == ButtonType.OK) {
 			try {
 				billeteroService.eliminar(billetero.getId());
-				cargarDatos();
-				actualizarResumen();
+				handleBuscar();
 
 				mostrarInfo("Éxito", "Registro eliminado correctamente");
 			} catch (Exception e) {
@@ -461,8 +472,7 @@ public class GestionBilleterosController {
 			ModalBilleteroController controller = loader.getController();
 			controller.setBilletero(billetero);
 			controller.setOnGuardarCallback(() -> {
-				cargarDatos();
-				actualizarResumen();
+				handleBuscar();
 			});
 
 			Stage stage = new Stage();

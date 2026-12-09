@@ -29,8 +29,7 @@ import com.misgastos.service.diseno.HojaExcel;
 
 /**
  * Informe Mensual de Gestión: un Excel con 4 hojas (Contadores, Categoría y producto,
- * Utilidad y Promedio). Siempre cubre el mes completo, del día 1 al último día.
- * Solo lectura: no cambia ningún dato.
+ * Utilidad y Promedio). Venta y contadores cubren el mes completo; los gastos usan el rango elegido.
  */
 @Service
 public class InformeGestionService {
@@ -71,7 +70,12 @@ public class InformeGestionService {
      */
     public List<Extra> sugeridos(int anio, int mes) {
         YearMonth ym = YearMonth.of(anio, mes);
-        List<Gasto> gastos = gastoService.listarPorPeriodo(ym.atDay(1), ym.atEndOfMonth());
+        return sugeridos(anio, mes, ym.atDay(1), ym.atEndOfMonth());
+    }
+
+    /** Igual, pero con los gastos del rango elegido (datáfonos y Nequi salen de los gastos). */
+    public List<Extra> sugeridos(int anio, int mes, LocalDate gastosDesde, LocalDate gastosHasta) {
+        List<Gasto> gastos = gastoService.listarPorPeriodo(gastosDesde, gastosHasta);
         BigDecimal datafonos = BigDecimal.ZERO;
         BigDecimal nequi = BigDecimal.ZERO;
         for (Gasto g : gastos) {
@@ -82,7 +86,8 @@ public class InformeGestionService {
                 nequi = nequi.add(g.getValorTotal());
             }
         }
-        log.debug("Informe de gestión: sugeridos {}-{}: datáfonos={} nequi={}", anio, mes, datafonos, nequi);
+        log.debug("Informe de gestión: sugeridos {}-{} (gastos {} a {}): datáfonos={} nequi={}", anio, mes,
+            gastosDesde, gastosHasta, datafonos, nequi);
         List<Extra> lista = new ArrayList<>();
         lista.add(new Extra("Ingreso de plata por retenciones", BigDecimal.ZERO, Tipo.SUMA));
         lista.add(new Extra("Valor total datáfonos", datafonos, Tipo.SUMA));
@@ -96,10 +101,14 @@ public class InformeGestionService {
     /** Cifras del mes con la misma lista de gastos que usa la hoja Categoría y producto. */
     public Resumen resumen(int anio, int mes) {
         YearMonth ym = YearMonth.of(anio, mes);
-        LocalDate desde = ym.atDay(1);
-        LocalDate hasta = ym.atEndOfMonth();
-        BigDecimal venta = contadoresInformeService.generarCasino(desde, hasta).total();
-        List<Gasto> gastos = gastoService.listarPorPeriodo(desde, hasta);
+        return resumen(anio, mes, ym.atDay(1), ym.atEndOfMonth());
+    }
+
+    /** Venta del mes completo; gastos del rango elegido. */
+    public Resumen resumen(int anio, int mes, LocalDate gastosDesde, LocalDate gastosHasta) {
+        YearMonth ym = YearMonth.of(anio, mes);
+        BigDecimal venta = contadoresInformeService.generarCasino(ym.atDay(1), ym.atEndOfMonth()).total();
+        List<Gasto> gastos = gastoService.listarPorPeriodo(gastosDesde, gastosHasta);
         BigDecimal total = BigDecimal.ZERO;
         for (Gasto g : gastos) {
             if (g.getValorTotal() != null) {
@@ -107,13 +116,19 @@ public class InformeGestionService {
             }
         }
         int categorias = (int) gastos.stream().map(g -> g.getCategoria().getNombre()).distinct().count();
-        log.debug("Informe de gestión: resumen {}-{} venta={} gastos={} transacciones={}", anio, mes, venta, total,
-            gastos.size());
+        log.debug("Informe de gestión: resumen {}-{} venta={} gastos={} ({} a {}) transacciones={}", anio, mes,
+            venta, total, gastosDesde, gastosHasta, gastos.size());
         return new Resumen(venta, total, gastos.size(), categorias);
     }
 
     /** Texto de la vista previa: resumen del mes, sin generar el Excel. */
     public String textoVistaPrevia(int anio, int mes, Resumen r) {
+        YearMonth ym = YearMonth.of(anio, mes);
+        return textoVistaPrevia(anio, mes, r, ym.atDay(1), ym.atEndOfMonth());
+    }
+
+    /** Igual, pero muestra el rango de los gastos (la venta y los contadores siguen siendo del mes). */
+    public String textoVistaPrevia(int anio, int mes, Resumen r, LocalDate gastosDesde, LocalDate gastosHasta) {
         YearMonth ym = YearMonth.of(anio, mes);
         StringBuilder sb = new StringBuilder();
         sb.append("INFORME MENSUAL DE GESTIÓN\n");
@@ -121,12 +136,15 @@ public class InformeGestionService {
             .append(" al ").append(Diseno.fecha(ym.atEndOfMonth())).append(")\n");
         sb.append("=".repeat(70)).append("\n\n");
         sb.append("Hojas del Excel: Contadores, Categoría y producto, Utilidad y Promedio.\n\n");
+        sb.append("Venta y contadores: mes completo. Gastos: del ").append(Diseno.fecha(gastosDesde))
+            .append(" al ").append(Diseno.fecha(gastosHasta)).append(".\n\n");
         sb.append(String.format("%-28s %20s%n", "VENTA (contadores)", Diseno.moneda(r.venta())));
-        sb.append(String.format("%-28s %20s%n", "GASTOS del mes", Diseno.moneda(r.gastos())));
+        sb.append(String.format("%-28s %20s%n", "GASTOS del rango", Diseno.moneda(r.gastos())));
         sb.append(String.format("%-28s %20s%n", "Venta - Gastos", Diseno.moneda(r.venta().subtract(r.gastos()))));
         sb.append("\nAl exportar, el programa te preguntará si hay ingresos o gastos extraordinarios\n");
         sb.append("(retenciones, datáfonos, Nequi u otros) antes de calcular la utilidad.\n");
-        sb.append("El informe siempre cubre el mes completo de la Fecha inicio. Solo se exporta a Excel.\n");
+        sb.append("Venta, contadores y promedio: mes completo de la Fecha inicio. Gastos: rango elegido. ");
+        sb.append("Solo se exporta a Excel.\n");
         return sb.toString();
     }
 
@@ -134,18 +152,26 @@ public class InformeGestionService {
 
     public void exportarExcel(int anio, int mes, List<Extra> extras, String ruta) throws Exception {
         YearMonth ym = YearMonth.of(anio, mes);
+        exportarExcel(anio, mes, ym.atDay(1), ym.atEndOfMonth(), extras, ruta);
+    }
+
+    /** Venta y contadores del mes completo; la hoja de gastos usa su propio rango. */
+    public void exportarExcel(int anio, int mes, LocalDate gastosDesde, LocalDate gastosHasta,
+            List<Extra> extras, String ruta) throws Exception {
+        YearMonth ym = YearMonth.of(anio, mes);
         LocalDate desde = ym.atDay(1);
         LocalDate hasta = ym.atEndOfMonth();
-        String periodo = "Del " + Diseno.fecha(desde) + " al " + Diseno.fecha(hasta);
-        log.debug("Informe de gestión: generando {} ({} extras)", ym, extras == null ? 0 : extras.size());
+        String periodoGastos = "Del " + Diseno.fecha(gastosDesde) + " al " + Diseno.fecha(gastosHasta);
+        log.debug("Informe de gestión: generando {} (gastos {} a {}, {} extras)", ym, gastosDesde, gastosHasta,
+            extras == null ? 0 : extras.size());
 
         ExcelEstilo estilos = new ExcelEstilo();
 
         // 1) Contadores: fila del total (columna F) para la Venta
         int filaVenta = hojaContadores(estilos, desde, hasta);
 
-        // 2) Categoría y producto: filas del total general, inversiones y coljuegos
-        int[] filasGastos = hojaCategorias(estilos, desde, hasta, periodo);
+        // 2) Categoría y producto: solo los gastos del rango elegido
+        int[] filasGastos = hojaCategorias(estilos, gastosDesde, gastosHasta, periodoGastos);
 
         // 3) Utilidad
         hojaUtilidad(estilos, ym, extras, filaVenta, filasGastos);

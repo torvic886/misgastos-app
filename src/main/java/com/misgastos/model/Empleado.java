@@ -24,6 +24,24 @@ public class Empleado {
     // Vacío mientras la persona siga trabajando. Se conserva el historial: nunca se borra al empleado.
     @Column(name = "fecha_retiro")
     private LocalDate fechaRetiro;
+    
+    @Column(name = "cedula", length = 20)
+    private String cedula;
+
+    @Column(name = "cargo", length = 60)
+    private String cargo;
+
+    // Pesos al mes, sin decimales. Vacío hasta que se digite.
+    @Column(name = "salario_mensual")
+    private Long salarioMensual;
+    
+    // Nombre completo como en la nomina en papel (para el comprobante). El nombre corto sigue siendo "nombre".
+    @Column(name = "nombre_completo", length = 120)
+    private String nombreCompleto;
+
+    // Vacio = se paga en efectivo; con numero = transferencia bancaria.
+    @Column(name = "cuenta_bancaria", length = 30)
+    private String cuentaBancaria;
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -40,6 +58,21 @@ public class Empleado {
     public LocalDate getFechaRetiro() { return fechaRetiro; }
     public void setFechaRetiro(LocalDate fechaRetiro) { this.fechaRetiro = fechaRetiro; }
 
+    public String getCedula() { return cedula; }
+    public void setCedula(String cedula) { this.cedula = cedula; }
+
+    public String getCargo() { return cargo; }
+    public void setCargo(String cargo) { this.cargo = cargo; }
+
+    public Long getSalarioMensual() { return salarioMensual; }
+    public void setSalarioMensual(Long salarioMensual) { this.salarioMensual = salarioMensual; }
+    
+    public String getNombreCompleto() { return nombreCompleto; }
+    public void setNombreCompleto(String nombreCompleto) { this.nombreCompleto = nombreCompleto; }
+
+    public String getCuentaBancaria() { return cuentaBancaria; }
+    public void setCuentaBancaria(String cuentaBancaria) { this.cuentaBancaria = cuentaBancaria; }
+    
     /** Si trabajaba ese día. No se guarda, se calcula con las fechas de ingreso y retiro. */
     public boolean vigenteEn(LocalDate dia) {
         if (dia == null || fechaIngreso == null || dia.isBefore(fechaIngreso)) return false;

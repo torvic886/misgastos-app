@@ -486,11 +486,15 @@ public class LoginController implements Initializable {
         if (usuarioIdOpt.isPresent()) {
             Long usuarioId = usuarioIdOpt.get();
             Optional<Usuario> usuarioOpt = usuarioService.buscarPorId(usuarioId);
-            
-            if (usuarioOpt.isPresent()) {
+
+            // TASK-010: solo una cuenta que existe y está activa entra con "Recordarme"
+            if (usuarioOpt.isPresent() && Boolean.TRUE.equals(usuarioOpt.get().getActivo())) {
                 Usuario usuario = usuarioOpt.get();
                 log.info("Auto-login para: {}", usuario.getUsername());
                 abrirDashboard(usuario.getUsername(), usuario.getRol());
+            } else {
+                log.info("Sesión recordada descartada: la cuenta ya no existe o está inactiva");
+                sesionService.eliminarSesion(usuarioId);
             }
         }
     }

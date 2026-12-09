@@ -120,6 +120,8 @@ public class ConsultaTotalesController {
     private final Usuario todosUsuarios = nuevoUsuario("Todos los usuarios");
 
     private PauseTransition espera;
+    /** Hay filtros cambiados que todavía no se han consultado (TASK-025). */
+    private boolean consultaPendiente;
     private boolean sincronizando = false;
     private String agrupadoActual = "";
 
@@ -232,6 +234,7 @@ public class ConsultaTotalesController {
     }
 
     private void programarConsulta() {
+        consultaPendiente = true;
         if (espera != null) {
             espera.playFromStart();
         }
@@ -301,11 +304,13 @@ public class ConsultaTotalesController {
     // ==================== CONSULTA ====================
 
     private void consultar() {
+        consultaPendiente = false;
         LocalDate desde = dpDesde.getValue();
         LocalDate hasta = dpHasta.getValue();
 
         if (desde != null && hasta != null && desde.isAfter(hasta)) {
             lblFiltros.setText("⚠ La fecha \"Desde\" es posterior a \"Hasta\". Corrígela para ver el resultado.");
+            ultimoResultado = null; // lo que se ve ya no corresponde a los filtros: no se exporta
             return;
         }
 
@@ -339,6 +344,7 @@ public class ConsultaTotalesController {
             ultimoResultado = r;
             ultimaDescripcion = lblFiltros.getText();
         } catch (Exception e) {
+            ultimoResultado = null; // la consulta falló: no se exporta el resultado anterior
         	log.error("No se pudo hacer la consulta de totales", e);
             mostrarAlerta("Error", "No se pudo hacer la consulta:\n" + e.getMessage());
         }
@@ -510,7 +516,17 @@ public class ConsultaTotalesController {
 
     @FXML
     public void handleExportarExcel() {
-        if (ultimoResultado == null || ultimoResultado.cantidad() == 0) {
+        // Si hay filtros cambiados que aún no se consultaron, se consulta ahora
+        if (consultaPendiente) {
+            espera.stop();
+            consultar();
+        }
+        if (ultimoResultado == null) {
+            mostrarAlerta("No se puede exportar",
+                    "Corrige los filtros y vuelve a consultar antes de exportar.");
+            return;
+        }
+        if (ultimoResultado.cantidad() == 0) {
             Alert aviso = new Alert(Alert.AlertType.INFORMATION);
             aviso.setTitle("Nada que exportar");
             aviso.setHeaderText(null);

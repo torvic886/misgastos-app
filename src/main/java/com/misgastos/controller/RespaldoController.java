@@ -2,6 +2,7 @@ package com.misgastos.controller;
 
 import com.misgastos.MisGastosLauncher;
 import com.misgastos.licencia.LicenciaService;
+import com.misgastos.service.ContadoresExportService;
 import com.misgastos.service.ContadoresImportService;
 import com.misgastos.service.LecturasBorradoService;
 import javafx.scene.control.RadioButton;
@@ -84,6 +85,10 @@ public class RespaldoController {
 	@Autowired
     private ContadoresImportService contadoresImportService;
 
+
+    @Autowired
+private ContadoresExportService contadoresExportService;
+	
 	@Autowired
     private LecturasBorradoService lecturasBorradoService;
 	
@@ -631,6 +636,96 @@ public class RespaldoController {
             }
             aplicarEstilos(a);
             return a.showAndWait();
+    }
+    
+    // ==================== EXPORTAR CONTADORES A EXCEL ====================
+
+    @FXML
+    public void handleExportarContadores() {
+            int[] anioMes = pedirMesParaExportar();
+            if (anioMes == null) {
+                    return;
+            }
+            int anio = anioMes[0];
+            int mes = anioMes[1];
+
+            try {
+                    List<ContadoresExportService.Fila> filas = contadoresExportService.filas(anio, mes);
+                    if (filas.isEmpty()) {
+                            alerta(Alert.AlertType.INFORMATION, "Exportar contadores",
+                                            "No hay lecturas de " + MESES[mes - 1] + " " + anio + " para exportar.");
+                            return;
+                    }
+
+                    FileChooser selector = new FileChooser();
+                    selector.setTitle("Exportar contadores a Excel");
+                    selector.setInitialFileName(String.format("contadores_%d-%02d.xlsx", anio, mes));
+                    selector.getExtensionFilters().add(new FileChooser.ExtensionFilter("Excel (*.xlsx)", "*.xlsx"));
+                    File archivo = selector.showSaveDialog(ventana());
+                    if (archivo == null) {
+                            return;
+                    }
+
+                    contadoresExportService.guardar(filas, archivo);
+                    long maquinas = filas.stream().map(ContadoresExportService.Fila::codigo).distinct().count();
+                    alerta(Alert.AlertType.INFORMATION, "Contadores exportados",
+                                    "Lecturas exportadas: " + filas.size() + " de " + maquinas + " máquina(s) ("
+                                    + MESES[mes - 1] + " " + anio + ").\n\n" + archivo.getAbsolutePath()
+                                    + "\n\nPara volver a importarlo usa «Importar Excel» y elige el mismo mes y año.");
+            } catch (Exception e) {
+                    log.error("No se pudieron exportar los contadores a Excel", e);
+                    alerta(Alert.AlertType.ERROR, "No se pudo exportar",
+                                    "Revisa que el archivo no esté abierto en otro programa.\n\n" + e.getMessage());
+            }
+    }
+
+    /** Devuelve {año, mes} o null si cancela. */
+    private int[] pedirMesParaExportar() {
+            Dialog<ButtonType> dialogo = new Dialog<>();
+            dialogo.setTitle("Exportar contadores");
+            dialogo.setHeaderText("¿De qué mes quieres exportar las lecturas?");
+            if (ventana() != null) {
+                    dialogo.initOwner(ventana());
+            }
+
+            ComboBox<String> cmbMes = new ComboBox<>(FXCollections.observableArrayList(MESES));
+            LocalDate hoy = LocalDate.now();
+            cmbMes.getSelectionModel().select(hoy.getMonthValue() - 1);
+            TextField txtAnio = new TextField(String.valueOf(hoy.getYear()));
+            Label lblAyuda = new Label("Sale en el formato de «Importar Excel»: fecha_1 = último día del mes anterior, "
+                            + "fecha_2 = día 16, fecha_3 = último día del mes.");
+            lblAyuda.setWrapText(true);
+            Label lblError = new Label();
+            lblError.setStyle("-fx-text-fill: #c0392b;");
+
+            VBox caja = new VBox(10, new Label("Mes:"), cmbMes, new Label("Año:"), txtAnio, lblAyuda, lblError);
+            caja.setPadding(new Insets(20));
+            caja.setPrefWidth(420);
+
+            ButtonType btnOk = new ButtonType("Continuar", ButtonBar.ButtonData.OK_DONE);
+            ButtonType btnCancelar = new ButtonType("Cancelar", ButtonBar.ButtonData.CANCEL_CLOSE);
+            dialogo.getDialogPane().getButtonTypes().addAll(btnOk, btnCancelar);
+            dialogo.getDialogPane().setContent(caja);
+            aplicarEstilos(dialogo);
+
+            int[] resultado = new int[2];
+            Node ok = dialogo.getDialogPane().lookupButton(btnOk);
+            ok.addEventFilter(ActionEvent.ACTION, ev -> {
+                    try {
+                            int a = Integer.parseInt(txtAnio.getText().trim());
+                            if (a < 2000 || a > 2100) {
+                                    throw new NumberFormatException();
+                            }
+                            resultado[0] = a;
+                            resultado[1] = cmbMes.getSelectionModel().getSelectedIndex() + 1;
+                    } catch (NumberFormatException ex) {
+                            ev.consume();
+                            lblError.setText("Escribe un año válido (por ejemplo 2026).");
+                    }
+            });
+
+            Optional<ButtonType> res = dialogo.showAndWait();
+            return res.isPresent() && res.get() == btnOk ? resultado : null;
     }
     
     // ==================== BORRAR LECTURAS DE CONTADORES ====================

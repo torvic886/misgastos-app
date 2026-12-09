@@ -6,7 +6,11 @@ import java.util.Objects;
 /** Llave compuesta de EncargadaSemana: lunes de la semana (texto yyyy-MM-dd) + turno. */
 public class EncargadaSemanaId implements Serializable {
 
-    private String semanaInicio;
+    /**
+	 * 
+	 */
+	private static final long serialVersionUID = 1L;
+	private String semanaInicio;
     private Long turno;
 
     public EncargadaSemanaId() { }

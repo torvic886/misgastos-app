@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox xmlns="http://javafx.com/javafx/17"
+        xmlns:fx="http://javafx.com/fxml/1"
+        fx:controller="com.misgastos.controller.ModalExportarRecibosController"
+        styleClass="content, gasto-screen" prefWidth="480" prefHeight="540">
+
+        <VBox spacing="10" styleClass="form-card" VBox.vgrow="ALWAYS">
+
+                <VBox spacing="2" styleClass="panel-header">
+                        <Label text="Exportar recibos" styleClass="panel-title" />
+                        <Label text="Un PDF por empleado y quincena" styleClass="panel-subtitle" />
+                </VBox>
+
+                <VBox spacing="4" styleClass="form-fields">
+                        <Label text="Desde:" styleClass="form-label" />
+                        <DatePicker fx:id="dpDesde" maxWidth="Infinity" />
+
+                        <Label text="Hasta:" styleClass="form-label, campo-sep" />
+                        <DatePicker fx:id="dpHasta" maxWidth="Infinity" />
+
+                        <Label fx:id="lblPeriodos" text="" wrapText="true" styleClass="card-hint" />
+
+                        <Label text="Empleado:" styleClass="form-label, campo-sep" />
+                        <ComboBox fx:id="cmbEmpleado" maxWidth="Infinity" />
+
+                        <Label text="Carpeta:" styleClass="form-label, campo-sep" />
+                        <HBox spacing="8" alignment="CENTER_LEFT">
+                                <TextField fx:id="txtCarpeta" editable="false"
+                                        promptText="Elija dónde guardar" styleClass="search-field"
+                                        HBox.hgrow="ALWAYS" />
+                                <Button text="Elegir..." styleClass="btn-limpiar"
+                                        onAction="#handleElegirCarpeta" minWidth="90" />
+                        </HBox>
+                </VBox>
+
+                <Label fx:id="lblError" text="" styleClass="error-message"
+                        managed="false" visible="false" wrapText="true" />
+
+                <Region VBox.vgrow="ALWAYS" />
+
+                <HBox spacing="10" alignment="CENTER">
+                        <Button text="Cancelar" styleClass="btn-limpiar"
+                                onAction="#handleCancelar" HBox.hgrow="ALWAYS" maxWidth="Infinity" />
+                        <Button text="Exportar" styleClass="btn-guardar"
+                                onAction="#handleExportar" HBox.hgrow="ALWAYS" maxWidth="Infinity" />
+                </HBox>
+        </VBox>
+</VBox>

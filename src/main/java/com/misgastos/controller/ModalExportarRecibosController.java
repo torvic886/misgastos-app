@@ -1,0 +1,235 @@
+package com.misgastos.controller;
+
+import com.misgastos.model.ComprobanteNomina;
+import com.misgastos.model.Empleado;
+import com.misgastos.service.ComprobanteNominaService;
+import com.misgastos.service.EmpleadoService;
+import com.misgastos.service.HorasQuincenaService;
+import com.misgastos.service.HorasQuincenaService.Quincena;
+import com.misgastos.service.ReciboExportacionService;
+import com.misgastos.service.ReciboExportacionService.Periodo;
+import com.misgastos.service.ReciboExportacionService.ReciboExportable;
+import com.misgastos.service.SesionActual;
+import com.misgastos.service.diseno.ReciboPdf;
+import com.misgastos.util.SelectorFecha;
+import com.misgastos.service.EmpresaDatos;
+import javafx.collections.FXCollections;
+import javafx.fxml.FXML;
+import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.DatePicker;
+import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
+import javafx.stage.DirectoryChooser;
+import javafx.stage.Stage;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+
+import java.io.File;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Collectors;
+
+/**
+ * Modal para exportar los recibos a PDF: rango de fechas, empleado (o todos) y
+ * carpeta.
+ */
+@Slf4j
+@Component
+public class ModalExportarRecibosController {
+
+	/** Opción del combo de empleados; id null = todos. */
+	private record Opcion(Long id, String nombre) {
+		@Override
+		public String toString() {
+			return nombre;
+		}
+	}
+
+	@FXML
+	private DatePicker dpDesde;
+	@FXML
+	private DatePicker dpHasta;
+	@FXML
+	private Label lblPeriodos;
+	@FXML
+	private ComboBox<Opcion> cmbEmpleado;
+	@FXML
+	private TextField txtCarpeta;
+	@FXML
+	private Label lblError;
+
+	@Autowired
+	private ReciboExportacionService exportacionService;
+
+	@Autowired
+	private ComprobanteNominaService comprobanteService;
+
+	@Autowired
+	private EmpleadoService empleadoService;
+
+	@Autowired
+	private SesionActual sesionActual;
+
+	@Autowired
+	private EmpresaDatos empresaDatos;
+
+	private File carpeta;
+
+	@FXML
+	public void initialize() {
+		log.debug("Inicializando modal de exportar recibos");
+		// El controlador es único en Spring: se limpia la carpeta de la apertura
+		// anterior
+		carpeta = null;
+		SelectorFecha.configurar(dpDesde);
+		SelectorFecha.configurar(dpHasta);
+
+		List<Opcion> opciones = new ArrayList<>();
+		opciones.add(new Opcion(null, "Todos los empleados"));
+		for (Empleado e : empleadoService.listarTodos()) {
+			opciones.add(new Opcion(e.getId(), e.getNombre()));
+		}
+		cmbEmpleado.setItems(FXCollections.observableArrayList(opciones));
+		cmbEmpleado.getSelectionModel().selectFirst();
+
+		dpDesde.valueProperty().addListener((o, a, b) -> mostrarPeriodos());
+		dpHasta.valueProperty().addListener((o, a, b) -> mostrarPeriodos());
+	}
+
+	/** Propone como rango la quincena que se está viendo en la pestaña. */
+	public void setPeriodoInicial(YearMonth mes, int quincena) {
+		Quincena q = HorasQuincenaService.quincena(mes, quincena);
+		dpDesde.setValue(q.desde());
+		dpHasta.setValue(q.hasta());
+		mostrarPeriodos();
+	}
+
+	private void mostrarPeriodos() {
+		ocultarError();
+		try {
+			List<Periodo> periodos = exportacionService.periodos(dpDesde.getValue(), dpHasta.getValue());
+			lblPeriodos.setText("Se exportarán: " + etiquetas(periodos));
+		} catch (Exception e) {
+			lblPeriodos.setText(e.getMessage());
+		}
+	}
+
+	private String etiquetas(List<Periodo> periodos) {
+		return periodos.stream().map(Periodo::etiqueta).collect(Collectors.joining("; "));
+	}
+
+	@FXML
+	private void handleElegirCarpeta() {
+		DirectoryChooser selector = new DirectoryChooser();
+		selector.setTitle("Carpeta donde guardar los recibos");
+		if (carpeta != null && carpeta.isDirectory()) {
+			selector.setInitialDirectory(carpeta);
+		}
+		File elegida = selector.showDialog(ventana());
+		if (elegida != null) {
+			carpeta = elegida;
+			txtCarpeta.setText(elegida.getAbsolutePath());
+			ocultarError();
+		}
+	}
+
+	@FXML
+	private void handleExportar() {
+		ocultarError();
+		try {
+			List<Periodo> periodos = exportacionService.periodos(dpDesde.getValue(), dpHasta.getValue());
+			if (carpeta == null || !carpeta.isDirectory()) {
+				throw new RuntimeException("Elija la carpeta donde guardar los recibos");
+			}
+			if (!sesionActual.hayUsuario()) {
+				throw new RuntimeException("No se pudo identificar al usuario que exporta");
+			}
+
+			LocalDate hoy = LocalDate.now();
+			List<Periodo> sinTerminar = periodos.stream().filter(p -> p.fechas().hasta().isAfter(hoy))
+					.collect(Collectors.toList());
+			if (!sinTerminar.isEmpty() && !confirmar("Estas quincenas aún no terminan: " + etiquetas(sinTerminar)
+					+ ".\nSe les asignará número de comprobante. ¿Exportar de todos modos?")) {
+				return;
+			}
+
+			Opcion opcion = cmbEmpleado.getValue();
+			Long empleadoId = opcion == null ? null : opcion.id();
+			List<ReciboExportable> recibos = exportacionService.prepararRecibos(periodos, empleadoId);
+
+			long existentes = recibos.stream().filter(r -> new File(carpeta, r.nombreArchivo()).exists()).count();
+			if (existentes > 0
+					&& !confirmar("En la carpeta ya hay " + existentes + " de estos archivos. ¿Reemplazarlos?")) {
+				return;
+			}
+
+			guardar(recibos);
+		} catch (Exception e) {
+			log.error("No se pudieron exportar los recibos", e);
+			mostrarError(e.getMessage());
+		}
+	}
+
+	/** Escribe un PDF por recibo y registra solo los que sí quedaron guardados. */
+	private void guardar(List<ReciboExportable> recibos) {
+		List<ComprobanteNomina> guardados = new ArrayList<>();
+		List<String> fallidos = new ArrayList<>();
+		for (ReciboExportable r : recibos) {
+			File destino = new File(carpeta, r.nombreArchivo());
+			try {
+				ReciboPdf.generar(destino.getAbsolutePath(), r, empresaDatos);
+				guardados.add(r.comprobante());
+			} catch (Exception e) {
+				log.error("No se pudo generar el PDF del comprobante {}", r.comprobante().getNumero(), e);
+				fallidos.add(r.nombreArchivo());
+			}
+		}
+		if (guardados.isEmpty()) {
+			throw new RuntimeException("No se guardó ningún PDF. Revise que la carpeta permita escribir"
+					+ " y que los archivos no estén abiertos.");
+		}
+		comprobanteService.registrarExportacion(guardados, sesionActual.getUsuarioId(), carpeta.getAbsolutePath());
+
+		String mensaje = "Recibos guardados: " + guardados.size() + "\nCarpeta: " + carpeta.getAbsolutePath();
+		if (!fallidos.isEmpty()) {
+			mensaje += "\n\nNo se pudieron guardar: " + String.join(", ", fallidos);
+		}
+		Alert aviso = new Alert(fallidos.isEmpty() ? Alert.AlertType.INFORMATION : Alert.AlertType.WARNING, mensaje);
+		aviso.setHeaderText(null);
+		aviso.showAndWait();
+		ventana().close();
+	}
+
+	private boolean confirmar(String mensaje) {
+		Alert alerta = new Alert(Alert.AlertType.CONFIRMATION, mensaje, ButtonType.YES, ButtonType.NO);
+		alerta.setHeaderText(null);
+		Optional<ButtonType> respuesta = alerta.showAndWait();
+		return respuesta.isPresent() && respuesta.get() == ButtonType.YES;
+	}
+
+	@FXML
+	private void handleCancelar() {
+		ventana().close();
+	}
+
+	private Stage ventana() {
+		return (Stage) txtCarpeta.getScene().getWindow();
+	}
+
+	private void mostrarError(String mensaje) {
+		lblError.setText("⚠ " + (mensaje == null ? "Error inesperado" : mensaje));
+		lblError.setVisible(true);
+		lblError.setManaged(true);
+	}
+
+	private void ocultarError() {
+		lblError.setVisible(false);
+		lblError.setManaged(false);
+	}
+}

@@ -1,0 +1,75 @@
+# Esquema esperado y persistencia
+
+Reconstrucción estática de **25 tablas**. El esquema real y el de la plantilla quedan pendientes. Los nombres de entidad enlazados tienen un repositorio del mismo nombre seguido de `Repository`. El [inventario](03_INDICE_CLASES.md) contiene las rutas.
+
+**Convención** `i` INTEGER, `b` BIGINT, `v(n)` VARCHAR, `n(p,s)` NUMERIC, `t` TIMESTAMP, `bool` BOOLEAN, `?` nullable, `id*` PK INTEGER AUTOINCREMENT. En filas JPA los tipos son esperados, sujetos al dialecto. UQ indica unicidad.
+
+| Tabla · entidad · fuente | Columnas | Restricciones |
+|---|---|---|
+| categorias · Categoria · JPA | id b, nombre v(50), icono v(50)?, color v(20)? | PK identidad, UQ nombre |
+| subcategorias · Subcategoria · V8 | id*, nombre v(50), categoria_id b | FK categoría RESTRICT. Sin UQ de nombre por categoría en SQL |
+| gastos · Gasto · V8 | id*, cantidad i, fecha/hora v(255), notas v(500)?, producto v(100), valor_total/valor_unitario n(10,2), categoria_id/subcategoria_id/usuario_id b, cedula v(20)?, nombre_persona v(100)?, fecha_eliminacion t? | Tres FK RESTRICT. Cliente por vínculo lógico. JPA filtra eliminados |
+| presupuestos_categoria · PresupuestoCategoria · V2/V8 | categoria_id i, monto n(14,2) | PK/FK categoría CASCADE |
+| clientes · Cliente · V3/JPA | cedula v(20), nombre v(100). JPA exige además telefono v(20)?, etiqueta v(20)?, cumpleanos v(255)? | PK textual. V3 no explicita NOT NULL en PK |
+| usuarios · Usuario · JPA/V4 | id b, username v(50), password v(255), rol v(20), activo bool, fecha_creacion t, avatar v(10)?, permisos v(500)? | PK identidad, UQ username por JPA |
+| sesiones_recordadas · SesionRecordada · JPA | id b, usuario_id b, token v(255), fecha_creacion t?, fecha_expiracion t | PK identidad, UQ token. Usuario escalar sin FK declarada |
+| auditoria_logs · AuditoriaLog · V8 | id*, accion v(100), detalles v(500)?, fecha t, usuario_id b | FK usuario RESTRICT |
+| billeteros · Billetero · JPA/V7 | id b, fecha v(255), billetero/premios n(10,2), diferencia n(10,2)? | PK identidad. Diferencia calculada por callback |
+| maquinas · Maquina · V6 | id i, activa bool, codigo b, denominacion n(12,2), fecha_alta v(255), fecha_baja v(255)?, motivo_baja v(200)?, contador_in/contador_out/contador_prem b?, juego/nombre/serial v(100)? | PK id, UQ codigo |
+| lecturas · Lectura · V6/V9 | id*, anulada bool, contador_in/contador_out/contador_prem b, denominacion n(12,2), fecha v(255), motivo_anulacion v(200)?, periodo i, registrada_en t, tipo v(15), maquina_id b | FK máquina CASCADE, una inicial activa por máquina mediante UQ parcial |
+| empleado · Empleado · V12/V16/JPA | id*, nombre v(100), es_encargada bool DEFAULT 0, fecha_ingreso v(255), fecha_retiro v(255)?, cedula v(20)?, cargo v(60)?, salario_mensual i?. JPA añade nombre_completo v(120)?, cuenta_bancaria v(30)? | Sin UQ SQL de identificación |
+| turno · Turno · V12 | id*, nombre v(50), etiqueta v(5), hora_inicio/hora_fin v(5), cupos i DEFAULT 1, orden i DEFAULT 0, activo bool DEFAULT 1 | UQ nombre, CHECK cupos >= 0 |
+| programacion · Programacion · V12 | id*, fecha v(255), turno_id b, posicion i, empleado_id b, hora_entrada/hora_salida v(5) | FK turno/empleado RESTRICT, UQ fecha+empleado, CHECK posición >= 1 |
+| descanso · Descanso · V12 | id*, fecha v(255), empleado_id b | FK empleado RESTRICT, UQ fecha+empleado |
+| novedad · Novedad · V12 | id*, fecha_desde/fecha_hasta v(255), empleado_id b, tipo v(20), empleado2_id b?, motivo v(300)?, registrado_por b, registrada_en t | FK a ambos empleados y usuario RESTRICT, CHECK fin >= inicio |
+| encargada_semana · EncargadaSemana · V12 | semana_inicio v(255), turno_id b, empleado_id b | PK semana+turno mediante IdClass. FK turno y empleado RESTRICT |
+| festivo · Festivo · V12 | id*, fecha v(255), nombre v(100) | UQ fecha |
+| turno_horario_especial · HorarioEspecial · V13 | id*, turno_id i, tipo_dia v(20), hora_inicio/hora_fin v(5) | FK turno CASCADE, UQ turno+tipo |
+| preferencia_empleado · PreferenciaEmpleado · V14 | id*, empleado_id i, dia_semana v(10), tipo v(30), nota v(200)? | FK empleado CASCADE, UQ empleado+día+tipo |
+| parametro_nomina · ParametroNomina · V15 | id*, clave v(50), valor i, fecha_desde v(255), nota v(200)? | UQ clave+vigencia |
+| comprobante_nomina · ComprobanteNomina · V17 | id*, empleado_id i, anio/mes/quincena/consecutivo i | FK empleado, UQ empleado+año+mes+quincena y año+consecutivo |
+| exportacion_recibo · ExportacionRecibo · V17 | id*, comprobante_id i, exportado_en v(255), usuario_id i, carpeta v(300)? | FK comprobante, usuario escalar sin FK declarada |
+| promedio_mensual · auxiliar JDBC · V11 | anio i, mes i, bill/premios i DEFAULT 0 | PK año+mes, CHECK mes 1–12 |
+| schema_migraciones · auxiliar JDBC | version i, descripcion TEXT, aplicada_en TEXT | PK version |
+
+```mermaid
+erDiagram
+  CATEGORIAS ||--o{ SUBCATEGORIAS : clasifica
+  CATEGORIAS ||--o{ GASTOS : agrupa
+  SUBCATEGORIAS ||--o{ GASTOS : detalla
+  CATEGORIAS ||--o| PRESUPUESTOS_CATEGORIA : limita
+  USUARIOS ||--o{ GASTOS : registra
+  USUARIOS ||--o{ AUDITORIA_LOGS : origina
+  CLIENTES |o..o{ GASTOS : referencia_logica
+  USUARIOS |o..o{ SESIONES_RECORDADAS : referencia_logica
+  MAQUINAS ||--o{ LECTURAS : mide
+  EMPLEADO ||--o{ PROGRAMACION : trabaja
+  TURNO ||--o{ PROGRAMACION : organiza
+  EMPLEADO ||--o{ DESCANSO : toma
+  EMPLEADO ||--o{ NOVEDAD : principal
+  EMPLEADO |o--o{ NOVEDAD : secundario
+  USUARIOS ||--o{ NOVEDAD : registra
+  EMPLEADO ||--o{ ENCARGADA_SEMANA : cubre
+  TURNO ||--o{ ENCARGADA_SEMANA : asigna
+  TURNO ||--o{ TURNO_HORARIO_ESPECIAL : adapta
+  EMPLEADO ||--o{ PREFERENCIA_EMPLEADO : declara
+  EMPLEADO ||--o{ COMPROBANTE_NOMINA : recibe
+  COMPROBANTE_NOMINA ||--o{ EXPORTACION_RECIBO : registra
+  USUARIOS |o..o{ EXPORTACION_RECIBO : referencia_logica
+```
+
+## Índices y representaciones
+
+V6: lecturas(máquina, fecha, id). V7/V8: gastos(fecha), gastos(categoría, fecha), gastos(usuario, fecha), gastos(eliminación), subcategorías(categoría), auditoría(fecha), auditoría(usuario), billeteros(fecha). V9: inicial activa única por máquina. V10: reemplaza índice de eliminación por parcial y añade (fecha, hora) parcial para activos. V12: programación(fecha, turno, posición), programación(empleado, fecha), descanso(fecha), novedad(empleado, fecha_desde), novedad(fecha_desde, fecha_hasta). PK/UQ aportan sus propios índices. No se observaron declaraciones de vistas ni triggers.
+
+Fechas ISO y horas comunes se almacenan como texto por conversores autoaplicados. Turnos y programación usan HH:mm. Auditoría, novedad y exportación tienen conversor explícito de fecha/hora. V8 y V12 declaran TIMESTAMP en filas cuyo conversor escribe texto. Tipos funcionales y roles se almacenan como texto. SQLite usa afinidad numérica y el DDL NUMERIC por sí solo no garantiza escala monetaria.
+
+## Consultas, conexiones y futuro motor
+
+- Derivadas para búsquedas y rangos, JPQL para agregados y SQL nativo para papelera, correcciones y consultas específicas. `GastoRepository` repite el agregado por producto y su frecuencia nativa incluye papelera. `ConsultaTotalesService` usa JOIN FETCH; otros listados requieren medición de N+1. Borrado masivo en papelera, clientes, turnos y lecturas requiere cobertura de efectos e historial.
+- Launcher habilita FK mediante URL; SQLiteConfig aplica PRAGMA a una conexión; el migrador usa JDBC aparte. No se halló configuración explícita de WAL, busy_timeout ni tamaño de pool. Verificar valores efectivos y contención con datos sintéticos.
+- **PostgreSQL · alto:** reemplazar launcher SQLite, plantilla, migrador, PRAGMA, sqlite_master, VACUUM INTO y estrategia de respaldo. Definir identidades BIGINT compatibles, booleanos, fechas/horas, precisión monetaria y carga sin huérfanos.
+- **PostgreSQL · medio:** revisar SQL nativo, COLLATE NOCASE, parámetros temporales y configuración JDBC/pool. ON CONFLICT del acumulado es compatible en forma general, sujeto a tipos y clave.
+- **PostgreSQL · bajo a medio:** repositorios derivados y JPQL conservan la mayor parte de su forma. Validar orden de nulos, comparación de texto, planes y concurrencia de MAX+1.
+
+Evidencia: [scripts](../../src/main/resources/db/migraciones), [entidades](../../src/main/java/com/misgastos/model), [GastoRepository](../../src/main/java/com/misgastos/repository/GastoRepository.java#L121), [SQLiteConfig](../../src/main/java/com/misgastos/config/SQLiteConfig.java#L17), [deuda](09_DEUDA_TECNICA.md).

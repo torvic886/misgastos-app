@@ -60,6 +60,10 @@
 					onAction="#handleImportarContadores" styleClass="primary-button"
 					minWidth="160" prefWidth="160" minHeight="34" prefHeight="34"
 					style="-fx-font-size: 13px;" />
+				<Button text="📤 Exportar Excel"
+					onAction="#handleExportarContadores" styleClass="primary-button"
+					minWidth="160" prefWidth="160" minHeight="34" prefHeight="34"
+					style="-fx-font-size: 13px;" />
 				<Button text="🗑 Borrar lecturas"
 					onAction="#handleBorrarLecturas" minWidth="160" prefWidth="160"
 					minHeight="34" prefHeight="34"

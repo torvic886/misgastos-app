@@ -1,0 +1,275 @@
+# Índice de clases y mapa FXML
+
+**173 fuentes de producción.** Cada enlace resuelve la ruta relativa a la clase. Se incluye el tipo de nivel superior por archivo. Las dependencias indicadas son referencias directas seleccionadas para navegación. Los repositorios inferidos a través de servicios se muestran aparte. Para cambios, confirma la ruta del caso de uso en el código.
+
+
+## (raíz)
+
+| Componente | Módulo | Responsabilidad | Referencias internas |
+|---|---|---|---|
+| [MigracionesBase](../../src/main/java/com/misgastos/MigracionesBase.java) | Persistencia | Aplica y registra scripts por versión | — |
+| [MisGastosApplication](../../src/main/java/com/misgastos/MisGastosApplication.java) | Infra | Coordina JavaFX, Spring y login | SceneManager, Ventana |
+| [MisGastosLauncher](../../src/main/java/com/misgastos/MisGastosLauncher.java) | Infra | Prepara base y lanza JavaFX | MisGastosApplication, RegistroLog, MigracionesBase |
+| [RegistroLog](../../src/main/java/com/misgastos/RegistroLog.java) | Infra | Captura eventos y fallos tempranos | — |
+
+## config
+
+| Componente | Módulo | Responsabilidad | Referencias internas |
+|---|---|---|---|
+| [DataInitializer](../../src/main/java/com/misgastos/config/DataInitializer.java) | Persistencia | Siembra categorías y subcategorías | CategoriaService |
+| [SQLiteConfig](../../src/main/java/com/misgastos/config/SQLiteConfig.java) | Persistencia | Configura claves foráneas en JDBC | — |
+
+## controller
+
+| Componente | Módulo | Responsabilidad | Referencias internas |
+|---|---|---|---|
+| [BuscarEditarGastosController](../../src/main/java/com/misgastos/controller/BuscarEditarGastosController.java) | Gastos | Busca y edita gastos | Categoria, Gasto, Subcategoria, CategoriaService, GastoService, FiltroExcel, SelectorFecha |
+| [CalendarioTurnosController](../../src/main/java/com/misgastos/controller/CalendarioTurnosController.java) | Turnos | Gestiona el calendario semanal | Empleado, Programacion, Turno, EmpleadoService, ProgramacionService, TurnoService, TurnosBorradoService, TurnosImportService |
+| [ClaveRespaldo](../../src/main/java/com/misgastos/controller/ClaveRespaldo.java) | Respaldos | Presenta comprobación de acceso administrativo | — |
+| [ClientesController](../../src/main/java/com/misgastos/controller/ClientesController.java) | Clientes | Mantiene fichas y movimientos | ClienteExcelService, ClienteMovimientoService, CopiarTabla, SelectorFecha, Cliente, ClienteRepository, ClienteImportService, ClienteService |
+| [ConsultaTotalesController](../../src/main/java/com/misgastos/controller/ConsultaTotalesController.java) | Reportes | Filtra y desglosa gastos | Categoria, Gasto, Subcategoria, Usuario, ConsultaTotalesService, SelectorFecha, ConsultaExcelService |
+| [ContadoresController](../../src/main/java/com/misgastos/controller/ContadoresController.java) | Lecturas | Captura y muestra lecturas | FilaContador, Lectura, SelectorFecha, Maquina, LecturaService, MaquinaService, CopiarTabla |
+| [CorregirDatosController](../../src/main/java/com/misgastos/controller/CorregirDatosController.java) | Clientes | Previsualiza y aplica correcciones | CorreccionDatosService |
+| [DashboardController](../../src/main/java/com/misgastos/controller/DashboardController.java) | Infra | Enruta pantallas y aplica permisos | SesionRecordadaService, UsuarioService, Usuario, Ventana |
+| [DiagnosticoController](../../src/main/java/com/misgastos/controller/DiagnosticoController.java) | Infra | Explora registros de diagnóstico | ArchivoLog, EntradaLog, FiltroLogs, LectorLogs, PaginaLogs, SelectorFecha |
+| [GestionBilleterosController](../../src/main/java/com/misgastos/controller/GestionBilleterosController.java) | Maquinas | Mantiene e importa billeteros | Billetero, BilleteroService, CopiarTabla, SelectorFecha, BilleterosImportService |
+| [GestionMaquinasController](../../src/main/java/com/misgastos/controller/GestionMaquinasController.java) | Maquinas | Mantiene e intercambia máquinas | Lectura, Maquina, LecturaService, MaquinaService, CopiarTabla, SelectorFecha, MaquinaImportService, MaquinaExportService |
+| [GestionTurnosController](../../src/main/java/com/misgastos/controller/GestionTurnosController.java) | Turnos | Mantiene catálogos de programación | Empleado, EmpleadoService, Turno, TurnoService, Festivo, Novedad, TipoNovedad, NovedadService |
+| [GestionUsuariosController](../../src/main/java/com/misgastos/controller/GestionUsuariosController.java) | Seguridad | Administra cuentas y permisos | Usuario, Rol, Ventana, UsuarioService |
+| [HorasQuincenaController](../../src/main/java/com/misgastos/controller/HorasQuincenaController.java) | Nomina | Muestra horas y novedades | Empleado, HorasQuincenaService, NovedadService, NovedadesQuincena |
+| [ImportarTurnosDialogo](../../src/main/java/com/misgastos/controller/ImportarTurnosDialogo.java) | Turnos | Previsualiza y confirma importación de turnos | TurnosImportService |
+| [InformesController](../../src/main/java/com/misgastos/controller/InformesController.java) | Reportes | Previsualiza y exporta informes | Categoria, Gasto, CategoriaService, ClienteInformeService, GastoService, InformeService, Diseno, SelectorFecha |
+| [InicioController](../../src/main/java/com/misgastos/controller/InicioController.java) | Infra | Muestra resumen inicial | GastoService, PresupuestoService |
+| [ListaGastosController](../../src/main/java/com/misgastos/controller/ListaGastosController.java) | Gastos | Lista, filtra y exporta gastos | Gasto, GastoService, FiltroExcel, GastoDialogos, SelectorFecha |
+| [LoginController](../../src/main/java/com/misgastos/controller/LoginController.java) | Seguridad | Autentica y abre la sesión | Usuario, SesionRecordadaService, UsuarioService, SesionActual, LicenciaService |
+| [ModalBilleteroController](../../src/main/java/com/misgastos/controller/ModalBilleteroController.java) | Maquinas | Edita un billetero | Billetero, BilleteroService, SelectorFecha |
+| [ModalDiaController](../../src/main/java/com/misgastos/controller/ModalDiaController.java) | Turnos | Edita horas reales | Programacion, ProgramacionService |
+| [ModalEmpleadoController](../../src/main/java/com/misgastos/controller/ModalEmpleadoController.java) | Empleados | Edita ficha y preferencias | DiaSemanaEs, Empleado, EmpleadoService, PreferenciaService, SelectorFecha |
+| [ModalExportarRecibosController](../../src/main/java/com/misgastos/controller/ModalExportarRecibosController.java) | Nomina | Selecciona y exporta PDF | ComprobanteNomina, Empleado, ComprobanteNominaService, EmpleadoService, HorasQuincenaService, ReciboExportacionService, SesionActual, ReciboPdf |
+| [ModalFestivoController](../../src/main/java/com/misgastos/controller/ModalFestivoController.java) | Turnos | Edita fechas festivas | Festivo, FestivoService, SelectorFecha |
+| [ModalMaquinaController](../../src/main/java/com/misgastos/controller/ModalMaquinaController.java) | Maquinas | Edita ficha de máquina | Maquina, MaquinaService, SelectorFecha |
+| [ModalNovedadController](../../src/main/java/com/misgastos/controller/ModalNovedadController.java) | Nomina | Edita novedades del personal | Empleado, Novedad, TipoNovedad, EmpleadoService, NovedadService, SelectorFecha |
+| [ModalParametroNominaController](../../src/main/java/com/misgastos/controller/ModalParametroNominaController.java) | Nomina | Edita parámetros vigentes | ClaveParametro, ParametroNomina, ParametroNominaService, SelectorFecha |
+| [ModalSemanaController](../../src/main/java/com/misgastos/controller/ModalSemanaController.java) | Turnos | Edita la grilla y sus responsables | Empleado, Turno, EmpleadoService, ProgramacionService, TurnoService, Novedad, NovedadService |
+| [ModalTurnoController](../../src/main/java/com/misgastos/controller/ModalTurnoController.java) | Turnos | Edita horarios y cupos | HorarioEspecial, TipoDiaHorario, Turno, HorarioEspecialService, TurnoService |
+| [NominaController](../../src/main/java/com/misgastos/controller/NominaController.java) | Nomina | Coordina horas, recibos y parámetros | ClaveParametro, ParametroNomina, ParametroNominaService, RecibosQuincenaController, HorasQuincenaController |
+| [PapeleraController](../../src/main/java/com/misgastos/controller/PapeleraController.java) | Gastos | Consulta y restaura eliminados | Gasto, GastoService, Diseno |
+| [PresupuestosController](../../src/main/java/com/misgastos/controller/PresupuestosController.java) | Presupuestos | Edita topes por categoría | PresupuestoService |
+| [ProductoNuevoController](../../src/main/java/com/misgastos/controller/ProductoNuevoController.java) | Gastos | Selecciona la clasificación del producto | Categoria, Subcategoria, CategoriaService, SeleccionProductoNueva |
+| [RecibosQuincenaController](../../src/main/java/com/misgastos/controller/RecibosQuincenaController.java) | Nomina | Presenta liquidaciones | CalculadoraRecibo, ReciboService |
+| [RegistroCambiosController](../../src/main/java/com/misgastos/controller/RegistroCambiosController.java) | Auditoria | Filtra la auditoría | AuditoriaLog, Usuario, AuditoriaService, UsuarioService, SelectorFecha |
+| [RegistroGastoController](../../src/main/java/com/misgastos/controller/RegistroGastoController.java) | Gastos | Captura y guarda un gasto | SelectorFecha, Categoria, Cliente, Gasto, Subcategoria, CategoriaService, GastoService, UsuarioService |
+| [ReportesBilleterosController](../../src/main/java/com/misgastos/controller/ReportesBilleterosController.java) | Reportes | Presenta resultados operativos | ReporteBilleteroService, CopiarTabla, SelectorFecha |
+| [ReportesController](../../src/main/java/com/misgastos/controller/ReportesController.java) | Reportes | Exporta listados de gastos | ReporteService, SelectorFecha |
+| [RespaldoController](../../src/main/java/com/misgastos/controller/RespaldoController.java) | Respaldos | Exporta y prepara restauraciones | MisGastosLauncher, LicenciaService, ContadoresExportService, ContadoresImportService, LecturasBorradoService |
+
+## diagnostico
+
+| Componente | Módulo | Responsabilidad | Referencias internas |
+|---|---|---|---|
+| [ArchivoLog](../../src/main/java/com/misgastos/diagnostico/ArchivoLog.java) · record | Infra | Describe un archivo de registro | — |
+| [EntradaLog](../../src/main/java/com/misgastos/diagnostico/EntradaLog.java) · record | Infra | Representa una entrada de registro | — |
+| [FiltroLogs](../../src/main/java/com/misgastos/diagnostico/FiltroLogs.java) · record | Infra | Define criterios de diagnóstico | — |
+| [LectorLogs](../../src/main/java/com/misgastos/diagnostico/LectorLogs.java) | Infra | Lee, filtra y pagina registros | ArchivoLog, PaginaLogs, FiltroLogs, EntradaLog |
+| [PaginaLogs](../../src/main/java/com/misgastos/diagnostico/PaginaLogs.java) · record | Infra | Agrupa resultados paginados | EntradaLog |
+
+## licencia
+
+| Componente | Módulo | Responsabilidad | Referencias internas |
+|---|---|---|---|
+| [LicenciaService](../../src/main/java/com/misgastos/licencia/LicenciaService.java) | Licencia | Evalúa y gestiona el estado de licencia | — |
+
+## model
+
+| Componente | Módulo | Responsabilidad | Referencias internas |
+|---|---|---|---|
+| [AuditoriaLog](../../src/main/java/com/misgastos/model/AuditoriaLog.java) | Auditoria | Persiste una acción auditada | Usuario, LocalDateTimeConverter |
+| [Billetero](../../src/main/java/com/misgastos/model/Billetero.java) | Maquinas | Persiste monto, premios y diferencia | — |
+| [Categoria](../../src/main/java/com/misgastos/model/Categoria.java) | Categorias | Clasifica conceptos de gasto | Subcategoria |
+| [ClaveParametro](../../src/main/java/com/misgastos/model/ClaveParametro.java) · enum | Nomina | Enumera claves y límites de nómina | — |
+| [Cliente](../../src/main/java/com/misgastos/model/Cliente.java) | Clientes | Persiste la ficha y su clave textual | — |
+| [ComprobanteNomina](../../src/main/java/com/misgastos/model/ComprobanteNomina.java) | Nomina | Persiste folio de empleado y quincena | Empleado |
+| [Descanso](../../src/main/java/com/misgastos/model/Descanso.java) | Turnos | Persiste un descanso por día | Empleado |
+| [DiaSemanaEs](../../src/main/java/com/misgastos/model/DiaSemanaEs.java) · enum | Turnos | Enumera días de la semana | — |
+| [Empleado](../../src/main/java/com/misgastos/model/Empleado.java) | Empleados | Persiste la ficha y vigencia laboral | — |
+| [EncargadaSemana](../../src/main/java/com/misgastos/model/EncargadaSemana.java) | Turnos | Vincula responsable, semana y turno | EncargadaSemanaId, Turno, Empleado |
+| [EncargadaSemanaId](../../src/main/java/com/misgastos/model/EncargadaSemanaId.java) | Turnos | Define la clave compuesta semanal | EncargadaSemana |
+| [ExportacionRecibo](../../src/main/java/com/misgastos/model/ExportacionRecibo.java) | Nomina | Persiste el evento de exportación | ComprobanteNomina, LocalDateTimeConverter |
+| [Festivo](../../src/main/java/com/misgastos/model/Festivo.java) | Turnos | Persiste una fecha festiva | — |
+| [FilaContador](../../src/main/java/com/misgastos/model/FilaContador.java) · record | Lecturas | Proyecta lectura, diferencia y total | Lectura |
+| [Gasto](../../src/main/java/com/misgastos/model/Gasto.java) | Gastos | Persiste importe, clasificación y estado | Usuario, Categoria, Subcategoria |
+| [HoraCortaConverter](../../src/main/java/com/misgastos/model/HoraCortaConverter.java) | Persistencia | Convierte horas HH:mm | — |
+| [HorarioEspecial](../../src/main/java/com/misgastos/model/HorarioEspecial.java) | Turnos | Mantiene horas por turno y tipo de día | TipoDiaHorario, HoraCortaConverter |
+| [Lectura](../../src/main/java/com/misgastos/model/Lectura.java) | Lecturas | Persiste fecha, período y contadores | Maquina |
+| [LocalDateConverter](../../src/main/java/com/misgastos/model/LocalDateConverter.java) | Persistencia | Convierte fechas ISO | — |
+| [LocalDateTimeConverter](../../src/main/java/com/misgastos/model/LocalDateTimeConverter.java) | Persistencia | Convierte fecha y hora con milisegundos | — |
+| [LocalTimeConverter](../../src/main/java/com/misgastos/model/LocalTimeConverter.java) | Persistencia | Convierte horas con segundos | — |
+| [Maquina](../../src/main/java/com/misgastos/model/Maquina.java) | Maquinas | Persiste código, denominación y vigencia | — |
+| [Novedad](../../src/main/java/com/misgastos/model/Novedad.java) | Nomina | Persiste una incidencia de personal | Empleado, Usuario, LocalDateTimeConverter |
+| [ParametroNomina](../../src/main/java/com/misgastos/model/ParametroNomina.java) | Nomina | Persiste clave, valor y vigencia | ClaveParametro |
+| [PreferenciaEmpleado](../../src/main/java/com/misgastos/model/PreferenciaEmpleado.java) | Turnos | Persiste un día preferido por empleado | DiaSemanaEs |
+| [PresupuestoCategoria](../../src/main/java/com/misgastos/model/PresupuestoCategoria.java) | Presupuestos | Persiste el tope por categoría | — |
+| [Programacion](../../src/main/java/com/misgastos/model/Programacion.java) | Turnos | Vincula empleado, turno, fecha y horas reales | Turno, Empleado, HoraCortaConverter |
+| [Rol](../../src/main/java/com/misgastos/model/Rol.java) · enum | Seguridad | Enumera perfiles de acceso | Usuario |
+| [SesionRecordada](../../src/main/java/com/misgastos/model/SesionRecordada.java) | Seguridad | Persiste la vigencia de sesión | — |
+| [Subcategoria](../../src/main/java/com/misgastos/model/Subcategoria.java) | Categorias | Detalla una categoría | Categoria |
+| [TipoDiaHorario](../../src/main/java/com/misgastos/model/TipoDiaHorario.java) · enum | Turnos | Clasifica día normal, sábado o dominical/festivo | — |
+| [TipoNovedad](../../src/main/java/com/misgastos/model/TipoNovedad.java) · enum | Nomina | Enumera novedades del personal | — |
+| [Turno](../../src/main/java/com/misgastos/model/Turno.java) | Turnos | Persiste horario base y cupos | HoraCortaConverter |
+| [Usuario](../../src/main/java/com/misgastos/model/Usuario.java) | Seguridad | Persiste una cuenta y sus permisos | — |
+| [Ventana](../../src/main/java/com/misgastos/model/Ventana.java) · enum | Infra | Enumera pantallas, rutas y permisos | — |
+
+## repository
+
+| Componente | Módulo | Responsabilidad | Referencias internas |
+|---|---|---|---|
+| [AuditoriaLogRepository](../../src/main/java/com/misgastos/repository/AuditoriaLogRepository.java) · interfaz | Auditoria | Consulta y persiste AuditoriaLog | AuditoriaLog |
+| [BilleteroRepository](../../src/main/java/com/misgastos/repository/BilleteroRepository.java) · interfaz | Maquinas | Consulta y persiste Billetero | Billetero |
+| [CategoriaRepository](../../src/main/java/com/misgastos/repository/CategoriaRepository.java) · interfaz | Categorias | Consulta y persiste Categoria | Categoria |
+| [ClienteRepository](../../src/main/java/com/misgastos/repository/ClienteRepository.java) · interfaz | Clientes | Consulta y persiste Cliente | Cliente |
+| [ComprobanteNominaRepository](../../src/main/java/com/misgastos/repository/ComprobanteNominaRepository.java) · interfaz | Nomina | Consulta y persiste ComprobanteNomina | ComprobanteNomina |
+| [DescansoRepository](../../src/main/java/com/misgastos/repository/DescansoRepository.java) · interfaz | Turnos | Consulta y persiste Descanso | Descanso |
+| [EmpleadoRepository](../../src/main/java/com/misgastos/repository/EmpleadoRepository.java) · interfaz | Empleados | Consulta y persiste Empleado | Empleado |
+| [EncargadaSemanaRepository](../../src/main/java/com/misgastos/repository/EncargadaSemanaRepository.java) · interfaz | Turnos | Consulta y persiste EncargadaSemana | EncargadaSemana, EncargadaSemanaId |
+| [ExportacionReciboRepository](../../src/main/java/com/misgastos/repository/ExportacionReciboRepository.java) · interfaz | Nomina | Consulta y persiste ExportacionRecibo | ExportacionRecibo |
+| [FestivoRepository](../../src/main/java/com/misgastos/repository/FestivoRepository.java) · interfaz | Turnos | Consulta y persiste Festivo | Festivo |
+| [GastoRepository](../../src/main/java/com/misgastos/repository/GastoRepository.java) · interfaz | Gastos | Consulta y persiste Gasto | Gasto |
+| [HorarioEspecialRepository](../../src/main/java/com/misgastos/repository/HorarioEspecialRepository.java) · interfaz | Turnos | Consulta y persiste HorarioEspecial | HorarioEspecial |
+| [LecturaRepository](../../src/main/java/com/misgastos/repository/LecturaRepository.java) · interfaz | Lecturas | Consulta y persiste Lectura | Lectura |
+| [MaquinaRepository](../../src/main/java/com/misgastos/repository/MaquinaRepository.java) · interfaz | Maquinas | Consulta y persiste Maquina | Maquina |
+| [NovedadRepository](../../src/main/java/com/misgastos/repository/NovedadRepository.java) · interfaz | Nomina | Consulta y persiste Novedad | Novedad |
+| [ParametroNominaRepository](../../src/main/java/com/misgastos/repository/ParametroNominaRepository.java) · interfaz | Nomina | Consulta y persiste ParametroNomina | ParametroNomina |
+| [PreferenciaEmpleadoRepository](../../src/main/java/com/misgastos/repository/PreferenciaEmpleadoRepository.java) · interfaz | Turnos | Consulta y persiste PreferenciaEmpleado | PreferenciaEmpleado |
+| [PresupuestoCategoriaRepository](../../src/main/java/com/misgastos/repository/PresupuestoCategoriaRepository.java) · interfaz | Presupuestos | Consulta y persiste PresupuestoCategoria | PresupuestoCategoria |
+| [ProgramacionRepository](../../src/main/java/com/misgastos/repository/ProgramacionRepository.java) · interfaz | Turnos | Consulta y persiste Programacion | Programacion |
+| [SesionRecordadaRepository](../../src/main/java/com/misgastos/repository/SesionRecordadaRepository.java) · interfaz | Seguridad | Consulta y persiste SesionRecordada | SesionRecordada |
+| [SubcategoriaRepository](../../src/main/java/com/misgastos/repository/SubcategoriaRepository.java) · interfaz | Categorias | Consulta y persiste Subcategoria | Subcategoria |
+| [TurnoRepository](../../src/main/java/com/misgastos/repository/TurnoRepository.java) · interfaz | Turnos | Consulta y persiste Turno | Turno |
+| [UsuarioRepository](../../src/main/java/com/misgastos/repository/UsuarioRepository.java) · interfaz | Seguridad | Consulta y persiste Usuario | Usuario |
+
+## service
+
+| Componente | Módulo | Responsabilidad | Referencias internas |
+|---|---|---|---|
+| [AuditoriaService](../../src/main/java/com/misgastos/service/AuditoriaService.java) | Auditoria | Registra y consulta cambios | AuditoriaLog, Usuario, AuditoriaLogRepository, UsuarioRepository |
+| [BilleteroService](../../src/main/java/com/misgastos/service/BilleteroService.java) | Maquinas | Administra billeteros y sus acumulados | Billetero, BilleteroRepository |
+| [BilleterosImportService](../../src/main/java/com/misgastos/service/BilleterosImportService.java) | Maquinas | Previsualiza y aplica importación de billeteros | Billetero, BilleteroRepository, Diseno, AuditoriaService |
+| [CalculadoraRecibo](../../src/main/java/com/misgastos/service/CalculadoraRecibo.java) | Nomina | Liquida devengados, deducciones y neto | — |
+| [CategoriaService](../../src/main/java/com/misgastos/service/CategoriaService.java) | Categorias | Mantiene categorías y subcategorías | Categoria, Subcategoria, CategoriaRepository, SubcategoriaRepository |
+| [ClienteExcelService](../../src/main/java/com/misgastos/service/ClienteExcelService.java) | Clientes | Genera Excel de fichas de clientes | ExcelEstilo, HojaExcel |
+| [ClienteImportService](../../src/main/java/com/misgastos/service/ClienteImportService.java) | Clientes | Previsualiza y aplica importación de clientes | Cliente, ClienteRepository |
+| [ClienteInformeService](../../src/main/java/com/misgastos/service/ClienteInformeService.java) | Clientes | Agrega importes de beneficios por cliente | Cliente, Gasto, ClienteRepository, Diseno, ExcelEstilo, HojaExcel, PdfEstilo, GastoService |
+| [ClienteMovimientoService](../../src/main/java/com/misgastos/service/ClienteMovimientoService.java) | Clientes | Cuenta movimientos por cliente | Gasto, GastoService |
+| [ClienteService](../../src/main/java/com/misgastos/service/ClienteService.java) | Clientes | Mantiene fichas y propaga correcciones | Cliente, ClienteRepository, AuditoriaService |
+| [ComprobanteNominaService](../../src/main/java/com/misgastos/service/ComprobanteNominaService.java) | Nomina | Asigna consecutivos y audita exportaciones | ComprobanteNomina, Empleado, ExportacionRecibo, ComprobanteNominaRepository, ExportacionReciboRepository, AuditoriaService |
+| [ConsultaExcelService](../../src/main/java/com/misgastos/service/ConsultaExcelService.java) | Reportes | Exporta el detalle de totales | Gasto, ConsultaTotalesService |
+| [ConsultaTotalesService](../../src/main/java/com/misgastos/service/ConsultaTotalesService.java) | Reportes | Calcula totales y desgloses sobre el mismo detalle | Categoria, Gasto, Subcategoria, Usuario, ProductoNormalizador |
+| [ContadoresExportService](../../src/main/java/com/misgastos/service/ContadoresExportService.java) | Lecturas | Exporta lecturas a Excel | Lectura, Maquina, ExcelEstilo, MaquinaService, LecturaService |
+| [ContadoresImportService](../../src/main/java/com/misgastos/service/ContadoresImportService.java) | Lecturas | Valida secuencias y aplica lecturas | Lectura, Maquina, MaquinaRepository, LecturaService, AuditoriaService |
+| [ContadoresInformeService](../../src/main/java/com/misgastos/service/ContadoresInformeService.java) | Lecturas | Agrega lecturas y utilidad por máquina | FilaContador, Lectura, Maquina, Diseno, ExcelEstilo, HojaExcel, PdfEstilo, LecturaService |
+| [CorreccionDatosService](../../src/main/java/com/misgastos/service/CorreccionDatosService.java) | Clientes | Corrige datos históricos por lotes | AuditoriaService |
+| [EmpleadoService](../../src/main/java/com/misgastos/service/EmpleadoService.java) | Empleados | Gestiona fichas, vigencias e historial | Empleado, DescansoRepository, EmpleadoRepository, EncargadaSemanaRepository, NovedadRepository, ProgramacionRepository, AuditoriaService |
+| [EmpresaDatos](../../src/main/java/com/misgastos/service/EmpresaDatos.java) | Reportes | Proporciona cabecera documental | — |
+| [FestivoService](../../src/main/java/com/misgastos/service/FestivoService.java) | Turnos | Mantiene el calendario festivo | Festivo, FestivoRepository, AuditoriaService |
+| [GastoService](../../src/main/java/com/misgastos/service/GastoService.java) | Gastos | Registra, valoriza y restaura gastos | Gasto, Usuario, Categoria, Subcategoria, GastoRepository, UsuarioRepository, CategoriaRepository, SubcategoriaRepository |
+| [HorarioEspecialService](../../src/main/java/com/misgastos/service/HorarioEspecialService.java) | Turnos | Resuelve el horario especial o base | HorarioEspecial, TipoDiaHorario, Turno, HorarioEspecialRepository, TurnoService, AuditoriaService |
+| [HorasQuincenaService](../../src/main/java/com/misgastos/service/HorasQuincenaService.java) | Nomina | Clasifica minutos y extras por empleado | ClaveParametro, Descanso, Empleado, Programacion, DescansoRepository, ProgramacionRepository, FestivoService, EmpleadoService |
+| [InformeGestionService](../../src/main/java/com/misgastos/service/InformeGestionService.java) | Reportes | Concilia operación y gastos | Gasto, Maquina, ContadoresInformeService, PromedioService, Diseno, ExcelEstilo, HojaExcel, GastoService |
+| [InformeService](../../src/main/java/com/misgastos/service/InformeService.java) | Reportes | Agrega gastos y genera informes | Gasto, ExcelEstilo, HojaExcel, Diseno, PdfEstilo, GastoService |
+| [LecturaService](../../src/main/java/com/misgastos/service/LecturaService.java) | Lecturas | Valida lecturas, ciclos y deltas | FilaContador, Lectura, Maquina, LecturaRepository, MaquinaRepository, AuditoriaService |
+| [LecturasBorradoService](../../src/main/java/com/misgastos/service/LecturasBorradoService.java) | Lecturas | Elimina lecturas seleccionadas por lotes | Lectura, LecturaRepository, AuditoriaService |
+| [MaquinaExportService](../../src/main/java/com/misgastos/service/MaquinaExportService.java) | Maquinas | Exporta máquinas y lecturas | Lectura, Maquina, ExcelEstilo, LecturaService |
+| [MaquinaImportService](../../src/main/java/com/misgastos/service/MaquinaImportService.java) | Maquinas | Analiza y aplica importación de máquinas | MaquinaRepository, MaquinaService |
+| [MaquinaService](../../src/main/java/com/misgastos/service/MaquinaService.java) | Maquinas | Mantiene el inventario de máquinas | Maquina, MaquinaRepository, LecturaService, AuditoriaService |
+| [NovedadService](../../src/main/java/com/misgastos/service/NovedadService.java) | Nomina | Administra novedades por rango | Empleado, Novedad, TipoNovedad, Usuario, EmpleadoRepository, NovedadRepository, UsuarioRepository, AuditoriaService |
+| [NovedadesQuincena](../../src/main/java/com/misgastos/service/NovedadesQuincena.java) | Nomina | Deduplica días descontados y produce observaciones | Novedad, TipoNovedad |
+| [ParametroNominaService](../../src/main/java/com/misgastos/service/ParametroNominaService.java) | Nomina | Mantiene parámetros por vigencia | ClaveParametro, ParametroNomina, ParametroNominaRepository, AuditoriaService |
+| [PreferenciaService](../../src/main/java/com/misgastos/service/PreferenciaService.java) | Turnos | Mantiene preferencias de descanso | DiaSemanaEs, Empleado, PreferenciaEmpleado, EmpleadoRepository, PreferenciaEmpleadoRepository, AuditoriaService |
+| [PresupuestoService](../../src/main/java/com/misgastos/service/PresupuestoService.java) | Presupuestos | Calcula consumo, límites y alertas | Categoria, Gasto, PresupuestoCategoria, CategoriaRepository, PresupuestoCategoriaRepository, GastoService, AuditoriaService |
+| [ProgramacionService](../../src/main/java/com/misgastos/service/ProgramacionService.java) | Turnos | Propone, valida y guarda semanas | Descanso, DiaSemanaEs, Empleado, EncargadaSemana, Festivo, Programacion, Turno, DescansoRepository |
+| [PromedioService](../../src/main/java/com/misgastos/service/PromedioService.java) | Lecturas | Consolida acumulados por mes | FilaContador, Lectura, LecturaService |
+| [ReciboExportacionService](../../src/main/java/com/misgastos/service/ReciboExportacionService.java) | Nomina | Selecciona quincenas y prepara recibos | ComprobanteNomina, Empleado, HorasQuincenaService, ReciboService, Diseno, ComprobanteNominaService |
+| [ReciboService](../../src/main/java/com/misgastos/service/ReciboService.java) | Nomina | Ensambla entradas y liquida la quincena | ClaveParametro, Empleado, CalculadoraRecibo, HorasQuincenaService, NovedadesQuincena, NovedadService, ParametroNominaService |
+| [ReporteBilleteroService](../../src/main/java/com/misgastos/service/ReporteBilleteroService.java) | Reportes | Agrega diferencias, gastos y utilidad | Billetero, BilleteroRepository, GastoRepository |
+| [ReporteService](../../src/main/java/com/misgastos/service/ReporteService.java) | Reportes | Exporta listados de gastos | Gasto, Diseno, ExcelEstilo, HojaExcel, PdfEstilo, GastoService |
+| [SesionActual](../../src/main/java/com/misgastos/service/SesionActual.java) | Seguridad | Conserva el usuario de la sesión | — |
+| [SesionRecordadaService](../../src/main/java/com/misgastos/service/SesionRecordadaService.java) | Seguridad | Gestiona el recuerdo, la caducidad y la revocación de sesión | SesionRecordada, SesionRecordadaRepository |
+| [TurnoService](../../src/main/java/com/misgastos/service/TurnoService.java) | Turnos | Mantiene turnos, cupos y vigencia | Turno, EncargadaSemanaRepository, ProgramacionRepository, TurnoRepository, AuditoriaService |
+| [TurnosBorradoService](../../src/main/java/com/misgastos/service/TurnosBorradoService.java) | Turnos | Borra programación del período | Descanso, EncargadaSemana, Programacion, DescansoRepository, EncargadaSemanaRepository, ProgramacionRepository, AuditoriaService |
+| [TurnosExportService](../../src/main/java/com/misgastos/service/TurnosExportService.java) | Turnos | Exporta la grilla a Excel | Empleado, Programacion, ProgramacionService, ExcelEstilo |
+| [TurnosImportService](../../src/main/java/com/misgastos/service/TurnosImportService.java) | Turnos | Previsualiza y aplica celdas Excel | Empleado, Turno, ProgramacionService, Programacion, EmpleadoService, TurnoService, AuditoriaService |
+| [TurnosRespaldoService](../../src/main/java/com/misgastos/service/TurnosRespaldoService.java) | Turnos | Respalda la programación | TurnosExportService |
+| [UsuarioService](../../src/main/java/com/misgastos/service/UsuarioService.java) | Seguridad | Autentica y administra cuentas; revoca sesiones recordadas al desactivar, cambiar contraseña o eliminar | Usuario, Rol, UsuarioRepository, Ventana, AuditoriaService, SesionRecordadaService |
+
+## service.diseno
+
+| Componente | Módulo | Responsabilidad | Referencias internas |
+|---|---|---|---|
+| [Diseno](../../src/main/java/com/misgastos/service/diseno/Diseno.java) | Reportes | Concentra formatos compartidos | — |
+| [ExcelEstilo](../../src/main/java/com/misgastos/service/diseno/ExcelEstilo.java) | Reportes | Define estilos de celdas | — |
+| [HojaExcel](../../src/main/java/com/misgastos/service/diseno/HojaExcel.java) | Reportes | Construye hojas y tablas | ExcelEstilo |
+| [InformeGastosPdf](../../src/main/java/com/misgastos/service/diseno/InformeGastosPdf.java) | Reportes | Genera un PDF específico de gastos | Gasto |
+| [PdfEstilo](../../src/main/java/com/misgastos/service/diseno/PdfEstilo.java) | Reportes | Define elementos visuales PDF | — |
+| [ReciboPdf](../../src/main/java/com/misgastos/service/diseno/ReciboPdf.java) | Reportes | Maqueta y emite recibos | CalculadoraRecibo, EmpresaDatos, HorasQuincenaService, ReciboExportacionService, ReciboService |
+
+## util
+
+| Componente | Módulo | Responsabilidad | Referencias internas |
+|---|---|---|---|
+| [CopiarTabla](../../src/main/java/com/misgastos/util/CopiarTabla.java) | Infra | Copia tablas al portapapeles | — |
+| [FestivosColombia](../../src/main/java/com/misgastos/util/FestivosColombia.java) | Turnos | Calcula festivos utilizados por turnos | — |
+| [FiltroExcel](../../src/main/java/com/misgastos/util/FiltroExcel.java) | Infra | Filtra tablas al estilo Excel | — |
+| [GastoDialogos](../../src/main/java/com/misgastos/util/GastoDialogos.java) | Gastos | Comparte diálogos de edición | Categoria, Gasto, Subcategoria, CategoriaService, GastoService |
+| [ProductoNormalizador](../../src/main/java/com/misgastos/util/ProductoNormalizador.java) | Gastos | Construye claves equivalentes de producto | — |
+| [ProductoNuevoResult](../../src/main/java/com/misgastos/util/ProductoNuevoResult.java) | Gastos | Transporta un resultado de alta | Categoria, Subcategoria |
+| [SceneManager](../../src/main/java/com/misgastos/util/SceneManager.java) | Infra | Carga escenas FXML y aplica estilos | — |
+| [SeleccionProductoNueva](../../src/main/java/com/misgastos/util/SeleccionProductoNueva.java) | Gastos | Transporta la clasificación elegida | Categoria, Subcategoria |
+| [SelectorFecha](../../src/main/java/com/misgastos/util/SelectorFecha.java) | Infra | Unifica controles de fecha | — |
+
+## FXML → controlador → servicio → datos
+
+| FXML | Controlador | Servicios y rutas auxiliares directas | Repositorios directos o alcanzados mediante servicios |
+|---|---|---|---|
+| [buscar-editar-gastos.fxml](../../src/main/resources/fxml/buscar-editar-gastos.fxml#L10) | BuscarEditarGastosController | CategoriaService, GastoService | CategoriaRepository, SubcategoriaRepository, GastoRepository, UsuarioRepository, ClienteRepository, AuditoriaLogRepository |
+| [calendario-turnos.fxml](../../src/main/resources/fxml/calendario-turnos.fxml#L8) | CalendarioTurnosController | EmpleadoService, ProgramacionService, TurnoService, TurnosBorradoService, TurnosImportService, TurnosRespaldoService, NovedadService, TurnosExportService | DescansoRepository, EmpleadoRepository, EncargadaSemanaRepository, NovedadRepository, ProgramacionRepository, AuditoriaLogRepository, UsuarioRepository, FestivoRepository, TurnoRepository, HorarioEspecialRepository, PreferenciaEmpleadoRepository |
+| [clientes.fxml](../../src/main/resources/fxml/clientes.fxml#L10) | ClientesController | ClienteExcelService, ClienteMovimientoService, ClienteImportService, ClienteService | ClienteRepository (directo), GastoRepository, UsuarioRepository, CategoriaRepository, SubcategoriaRepository, AuditoriaLogRepository |
+| [consulta-totales.fxml](../../src/main/resources/fxml/consulta-totales.fxml#L10) | ConsultaTotalesController | ConsultaTotalesService, ConsultaExcelService, EntityManager → Gasto, Categoria, Subcategoria, Usuario | — |
+| [contadores.fxml](../../src/main/resources/fxml/contadores.fxml#L10) | ContadoresController | LecturaService, MaquinaService | LecturaRepository, MaquinaRepository, AuditoriaLogRepository, UsuarioRepository |
+| [corregir-datos.fxml](../../src/main/resources/fxml/corregir-datos.fxml#L9) | CorregirDatosController | CorreccionDatosService, EntityManager → gastos y clientes | AuditoriaLogRepository, UsuarioRepository |
+| [dashboard.fxml](../../src/main/resources/fxml/dashboard.fxml#L16) | DashboardController | SesionRecordadaService, UsuarioService | SesionRecordadaRepository, UsuarioRepository, AuditoriaLogRepository |
+| [diagnostico.fxml](../../src/main/resources/fxml/diagnostico.fxml#L10) | DiagnosticoController | LectorLogs → archivos | — |
+| [gestion-billeteros.fxml](../../src/main/resources/fxml/gestion-billeteros.fxml#L10) | GestionBilleterosController | BilleteroService, BilleterosImportService | BilleteroRepository, AuditoriaLogRepository, UsuarioRepository |
+| [gestion-maquinas.fxml](../../src/main/resources/fxml/gestion-maquinas.fxml#L10) | GestionMaquinasController | LecturaService, MaquinaService, MaquinaImportService, MaquinaExportService | LecturaRepository, MaquinaRepository, AuditoriaLogRepository, UsuarioRepository |
+| [gestion-turnos.fxml](../../src/main/resources/fxml/gestion-turnos.fxml#L10) | GestionTurnosController | EmpleadoService, TurnoService, NovedadService, FestivoService, HorarioEspecialService | DescansoRepository, EmpleadoRepository, EncargadaSemanaRepository, NovedadRepository, ProgramacionRepository, AuditoriaLogRepository, UsuarioRepository, TurnoRepository, FestivoRepository, HorarioEspecialRepository |
+| [gestion-usuarios.fxml](../../src/main/resources/fxml/gestion-usuarios.fxml#L9) | GestionUsuariosController | UsuarioService | UsuarioRepository, AuditoriaLogRepository |
+| [horas-quincena.fxml](../../src/main/resources/fxml/horas-quincena.fxml#L9) | HorasQuincenaController | HorasQuincenaService, NovedadService | DescansoRepository, ProgramacionRepository, FestivoRepository, EmpleadoRepository, EncargadaSemanaRepository, NovedadRepository, ParametroNominaRepository, UsuarioRepository, AuditoriaLogRepository |
+| [informes.fxml](../../src/main/resources/fxml/informes.fxml#L10) | InformesController | CategoriaService, ClienteInformeService, GastoService, InformeService, ContadoresInformeService, InformeGestionService | CategoriaRepository, SubcategoriaRepository, ClienteRepository, GastoRepository, UsuarioRepository, AuditoriaLogRepository, LecturaRepository, MaquinaRepository |
+| [inicio.fxml](../../src/main/resources/fxml/inicio.fxml#L25) | InicioController | GastoService, PresupuestoService | GastoRepository, UsuarioRepository, CategoriaRepository, SubcategoriaRepository, ClienteRepository, AuditoriaLogRepository, PresupuestoCategoriaRepository |
+| [lista-gastos.fxml](../../src/main/resources/fxml/lista-gastos.fxml#L9) | ListaGastosController | GastoService | GastoRepository, UsuarioRepository, CategoriaRepository, SubcategoriaRepository, ClienteRepository, AuditoriaLogRepository |
+| [login.fxml](../../src/main/resources/fxml/login.fxml#L12) | LoginController | SesionRecordadaService, UsuarioService, LicenciaService | SesionRecordadaRepository, UsuarioRepository, AuditoriaLogRepository |
+| [modal-billetero.fxml](../../src/main/resources/fxml/modal-billetero.fxml#L9) | ModalBilleteroController | BilleteroService | BilleteroRepository |
+| [modal-dia.fxml](../../src/main/resources/fxml/modal-dia.fxml#L9) | ModalDiaController | ProgramacionService | DescansoRepository, EncargadaSemanaRepository, ProgramacionRepository, FestivoRepository, EmpleadoRepository, NovedadRepository, TurnoRepository, AuditoriaLogRepository, UsuarioRepository, HorarioEspecialRepository, PreferenciaEmpleadoRepository |
+| [modal-empleado.fxml](../../src/main/resources/fxml/modal-empleado.fxml#L9) | ModalEmpleadoController | EmpleadoService, PreferenciaService | DescansoRepository, EmpleadoRepository, EncargadaSemanaRepository, NovedadRepository, ProgramacionRepository, AuditoriaLogRepository, UsuarioRepository, PreferenciaEmpleadoRepository |
+| [modal-exportar-recibos.fxml](../../src/main/resources/fxml/modal-exportar-recibos.fxml#L8) | ModalExportarRecibosController | ComprobanteNominaService, EmpleadoService, HorasQuincenaService, ReciboExportacionService | ComprobanteNominaRepository, ExportacionReciboRepository, AuditoriaLogRepository, UsuarioRepository, DescansoRepository, EmpleadoRepository, EncargadaSemanaRepository, NovedadRepository, ProgramacionRepository, FestivoRepository, ParametroNominaRepository |
+| [modal-festivo.fxml](../../src/main/resources/fxml/modal-festivo.fxml#L9) | ModalFestivoController | FestivoService | FestivoRepository, AuditoriaLogRepository, UsuarioRepository |
+| [modal-maquina.fxml](../../src/main/resources/fxml/modal-maquina.fxml#L9) | ModalMaquinaController | MaquinaService | MaquinaRepository, LecturaRepository, AuditoriaLogRepository, UsuarioRepository |
+| [modal-novedad.fxml](../../src/main/resources/fxml/modal-novedad.fxml#L9) | ModalNovedadController | EmpleadoService, NovedadService | DescansoRepository, EmpleadoRepository, EncargadaSemanaRepository, NovedadRepository, ProgramacionRepository, AuditoriaLogRepository, UsuarioRepository |
+| [modal-parametro-nomina.fxml](../../src/main/resources/fxml/modal-parametro-nomina.fxml#L9) | ModalParametroNominaController | ParametroNominaService | ParametroNominaRepository, AuditoriaLogRepository, UsuarioRepository |
+| [modal-semana.fxml](../../src/main/resources/fxml/modal-semana.fxml#L9) | ModalSemanaController | EmpleadoService, ProgramacionService, TurnoService, NovedadService | DescansoRepository, EmpleadoRepository, EncargadaSemanaRepository, NovedadRepository, ProgramacionRepository, AuditoriaLogRepository, UsuarioRepository, FestivoRepository, TurnoRepository, HorarioEspecialRepository, PreferenciaEmpleadoRepository |
+| [modal-turno.fxml](../../src/main/resources/fxml/modal-turno.fxml#L9) | ModalTurnoController | HorarioEspecialService, TurnoService | HorarioEspecialRepository, EncargadaSemanaRepository, ProgramacionRepository, TurnoRepository, AuditoriaLogRepository, UsuarioRepository |
+| [nomina.fxml](../../src/main/resources/fxml/nomina.fxml#L10) | NominaController | ParametroNominaService, HorasQuincenaController y RecibosQuincenaController | ParametroNominaRepository, AuditoriaLogRepository, UsuarioRepository |
+| [papelera.fxml](../../src/main/resources/fxml/papelera.fxml#L10) | PapeleraController | GastoService | GastoRepository, UsuarioRepository, CategoriaRepository, SubcategoriaRepository, ClienteRepository, AuditoriaLogRepository |
+| [presupuestos.fxml](../../src/main/resources/fxml/presupuestos.fxml#L9) | PresupuestosController | PresupuestoService | CategoriaRepository, PresupuestoCategoriaRepository, GastoRepository, UsuarioRepository, SubcategoriaRepository, ClienteRepository, AuditoriaLogRepository |
+| [producto-nuevo.fxml](../../src/main/resources/fxml/producto-nuevo.fxml#L3) | ProductoNuevoController | CategoriaService | CategoriaRepository, SubcategoriaRepository |
+| [recibos-quincena.fxml](../../src/main/resources/fxml/recibos-quincena.fxml#L8) | RecibosQuincenaController | ReciboService | DescansoRepository, ProgramacionRepository, EmpleadoRepository, NovedadRepository, UsuarioRepository, ParametroNominaRepository |
+| [registro-cambios.fxml](../../src/main/resources/fxml/registro-cambios.fxml#L9) | RegistroCambiosController | AuditoriaService, UsuarioService | AuditoriaLogRepository, UsuarioRepository |
+| [registro-gasto.fxml](../../src/main/resources/fxml/registro-gasto.fxml#L11) | RegistroGastoController | CategoriaService, GastoService, UsuarioService, PresupuestoService | CategoriaRepository, SubcategoriaRepository, GastoRepository, UsuarioRepository, ClienteRepository, AuditoriaLogRepository, PresupuestoCategoriaRepository |
+| [reportes-billeteros.fxml](../../src/main/resources/fxml/reportes-billeteros.fxml#L10) | ReportesBilleterosController | ReporteBilleteroService | BilleteroRepository, GastoRepository |
+| [reportes.fxml](../../src/main/resources/fxml/reportes.fxml#L11) | ReportesController | ReporteService | GastoRepository, UsuarioRepository, CategoriaRepository, SubcategoriaRepository, ClienteRepository |
+| [respaldo.fxml](../../src/main/resources/fxml/respaldo.fxml#L9) | RespaldoController | LicenciaService, ContadoresExportService, ContadoresImportService, LecturasBorradoService, JDBC directo para copia y validación | MaquinaRepository, LecturaRepository, AuditoriaLogRepository, UsuarioRepository |
+
+`ImportarTurnosDialogo` y `ClaveRespaldo` construyen diálogos Java. La relación entidad–repositorio usa `<Entidad>Repository` en las 23 entidades de la [base de datos](04_BASE_DATOS.md). Las vistas `producto-nuevo.fxml` y `reportes.fxml` declaran controlador. Su ruta efectiva de carga está pendiente de confirmar.
+
+## Tamaño de clases en fase 3
+
+Líneas físicas: InformeService 2398, RegistroGastoController 1597, ProgramacionService 1352, ContadoresController 1273, ClientesController 985, DashboardController 939, InformesController 908, RespaldoController 905, ModalSemanaController 897, GestionTurnosController 847, CalendarioTurnosController 790, GestionMaquinasController 778, LoginController 700, ReporteBilleteroService 682 y ConsultaTotalesController 602. El tamaño orienta la lectura. La deuda de cohesión se valida por responsabilidad.

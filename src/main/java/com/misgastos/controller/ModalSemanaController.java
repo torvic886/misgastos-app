@@ -430,24 +430,6 @@ public class ModalSemanaController {
 		}
 	}
 
-	/**
-	 * "2+2" entre semana y "2+2+½" viernes y sábado, según los turnos activos y sus
-	 * cupos.
-	 */
-	private String esperadoDelDia(LocalDate fecha) {
-		boolean viernesOSabado = fecha.getDayOfWeek() == DayOfWeek.FRIDAY || fecha.getDayOfWeek() == DayOfWeek.SATURDAY;
-		List<String> partes = new ArrayList<>();
-		for (Turno t : turnosActivos) {
-			boolean medio = ETIQUETA_MEDIO.equals(t.getEtiqueta());
-			if (medio && !viernesOSabado) {
-				continue;
-			}
-			partes.add(medio ? ETIQUETA_MEDIO : String.valueOf(t.getCupos()));
-		}
-		return String.join("+", partes);
-	}
-	
-
     /**
      * Lo realmente asignado ese día, turno por turno: "2+2" o "2+2+½". El medio turno
      * solo se muestra si alguien lo tiene. Lee las celdas en pantalla, no guarda nada.
@@ -682,6 +664,89 @@ public class ModalSemanaController {
 			mostrarError(e.getMessage());
 		}
 	}
+	
+    @FXML
+    private void handleSugerirIntercambio() {
+            ocultarError();
+            try {
+                    ProgramacionService.ResultadoIntercambio resultado = programacionService
+                                    .proponerIntercambio(lunes, aAsignaciones());
+                    ProgramacionService.IntercambioDescanso p = resultado.propuesta();
+                    if (p == null) {
+                            Alert nada = new Alert(Alert.AlertType.INFORMATION, resultado.mensaje());
+                            nada.setHeaderText(null);
+                            nada.showAndWait();
+                            log.debug("Sugerir intercambio sin propuesta: {}", resultado.mensaje());
+                            return;
+                    }
+
+                    Map<Long, Empleado> porId = new HashMap<>();
+                    for (Empleado e : filas) {
+                            porId.put(e.getId(), e);
+                    }
+                    Empleado encargada = porId.get(p.encargadaId());
+                    Empleado rotativo = porId.get(p.rotativoId());
+                    String nombreEnc = encargada == null ? "?" : primerNombre(encargada.getNombre());
+                    String nombreRot = rotativo == null ? "?" : primerNombre(rotativo.getNombre());
+                    String diaSobrante = String.format("%s %02d/%02d",
+                                    p.diaSobrante().getDayOfWeek().getDisplayName(TextStyle.FULL, ES),
+                                    p.diaSobrante().getDayOfMonth(), p.diaSobrante().getMonthValue());
+                    String diaDomingo = String.format("domingo %02d/%02d", p.domingo().getDayOfMonth(),
+                                    p.domingo().getMonthValue());
+
+                    Label texto = new Label(nombreEnc + " trabaja el " + diaSobrante + " y descansa el " + diaDomingo
+                                    + ".\n" + nombreRot + " descansa el " + diaSobrante + " y trabaja el " + diaDomingo
+                                    + ".");
+                    texto.setWrapText(true);
+                    // Advertencia: el rotativo ya descansa entre semana y quedaría con 2 descansos
+                    List<String> yaDescansa = new ArrayList<>();
+                    Long[] propiaRot = celdas.get(p.rotativoId());
+                    for (int d = 0; d < 6; d++) {
+                            if (DESCANSO.equals(propiaRot[d])) {
+                                    yaDescansa.add(lunes.plusDays(d).getDayOfWeek().getDisplayName(TextStyle.FULL, ES));
+                            }
+                    }
+                    if (!yaDescansa.isEmpty()) {
+                            Label aviso = new Label("⚠ " + nombreRot + " ya descansa el " + String.join(", ", yaDescansa)
+                                            + " y quedaría con " + (yaDescansa.size() + 1) + " descansos entre semana.");
+                            aviso.setWrapText(true);
+                            aviso.setStyle("-fx-text-fill: #b45309;");
+                            texto.setText(texto.getText() + "\n\n" + aviso.getText());
+                            log.debug("Intercambio: {} ya descansa {} día(s) entre semana", nombreRot, yaDescansa.size());
+                    }
+                    ComboBox<String> combo = new ComboBox<>();
+                    combo.getItems().addAll("Aplicar el intercambio", "No cambiar nada");
+                    combo.getSelectionModel().select(0);
+                    VBox contenido = new VBox(10, texto, combo);
+
+                    Alert confirmar = new Alert(Alert.AlertType.CONFIRMATION, "", ButtonType.OK, ButtonType.CANCEL);
+                    confirmar.setHeaderText("Intercambio de descansos sugerido");
+                    confirmar.getDialogPane().setContent(contenido);
+                    confirmar.setResizable(true);
+                    Optional<ButtonType> r = confirmar.showAndWait();
+                    if (r.isEmpty() || r.get() != ButtonType.OK || combo.getSelectionModel().getSelectedIndex() != 0) {
+                            return;
+                    }
+
+                    int dia = (int) ChronoUnit.DAYS.between(lunes, p.diaSobrante());
+                    Long[] filaEnc = celdas.get(p.encargadaId());
+                    Long[] filaRot = celdas.get(p.rotativoId());
+                    filaEnc[dia] = p.turnoEncargadaSobrante();
+                    filaEnc[6] = DESCANSO;
+                    filaRot[dia] = DESCANSO;
+                    filaRot[6] = p.turnoRotativoDomingo();
+
+                    aplicar(aAsignaciones());
+                    estadoTexto = "Intercambio aplicado sin guardar: revise y pulse Guardar semana.";
+                    refrescar();
+                    log.info("Intercambio de descansos aplicado en el ingreso rápido (sin guardar)");
+                    log.debug("Semana del {}: intercambio entre empleados {} y {}", lunes, p.encargadaId(),
+                                    p.rotativoId());
+            } catch (Exception e) {
+                    log.error("No se pudo sugerir el intercambio de descansos de la semana", e);
+                    mostrarError(e.getMessage());
+            }
+    }
 
 	@FXML
 	private void handleCancelar() {

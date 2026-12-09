@@ -1,109 +1,194 @@
 package com.misgastos.controller;
 
+import com.misgastos.model.DiaSemanaEs;
 import com.misgastos.model.Empleado;
 import com.misgastos.service.EmpleadoService;
+import com.misgastos.service.PreferenciaService;
 import com.misgastos.util.SelectorFecha;
 import javafx.fxml.FXML;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.FlowPane;
 import javafx.stage.Stage;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
 
 /** Modal para crear o editar un empleado. El retiro se pone o se quita aquí. */
 @Slf4j
 @Component
 public class ModalEmpleadoController {
 
-    @FXML private Label lblTitulo;
-    @FXML private TextField txtNombre;
-    @FXML private CheckBox chkEncargada;
-    @FXML private DatePicker dpIngreso;
-    @FXML private DatePicker dpRetiro;
-    @FXML private Label lblError;
+	@FXML
+	private Label lblTitulo;
+	@FXML
+	private TextField txtNombre;
+	@FXML
+	private CheckBox chkEncargada;
+	@FXML
+	private DatePicker dpIngreso;
+	@FXML
+	private DatePicker dpRetiro;
+	@FXML
+	private Label lblError;
+	@FXML
+	private FlowPane panelDias;
+	@FXML
+	private TextField txtNombreCompleto;
+	@FXML
+	private TextField txtCedula;
+	@FXML
+	private TextField txtCargo;
+	@FXML
+	private TextField txtSalario;
+	@FXML
+	private TextField txtCuenta;
 
-    @Autowired
-    private EmpleadoService empleadoService;
+	@Autowired
+	private EmpleadoService empleadoService;
 
-    private Empleado empleado;
-    private Runnable onGuardarCallback;
+	@Autowired
+	private PreferenciaService preferenciaService;
 
-    @FXML
-    public void initialize() {
-        log.debug("Inicializando modal de empleado");
-        SelectorFecha.configurar(dpIngreso);
-        SelectorFecha.configurar(dpRetiro);
-        dpIngreso.setValue(LocalDate.now());
-    }
+	private Empleado empleado;
+	private Runnable onGuardarCallback;
 
-    public void setEmpleado(Empleado empleado) {
-        this.empleado = empleado;
-        if (empleado != null) {
-            lblTitulo.setText("Editar empleado");
-            txtNombre.setText(empleado.getNombre());
-            chkEncargada.setSelected(empleado.isEsEncargada());
-            dpIngreso.setValue(empleado.getFechaIngreso());
-            dpRetiro.setValue(empleado.getFechaRetiro());
-        } else {
-            lblTitulo.setText("Nuevo empleado");
-        }
-    }
+	// Mismo orden que el enum DiaSemanaEs: LUNES a DOMINGO
+	private static final String[] NOMBRES_DIA = { "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado",
+			"Domingo" };
+	private final List<CheckBox> checksDias = new ArrayList<>();
 
-    public void setOnGuardarCallback(Runnable callback) {
-        this.onGuardarCallback = callback;
-    }
+	@FXML
+	public void initialize() {
+		log.debug("Inicializando modal de empleado");
+		SelectorFecha.configurar(dpIngreso);
+		SelectorFecha.configurar(dpRetiro);
+		dpIngreso.setValue(LocalDate.now());
+		checksDias.clear();
+		for (int i = 0; i < NOMBRES_DIA.length; i++) {
+			CheckBox c = new CheckBox(NOMBRES_DIA[i]);
+			c.setUserData(DiaSemanaEs.values()[i].name());
+			checksDias.add(c);
+			panelDias.getChildren().add(c);
+		}
 
-    @FXML
-    private void handleGuardar() {
-        ocultarError();
-        try {
-            String nombre = txtNombre.getText();
-            LocalDate ingreso = dpIngreso.getValue();
-            LocalDate retiro = dpRetiro.getValue();
+	}
 
-            if (empleado == null) {
-                if (retiro != null) {
-                    throw new RuntimeException("Un empleado nuevo no puede tener fecha de retiro");
-                }
-                empleadoService.crear(nombre, ingreso, chkEncargada.isSelected());
-            } else {
-                empleadoService.actualizar(empleado.getId(), nombre, ingreso, chkEncargada.isSelected(), retiro);
+	public void setEmpleado(Empleado empleado) {
+		this.empleado = empleado;
+		if (empleado != null) {
+			lblTitulo.setText("Editar empleado");
+			txtNombre.setText(empleado.getNombre());
+			chkEncargada.setSelected(empleado.isEsEncargada());
+			dpIngreso.setValue(empleado.getFechaIngreso());
+			dpRetiro.setValue(empleado.getFechaRetiro());
+			marcarDias(preferenciaService.diasDeDescanso(empleado.getId()));
+			txtNombreCompleto.setText(empleado.getNombreCompleto()); // <- nuevas
+			txtCedula.setText(empleado.getCedula());
+			txtCargo.setText(empleado.getCargo());
+			txtSalario
+					.setText(empleado.getSalarioMensual() == null ? "" : String.valueOf(empleado.getSalarioMensual()));
+			txtCuenta.setText(empleado.getCuentaBancaria());
+		} else {
+			lblTitulo.setText("Nuevo empleado");
+		}
+	}
+
+	public void setOnGuardarCallback(Runnable callback) {
+		this.onGuardarCallback = callback;
+	}
+
+	@FXML
+	private void handleGuardar() {
+		ocultarError();
+		try {
+			String nombre = txtNombre.getText();
+			LocalDate ingreso = dpIngreso.getValue();
+			LocalDate retiro = dpRetiro.getValue();
+
+			Empleado guardado;
+			if (empleado == null) {
+				if (retiro != null) {
+					throw new RuntimeException("Un empleado nuevo no puede tener fecha de retiro");
+				}
+				guardado = empleadoService.crear(nombre, ingreso, chkEncargada.isSelected());
+			} else {
+				guardado = empleadoService.actualizar(empleado.getId(), nombre, ingreso, chkEncargada.isSelected(),
+						retiro);
+			}
+			// Si algo falla después, volver a pulsar Guardar edita al empleado y no intenta
+			// crearlo otra vez
+            guardado = empleadoService.actualizarDatosNomina(guardado.getId(), txtNombreCompleto.getText(),
+            txtCedula.getText(), txtCargo.getText(), leerSalario(), txtCuenta.getText());
+			empleado = guardado;
+			preferenciaService.guardarDias(guardado.getId(), diasMarcados());
+
+			log.info("Empleado guardado correctamente");
+			if (onGuardarCallback != null) {
+				onGuardarCallback.run();
+			}
+			cerrar();
+		} catch (Exception e) {
+			mostrarError(e.getMessage());
+			log.error("No se pudo guardar el empleado", e);
+		}
+	}
+
+	@FXML
+	private void handleCancelar() {
+		cerrar();
+	}
+
+	private void mostrarError(String mensaje) {
+		lblError.setText("⚠ " + mensaje);
+		lblError.setVisible(true);
+		lblError.setManaged(true);
+	}
+
+	private void ocultarError() {
+		lblError.setVisible(false);
+		lblError.setManaged(false);
+	}
+
+	/**
+	 * Marca las casillas de los días indicados (nombres del enum) y desmarca las
+	 * demás.
+	 */
+	private void marcarDias(Set<String> dias) {
+		for (CheckBox c : checksDias) {
+			c.setSelected(dias.contains((String) c.getUserData()));
+		}
+	}
+
+	/** Nombres del enum de los días marcados. */
+	private List<String> diasMarcados() {
+		List<String> dias = new ArrayList<>();
+		for (CheckBox c : checksDias) {
+			if (c.isSelected()) {
+				dias.add((String) c.getUserData());
+			}
+		}
+		return dias;
+	}
+	
+    /** Solo digitos: acepta "1.750.905" o "$ 1750905". Vacio = no cambiar el salario. */
+    private Long leerSalario() {
+            String digitos = txtSalario.getText() == null ? "" : txtSalario.getText().replaceAll("[^0-9]", "");
+            if (digitos.length() > 10) {
+                    throw new RuntimeException("El salario no es valido");
             }
-
-            log.info("Empleado guardado correctamente");
-            if (onGuardarCallback != null) {
-                onGuardarCallback.run();
-            }
-            cerrar();
-        } catch (Exception e) {
-            mostrarError(e.getMessage());
-            log.error("No se pudo guardar el empleado", e);
-        }
+            return digitos.isEmpty() ? null : Long.valueOf(digitos);
     }
 
-    @FXML
-    private void handleCancelar() {
-        cerrar();
-    }
-
-    private void mostrarError(String mensaje) {
-        lblError.setText("⚠ " + mensaje);
-        lblError.setVisible(true);
-        lblError.setManaged(true);
-    }
-
-    private void ocultarError() {
-        lblError.setVisible(false);
-        lblError.setManaged(false);
-    }
-
-    private void cerrar() {
-        Stage stage = (Stage) txtNombre.getScene().getWindow();
-        stage.close();
-    }
+	private void cerrar() {
+		Stage stage = (Stage) txtNombre.getScene().getWindow();
+		stage.close();
+	}
 }

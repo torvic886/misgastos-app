@@ -1,0 +1,58 @@
+# Inventario de pruebas
+
+16 fuentes y 131 anotaciones identificadas en fase 3. La lectura de aserciones en fase 5 aporta evidencia funcional, sin demostrar ejecución ni cobertura. La consolidación no ejecutó pruebas.
+
+| Fuente | Comportamiento revisado |
+|---|---|
+| [MisGastosApplicationTests.java](../../src/test/java/com/misgastos/MisGastosApplicationTests.java) | Arranque de Spring |
+| [CalculadoraReciboTest.java](../../src/test/java/com/misgastos/service/CalculadoraReciboTest.java) | NOM-005–007 · importes, umbral o redondeo |
+| [ComprobanteNominaServiceTest.java](../../src/test/java/com/misgastos/service/ComprobanteNominaServiceTest.java) | NOM-009–010 · períodos, folios o PDF |
+| [HorasExtraReglaTest.java](../../src/test/java/com/misgastos/service/HorasExtraReglaTest.java) | NOM-001–004 · rango, franja, extra o festivo |
+| [HorasPapelReglaTest.java](../../src/test/java/com/misgastos/service/HorasPapelReglaTest.java) | NOM-001–004 · rango, franja, extra o festivo |
+| [HorasQuincenaServiceTest.java](../../src/test/java/com/misgastos/service/HorasQuincenaServiceTest.java) | NOM-001–004 · rango, franja, extra o festivo |
+| [LecturaServiceUtilidadTest.java](../../src/test/java/com/misgastos/service/LecturaServiceUtilidadTest.java) | CON-004 · utilidad incluida la negativa |
+| [NovedadesQuincenaTest.java](../../src/test/java/com/misgastos/service/NovedadesQuincenaTest.java) | NOM-004 · días y solapamiento |
+| [ParametroNominaServiceTest.java](../../src/test/java/com/misgastos/service/ParametroNominaServiceTest.java) | NOM-008 · vigencia y validación |
+| [ProgramacionServiceEditarDiaTest.java](../../src/test/java/com/misgastos/service/ProgramacionServiceEditarDiaTest.java) | TUR-004, TUR-006 o TUR-008 · edición, intercambio o Excel |
+| [ProgramacionServiceIntercambioTest.java](../../src/test/java/com/misgastos/service/ProgramacionServiceIntercambioTest.java) | TUR-004, TUR-006 o TUR-008 · edición, intercambio o Excel |
+| [ReciboExportacionServiceTest.java](../../src/test/java/com/misgastos/service/ReciboExportacionServiceTest.java) | NOM-009–010 · períodos, folios o PDF |
+| [ReciboServiceTest.java](../../src/test/java/com/misgastos/service/ReciboServiceTest.java) | NOM-005–007 · importes, umbral o redondeo |
+| [TurnosExportServiceTest.java](../../src/test/java/com/misgastos/service/TurnosExportServiceTest.java) | TUR-004, TUR-006 o TUR-008 · edición, intercambio o Excel |
+| [TurnosImportServiceTest.java](../../src/test/java/com/misgastos/service/TurnosImportServiceTest.java) | TUR-004, TUR-006 o TUR-008 · edición, intercambio o Excel |
+| [ReciboPdfTest.java](../../src/test/java/com/misgastos/service/diseno/ReciboPdfTest.java) | NOM-009–010 · períodos, folios o PDF |
+| [UsuarioServiceSesionesTest.java](../../src/test/java/com/misgastos/service/UsuarioServiceSesionesTest.java) | SEG-002 · revocación al desactivar, cambiar contraseña o eliminar; sin revocación al editar, reactivar o sin permiso |
+| [ExcelEstiloTest.java](../../src/test/java/com/misgastos/service/diseno/ExcelEstiloTest.java) | DT-022 · guardado legible, destino inválido y reintento |
+
+## Vacíos prioritarios
+
+- NOM-006/008: ensamblaje RN/HEN, cambio a mitad de período y parámetro semanal sin efecto. NOM-004: ingreso/retiro y novedad que coincide con un turno. NOM-009/010: concurrencia, reimpresión e interrupción entre archivo e historial.
+- TUR-001–005/007: vigencia, rotación completa, preferencias, cobertura y guardado integral. TUR-004 ya tiene pruebas de edición diaria.
+- CON-001–003/005–007: inicial, cierre/copia, reinicio, anulación, importación parcial y acumulados. GAS/PRE/CLI/REP/SEG: flujos completos y conciliación entre canales.
+- Persistencia: instalación limpia, actualizaciones antiguas, huérfanos, rollback, WAL, copia/confirmación/reemplazo y recuperación. Usar bases sintéticas aisladas cuando haya autorización de ejecución.
+
+En futuros cambios, seleccionar pruebas por reglas afectadas. Registrar qué se ejecutó y qué quedó como revisión estática. [Catálogo](06_REGLAS_NEGOCIO.md) · [Deuda](09_DEUDA_TECNICA.md).
+
+## Escenarios incorporados en fases 6A y 6B
+
+Estas pruebas están pendientes. El registro de cada [hallazgo](09_DEUDA_TECNICA.md) contiene su criterio de aceptación y prueba específica. Usar un entorno aislado con datos sintéticos.
+
+| Grupo | Escenario mínimo |
+|---|---|
+| DT-001–003/007 | Interrumpir la restauración antes de confirmar y durante la sustitución; incluir WAL. Comparar instalación limpia y antigua con FK, huérfanos, historial incompleto y rollback. |
+| DT-008/015/016/019 | Revisar redacción de logs y ACL. Probar cuenta inactiva, caducidad y revocación, matriz de permisos UI/servicio, borrado masivo denegado y fallos de login repetidos. |
+| DT-017/018 | Excel sintético válido, truncado, ambiguo o fuera de límites; comprobar rechazo antes de escribir, parcialidad explícita y versión POI en el paquete. |
+| DT-020/022/023 | Consulta válida seguida de error o filtro inválido; destino bloqueado y reintento; fracciones y coherencia entre vista, Excel y PDF. |
+| DT-021/024 | Fallo entre edición de lectura y denominación; copia, auditoría y rollback. Semana igual, cambio de una celda, intercambio e importación. |
+| DT-009/010/012/013/014 | Caracterizar formatos y selección, reabrir pantallas, contar consultas y medir latencia/memoria. Conservar el delta anterior al rango y verificar clasificación con catálogos sintéticos. |
+
+## Ejecuciones registradas
+
+| Fecha | Alcance | Comando | Resultado real |
+|---|---|---|---|
+| 2026-12-08 | TASK-026 · suite completa | `mvnw -o test` | 133 pruebas: 132 correctas, 1 error. `ExcelEstiloTest` 2/2 correctas. El error es previo y ajeno al cambio: `MisGastosApplicationTests.contextLoads` falla porque `RegistroGastoController` se instancia sin el toolkit de JavaFX (`Toolkit not initialized`). Sin prueba automática de fallo para `InformeService` ni `ReporteBilleteroService`, que requieren repositorios. |
+| 2026-12-08 | TASK-025 · suite completa | `mvnw -o test` | Compila. 133 pruebas: 132 correctas y el mismo error previo de `contextLoads`. Sin prueba automática de `ConsultaTotalesController` (requiere JavaFX); verificación manual pendiente según [TASK-025](11_PLAN_MEJORAS.md#task-025). |
+| 2026-12-08 | TASK-025 · verificación manual en la aplicación (Gastos → Consultas) | Manual, por el propietario | Correcta: exportación normal, bloqueo con fechas invertidas, exportación tras corregir y exportación inmediata tras cambiar un filtro. Error de consulta no reproducible desde la interfaz; cubierto solo por revisión estática. |
+| 2026-12-08 | TASK-010 · suite completa | `mvnw -o test` | 139 pruebas: 138 correctas y el mismo error previo de `contextLoads` (`Toolkit not initialized`). `UsuarioServiceSesionesTest` 6/6 correctas. Arranque con sesión recordada de `LoginController` sin prueba automática (requiere JavaFX); verificación manual pendiente. |
+| 2026-12-08 | TASK-010 · verificación manual en la aplicación | Manual, por el propietario | Correcta: tras revocar la sesión recordada, la aplicación vuelve a pedir el login en vez de entrar directo. |
+| 2026-12-08 | TASK-015 · POI 6.0.0, suite completa | `mvnw test` (con descarga de dependencias) | Compila. 139 pruebas: 138 correctas y el mismo error previo de `contextLoads`. Pruebas de Excel correctas. Pendiente: rechazo de OOXML con entradas duplicadas y regresión manual de importaciones y exportaciones. |
+| 2026-12-08 | TASK-015 · verificación manual de Excel con POI 6.0.0 | Manual, por el propietario | Correcta según el propietario. Rechazo de OOXML con entradas duplicadas sin probar. |

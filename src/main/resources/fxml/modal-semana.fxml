@@ -60,6 +60,8 @@
 				onAction="#handleRecalcular" prefWidth="190" />
 			<Button text="Aplicar novedades" styleClass="btn-limpiar"
 				onAction="#handleAplicarNovedades" prefWidth="190" />
+			                    <Button text="Sugerir intercambio" styleClass="btn-limpiar"
+                            onAction="#handleSugerirIntercambio" prefWidth="190" />
 			<Button text="Cancelar" styleClass="btn-limpiar"
 				onAction="#handleCancelar" prefWidth="170">
 				<graphic>

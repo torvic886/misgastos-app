@@ -1,0 +1,29 @@
+# Migraciones SQLite
+
+V1 es línea base implícita. Los 16 scripts V2–V17 son consecutivos. El launcher copia la plantilla para una base ausente o vacía, intenta respaldo diario, aplica un reemplazo pendiente y ejecuta migraciones antes de Spring. La [base de datos](04_BASE_DATOS.md) registra el esquema esperado.
+
+| Versión | Cambio y dependencias | Riesgo conocido |
+|---|---|---|
+| V1 | El ejecutor registra el esquema base si existe usuarios | Una base parcial queda marcada como V1; sin usuarios difiere migraciones |
+| [V2](../../src/main/resources/db/migraciones/V2.sql) | Crea presupuestos por categoría | FK se añade en V8 |
+| [V3](../../src/main/resources/db/migraciones/V3.sql) | Crea clientes con identificación y nombre | Mapeo actual añade tres columnas |
+| [V4](../../src/main/resources/db/migraciones/V4.sql) | Añade permisos de usuarios y rellena roles | Reejecución puede actualizar permisos existentes |
+| [V5](../../src/main/resources/db/migraciones/V5.sql) | Alta privilegiada condicional desde cuenta existente | Reutiliza credencial de la cuenta fuente |
+| [V6](../../src/main/resources/db/migraciones/V6.sql) | Asegura máquinas/lecturas, copia lecturas y añade cascada e índice | Exige columnas compatibles en la tabla anterior |
+| [V7](../../src/main/resources/db/migraciones/V7.sql) | Índices en gastos, subcategorías, auditoría y billeteros | Presupone tablas base |
+| [V8](../../src/main/resources/db/migraciones/V8.sql) | Reconstruye subcategorías, gastos, presupuestos y auditoría con FK e índices | Riesgo de huérfanos y orden de reconstrucción si se activan FK |
+| [V9](../../src/main/resources/db/migraciones/V9.sql) | UQ parcial de lectura inicial activa | Duplicados bloquean la migración |
+| [V10](../../src/main/resources/db/migraciones/V10.sql) | Índices parciales de papelera y activos | Beneficio sujeto a predicado y plan |
+| [V11](../../src/main/resources/db/migraciones/V11.sql) | Acumulados manuales por año y mes | Sin backfill |
+| [V12](../../src/main/resources/db/migraciones/V12.sql) | Crea siete tablas de personal y turnos con FK, CHECK e índices | Conserva tablas ya existentes aunque tengan otra forma |
+| [V13](../../src/main/resources/db/migraciones/V13.sql) | Horario especial por turno/tipo | Depende de turno |
+| [V14](../../src/main/resources/db/migraciones/V14.sql) | Preferencias de empleado, día y tipo | Depende de empleado |
+| [V15](../../src/main/resources/db/migraciones/V15.sql) | Parámetros por fecha de vigencia | Tabla nace vacía |
+| [V16](../../src/main/resources/db/migraciones/V16.sql) | Tres campos de nómina en empleado, sin backfill | Sigue faltando DDL explícito para dos campos del mapeo |
+| [V17](../../src/main/resources/db/migraciones/V17.sql) | Comprobantes, consecutivos e historial de exportación | Depende de empleado y sus UQ; usuario exportador es lógico |
+
+El historial guarda versión, descripción y fecha. Se lee MAX(version), se recorre hasta el primer recurso ausente y se confirman script e historial en la misma transacción. Un fallo revierte la versión actual; las previas permanecen. Se tolera el mensaje de columna duplicada sin verificar su definición. La línea base se registra fuera de la transacción del script. No hay checksums ni validación de huecos o versión futura. El divisor por punto y coma no reconoce literales, bloques o triggers.
+
+Si V1 no se detecta, Hibernate puede crear tablas en el primer arranque y las migraciones continuar en el siguiente. IF NOT EXISTS conserva tablas creadas sin las restricciones SQL. Spring SQL init está habilitado, pero no se hallaron schema.sql/data.sql de aplicación. DataInitializer siembra categorías y no administra DDL. Retirar ddl-auto=update sin completar la línea base y las columnas ausentes puede romper la instalación. La decisión de autoridad sigue pendiente.
+
+Fuentes: [MigracionesBase.aplicar](../../src/main/java/com/misgastos/MigracionesBase.java#L35), [transacción](../../src/main/java/com/misgastos/MigracionesBase.java#L75), [divisor](../../src/main/java/com/misgastos/MigracionesBase.java#L161), [configuración](../../src/main/resources/application.properties#L5), [DEC-008](10_DECISIONES.md#dec-008--autoridad-del-esquema).

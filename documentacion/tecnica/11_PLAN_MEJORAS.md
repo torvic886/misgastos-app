@@ -1,0 +1,613 @@
+# Plan definitivo de intervención — fase 9
+
+El plan contiene **37 tareas** que cubren DT-001 a DT-024. El cierre de la fase 9 corresponde a planificación. Los cambios de producto y las pruebas siguen pendientes de autorización. Referencias de trabajo: [deuda](09_DEUDA_TECNICA.md), [reglas](06_REGLAS_NEGOCIO.md), [decisiones](10_DECISIONES.md), [pruebas](08_PRUEBAS.md) y [clases](03_INDICE_CLASES.md).
+
+## Orden de intervención
+
+P0 protege datos y recuperación; P1 cubre seguridad y exactitud; P2 aborda consistencia y escala; P3 concentra evolución técnica. El esfuerzo y riesgo del cambio se estiman por alcance, sin asignar duraciones ni mejoras numéricas.
+
+| Bloque | P0 | P1 | P2 | P3 | Total | Razón del orden |
+|---|---:|---:|---:|---:|---:|---:|---|
+| 0 · Preparación y entorno seguro de pruebas | 2 | 0 | 0 | 0 | 2 | Habilita todas las verificaciones con datos sintéticos. |
+| 1 · Respaldos, restauración, migraciones e integridad referencial | 7 | 0 | 0 | 0 | 7 | Protege el original y hace reproducible el esquema antes de tocar datos. |
+| 2 · Autenticación, autorización, sesiones y protección de información | 0 | 4 | 3 | 0 | 7 | Cierra acceso residual, protege trazas y limita exposición por archivos. |
+| 3 · Exactitud funcional de nómina, contadores y cálculos monetarios | 0 | 6 | 2 | 0 | 8 | Fija entradas, precisión, vigencia y atomicidad antes de alterar cálculos. |
+| 4 · Mejoras rápidas de bajo riesgo | 0 | 0 | 2 | 1 | 3 | Reduce fallos acotados después de priorizar seguridad e integridad. |
+| 5 · Rendimiento, consultas y gestión de recursos | 0 | 0 | 3 | 0 | 3 | Usa medición y regresión para elegir cambios de consulta, memoria y UI. |
+| 6 · Refactorización y separación de responsabilidades | 0 | 0 | 5 | 0 | 5 | Reduce acoplamiento una vez conocidos los contratos y límites transaccionales. |
+| 7 · Preparación para arquitectura web con PostgreSQL | 0 | 0 | 0 | 2 | 2 | Evalúa compatibilidad futura a partir de contratos estables. |
+
+Los controles de identidad y privacidad pueden avanzar en paralelo al bloque 1 después del aislamiento aplicable. La precedencia la marcan las dependencias de cada tarea. El orden no exige esperar una decisión de nómina para preparar pruebas de respaldo.
+
+## Decisiones y bloqueos
+
+| Decisión | Tareas bloqueadas en su alcance de implementación | Evidencia previa |
+|---|---|---|
+| DEC-001 · RN/HEN | [TASK-018](#task-018) y emisión histórica [TASK-022](#task-022) | Caso con minutos simultáneos, importes y PDF. |
+| DEC-002 · Jornada semanal | [TASK-019](#task-019) y consumo histórico [TASK-022](#task-022) | Tope, lunes de referencia y cambio de vigencia. |
+| DEC-003 · Extras festivas | [TASK-019](#task-019) y consumo histórico [TASK-022](#task-022) | Clasificación y pago de un turno que cruza medianoche. |
+| DEC-004 · Novedades | [TASK-020](#task-020) y consumo histórico [TASK-022](#task-022) | Ausencias solapadas y turno que permanece en la grilla. |
+| DEC-005 · Ingresos/retiros | [TASK-020](#task-020) y consumo histórico [TASK-022](#task-022) | Quincenas parciales y límites inclusivos. |
+| DEC-006 · Tarifas intraquincena | [TASK-021](#task-021) y consumo histórico [TASK-022](#task-022) | Corte de tasa y orden del redondeo. |
+| DEC-007 · Conservación histórica | [TASK-022](#task-022) | Reimpresión y revisión trazables. |
+| DEC-008 · Autoridad de esquema | [TASK-006](#task-006), [TASK-007](#task-007), [TASK-008](#task-008), [TASK-009](#task-009), y DDL de [TASK-022](#task-022) | Línea base y transacciones validadas. Condicional en [TASK-013](#task-013) si requiere DDL. |
+| DEC-009 · Respaldo y restauración | [TASK-003](#task-003), [TASK-004](#task-004), [TASK-005](#task-005) | Instantánea, confirmación, sustitución y recuperación aprobadas. |
+| DEC-010 · Precisión de billeteros | [TASK-023](#task-023); alcance monetario de [TASK-029](#task-029) y [TASK-035](#task-035) | Conciliación diario/mensual, fracciones y negativos. |
+
+- **Sin decisión funcional adicional:** preflight y fixtures; revocación bajo contrato vigente; corrección de POI, estado exportable, cierre de recursos y limpieza verificada. Sus dependencias y autorización de cambios siguen vigentes.
+- **Aprobación funcional u operativa:** las DEC del cuadro y las políticas indicadas por tarea de autorización, revocación, retención, importación, papelera o histórico. La caracterización puede preceder a la decisión. Cualquier ajuste de reglas espera aprobación.
+- **Validación jurídica independiente:** [TASK-018](#task-018)–[TASK-022](#task-022) cuando se aprueben criterios de nómina con efectos legales, incluidos tratamiento horario, extras, días y tarifas. Este plan no establece cumplimiento.
+- **Medición previa:** [TASK-028](#task-028)–[TASK-030](#task-030), [TASK-032](#task-032) y [TASK-033](#task-033). Comparar contra la misma carga sintética y conservar resultados de referencia.
+- **Correcciones previas:** sustitución recuperable [TASK-005](#task-005) antes de cambios irreversibles de esquema; autorización [TASK-011](#task-011) antes de mutaciones masivas; aislamiento [TASK-001](#task-001) antes de toda ejecución. Desde 2026-12-08 el propietario sustituye este requisito por el uso exclusivo de bases de prueba en las rutas indicadas en TASK-001.
+
+## Backlog
+
+Los ID son estables. Las dependencias son precedencias de ejecución. Las secciones indicadas en **Documentación** son actualizaciones futuras asociadas a la implementación; esta fase solo modifica los dos Markdown autorizados.
+
+## Bloque 0 — Preparación y entorno seguro de pruebas
+
+### TASK-001
+
+**Sellar el entorno de pruebas.** P0 · esfuerzo medio · riesgo bajo con preflight obligatorio · **Despriorizada por decisión del propietario (2026-12-08).** Abierta, sin implementar.
+
+- **Despriorización:** el propietario trabaja solo con bases de prueba y decidió no priorizar el preflight. Rutas vigentes verificadas en el código: la aplicación abre `%USERPROFILE%\MisGastos\misgastos.db` ([MisGastosLauncher:106](../../src/main/java/com/misgastos/MisGastosLauncher.java#L106)); las pruebas de Spring usan `misgastos.db` en la raíz del proyecto ([application.properties:1](../../src/main/resources/application.properties#L1)). Condición: ambas rutas deben contener solo datos de prueba. Si alguna recibe datos reales, se reactiva la prioridad P0. DT-001–003 siguen abiertos.
+
+- **Objetivo y cambio:** Resolver raíz, URL JDBC, plantilla, respaldos y destinos a un directorio temporal exclusivo; verificar rutas canónicas y rechazar cualquier acceso fuera del aislamiento antes de inicializar Spring o JDBC.
+- **Deuda y módulos:** [DT-001](09_DEUDA_TECNICA.md#dt-001), [DT-002](09_DEUDA_TECNICA.md#dt-002), [DT-003](09_DEUDA_TECNICA.md#dt-003). Infraestructura y persistencia.
+- **Archivos y métodos:** [MisGastosLauncher:104](../../src/main/java/com/misgastos/MisGastosLauncher.java#L104) · [MisGastosApplication:54](../../src/main/java/com/misgastos/MisGastosApplication.java#L54) · [SQLiteConfig:17](../../src/main/java/com/misgastos/config/SQLiteConfig.java#L17).
+- **Reglas a conservar:** SEG-005. **Decisiones:** sin decisión adicional identificada. **Precedencias:** Ninguna.
+- **Aceptación:** Todas las rutas efectivas quedan dentro del sandbox sintético y los intentos de usar valores reales, ambiguos o redirigidos fallan antes de abrir una conexión.
+- **Pruebas:** Preflight positivo y negativos de omisión, enlace/ruta externa, pendiente y configuración heredada.
+- **Rollback:** Retirar solo los cambios de harness autorizados; bajo fallo conservar pruebas deshabilitadas.
+- **Documentación:** [08](08_PRUEBAS.md), [04](04_BASE_DATOS.md), [05](05_MIGRACIONES.md).
+
+### TASK-002
+
+**Registrar línea base y fixtures sintéticos.** P0 · esfuerzo medio · riesgo bajo · Pendiente de dependencias y autorización.
+
+- **Objetivo y cambio:** Registrar HEAD, cambios preexistentes y mapa de fixtures. Diseñar SQLite sintética vacía, V1, versiones intermedias, WAL, FK inválida y volúmenes controlados. Registrar salidas actuales relevantes sin convertirlas en requisitos.
+- **Deuda y módulos:** [DT-001](09_DEUDA_TECNICA.md#dt-001), [DT-002](09_DEUDA_TECNICA.md#dt-002), [DT-003](09_DEUDA_TECNICA.md#dt-003), [DT-010](09_DEUDA_TECNICA.md#dt-010). Infraestructura y pruebas.
+- **Archivos y métodos:** [MisGastosLauncher:104](../../src/main/java/com/misgastos/MisGastosLauncher.java#L104) · [MigracionesBase:35](../../src/main/java/com/misgastos/MigracionesBase.java#L35).
+- **Reglas a conservar:** SEG-005, NOM-006, CON-004. **Decisiones:** sin decisión adicional identificada. **Precedencias:** [TASK-001](#task-001).
+- **Aceptación:** Fixture identificable, repetible, sin datos reales, y evidencia asociada a HEAD más estado local; ejecutar captura solo con autorización y preflight aprobado.
+- **Pruebas:** Creación repetible y control de origen; revisar que cada fixture es desechable.
+- **Rollback:** Restaurar los artefactos de línea base del trabajo, sin tocar cambios ajenos.
+- **Documentación:** [08](08_PRUEBAS.md), [12](12_ESTADO_AUDITORIA.md).
+
+## Bloque 1 — Respaldos, restauración, migraciones e integridad referencial
+
+### TASK-003
+
+**Obtener instantáneas consistentes.** P0 · esfuerzo medio · riesgo alto · Pendiente de dependencias y aprobación aplicable.
+
+- **Objetivo y cambio:** Unificar la generación de instantáneas consistentes y retirar el fallback a copia cruda en las rutas con posible WAL. Informar fallos y diferenciar éxito de archivo parcial.
+- **Deuda y módulos:** [DT-001](09_DEUDA_TECNICA.md#dt-001). Respaldos y turnos.
+- **Archivos y métodos:** [RespaldoController:329](../../src/main/java/com/misgastos/controller/RespaldoController.java#L329) · [TurnosRespaldoService:44](../../src/main/java/com/misgastos/service/TurnosRespaldoService.java#L44) · [MisGastosLauncher:154](../../src/main/java/com/misgastos/MisGastosLauncher.java#L154) · [MisGastosLauncher:202](../../src/main/java/com/misgastos/MisGastosLauncher.java#L202).
+- **Reglas a conservar:** SEG-005. **Decisiones:** DEC-009. **Precedencias:** [TASK-002](#task-002).
+- **Aceptación:** Una copia publicada supera validación de integridad y conserva las transacciones confirmadas del fixture; si falla no se anuncia éxito.
+- **Pruebas:** WAL con cambios confirmados, destino inaccesible, excepción y retención.
+- **Rollback:** Replegar el cambio de código sin activar la ruta insegura; conservar y verificar copia anterior.
+- **Documentación:** [04](04_BASE_DATOS.md), [05](05_MIGRACIONES.md), [08](08_PRUEBAS.md), [modulos/SEGURIDAD](modulos/SEGURIDAD.md).
+
+### TASK-004
+
+**Preparar y confirmar restauraciones.** P0 · esfuerzo medio · riesgo medio · Pendiente de dependencias y aprobación aplicable.
+
+- **Objetivo y cambio:** Separar candidato temporal de operación confirmada. Validar identidad del esquema, versión, integridad y FK; volver a comprobar el candidato antes de usarlo.
+- **Deuda y módulos:** [DT-001](09_DEUDA_TECNICA.md#dt-001), [DT-007](09_DEUDA_TECNICA.md#dt-007). Respaldos y persistencia.
+- **Archivos y métodos:** [RespaldoController:341](../../src/main/java/com/misgastos/controller/RespaldoController.java#L341) · [RespaldoController:431](../../src/main/java/com/misgastos/controller/RespaldoController.java#L431) · [MisGastosLauncher:257](../../src/main/java/com/misgastos/MisGastosLauncher.java#L257).
+- **Reglas a conservar:** SEG-005. **Decisiones:** DEC-009. **Precedencias:** [TASK-002](#task-002).
+- **Aceptación:** Cancelar o interrumpir antes de confirmar deja cero restauraciones activables. Una copia incompatible queda rechazada sin modificar la base destino.
+- **Pruebas:** Interrupción en preparación; versión futura, archivo incompleto y FK inválidas.
+- **Rollback:** Desactivar activación de pendientes nuevos; conservar original y candidatos para diagnóstico autorizado.
+- **Documentación:** [04](04_BASE_DATOS.md), [05](05_MIGRACIONES.md), [08](08_PRUEBAS.md), [modulos/SEGURIDAD](modulos/SEGURIDAD.md).
+
+### TASK-005
+
+**Activar y recuperar una restauración.** P0 · esfuerzo alto · riesgo alto · Pendiente de dependencias y aprobación aplicable.
+
+- **Objetivo y cambio:** Garantizar acceso exclusivo, preparar sustitución recuperable, preservar original y archivos auxiliares hasta validar activación y migración; definir qué hacer si no se puede asegurar sustitución atómica.
+- **Deuda y módulos:** [DT-001](09_DEUDA_TECNICA.md#dt-001), [DT-002](09_DEUDA_TECNICA.md#dt-002), [DT-003](09_DEUDA_TECNICA.md#dt-003). Respaldos y persistencia.
+- **Archivos y métodos:** [MisGastosLauncher:202](../../src/main/java/com/misgastos/MisGastosLauncher.java#L202) · [MisGastosLauncher:257](../../src/main/java/com/misgastos/MisGastosLauncher.java#L257).
+- **Reglas a conservar:** SEG-005. **Decisiones:** DEC-009. **Precedencias:** [TASK-003](#task-003), [TASK-004](#task-004).
+- **Aceptación:** En cada fallo inyectado se puede reabrir el original intacto o la copia validada; nunca se publica éxito antes de verificar.
+- **Pruebas:** Interrupciones en cada transición, fallo de movimiento, WAL/SHM y migración posterior fallida.
+- **Rollback:** Volver mediante el protocolo a la instantánea original validada; no ejecutar un downgrade sobre una base ya migrada.
+- **Documentación:** [04](04_BASE_DATOS.md), [05](05_MIGRACIONES.md), [08](08_PRUEBAS.md), [modulos/SEGURIDAD](modulos/SEGURIDAD.md).
+
+### TASK-006
+
+**Verificar historial y ejecución de migraciones.** P0 · esfuerzo alto · riesgo alto · Pendiente de dependencias y aprobación aplicable.
+
+- **Objetivo y cambio:** Validar versiones esperadas, huella de scripts y esquema de adopción. Reemplazar división frágil o delimitar un formato verificable; validar columnas existentes en vez de confiar en el mensaje del driver.
+- **Deuda y módulos:** [DT-002](09_DEUDA_TECNICA.md#dt-002), [DT-007](09_DEUDA_TECNICA.md#dt-007). Persistencia.
+- **Archivos y métodos:** [MigracionesBase:35](../../src/main/java/com/misgastos/MigracionesBase.java#L35) · [MigracionesBase:75](../../src/main/java/com/misgastos/MigracionesBase.java#L75) · [MigracionesBase:106](../../src/main/java/com/misgastos/MigracionesBase.java#L106) · [MigracionesBase:161](../../src/main/java/com/misgastos/MigracionesBase.java#L161).
+- **Reglas a conservar:** SEG-005. **Decisiones:** DEC-008. **Precedencias:** [TASK-002](#task-002).
+- **Aceptación:** Historial inválido o futuro se rechaza con diagnóstico; un fallo no deja DDL ni versión parcialmente confirmados. Scripts distribuidos se conservan.
+- **Pruebas:** Hueco, hash distinto, columna incompatible, literal con separador, fallo intermedio y reintento.
+- **Rollback:** Si falla una migración aplicada, preservar evidencia y volver por instantánea validada, sin editar scripts históricos.
+- **Documentación:** [04](04_BASE_DATOS.md), [05](05_MIGRACIONES.md), [08](08_PRUEBAS.md).
+
+### TASK-007
+
+**Construir una línea base explícita.** P0 · esfuerzo alto · riesgo alto · Pendiente de dependencias y aprobación aplicable.
+
+- **Objetivo y cambio:** Definir esquema versionado de instalación y actualizaciones aditivas para las brechas entre JPA y SQL. Comparar catálogos, columnas, restricciones e índices sin depender de ddl-auto para suplirlos.
+- **Deuda y módulos:** [DT-002](09_DEUDA_TECNICA.md#dt-002). Persistencia.
+- **Archivos y métodos:** [MigracionesBase:49](../../src/main/java/com/misgastos/MigracionesBase.java#L49) · [Cliente:23](../../src/main/java/com/misgastos/model/Cliente.java#L23) · [Empleado:38](../../src/main/java/com/misgastos/model/Empleado.java#L38).
+- **Reglas a conservar:** SEG-005, CLI-001, TUR-001. **Decisiones:** DEC-008. **Precedencias:** [TASK-005](#task-005), [TASK-006](#task-006).
+- **Aceptación:** Instalación limpia y actualización desde fixtures antiguos llegan al mismo contrato esperado; se preservan filas e IDs.
+- **Pruebas:** Comparación de metadatos, V1 parcial, ejecución repetida, nulos y columnas nuevas.
+- **Rollback:** Retener instalador y snapshot anterior; restauración verificable o migración correctiva aprobada.
+- **Documentación:** [04](04_BASE_DATOS.md), [05](05_MIGRACIONES.md), [08](08_PRUEBAS.md).
+
+### TASK-008
+
+**Verificar FK en todas las rutas.** P0 · esfuerzo medio · riesgo alto · Pendiente de dependencias y aprobación aplicable.
+
+- **Objetivo y cambio:** Definir política para cada conexión y reconstrucción, revisar orden V6/V8, validar integridad antes de confirmar y reportar huérfanos sin borrado automático.
+- **Deuda y módulos:** [DT-003](09_DEUDA_TECNICA.md#dt-003), [DT-002](09_DEUDA_TECNICA.md#dt-002). Persistencia.
+- **Archivos y métodos:** [SQLiteConfig:17](../../src/main/java/com/misgastos/config/SQLiteConfig.java#L17) · [MigracionesBase:35](../../src/main/java/com/misgastos/MigracionesBase.java#L35) · [MisGastosLauncher:137](../../src/main/java/com/misgastos/MisGastosLauncher.java#L137).
+- **Reglas a conservar:** SEG-005, CON-001, TUR-004. **Decisiones:** DEC-008. **Precedencias:** [TASK-005](#task-005), [TASK-006](#task-006).
+- **Aceptación:** FK comprobables en las rutas de operación y migración, y anomalías bloquean según política aprobada sin pérdida de filas.
+- **Pruebas:** Conexión del pool, conexión auxiliar, huérfanos, reconstrucción y rollback.
+- **Rollback:** Restaurar fixture o snapshot previo si la verificación aborta; sin relajación silenciosa de restricciones.
+- **Documentación:** [04](04_BASE_DATOS.md), [05](05_MIGRACIONES.md), [08](08_PRUEBAS.md).
+
+### TASK-009
+
+**Retirar la generación paralela del esquema.** P0 · esfuerzo medio · riesgo alto · Pendiente de dependencias y aprobación aplicable.
+
+- **Objetivo y cambio:** Conservar un escritor versionado. Pasar Hibernate a validación si se demuestra compatible con SQLite, o desactivar DDL según decisión; alinear SQL init con ese contrato. Mantener la siembra como caso separado.
+- **Deuda y módulos:** [DT-002](09_DEUDA_TECNICA.md#dt-002), [DT-003](09_DEUDA_TECNICA.md#dt-003). Persistencia y arranque.
+- **Archivos y métodos:** [MigracionesBase:49](../../src/main/java/com/misgastos/MigracionesBase.java#L49) · [DataInitializer:20](../../src/main/java/com/misgastos/config/DataInitializer.java#L20) · [MisGastosLauncher:137](../../src/main/java/com/misgastos/MisGastosLauncher.java#L137).
+- **Reglas a conservar:** SEG-005. **Decisiones:** DEC-008. **Precedencias:** [TASK-007](#task-007), [TASK-008](#task-008).
+- **Aceptación:** Toda instalación representativa arranca y valida sin escrituras DDL ajenas al mecanismo aprobado.
+- **Pruebas:** Instalación limpia, actualización, base incompatible y ausencia de plantilla.
+- **Rollback:** Revertir el cambio de despliegue antes de abrir datos incompatibles; restaurar snapshot respaldado ante fallo.
+- **Documentación:** [04](04_BASE_DATOS.md), [05](05_MIGRACIONES.md), [08](08_PRUEBAS.md).
+
+## Bloque 2 — Autenticación, autorización, sesiones y protección de información
+
+### TASK-010
+
+**Revalidar y revocar sesiones recordadas.** P1 · esfuerzo medio · riesgo medio · **Completada (2026-12-08).** Verificada manualmente por el propietario. Política aprobada ([DEC-011](10_DECISIONES.md#dec-011--revocación-de-sesiones-recordadas)).
+
+- **Avance:** `LoginController.verificarSesionGuardada` exige cuenta existente y activa; si no, elimina la sesión y muestra el login. `SesionRecordadaService.revocarSesiones` borra las sesiones del usuario solo en BD. `UsuarioService` revoca al desactivar, al cambiar contraseña y antes de eliminar (una eliminación fallida revierte la revocación). Pruebas: [UsuarioServiceSesionesTest](../../src/test/java/com/misgastos/service/UsuarioServiceSesionesTest.java), 6/6. Sin prueba automática del arranque de `LoginController` (requiere JavaFX); el propietario confirmó en la aplicación que una sesión recordada revocada vuelve a pedir el login.
+
+- **Objetivo y cambio:** Comprobar cuenta activa en recuperación, revocar al desactivar o cambiar credencial y limpiar estado local según resultado.
+- **Deuda y módulos:** [DT-015](09_DEUDA_TECNICA.md#dt-015), [DT-008](09_DEUDA_TECNICA.md#dt-008). Seguridad.
+- **Archivos y métodos:** [LoginController:483](../../src/main/java/com/misgastos/controller/LoginController.java#L483) · [SesionRecordadaService:51](../../src/main/java/com/misgastos/service/SesionRecordadaService.java#L51) · [UsuarioService:157](../../src/main/java/com/misgastos/service/UsuarioService.java#L157).
+- **Reglas a conservar:** SEG-002. **Decisiones:** sin decisión adicional identificada. **Precedencias:** [TASK-001](#task-001).
+- **Aceptación:** Una sesión anterior no abre la UI tras desactivación, borrado, caducidad o cambio de contraseña; sesión válida continúa.
+- **Pruebas:** Matriz de cuentas y sesiones sintéticas, reactivación y cierre.
+- **Rollback:** Revertir implementación con expiración de sesiones emitidas en el cambio si es necesario; mantener las cuentas.
+- **Documentación:** [06](06_REGLAS_NEGOCIO.md), [08](08_PRUEBAS.md), [modulos/SEGURIDAD](modulos/SEGURIDAD.md).
+
+### TASK-011
+
+**Autorizar las operaciones sensibles en servicio.** P1 · esfuerzo alto · riesgo alto · Pendiente de dependencias y aprobación aplicable.
+
+- **Objetivo y cambio:** Derivar el actor de la sesión activa; aplicar denegación en el servicio y encapsular borrado masivo de clientes con auditoría.
+- **Deuda y módulos:** [DT-016](09_DEUDA_TECNICA.md#dt-016), [DT-009](09_DEUDA_TECNICA.md#dt-009). Seguridad, clientes, gastos, turnos y contadores.
+- **Archivos y métodos:** [UsuarioService:37](../../src/main/java/com/misgastos/service/UsuarioService.java#L37) · [ClientesController:961](../../src/main/java/com/misgastos/controller/ClientesController.java#L961) · [GastoService:388](../../src/main/java/com/misgastos/service/GastoService.java#L388) · [LecturasBorradoService:82](../../src/main/java/com/misgastos/service/LecturasBorradoService.java#L82) · [TurnosBorradoService:76](../../src/main/java/com/misgastos/service/TurnosBorradoService.java#L76).
+- **Reglas a conservar:** SEG-001–003, GAS-005, CLI-003. **Decisiones:** Matriz operativa si difiere de los permisos vigentes. **Precedencias:** [TASK-010](#task-010).
+- **Aceptación:** Invocaciones sin actor válido o permiso no mutan estado. Las permitidas respetan alcance y se auditan.
+- **Pruebas:** Invocar UI y servicios para los roles previstos, cuenta desactivada y cancelaciones.
+- **Rollback:** Revertir adaptadores manteniendo denegación segura; recuperar cambios de prueba desde fixtures.
+- **Documentación:** [06](06_REGLAS_NEGOCIO.md), [08](08_PRUEBAS.md), [modulos/SEGURIDAD](modulos/SEGURIDAD.md), [modulos/CLIENTES](modulos/CLIENTES.md).
+
+### TASK-012
+
+**Minimizar datos sensibles en registros y archivos.** P1 · esfuerzo medio · riesgo medio · Pendiente de dependencias y aprobación aplicable.
+
+- **Objetivo y cambio:** Redactar logs en origen, revisar perfiles y destinos locales, permisos de archivos y almacenamiento del recuerdo de sesión.
+- **Deuda y módulos:** [DT-008](09_DEUDA_TECNICA.md#dt-008). Seguridad, gastos y nómina.
+- **Archivos y métodos:** [HorasQuincenaService:247](../../src/main/java/com/misgastos/service/HorasQuincenaService.java#L247) · [GastoService:350](../../src/main/java/com/misgastos/service/GastoService.java#L350) · [SesionRecordadaService:102](../../src/main/java/com/misgastos/service/SesionRecordadaService.java#L102).
+- **Reglas a conservar:** SEG-002/003, NOM-010. **Decisiones:** Política operativa de retención y ACL. **Precedencias:** [TASK-001](#task-001).
+- **Aceptación:** Logs normales/dev y errores omiten los datos sensibles sintéticos; usuario local no autorizado no abre artefactos protegidos.
+- **Pruebas:** Captura con marcadores sintéticos en ambos perfiles y verificación de ACL.
+- **Rollback:** Replegar cambios de presentación de logs sin reintroducir campos sensibles; preservar ACL verificadas.
+- **Documentación:** [08](08_PRUEBAS.md), [modulos/SEGURIDAD](modulos/SEGURIDAD.md), [modulos/NOMINA](modulos/NOMINA.md).
+
+### TASK-013
+
+**Corregir el aprovisionamiento privilegiado heredado.** P1 · esfuerzo medio · riesgo alto · Pendiente de dependencias y aprobación aplicable.
+
+- **Objetivo y cambio:** Definir y probar una ruta de alta o rotación independiente. Aplicar cambios mediante operación actual o migración nueva autorizada, conservando V5 distribuida.
+- **Deuda y módulos:** [DT-008](09_DEUDA_TECNICA.md#dt-008). Seguridad y persistencia.
+- **Archivos y métodos:** [MigracionesBase:35](../../src/main/java/com/misgastos/MigracionesBase.java#L35) · [UsuarioService:54](../../src/main/java/com/misgastos/service/UsuarioService.java#L54).
+- **Reglas a conservar:** SEG-001/002. **Decisiones:** Procedimiento de alta y recuperación privilegiada; DEC-008 si requiere nueva migración. **Precedencias:** [TASK-006](#task-006), [TASK-010](#task-010).
+- **Aceptación:** Cuenta privilegiada operable con credencial independiente y sesiones antiguas revocadas según política; conserva trazabilidad.
+- **Pruebas:** Instalación de ensayo antigua y nueva, expiración y recuperación ante error.
+- **Rollback:** Revertir despliegue mediante cuenta de recuperación autorizada y snapshot verificado; evitar reactivar credenciales compartidas.
+- **Documentación:** [05](05_MIGRACIONES.md), [08](08_PRUEBAS.md), [modulos/SEGURIDAD](modulos/SEGURIDAD.md).
+
+### TASK-014
+
+**Limitar intentos de autenticación.** P2 · esfuerzo medio · riesgo medio · Pendiente de dependencias y aprobación aplicable.
+
+- **Objetivo y cambio:** Aplicar espera o límite moderado al flujo común con mensajes coherentes y recuperación documentada.
+- **Deuda y módulos:** [DT-019](09_DEUDA_TECNICA.md#dt-019). Seguridad.
+- **Archivos y métodos:** [LoginController:499](../../src/main/java/com/misgastos/controller/LoginController.java#L499) · [UsuarioService:275](../../src/main/java/com/misgastos/service/UsuarioService.java#L275).
+- **Reglas a conservar:** SEG-002. **Decisiones:** Umbral y recuperación operativa. **Precedencias:** [TASK-010](#task-010).
+- **Aceptación:** Fallos consecutivos activan la política; una cuenta legítima se recupera conforme al límite acordado.
+- **Pruebas:** Cuentas sintéticas existentes e inexistentes, intentos repetidos y recuperación.
+- **Rollback:** Volver a la política anterior en una ventana acordada manteniendo cuenta activa y revocación.
+- **Documentación:** [08](08_PRUEBAS.md), [modulos/SEGURIDAD](modulos/SEGURIDAD.md).
+
+### TASK-015
+
+**Validar la dependencia efectiva de Excel.** P2 · esfuerzo medio · riesgo medio · **Implementada y verificada manualmente (2026-12-08); abierta.** Versión elegida por el propietario.
+
+- **Avance:** `poi-ooxml` pasa de 5.2.5 a 6.0.0 (corrige CVE-2025-31672 desde 5.4.0). Árbol efectivo verificado con `dependency:tree`: poi, poi-ooxml y poi-ooxml-lite 6.0.0 alineados; xmlbeans 5.4.1, commons-compress 1.28.0, commons-io 2.22.0 y log4j-api 2.25.5. Compila sin errores ni avisos de obsolescencia; las pruebas de Excel (`TurnosImportServiceTest`, `TurnosExportServiceTest`, `ExcelEstiloTest`) pasan. El propietario verificó manualmente importaciones y exportaciones de Excel en la aplicación. Pendiente: fixture sintético con entradas ZIP duplicadas para demostrar el rechazo y regenerar el paquete distribuido.
+
+- **Objetivo y cambio:** Verificar artefacto efectivo y transitivas; proponer versión POI mantenida y corregida, probando compatibilidad antes de distribuir.
+- **Deuda y módulos:** [DT-018](09_DEUDA_TECNICA.md#dt-018). Importaciones y construcción.
+- **Archivos y métodos:** [pom.xml:77](../../pom.xml#L77) · [ClienteImportService:56](../../src/main/java/com/misgastos/service/ClienteImportService.java#L56).
+- **Reglas a conservar:** CLI-004, TUR-008, CON-005. **Decisiones:** sin decisión adicional identificada. **Precedencias:** [TASK-001](#task-001).
+- **Aceptación:** Paquete de prueba usa módulos POI alineados; rechaza archivo ambiguo antes de persistir y acepta libros válidos.
+- **Pruebas:** Fixtures sintéticos de rechazo y regresión en cada importador.
+- **Rollback:** Retirar candidato de distribución; si se retorna a paquete afectado mantener bloqueada la importación externa según política.
+- **Documentación:** [01](01_CONTEXTO_PROYECTO.md), [08](08_PRUEBAS.md), [modulos/SEGURIDAD](modulos/SEGURIDAD.md).
+
+### TASK-016
+
+**Acotar importaciones de archivos.** P2 · esfuerzo medio · riesgo medio · Pendiente de dependencias y aprobación aplicable.
+
+- **Objetivo y cambio:** Validar formato y tamaño, limitar filas/tiempo de análisis y distinguir previsualización de aplicación. Conservar semántica de parcialidad de cada importador.
+- **Deuda y módulos:** [DT-017](09_DEUDA_TECNICA.md#dt-017). Clientes, contadores, turnos y máquinas.
+- **Archivos y métodos:** [ClienteImportService:54](../../src/main/java/com/misgastos/service/ClienteImportService.java#L54) · [ContadoresImportService:79](../../src/main/java/com/misgastos/service/ContadoresImportService.java#L79) · [TurnosImportService:111](../../src/main/java/com/misgastos/service/TurnosImportService.java#L111) · [MaquinaImportService:59](../../src/main/java/com/misgastos/service/MaquinaImportService.java#L59).
+- **Reglas a conservar:** CLI-004, TUR-008, CON-005. **Decisiones:** Límites y parcialidad operativa si cambian contratos. **Precedencias:** [TASK-015](#task-015).
+- **Aceptación:** Archivo inválido o fuera de límites no escribe; el resultado parcial permite localizar qué filas se aplicaron.
+- **Pruebas:** Libros válidos, truncados, sobredimensionados y fallo simulado en una fila.
+- **Rollback:** Retirar configuración nueva con autorización y conservar bloqueo ante archivos ambiguos; restaurar datos solo mediante mecanismo aprobado.
+- **Documentación:** [08](08_PRUEBAS.md), [modulos/CLIENTES](modulos/CLIENTES.md), [modulos/CONTADORES](modulos/CONTADORES.md), [modulos/TURNOS](modulos/TURNOS.md).
+
+## Bloque 3 — Exactitud funcional de nómina, contadores y cálculos monetarios
+
+### TASK-017
+
+**Hacer atómica la edición de lectura y denominación.** P1 · esfuerzo medio · riesgo medio · Pendiente de dependencias y aprobación aplicable.
+
+- **Objetivo y cambio:** Unificar la edición compuesta en una transacción de servicio. Conservar criterios de sincronización de copia y validaciones de vecinas.
+- **Deuda y módulos:** [DT-021](09_DEUDA_TECNICA.md#dt-021). Contadores.
+- **Archivos y métodos:** [ContadoresController:785](../../src/main/java/com/misgastos/controller/ContadoresController.java#L785) · [LecturaService:21](../../src/main/java/com/misgastos/service/LecturaService.java#L21) · [LecturaService:343](../../src/main/java/com/misgastos/service/LecturaService.java#L343).
+- **Reglas a conservar:** CON-003/004, SEG-003. **Decisiones:** Confirmar contrato de edición y auditoría. **Precedencias:** [TASK-001](#task-001).
+- **Aceptación:** Fallo en la segunda operación revierte ambas y conserva copia e historial coherentes.
+- **Pruebas:** Fallo inyectado, copia de cierre y delta posterior.
+- **Rollback:** Revertir solo el caso de uso y preservar el snapshot de la base de ensayo.
+- **Documentación:** [08](08_PRUEBAS.md), [modulos/CONTADORES](modulos/CONTADORES.md).
+
+### TASK-018
+
+**Alinear minutos e importes RN/HEN.** P1 · esfuerzo bajo · riesgo alto · Pendiente de dependencias y aprobación aplicable.
+
+- **Objetivo y cambio:** Capturar el comportamiento actual. Aplicar la política aprobada al ensamblaje y reflejarla en el PDF sin mover el redondeo por concepto salvo decisión explícita.
+- **Deuda y módulos:** [DT-004](09_DEUDA_TECNICA.md#dt-004). Nómina.
+- **Archivos y métodos:** [ReciboService:77](../../src/main/java/com/misgastos/service/ReciboService.java#L77) · [CalculadoraRecibo:72](../../src/main/java/com/misgastos/service/CalculadoraRecibo.java#L72) · [ReciboPdf:134](../../src/main/java/com/misgastos/service/diseno/ReciboPdf.java#L134).
+- **Reglas a conservar:** NOM-003/006/007/010. **Decisiones:** DEC-001. **Precedencias:** [TASK-002](#task-002).
+- **Aceptación:** Minutos, devengado, deducciones y PDF coinciden con ejemplos aprobados de RN/HEN.
+- **Pruebas:** Regresión integrada con RN y HEN, más caso sin HEN.
+- **Rollback:** Revertir cambio específico y conservar salidas emitidas e historial.
+- **Documentación:** [06](06_REGLAS_NEGOCIO.md), [08](08_PRUEBAS.md), [modulos/NOMINA](modulos/NOMINA.md).
+
+### TASK-019
+
+**Resolver tope semanal y extras festivas.** P1 · esfuerzo medio · riesgo alto · Pendiente de dependencias y aprobación aplicable.
+
+- **Objetivo y cambio:** Caracterizar límites y exceso pendiente, resolver fuente de jornada y clasificación festiva según vigencia y política aprobadas.
+- **Deuda y módulos:** [DT-006](09_DEUDA_TECNICA.md#dt-006). Nómina y turnos.
+- **Archivos y métodos:** [HorasQuincenaService:63](../../src/main/java/com/misgastos/service/HorasQuincenaService.java#L63) · [HorasQuincenaService:121](../../src/main/java/com/misgastos/service/HorasQuincenaService.java#L121) · [HorasQuincenaService:226](../../src/main/java/com/misgastos/service/HorasQuincenaService.java#L226).
+- **Reglas a conservar:** NOM-002/003/008. **Decisiones:** DEC-002, DEC-003. **Precedencias:** [TASK-002](#task-002).
+- **Aceptación:** Cada minuto queda clasificado según casos de corte y el parámetro tiene el efecto acordado.
+- **Pruebas:** Cambio en mitad de semana, turno nocturno festivo y exceso no asignable por tope diario.
+- **Rollback:** Conservar el clasificador anterior como referencia y revertir implementación sin modificar programaciones históricas.
+- **Documentación:** [06](06_REGLAS_NEGOCIO.md), [08](08_PRUEBAS.md), [modulos/NOMINA](modulos/NOMINA.md).
+
+### TASK-020
+
+**Alinear novedades, ingreso y retiro con días liquidados.** P1 · esfuerzo medio · riesgo alto · Pendiente de dependencias y aprobación aplicable.
+
+- **Objetivo y cambio:** Separar el cálculo de elegibilidad y deduplicación por día, aplicar la política aprobada para altas, retiros y turnos solapados.
+- **Deuda y módulos:** [DT-006](09_DEUDA_TECNICA.md#dt-006). Nómina y empleados.
+- **Archivos y métodos:** [ReciboService:61](../../src/main/java/com/misgastos/service/ReciboService.java#L61) · [ReciboService:74](../../src/main/java/com/misgastos/service/ReciboService.java#L74) · [NovedadesQuincena:29](../../src/main/java/com/misgastos/service/NovedadesQuincena.java#L29).
+- **Reglas a conservar:** NOM-001/004/005, TUR-007. **Decisiones:** DEC-004, DEC-005. **Precedencias:** [TASK-002](#task-002).
+- **Aceptación:** Días, minutos y rubros responden de forma consistente a casos de quincenas parciales y ausencias.
+- **Pruebas:** Ingreso, retiro, novedades solapadas y novedad con turno asignado.
+- **Rollback:** Revertir la regla implementada sin reescribir recibos ya emitidos.
+- **Documentación:** [06](06_REGLAS_NEGOCIO.md), [08](08_PRUEBAS.md), [modulos/NOMINA](modulos/NOMINA.md).
+
+### TASK-021
+
+**Aplicar la política de vigencia dentro del período.** P1 · esfuerzo medio · riesgo alto · Pendiente de dependencias y aprobación aplicable.
+
+- **Objetivo y cambio:** Caracterizar tasas de cierre y franjas por fecha. Implementar segmentación o mantener cierre según aprobación, documentando el orden de redondeo.
+- **Deuda y módulos:** [DT-006](09_DEUDA_TECNICA.md#dt-006), [DT-005](09_DEUDA_TECNICA.md#dt-005). Nómina.
+- **Archivos y métodos:** [ReciboService:47](../../src/main/java/com/misgastos/service/ReciboService.java#L47) · [HorasQuincenaService:305](../../src/main/java/com/misgastos/service/HorasQuincenaService.java#L305) · [ParametroNominaService:101](../../src/main/java/com/misgastos/service/ParametroNominaService.java#L101).
+- **Reglas a conservar:** NOM-003/005–008. **Decisiones:** DEC-006. **Precedencias:** [TASK-002](#task-002).
+- **Aceptación:** Caso que cruza una vigencia reproduce el resultado aprobado, incluyendo redondeo y neto.
+- **Pruebas:** Tasa y horario que cambian entre fechas, más período con tasa única.
+- **Rollback:** Replegar el cálculo nuevo sin tocar parámetros históricos.
+- **Documentación:** [06](06_REGLAS_NEGOCIO.md), [08](08_PRUEBAS.md), [modulos/NOMINA](modulos/NOMINA.md).
+
+### TASK-022
+
+**Preservar evidencia de la liquidación y la reimpresión.** P1 · esfuerzo alto · riesgo alto · Pendiente de dependencias y aprobación aplicable.
+
+- **Objetivo y cambio:** Diseñar reimpresión o revisión auditable según contrato. Si se aprueba instantánea, evolucionar el esquema mediante nueva versión y separar folio, emisión y resultado.
+- **Deuda y módulos:** [DT-005](09_DEUDA_TECNICA.md#dt-005), [DT-006](09_DEUDA_TECNICA.md#dt-006), [DT-004](09_DEUDA_TECNICA.md#dt-004). Nómina, reportes y persistencia.
+- **Archivos y métodos:** [ComprobanteNominaService:42](../../src/main/java/com/misgastos/service/ComprobanteNominaService.java#L42) · [ReciboExportacionService:127](../../src/main/java/com/misgastos/service/ReciboExportacionService.java#L127) · [ModalExportarRecibosController:166](../../src/main/java/com/misgastos/controller/ModalExportarRecibosController.java#L166).
+- **Reglas a conservar:** NOM-009/010. **Decisiones:** 007; 008 si hay DDL. **Precedencias:** [TASK-005](#task-005), [TASK-009](#task-009), [TASK-018](#task-018), [TASK-019](#task-019), [TASK-020](#task-020), [TASK-021](#task-021).
+- **Aceptación:** El mismo comprobante permite recuperar la emisión original o identificar su revisión de acuerdo con la política aprobada.
+- **Pruebas:** Reimprimir con parámetros/ficha cambiados, concurrencia en folio y fallo entre archivo e historial.
+- **Rollback:** Restaurar datos y esquema con snapshot validado o migración correctiva; conservar evidencia de emisiones.
+- **Documentación:** [04](04_BASE_DATOS.md), [05](05_MIGRACIONES.md), [06](06_REGLAS_NEGOCIO.md), [08](08_PRUEBAS.md), [modulos/NOMINA](modulos/NOMINA.md).
+
+### TASK-023
+
+**Conciliar precisión del reporte de billeteros.** P2 · esfuerzo medio · riesgo alto · Pendiente de dependencias y aprobación aplicable.
+
+- **Objetivo y cambio:** Caracterizar truncamientos, aplicar el contrato aprobado y compartir suma y representación entre vista, Excel y PDF.
+- **Deuda y módulos:** [DT-023](09_DEUDA_TECNICA.md#dt-023), [DT-014](09_DEUDA_TECNICA.md#dt-014). Billeteros y reportes.
+- **Archivos y métodos:** [ReporteBilleteroService:71](../../src/main/java/com/misgastos/service/ReporteBilleteroService.java#L71) · [ReporteBilleteroService:198](../../src/main/java/com/misgastos/service/ReporteBilleteroService.java#L198).
+- **Reglas a conservar:** REP-004, CON-007. **Decisiones:** DEC-010. **Precedencias:** [TASK-002](#task-002).
+- **Aceptación:** Fracciones y negativos concilian diario/mensual y pie de página conforme a la etapa de redondeo acordada.
+- **Pruebas:** Casos BigDecimal, acumulado, fila con fracción y totales por formato.
+- **Rollback:** Revertir el cálculo sin rectificar automáticamente exportaciones históricas.
+- **Documentación:** [06](06_REGLAS_NEGOCIO.md), [08](08_PRUEBAS.md), [modulos/REPORTES](modulos/REPORTES.md), [modulos/CONTADORES](modulos/CONTADORES.md).
+
+### TASK-024
+
+**Alinear validaciones y alcance de correcciones históricas.** P2 · esfuerzo medio · riesgo medio · Pendiente de dependencias y aprobación aplicable.
+
+- **Objetivo y cambio:** Conservar lista cerrada y parámetros; hacer que previsualización y aplicación consulten el mismo conjunto aprobado. Caracterizar alta directa, Excel y alta desde gastos.
+- **Deuda y módulos:** [DT-011](09_DEUDA_TECNICA.md#dt-011). Gastos y clientes.
+- **Archivos y métodos:** [CorreccionDatosService:139](../../src/main/java/com/misgastos/service/CorreccionDatosService.java#L139) · [ClienteService:117](../../src/main/java/com/misgastos/service/ClienteService.java#L117) · [GastoService:340](../../src/main/java/com/misgastos/service/GastoService.java#L340) · [GastoRepository:142](../../src/main/java/com/misgastos/repository/GastoRepository.java#L142).
+- **Reglas a conservar:** GAS-001–005, CLI-001–004. **Decisiones:** Política de papelera, normalización y alcance histórico si cambia. **Precedencias:** [TASK-011](#task-011).
+- **Aceptación:** Cambian exclusivamente las filas previsualizadas y autorizadas; claves y estados históricos no derivan.
+- **Pruebas:** Activos y eliminados, variantes textuales, identificaciones y fallo por lote.
+- **Rollback:** Revertir código y restaurar snapshot si hubo mutación incorrecta de ensayo.
+- **Documentación:** [06](06_REGLAS_NEGOCIO.md), [08](08_PRUEBAS.md), [modulos/GASTOS](modulos/GASTOS.md), [modulos/CLIENTES](modulos/CLIENTES.md).
+
+## Bloque 4 — Mejoras rápidas de bajo riesgo
+
+### TASK-025
+
+**Invalidar la exportación obsoleta de totales.** P2 · esfuerzo bajo · riesgo bajo · **Completada (2026-12-08).** Cambio aprobado y verificado manualmente por el propietario.
+
+- **Avance:** `ConsultaTotalesController.consultar` anula `ultimoResultado` ante fechas invertidas o error. `handleExportarExcel` ejecuta la consulta pendiente del temporizador antes de exportar y, sin resultado vigente, avisa «Corrige los filtros y vuelve a consultar antes de exportar». Las tablas visibles, los totales y el contenido del Excel no cambian. Sin prueba automática: el controlador requiere JavaFX. Verificación manual del propietario (2026-12-08): éxito, fechas invertidas con exportación bloqueada, corrección con exportación habilitada y cambio de filtro seguido de exportación inmediata. El fallo de consulta no se puede provocar desde la interfaz; su rama usa el mismo mecanismo y se verificó por revisión estática.
+
+- **Objetivo y cambio:** Vincular exportación a filtros vigentes; invalidar ante cambio, error o rango inválido. Si se retiene una tabla anterior, identificarla como anterior.
+- **Deuda y módulos:** [DT-020](09_DEUDA_TECNICA.md#dt-020). Reportes.
+- **Archivos y métodos:** [ConsultaTotalesController:303](../../src/main/java/com/misgastos/controller/ConsultaTotalesController.java#L303) · [ConsultaTotalesController:512](../../src/main/java/com/misgastos/controller/ConsultaTotalesController.java#L512).
+- **Reglas a conservar:** REP-001. **Decisiones:** sin decisión adicional identificada. **Precedencias:** [TASK-001](#task-001).
+- **Aceptación:** No se exporta una consulta anterior con filtros inválidos o fallidos; una nueva consulta válida vuelve a habilitar.
+- **Pruebas:** Secuencia éxito–filtro inválido–error–éxito y exportación cancelada.
+- **Rollback:** Revertir cambio de estado UI sin tocar resultados persistidos.
+- **Documentación:** [08](08_PRUEBAS.md), [modulos/REPORTES](modulos/REPORTES.md).
+
+### TASK-026
+
+**Garantizar cierre de recursos de exportación.** P2 · esfuerzo bajo · riesgo bajo · **En progreso (2026-12-08).** Implementado en las cinco rutas; aceptación parcial.
+
+- **Avance:** try-with-resources en `InformeService.exportarInformeCategoriaExcel` y `exportarInformeProductoExcel`, en `ReporteBilleteroService.exportarExcel` y `exportarPDF`, y cierre garantizado en `ExcelEstilo.guardar`. No cambia el contenido de salida. Prueba automática solo para `ExcelEstilo` ([ExcelEstiloTest](../../src/test/java/com/misgastos/service/diseno/ExcelEstiloTest.java)). Pendiente: prueba de fallo en los servicios de informes y billeteros, y el libro de `ExcelEstilo` si falla la construcción antes de `guardar` (requiere que la clase sea cerrable y cambiar sus usos). Ver [pruebas](08_PRUEBAS.md#ejecuciones-registradas).
+
+- **Objetivo y cambio:** Usar propiedad explícita y try-with-resources siguiendo el precedente existente. Revisar fallo durante construcción y escritura.
+- **Deuda y módulos:** [DT-022](09_DEUDA_TECNICA.md#dt-022). Reportes Excel y PDF.
+- **Archivos y métodos:** [InformeService:1597](../../src/main/java/com/misgastos/service/InformeService.java#L1597) · [ReporteBilleteroService:436](../../src/main/java/com/misgastos/service/ReporteBilleteroService.java#L436) · [ReporteBilleteroService:582](../../src/main/java/com/misgastos/service/ReporteBilleteroService.java#L582) · [ExcelEstilo:203](../../src/main/java/com/misgastos/service/diseno/ExcelEstilo.java#L203) · [ConsultaExcelService:55](../../src/main/java/com/misgastos/service/ConsultaExcelService.java#L55).
+- **Reglas a conservar:** REP-002/004, NOM-010. **Decisiones:** sin decisión adicional identificada. **Precedencias:** [TASK-001](#task-001).
+- **Aceptación:** Libro, documento y stream se cierran con éxito y ante fallo; reintento puede usar el destino.
+- **Pruebas:** Destino bloqueado, fallo de escritura y lectura del archivo válido.
+- **Rollback:** Revertir propietarios de recursos sin cambiar destino ni contenido.
+- **Documentación:** [08](08_PRUEBAS.md), [modulos/REPORTES](modulos/REPORTES.md).
+
+### TASK-027
+
+**Retirar residuos de alcance comprobado.** P3 · esfuerzo bajo · riesgo bajo para comentarios; medio para candidatos activos · Pendiente de dependencias y autorización.
+
+- **Objetivo y cambio:** Limpiar primero el bloque comentado y consolidar duplicado exacto tras comprobar consumidores. Mantener candidatos FXML/Spring hasta validar navegación.
+- **Deuda y módulos:** [DT-012](09_DEUDA_TECNICA.md#dt-012). Reportes e interfaz.
+- **Archivos y métodos:** [InformeService:1403](../../src/main/java/com/misgastos/service/InformeService.java#L1403) · [GastoRepository:36](../../src/main/java/com/misgastos/repository/GastoRepository.java#L36) · [GastoRepository:153](../../src/main/java/com/misgastos/repository/GastoRepository.java#L153).
+- **Reglas a conservar:** REP-002. **Decisiones:** sin decisión adicional identificada. **Precedencias:** [TASK-002](#task-002).
+- **Aceptación:** La revisión estática y pruebas demuestran que se conserva cada ruta activa y salida.
+- **Pruebas:** Búsqueda cruzada de referencias y regresión de reportes/navegación cuando se autorice.
+- **Rollback:** Reponer fragmento o archivo puntual desde baseline; preservar cambios ajenos.
+- **Documentación:** [03](03_INDICE_CLASES.md), [08](08_PRUEBAS.md), [modulos/REPORTES](modulos/REPORTES.md).
+
+## Bloque 5 — Rendimiento, consultas y gestión de recursos
+
+### TASK-028
+
+**Medir y reducir lecturas repetidas de catálogo.** P2 · esfuerzo medio · riesgo medio · Pendiente de dependencias y autorización.
+
+- **Objetivo y cambio:** Medir por recorrido. Acotar sugerencias sin perder equivalencias, resolver última lectura por máquina en conjunto y evitar recarga total de cliente cuando la fila guardada basta.
+- **Deuda y módulos:** [DT-010](09_DEUDA_TECNICA.md#dt-010). Gastos, máquinas y clientes.
+- **Archivos y métodos:** [GastoService:139](../../src/main/java/com/misgastos/service/GastoService.java#L139) · [RegistroGastoController:211](../../src/main/java/com/misgastos/controller/RegistroGastoController.java#L211) · [GestionMaquinasController:175](../../src/main/java/com/misgastos/controller/GestionMaquinasController.java#L175) · [LecturaService:380](../../src/main/java/com/misgastos/service/LecturaService.java#L380) · [ClientesController:849](../../src/main/java/com/misgastos/controller/ClientesController.java#L849).
+- **Reglas a conservar:** GAS-003, CON-004, CLI-003. **Decisiones:** sin decisión adicional identificada. **Precedencias:** [TASK-002](#task-002).
+- **Aceptación:** Equivalencia de selección, normalización y último valor; comparación evidencia menos consultas o filas materializadas.
+- **Pruebas:** Tildes/ñ, misma fecha con varios IDs, ficha editada y filtros.
+- **Rollback:** Revertir cada optimización de manera independiente.
+- **Documentación:** [08](08_PRUEBAS.md), [modulos/GASTOS](modulos/GASTOS.md), [modulos/CONTADORES](modulos/CONTADORES.md), [modulos/CLIENTES](modulos/CLIENTES.md).
+
+### TASK-029
+
+**Acotar rangos y agrupar consultas de reportes.** P2 · esfuerzo alto · riesgo medio · Pendiente de dependencias y aprobación aplicable.
+
+- **Objetivo y cambio:** Medir SQL y planes; cargar rango y lectura válida previa, agrupar importes por fecha y preservar semántica activa y orden de acumulación.
+- **Deuda y módulos:** [DT-010](09_DEUDA_TECNICA.md#dt-010). Contadores y reportes.
+- **Archivos y métodos:** [LecturaService:235](../../src/main/java/com/misgastos/service/LecturaService.java#L235) · [LecturaService:272](../../src/main/java/com/misgastos/service/LecturaService.java#L272) · [ReporteBilleteroService:195](../../src/main/java/com/misgastos/service/ReporteBilleteroService.java#L195) · [ConsultaTotalesService:113](../../src/main/java/com/misgastos/service/ConsultaTotalesService.java#L113).
+- **Reglas a conservar:** CON-004/006, REP-001/003/004. **Decisiones:** Coordinar DEC-010 cuando toque precisión. **Precedencias:** [TASK-002](#task-002).
+- **Aceptación:** Resultados coinciden con referencia y se demuestra reducción de trabajo sobre la misma carga sintética.
+- **Pruebas:** Rango que empieza tras base, reinicio, anuladas y días sin gastos.
+- **Rollback:** Recuperar consultas anteriores con revisión focalizada del diff.
+- **Documentación:** [04](04_BASE_DATOS.md), [08](08_PRUEBAS.md), [modulos/CONTADORES](modulos/CONTADORES.md), [modulos/REPORTES](modulos/REPORTES.md).
+
+### TASK-030
+
+**Separar tareas largas del hilo JavaFX.** P2 · esfuerzo alto · riesgo medio · Pendiente de dependencias y autorización.
+
+- **Objetivo y cambio:** Medir latencia y memoria. Mover recorridos costosos confirmados a tareas cancelables con datos copiados de UI, transacciones en servicio y devolución segura a JavaFX. Evaluar escritura Excel por flujo solo si el volumen lo justifica.
+- **Deuda y módulos:** [DT-010](09_DEUDA_TECNICA.md#dt-010), [DT-017](09_DEUDA_TECNICA.md#dt-017). Importación, consultas y reportes.
+- **Archivos y métodos:** [InformesController:653](../../src/main/java/com/misgastos/controller/InformesController.java#L653) · [ConsultaTotalesController:323](../../src/main/java/com/misgastos/controller/ConsultaTotalesController.java#L323) · [ContadoresController:347](../../src/main/java/com/misgastos/controller/ContadoresController.java#L347) · [DiagnosticoController:207](../../src/main/java/com/misgastos/controller/DiagnosticoController.java#L207).
+- **Reglas a conservar:** REP-001–003, CON-005. **Decisiones:** sin decisión adicional identificada. **Precedencias:** [TASK-016](#task-016), [TASK-025](#task-025), [TASK-026](#task-026), [TASK-028](#task-028), [TASK-029](#task-029).
+- **Aceptación:** El recorrido elegido mantiene UI utilizable en prueba comparativa y cambios de filtro o cancelación no publican resultados obsoletos.
+- **Pruebas:** Orden de finalización, cancelación, error de escritura y medición de heap/hilo UI.
+- **Rollback:** Desactivar ruta asíncrona por recorrido y conservar límites de importación.
+- **Documentación:** [02](02_ARQUITECTURA.md), [08](08_PRUEBAS.md), [modulos/REPORTES](modulos/REPORTES.md).
+
+## Bloque 6 — Refactorización y separación de responsabilidades
+
+### TASK-031
+
+**Compartir el resultado de un informe entre formatos.** P2 · esfuerzo medio · riesgo medio · Pendiente de dependencias y aprobación aplicable.
+
+- **Objetivo y cambio:** Extraer resultado de comparativo con filas y totales, preservando renderizadores de texto, PDF y Excel. Centralizar validación de período donde comparta contrato.
+- **Deuda y módulos:** [DT-009](09_DEUDA_TECNICA.md#dt-009), [DT-012](09_DEUDA_TECNICA.md#dt-012). Reportes.
+- **Archivos y métodos:** [InformeService:368](../../src/main/java/com/misgastos/service/InformeService.java#L368) · [InformeService:1100](../../src/main/java/com/misgastos/service/InformeService.java#L1100) · [InformeService:1697](../../src/main/java/com/misgastos/service/InformeService.java#L1697) · [InformesController:619](../../src/main/java/com/misgastos/controller/InformesController.java#L619).
+- **Reglas a conservar:** REP-001/002. **Decisiones:** Acordar instantánea frente a recálculo si cambia la salida. **Precedencias:** [TASK-002](#task-002), [TASK-026](#task-026).
+- **Aceptación:** Formato, filtros y orden preservados. El cálculo de un informe equivalente queda en una sola ruta.
+- **Pruebas:** Comparativo por formatos, sin datos y cambio de filtros.
+- **Rollback:** Reponer renderizadores anteriores por separado.
+- **Documentación:** [02](02_ARQUITECTURA.md), [03](03_INDICE_CLASES.md), [08](08_PRUEBAS.md), [modulos/REPORTES](modulos/REPORTES.md).
+
+### TASK-032
+
+**Reutilizar contexto semanal y de avisos.** P2 · esfuerzo medio · riesgo medio · Pendiente de dependencias y autorización.
+
+- **Objetivo y cambio:** Cargar la semana una vez por apertura y compartir catálogos del rango para avisos, sin variar cuándo se refresca información editada.
+- **Deuda y módulos:** [DT-009](09_DEUDA_TECNICA.md#dt-009), [DT-010](09_DEUDA_TECNICA.md#dt-010), [DT-013](09_DEUDA_TECNICA.md#dt-013). Turnos.
+- **Archivos y métodos:** [ModalSemanaController:185](../../src/main/java/com/misgastos/controller/ModalSemanaController.java#L185) · [ProgramacionService:406](../../src/main/java/com/misgastos/service/ProgramacionService.java#L406) · [ProgramacionService:501](../../src/main/java/com/misgastos/service/ProgramacionService.java#L501) · [CalendarioTurnosController:433](../../src/main/java/com/misgastos/controller/CalendarioTurnosController.java#L433).
+- **Reglas a conservar:** TUR-003/005/006. **Decisiones:** sin decisión adicional identificada. **Precedencias:** [TASK-002](#task-002).
+- **Aceptación:** Resultados y prioridades de avisos iguales sobre fixtures; menos lecturas repetidas medibles.
+- **Pruebas:** Abrir/editar/reabrir, cambio de mes, intercambio y aviso.
+- **Rollback:** Retirar reutilización por vista sin cambiar reglas o persistencia.
+- **Documentación:** [03](03_INDICE_CLASES.md), [08](08_PRUEBAS.md), [modulos/TURNOS](modulos/TURNOS.md).
+
+### TASK-033
+
+**Evaluar y aplicar persistencia semanal diferencial.** P2 · esfuerzo alto · riesgo alto · Pendiente de dependencias y aprobación aplicable.
+
+- **Objetivo y cambio:** Extraer cálculo de diferencias, caracterizar consumidores y sustituir recreación solo si la evidencia justifica el riesgo. Mantener transacción y horas reales.
+- **Deuda y módulos:** [DT-024](09_DEUDA_TECNICA.md#dt-024). Turnos, contadores de actividad y nómina.
+- **Archivos y métodos:** [ProgramacionService:1033](../../src/main/java/com/misgastos/service/ProgramacionService.java#L1033) · [ProgramacionService:1076](../../src/main/java/com/misgastos/service/ProgramacionService.java#L1076) · [ProgramacionService:1100](../../src/main/java/com/misgastos/service/ProgramacionService.java#L1100).
+- **Reglas a conservar:** TUR-004/008, NOM-001–003. **Decisiones:** Confirmar estabilidad de IDs para consumidores. **Precedencias:** [TASK-008](#task-008), [TASK-019](#task-019), [TASK-032](#task-032).
+- **Aceptación:** Filas intactas conservan identidad si se adopta el cambio; hora real, asignación, avisos y rollback se mantienen.
+- **Pruebas:** Semana sin cambios, cambio de una celda, intercambio, importación y rollback; contar escrituras.
+- **Rollback:** Replegar algoritmo a la ruta validada anterior; recuperar snapshot si se escribió estado incorrecto.
+- **Documentación:** [04](04_BASE_DATOS.md), [06](06_REGLAS_NEGOCIO.md), [08](08_PRUEBAS.md), [modulos/TURNOS](modulos/TURNOS.md).
+
+### TASK-034
+
+**Separar navegación y estado de sesión de pantallas.** P2 · esfuerzo medio · riesgo medio · Pendiente de dependencias y autorización.
+
+- **Objetivo y cambio:** Reusar carga FXML y separar datos por apertura. Mantener punto de entrada oficial y conservar guardas de autorización de los servicios.
+- **Deuda y módulos:** [DT-013](09_DEUDA_TECNICA.md#dt-013), [DT-009](09_DEUDA_TECNICA.md#dt-009). Interfaz y seguridad.
+- **Archivos y métodos:** [LoginController:526](../../src/main/java/com/misgastos/controller/LoginController.java#L526) · [DashboardController:786](../../src/main/java/com/misgastos/controller/DashboardController.java#L786) · [SceneManager:27](../../src/main/java/com/misgastos/util/SceneManager.java#L27) · [ModalSemanaController:185](../../src/main/java/com/misgastos/controller/ModalSemanaController.java#L185).
+- **Reglas a conservar:** SEG-001/002, TUR-003. **Decisiones:** sin decisión adicional identificada. **Precedencias:** [TASK-010](#task-010), [TASK-011](#task-011).
+- **Aceptación:** Reabrir pantalla o iniciar otra sesión no arrastra estado previo; FXML, permisos y cierre siguen operativos.
+- **Pruebas:** Abrir/editar/cerrar/reabrir, cambio de rol y logout.
+- **Rollback:** Revertir un adaptador de navegación por vez sin retirar validaciones de acceso.
+- **Documentación:** [02](02_ARQUITECTURA.md), [03](03_INDICE_CLASES.md), [08](08_PRUEBAS.md), [modulos/SEGURIDAD](modulos/SEGURIDAD.md).
+
+### TASK-035
+
+**Desacoplar clasificación operativa de etiquetas e IDs.** P2 · esfuerzo medio · riesgo alto · Pendiente de dependencias y aprobación aplicable.
+
+- **Objetivo y cambio:** Inventariar equivalencias y sustituir referencias fijas únicamente tras conciliación y mapeo explícito de históricos. Si requiere DDL, agregar dependencia de TASK-009.
+- **Deuda y módulos:** [DT-014](09_DEUDA_TECNICA.md#dt-014), [DT-011](09_DEUDA_TECNICA.md#dt-011). Clientes, gastos y reportes.
+- **Archivos y métodos:** [ClienteMovimientoService:24](../../src/main/java/com/misgastos/service/ClienteMovimientoService.java#L24) · [ReporteBilleteroService:208](../../src/main/java/com/misgastos/service/ReporteBilleteroService.java#L208).
+- **Reglas a conservar:** CLI-002, REP-004. **Decisiones:** Aprobar claves funcionales y tratamiento histórico; coordinar DEC-010. **Precedencias:** [TASK-023](#task-023), [TASK-024](#task-024), [TASK-031](#task-031).
+- **Aceptación:** Renombrar o reasignar categorías de ensayo conserva rubros aprobados y totales.
+- **Pruebas:** Recreación de catálogo, históricos y reporte comparativo.
+- **Rollback:** Retornar a mapeo previo y restaurar snapshot si cambian datos.
+- **Documentación:** [04](04_BASE_DATOS.md), [06](06_REGLAS_NEGOCIO.md), [08](08_PRUEBAS.md), [modulos/CLIENTES](modulos/CLIENTES.md), [modulos/REPORTES](modulos/REPORTES.md).
+
+## Bloque 7 — Preparación para arquitectura web con PostgreSQL
+
+### TASK-036
+
+**Definir fronteras para futura interfaz web.** P3 · esfuerzo medio · riesgo medio · Pendiente de dependencias y aprobación aplicable.
+
+- **Objetivo y cambio:** Inventariar casos de uso que requieren DTO, identidad por petición y exportación a destino abstracto. Proponer un piloto sin migrar pantallas ni crear capas genéricas.
+- **Deuda y módulos:** [DT-009](09_DEUDA_TECNICA.md#dt-009), [DT-013](09_DEUDA_TECNICA.md#dt-013), [DT-016](09_DEUDA_TECNICA.md#dt-016). Arquitectura, seguridad y reportes.
+- **Archivos y métodos:** [DashboardController:850](../../src/main/java/com/misgastos/controller/DashboardController.java#L850) · [ConsultaTotalesService:113](../../src/main/java/com/misgastos/service/ConsultaTotalesService.java#L113) · [UsuarioService:37](../../src/main/java/com/misgastos/service/UsuarioService.java#L37).
+- **Reglas a conservar:** SEG-001–003, REP-001. **Decisiones:** Definir alcance y exposición web en fase futura. **Precedencias:** [TASK-011](#task-011), [TASK-031](#task-031), [TASK-034](#task-034).
+- **Aceptación:** Mapa vincula UI, servicio y persistencia para un caso piloto con criterios equivalentes; ningún cambio de alcance entra implícitamente.
+- **Pruebas:** Contrato del caso de uso desde JavaFX y adaptador de ensayo si se autoriza.
+- **Rollback:** Retirar piloto o propuesta sin editar comportamiento de escritorio.
+- **Documentación:** [02](02_ARQUITECTURA.md), [07](07_DEPENDENCIAS_MODULOS.md), [08](08_PRUEBAS.md).
+
+### TASK-037
+
+**Preparar evaluación aislada de PostgreSQL.** P3 · esfuerzo alto · riesgo medio para la evaluación; alto para una migración futura · Pendiente de dependencias y aprobación aplicable.
+
+- **Objetivo y cambio:** Inventariar SQL específico, identidad, booleanos, temporalidad, precisión y copia/recuperación. Diseñar ensayo con datos sintéticos y comparación de resultados. La migración efectiva queda fuera de esta tarea.
+- **Deuda y módulos:** [DT-002](09_DEUDA_TECNICA.md#dt-002), [DT-003](09_DEUDA_TECNICA.md#dt-003), [DT-007](09_DEUDA_TECNICA.md#dt-007), [DT-010](09_DEUDA_TECNICA.md#dt-010), [DT-023](09_DEUDA_TECNICA.md#dt-023). Persistencia y reportes.
+- **Archivos y métodos:** [MigracionesBase:35](../../src/main/java/com/misgastos/MigracionesBase.java#L35) · [SQLiteConfig:17](../../src/main/java/com/misgastos/config/SQLiteConfig.java#L17) · [CorreccionDatosService:79](../../src/main/java/com/misgastos/service/CorreccionDatosService.java#L79) · [ReporteBilleteroService:71](../../src/main/java/com/misgastos/service/ReporteBilleteroService.java#L71).
+- **Reglas a conservar:** SEG-005, REP-004, CON-004. **Decisiones:** 008 y 010; aprobación futura de migración. **Precedencias:** [TASK-009](#task-009), [TASK-023](#task-023), [TASK-029](#task-029), [TASK-036](#task-036).
+- **Aceptación:** Matriz de compatibilidad, criterios de paridad y estrategia de retorno verificables antes de cualquier transferencia.
+- **Pruebas:** Diseño de ensayos de esquema, agregados, concurrencia, exportación y recuperación.
+- **Rollback:** Descartar entorno piloto y conservar SQLite como fuente productiva.
+- **Documentación:** [02](02_ARQUITECTURA.md), [04](04_BASE_DATOS.md), [05](05_MIGRACIONES.md), [08](08_PRUEBAS.md).
+
+## Estrategia de pruebas y autorización futura
+
+### Aislamiento verificable
+
+1. Asignar una raíz temporal exclusiva por ejecución, fuera de las rutas efectivas de producción. Resolver rutas reales y enlaces o puntos de reanálisis. Exigir que base, plantilla, journals, WAL/SHM, respaldos, pendientes, salidas y diagnósticos estén contenidos en la raíz. Aislar preferencias y almacenamiento de sesión/licencia de usuario. Si falta un valor, no usar defaults de la aplicación.
+2. Verificar antes del contexto Spring y de JDBC todos los perfiles y precedencias relevantes: propiedades, variables de entorno, argumentos, rutas de launcher y conexiones auxiliares. Rechazar perfiles ambiguos y cualquier URL que no identifique una base SQLite sintética local dentro de la raíz. Impedir también el acceso real por permisos de proceso o cuenta de ensayo si el entorno lo permite; en caso contrario, exigir una barrera equivalente comprobada antes de lanzar aplicación o integración.
+3. Usar fixtures creados desde cero y marcadores ficticios. Nunca usar la base productiva ni copias, plantillas o exportaciones de procedencia sin verificar. Mantener los fixtures y resultados identificados por ejecución, commit base y cambios locales.
+4. Autorizar por separado las ejecuciones futuras. Antes de autorizar integrar o abrir SQLite, guardar evidencia del control de rutas y, si se propone un semáforo de arranque, comprobar primero un preflight sin JDBC. Detener ante cualquier ruta fuera del entorno, uso de datos reales, fallback, incertidumbre de precedencia o necesidad de permisos adicionales.
+
+### Capas de verificación
+
+| Tipo | Reutilizar | Añadir y comprobar |
+|---|---|---|
+| Unitarias y regresión | `CalculadoraReciboTest`, `ReciboServiceTest`, `HorasQuincenaServiceTest`, `HorasExtraReglaTest`, `HorasPapelReglaTest`, `NovedadesQuincenaTest`, `ParametroNominaServiceTest` | Ensamblaje RN/HEN, quincena parcial, tarifas, fracciones, negativos y redondeos. Comparar entradas, conceptos, totales y neto. |
+| Integración SQLite | `LecturaServiceUtilidadTest`, pruebas de edición/intercambio de programación como caracterización | Atomicidad de lectura, copia y auditoría; cambio mínimo de semana y rollback; FK por conexión. La prueba `MisGastosApplicationTests` exige revisar aislamiento antes de habilitarla. |
+| Migraciones | Historial V1–V17 como referencia | Crear sintéticos vacíos y antiguos, comparar metadatos, probar falta de recurso, historial extraño, huérfanos, error intermedio e instalación sin plantilla. |
+| Respaldo y restauración | Contrato de DT-001 y SEG-005 | Fallos en cada transición, WAL, candidato no confirmado, restauración incompatible y original recuperable. |
+| Seguridad | Matriz SEG-001–003 | Roles y sesion activa, revocación, rate limit, validación de logs y ACL, denegación destructiva por UI y servicio. |
+| Excel y PDF | `TurnosImportServiceTest`, `TurnosExportServiceTest`, `ReciboExportacionServiceTest`, `ComprobanteNominaServiceTest`, `ReciboPdfTest` | Libros externos sintéticos, errores de recurso y reintento, estado de filtros, contenido y totales entre formatos. |
+| Rendimiento | Rutas priorizadas por DT-010 | Medir conteo SQL, plan en base sintética, tiempo en hilo JavaFX y latencia de interacción, heap y tamaño de salida. Comparar antes/después con la misma carga, sin imponer objetivos cuantitativos sin línea base. |
+
+## Control de cambios y recuperación
+
+1. Consultar estado, HEAD y diferencias de Git por alcance. Registrar archivos modificados o sin seguimiento por el usuario. No mover, esconder, sobrescribir o revertir trabajo preexistente.
+2. Identificar la línea base como **HEAD más estado local**. Guardar evidencia de qué fixtures y cambios pertenecen a la intervención. Si se necesita una línea base versionada o ámbito aislado adicional, acordarlo antes de implementar.
+3. Implementar una tarea o un segmento revisable. Registrar resultado esperado, reglas afectadas, decisión, alcance de archivos y rollback antes de editar. Revisar el diff antes de aceptar.
+4. Validar en entorno sintético conforme a las dependencias del backlog. Comparar resultados y registrar pruebas ejecutadas, alcance pendiente y cualquier diferencia intencional.
+5. Recuperar cambios de código por parche inverso acotado al cambio propio, previa comprobación del diff. Si hay cambios de datos en una futura ejecución, restaurar una instantánea validada con el procedimiento aprobado o aplicar una migración correctiva autorizada. No improvisar un downgrade sobre datos ya migrados.
+6. Actualizar documentación del caso de uso, decisión, pruebas y estado. Mantener `AGENTS.md` sincronizado solo si cambian protocolo o puntos de navegación. No registrar como resuelto un hallazgo sin evidencia.
+
+## Quick Wins
+
+- **[TASK-025](#task-025):** invalidar la exportación del resultado anterior ante filtros inválidos o error.
+- **[TASK-026](#task-026):** cierre garantizado de recursos de Excel y PDF en las rutas comprobadas.
+- **[TASK-027](#task-027):** retirar comentarios obsoletos tras comprobar el equivalente; cualquier retiro de código activo queda sujeto a referencias FXML/Spring y pruebas.
+
+No anteceden a los controles críticos de protección e integridad. Pueden prepararse en paralelo tras el aislamiento si no desplazan el bloque P0.
+
+## Primera intervención — TASK-001
+
+**Objetivo y justificación.** Crear un preflight verificable antes de que se inicialice Spring, JDBC o el launcher de pruebas. Es el prerrequisito de los ensayos que permiten cerrar DT-001, DT-002 y DT-003 sin tocar una instalación real.
+
+**Archivos a revisar.** [MisGastosLauncher.java](../../src/main/java/com/misgastos/MisGastosLauncher.java#L104), [MisGastosApplication.java](../../src/main/java/com/misgastos/MisGastosApplication.java#L54), [SQLiteConfig.java](../../src/main/java/com/misgastos/config/SQLiteConfig.java#L17), [configuración de referencia](../../src/main/resources/application.properties) y puntos de entrada bajo `src/test/java` y recursos de prueba, si existen. Revisar estos archivos de producción solo para identificar rutas y precedencia.
+
+**Cambios que podrán autorizarse después.** Un preflight, fixtures y configuración exclusivamente de pruebas dentro de la raíz acordada y, si se solicita, el ajuste de documentación pertinente. La ubicación exacta y cualquier cambio de arranque de prueba se aprueban como parte de esa intervención.
+
+**Cambios prohibidos.** Abrir, copiar o reutilizar la base real; usar una plantilla de origen no acreditado; cambiar arranque, configuración, esquema, reglas o archivos de producción; habilitar una ejecución que pueda iniciar Spring o JDBC antes de superar la comprobación.
+
+**Aceptación verificable.**
+
+1. El preflight acepta únicamente un destino SQLite sintético en una raíz temporal identificada. Registra rutas efectivas de base, plantilla, WAL/SHM, respaldos, restauración pendiente y exportaciones, junto con el aislamiento de preferencias.
+2. Ausencia de configuración, URL ambigua, override heredado, enlace o ruta fuera del directorio y pendiente de procedencia incierta se rechazan **antes de abrir JDBC**, iniciar Spring o copiar archivos.
+3. Los casos positivos y negativos del preflight son ejecutables sin una base real. La ejecución integrada queda bloqueada hasta comprobar el aislamiento y recibir autorización específica.
+4. Queda evidencia de la raíz y el perfil de prueba elegidos, el HEAD, los cambios preexistentes y la lista de entradas que podrán ejecutarse.
+
+**Cuándo detenerse.** Si hay una ruta no identificada, una preferencia compartida, un fallback al launcher habitual, un fixture de origen incierto, un cambio necesario en producción o falta de autorización para probar. Documentar el punto exacto y conservar cerrada la ejecución.
+
+**Prompt breve para la ejecución posterior.**
+
+> Implementa TASK-001 en la infraestructura de pruebas autorizada. Crea un preflight previo a Spring, JDBC y cualquier copia. Permite solo destinos sintéticos dentro de una raíz aislada, verifica precedencias y rechaza rutas externas o ambiguas. Conserva cambios ajenos y no abras ni uses bases, plantillas o preferencias reales. Ejecuta solo verificaciones expresamente autorizadas y entrega evidencia de aceptación o del bloqueo.

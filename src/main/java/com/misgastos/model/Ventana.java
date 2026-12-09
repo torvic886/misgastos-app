@@ -16,6 +16,7 @@ public enum Ventana {
     BILLETEROS("Billeteros", "PERSONAS", "/fxml/gestion-billeteros.fxml"),
     REPORTES_BILLETEROS("Reportes Billeteros", "PERSONAS", "/fxml/reportes-billeteros.fxml"),
     TURNOS("Turnos", "PERSONAS", "/fxml/gestion-turnos.fxml"),
+    NOMINA("Nómina", "PERSONAS", "/fxml/nomina.fxml"),
     MAQUINAS("Máquinas", "MAQUINAS", "/fxml/gestion-maquinas.fxml"),
     CONTADORES("Contadores", "MAQUINAS", "/fxml/contadores.fxml"),
     PRESUPUESTOS("Presupuestos", "SISTEMA", "/fxml/presupuestos.fxml"),
@@ -65,6 +66,7 @@ public enum Ventana {
         EnumSet<Ventana> todas = EnumSet.allOf(Ventana.class);
         if (!"ADMIN_GENERAL".equals(rol)) {
             todas.remove(USUARIOS);
+            todas.remove(NOMINA);
         }
         return todas;
     }
@@ -117,6 +119,7 @@ public enum Ventana {
         }
         Set<Ventana> resultado = desdeTexto(permisosGuardados);
         resultado.remove(USUARIOS);
+        resultado.remove(NOMINA);
         return resultado;
     }
 }

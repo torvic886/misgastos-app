@@ -1,6 +1,7 @@
 package com.misgastos.service;
 
 import com.misgastos.model.Descanso;
+import com.misgastos.model.DiaSemanaEs;
 import com.misgastos.model.Empleado;
 import com.misgastos.model.EncargadaSemana;
 import com.misgastos.model.Festivo;
@@ -104,11 +105,13 @@ public class ProgramacionService {
 	private final AuditoriaService auditoriaService;
 	private final HorarioEspecialService horarioEspecialService;
 	private final NovedadService novedadService;
+	private final PreferenciaService preferenciaService;
 
 	public ProgramacionService(ProgramacionRepository programacionRepository, DescansoRepository descansoRepository,
 			EncargadaSemanaRepository encargadaSemanaRepository, FestivoService festivoService,
 			EmpleadoService empleadoService, TurnoService turnoService, AuditoriaService auditoriaService,
-			HorarioEspecialService horarioEspecialService, NovedadService novedadService) {
+			HorarioEspecialService horarioEspecialService, NovedadService novedadService,
+			PreferenciaService preferenciaService) {
 		this.programacionRepository = programacionRepository;
 		this.descansoRepository = descansoRepository;
 		this.encargadaSemanaRepository = encargadaSemanaRepository;
@@ -118,6 +121,187 @@ public class ProgramacionService {
 		this.auditoriaService = auditoriaService;
 		this.horarioEspecialService = horarioEspecialService;
 		this.novedadService = novedadService;
+		this.preferenciaService = preferenciaService;
+	}
+
+	private static final String[] DIAS_ES = { "lunes", "martes", "miércoles", "jueves", "viernes", "sábado",
+			"domingo" };
+
+	/**
+	 * Avisos suaves de descanso de la semana (lunes a domingo). Nunca bloquean. No
+	 * avisa a quien tiene una celda vacía esa semana ni a quien tiene incapacidad,
+	 * vacaciones, permiso o falta. A: tiene días preferidos y no descansa ninguno
+	 * (salvo que descanse el domingo). B: descansa el domingo y además entre
+	 * semana. C: rotativo sin ningún descanso, o con más de uno entre semana.
+	 */
+	private void avisosDescanso(LocalDate lunes, List<Asignacion> celdas, Map<Long, Empleado> empleados,
+			List<Novedad> novedadesSemana, List<Aviso> avisos) {
+		Map<Long, Set<String>> preferidos = preferenciaService.diasDeTodos();
+		// Quiénes descansaron el domingo de la semana anterior (lo que ya está
+		// guardado)
+		Set<Long> descansaronDomingoAnterior = new HashSet<>();
+		LocalDate domingoAnterior = lunes.minusDays(1);
+		for (Descanso ds : descansoRepository.findByFechaBetweenOrderByFechaAsc(domingoAnterior, domingoAnterior)) {
+			descansaronDomingoAnterior.add(ds.getEmpleado().getId());
+		}
+		log.debug("Descansaron el domingo anterior ({}): {} personas", domingoAnterior,
+				descansaronDomingoAnterior.size());
+		List<Empleado> personas = empleados.values().stream()
+				.sorted(Comparator.comparing(Empleado::getNombre, String.CASE_INSENSITIVE_ORDER)).toList();
+
+		for (Empleado e : personas) {
+			if (!e.vigenteEn(lunes) || !e.vigenteEn(lunes.plusDays(6))) {
+				continue;
+			}
+			Map<Integer, Asignacion> propias = new HashMap<>();
+			for (Asignacion a : celdas) {
+				if (a.empleadoId().equals(e.getId())) {
+					propias.put((int) (a.fecha().toEpochDay() - lunes.toEpochDay()), a);
+				}
+			}
+			boolean completa = true;
+			boolean conNovedad = false;
+			List<Integer> descansos = new ArrayList<>();
+			for (int d = 0; d < 7; d++) {
+				Asignacion a = propias.get(d);
+				if (a == null) {
+					completa = false;
+					break;
+				}
+				if (a.esDescanso()) {
+					descansos.add(d);
+				}
+				if (tieneNovedadQueQuitaTurno(novedadesSemana, e.getId(), lunes.plusDays(d))) {
+					conNovedad = true;
+				}
+			}
+			if (!completa || conNovedad) {
+				continue;
+			}
+
+			boolean domingoDescansa = descansos.contains(6);
+			List<Integer> entreSemana = descansos.stream().filter(d -> d < 6).toList();
+			String nombre = e.getNombre();
+
+			// A: días preferidos sin cumplir
+			Set<String> deseados = preferidos.getOrDefault(e.getId(), Set.of());
+			if (!deseados.isEmpty() && !domingoDescansa) {
+				boolean descansaAlguno = false;
+				for (int d : entreSemana) {
+					if (deseados.contains(DiaSemanaEs.values()[d].name())) {
+						descansaAlguno = true;
+					}
+				}
+				if (!descansaAlguno) {
+					int primero = DiaSemanaEs.valueOf(deseados.iterator().next()).ordinal();
+					String mensaje;
+					if (deseados.size() == 1) {
+						mensaje = nombre + " prefiere descansar el " + DIAS_ES[primero]
+								+ " y no descansa ese día esta semana";
+					} else {
+						mensaje = nombre + " no descansa ninguno de sus días preferidos (" + deseados.stream()
+								.map(x -> DIAS_ES[DiaSemanaEs.valueOf(x).ordinal()]).collect(Collectors.joining(", "))
+								+ ") esta semana";
+					}
+					avisos.add(new Aviso(lunes.plusDays(primero), mensaje));
+				}
+			}
+
+			// B: descansa el domingo y además entre semana
+			if (domingoDescansa && !entreSemana.isEmpty()) {
+				avisos.add(new Aviso(lunes.plusDays(6),
+						nombre + " descansa el domingo y también " + (entreSemana.size() == 1 ? "el " : "los ")
+								+ entreSemana.stream().map(d -> DIAS_ES[d]).collect(Collectors.joining(", "))));
+			}
+
+			// D: rotativo que descansa dos domingos seguidos
+			if (!e.isEsEncargada() && domingoDescansa && descansaronDomingoAnterior.contains(e.getId())) {
+				avisos.add(new Aviso(lunes.plusDays(6),
+						nombre + " descansó el domingo anterior y vuelve a descansar este domingo"));
+			}
+
+			// C: sin descanso, o con más de uno entre semana (rotativos y encargadas)
+			if (descansos.isEmpty()) {
+				avisos.add(new Aviso(lunes.plusDays(6), nombre + " no tiene descanso esta semana"));
+			} else if (entreSemana.size() > 1) {
+				avisos.add(new Aviso(lunes.plusDays(entreSemana.get(1)),
+						nombre + " tiene " + entreSemana.size() + " descansos entre semana"));
+			}
+
+			// E: encargada sin descanso, sugerir el domingo según el historial
+			if (e.isEsEncargada() && descansos.isEmpty()) {
+				avisoEncargadaDomingo(lunes, e, personas, celdas, descansaronDomingoAnterior, avisos);
+			}
+		}
+	}
+
+	/**
+	 * Aviso E: una encargada sin ningún descanso en la semana. Si la otra encargada
+	 * descansa entre semana, a esta le toca el domingo. Si ninguna de las dos
+	 * descansa, decide el historial de los últimos 8 domingos. Solo sugiere, nunca
+	 * bloquea.
+	 */
+	private void avisoEncargadaDomingo(LocalDate lunes, Empleado e, List<Empleado> personas, List<Asignacion> celdas,
+			Set<Long> descansaronDomingoAnterior, List<Aviso> avisos) {
+		Empleado otra = null;
+		for (Empleado p : personas) {
+			if (p.isEsEncargada() && !p.getId().equals(e.getId())) {
+				otra = p;
+				break;
+			}
+		}
+		if (otra == null || !otra.vigenteEn(lunes) || !otra.vigenteEn(lunes.plusDays(6))) {
+			log.debug("Aviso E omitido para {}: no hay otra encargada vigente toda la semana", e.getNombre());
+			return;
+		}
+		Long otraId = otra.getId();
+		int vistas = 0;
+		boolean otraEntreSemana = false;
+		boolean otraDomingo = false;
+		for (Asignacion a : celdas) {
+			if (a.empleadoId().equals(otraId)) {
+				vistas++;
+				if (a.esDescanso()) {
+					int d = (int) (a.fecha().toEpochDay() - lunes.toEpochDay());
+					if (d < 6) {
+						otraEntreSemana = true;
+					} else {
+						otraDomingo = true;
+					}
+				}
+			}
+		}
+		if (vistas < 7) {
+			log.debug("Aviso E omitido para {}: la semana de {} está incompleta", e.getNombre(), otra.getNombre());
+			return;
+		}
+		LocalDate domingo = lunes.plusDays(6);
+		if (otraEntreSemana) {
+			avisos.add(new Aviso(domingo, e.getNombre() + " no tiene descanso esta semana y " + otra.getNombre()
+					+ " ya descansa entre semana: le toca descansar el domingo"));
+			return;
+		}
+		if (otraDomingo) {
+			log.debug("Aviso E omitido para {}: {} ya descansa el domingo", e.getNombre(), otra.getNombre());
+			return;
+		}
+		// Las dos sin descanso: decide el último domingo descansado (mismo criterio del
+		// botón)
+		Map<Long, HistorialDomingo> hist = historialDomingos(lunes);
+		boolean ella = prioridadDomingo(hist).compare(e.getId(), otraId) < 0;
+		HistorialDomingo hMia = hist.getOrDefault(e.getId(), SIN_HISTORIAL);
+		HistorialDomingo hOtra = hist.getOrDefault(otraId, SIN_HISTORIAL);
+		boolean empate = java.util.Objects.equals(hMia.ultimo(), hOtra.ultimo()) && hMia.total() == hOtra.total();
+		String motivo = "(último domingo descansado: " + e.getNombre() + " " + textoUltimoDomingo(hMia) + "; "
+				+ otra.getNombre() + " " + textoUltimoDomingo(hOtra) + (empate ? "; empate: se sugiere por orden" : "")
+				+ ")";
+		log.debug("Aviso E {} vs {}: sugerida={}", e.getNombre(), otra.getNombre(), ella);
+		if (ella) {
+			avisos.add(new Aviso(domingo,
+					"Ninguna encargada descansa esta semana: según el historial le toca a " + e.getNombre()
+							+ " el domingo " + motivo + ". " + otra.getNombre()
+							+ " necesita su descanso entre semana"));
+		}
 	}
 
 	/**
@@ -396,6 +580,7 @@ public class ProgramacionService {
 				}
 			}
 		}
+		avisosDescanso(lunes, celdas, empleados, novedadesSemana, avisos);
 		log.debug("Avisos de la semana del {}: {}", lunes, avisos.size());
 		return avisos;
 	}
@@ -541,6 +726,234 @@ public class ProgramacionService {
 		}
 		log.debug("Cobertura de novedades de la semana del {}: {} cambios propuestos", lunes, resultado.size());
 		return resultado;
+	}
+	// ====================== INTERCAMBIO DE DESCANSOS ======================
+
+	/**
+	 * Intercambio entre una encargada sin descanso y el rotativo que descansa el
+	 * domingo. La encargada pasa a Des el domingo y trabaja el día sobrante con
+	 * turnoEncargadaSobrante. El rotativo pasa a Des el día sobrante y el domingo
+	 * toma turnoRotativoDomingo (el que tenía la encargada).
+	 */
+	public record IntercambioDescanso(Long encargadaId, Long rotativoId, LocalDate diaSobrante, LocalDate domingo,
+			Long turnoEncargadaSobrante, Long turnoRotativoDomingo) {
+	}
+
+	/** propuesta null = no hay intercambio; mensaje dice por qué. */
+	public record ResultadoIntercambio(IntercambioDescanso propuesta, String mensaje) {
+	}
+
+	private record HistorialDomingo(LocalDate ultimo, int total) {
+	}
+
+	private static final HistorialDomingo SIN_HISTORIAL = new HistorialDomingo(null, 0);
+
+	private static ResultadoIntercambio sinIntercambio(String mensaje) {
+		return new ResultadoIntercambio(null, mensaje);
+	}
+
+	/**
+	 * Último domingo descansado y total de domingos, por empleado, antes de la
+	 * fecha.
+	 */
+	private Map<Long, HistorialDomingo> historialDomingos(LocalDate antesDe) {
+		Map<Long, LocalDate> ultimo = new HashMap<>();
+		Map<Long, Integer> total = new HashMap<>();
+		for (Descanso ds : descansoRepository.findAll()) {
+			if (ds.getFecha().getDayOfWeek() != DayOfWeek.SUNDAY || !ds.getFecha().isBefore(antesDe)) {
+				continue;
+			}
+			Long id = ds.getEmpleado().getId();
+			ultimo.merge(id, ds.getFecha(), (a, b) -> a.isAfter(b) ? a : b);
+			total.merge(id, 1, Integer::sum);
+		}
+		Map<Long, HistorialDomingo> resultado = new HashMap<>();
+		for (Map.Entry<Long, LocalDate> en : ultimo.entrySet()) {
+			resultado.put(en.getKey(), new HistorialDomingo(en.getValue(), total.get(en.getKey())));
+		}
+		return resultado;
+	}
+
+	/**
+	 * Orden de prioridad para descansar el domingo: primero quien nunca ha
+	 * descansado un domingo, luego quien lleva más tiempo (último domingo más
+	 * antiguo), luego quien ha descansado menos domingos y por último el id menor.
+	 * Lo usan el aviso E y el botón de intercambio para que nunca se contradigan.
+	 */
+	private Comparator<Long> prioridadDomingo(Map<Long, HistorialDomingo> hist) {
+		return (x, y) -> {
+			HistorialDomingo hx = hist.getOrDefault(x, SIN_HISTORIAL);
+			HistorialDomingo hy = hist.getOrDefault(y, SIN_HISTORIAL);
+			if (hx.ultimo() == null && hy.ultimo() != null) {
+				return -1;
+			}
+			if (hx.ultimo() != null && hy.ultimo() == null) {
+				return 1;
+			}
+			if (hx.ultimo() != null) {
+				int c = hx.ultimo().compareTo(hy.ultimo());
+				if (c != 0) {
+					return c;
+				}
+			}
+			int c = Integer.compare(hx.total(), hy.total());
+			return c != 0 ? c : x.compareTo(y);
+		};
+	}
+
+	/** Texto corto del último domingo descansado, para los avisos. */
+	private static String textoUltimoDomingo(HistorialDomingo h) {
+		if (h.ultimo() == null) {
+			return "nunca ha descansado domingo";
+		}
+		return String.format("%02d/%02d/%d (%d en total)", h.ultimo().getDayOfMonth(), h.ultimo().getMonthValue(),
+				h.ultimo().getYear(), h.total());
+	}
+
+	/**
+	 * Propone el intercambio de descansos de la semana. Solo calcula sobre las
+	 * celdas recibidas: no guarda nada. Si no aplica, devuelve el motivo.
+	 */
+	@Transactional(readOnly = true)
+	public ResultadoIntercambio proponerIntercambio(LocalDate lunes, List<Asignacion> asignaciones) {
+		if (lunes == null || lunes.getDayOfWeek() != DayOfWeek.MONDAY) {
+			throw new RuntimeException("La semana debe empezar un lunes");
+		}
+		List<Asignacion> celdas = asignaciones == null ? List.of() : asignaciones;
+		Map<String, List<Novedad>> novedades = novedadesDeSemana(lunes);
+		List<Empleado> vigentes = empleadoService.listarTodos().stream()
+				.filter(e -> e.vigenteEn(lunes) && e.vigenteEn(lunes.plusDays(6)))
+				.sorted(Comparator.comparing(Empleado::getId)).toList();
+
+		Map<Long, Asignacion[]> filas = new HashMap<>();
+		for (Empleado e : vigentes) {
+			filas.put(e.getId(), new Asignacion[7]);
+		}
+		for (Asignacion a : celdas) {
+			Asignacion[] fila = filas.get(a.empleadoId());
+			int d = (int) (a.fecha().toEpochDay() - lunes.toEpochDay());
+			if (fila != null && d >= 0 && d <= 6) {
+				fila[d] = a;
+			}
+		}
+		for (Empleado e : vigentes) {
+			for (int d = 0; d < 7; d++) {
+				if (filas.get(e.getId())[d] == null) {
+					log.debug("Intercambio omitido: celda vacía de {} el día {}", e.getNombre(), d);
+					return sinIntercambio(
+							"La semana está incompleta: complete todas las celdas antes de sugerir el intercambio.");
+				}
+			}
+		}
+
+		// Encargadas sin ningún descanso y sin novedad que quite turno
+		List<Empleado> sinDescanso = new ArrayList<>();
+		for (Empleado e : vigentes) {
+			if (!e.isEsEncargada()) {
+				continue;
+			}
+			boolean descansa = false;
+			boolean novedad = false;
+			for (int d = 0; d < 7; d++) {
+				if (filas.get(e.getId())[d].esDescanso()) {
+					descansa = true;
+				}
+				if (tipoQueAfecta(novedades, lunes.plusDays(d), e.getId()) != null) {
+					novedad = true;
+				}
+			}
+			if (!descansa && !novedad) {
+				sinDescanso.add(e);
+			}
+		}
+		if (sinDescanso.isEmpty()) {
+			return sinIntercambio("Ninguna encargada está sin descanso esta semana: no hay nada que intercambiar.");
+		}
+
+		// Días de lunes a jueves en los que nadie descansa
+		List<Integer> diasSobrantes = new ArrayList<>();
+		for (int d = 0; d < 4; d++) {
+			boolean alguien = false;
+			for (Empleado e : vigentes) {
+				if (filas.get(e.getId())[d].esDescanso()) {
+					alguien = true;
+				}
+			}
+			if (!alguien) {
+				diasSobrantes.add(d);
+			}
+		}
+		if (diasSobrantes.isEmpty()) {
+			return sinIntercambio("No hay un día de lunes a jueves sin descanso: nada que intercambiar.");
+		}
+		if (diasSobrantes.size() > 1 && sinDescanso.size() == 1) {
+			return sinIntercambio("Hay más de un día de lunes a jueves sin descanso: ajústelo a mano.");
+		}
+
+		// Quién descansa el domingo
+		List<Empleado> enDomingo = new ArrayList<>();
+		for (Empleado e : vigentes) {
+			if (filas.get(e.getId())[6].esDescanso()) {
+				enDomingo.add(e);
+			}
+		}
+		if (enDomingo.size() != 1) {
+			return sinIntercambio("El domingo descansan " + enDomingo.size()
+					+ " personas: el intercambio solo aplica con una. Ajústelo a mano.");
+		}
+		Empleado rot = enDomingo.get(0);
+		if (rot.isEsEncargada()) {
+			return sinIntercambio("El domingo ya lo tiene " + rot.getNombre() + ": no se propone intercambio.");
+		}
+
+		// Si las dos encargadas están sin descanso, decide el historial de domingos
+		Empleado enc = sinDescanso.get(0);
+		if (sinDescanso.size() > 1) {
+			Map<Long, HistorialDomingo> hist = historialDomingos(lunes);
+			Comparator<Long> prioridad = prioridadDomingo(hist);
+			for (Empleado c : sinDescanso) {
+				if (prioridad.compare(c.getId(), enc.getId()) < 0) {
+					enc = c;
+				}
+			}
+			log.debug("Intercambio: las dos encargadas sin descanso, el historial elige a {}", enc.getNombre());
+		}
+
+		int x = diasSobrantes.get(0);
+		LocalDate diaX = lunes.plusDays(x);
+		LocalDate domingo = lunes.plusDays(6);
+		if (tipoQueAfecta(novedades, diaX, rot.getId()) != null
+				|| tipoQueAfecta(novedades, domingo, rot.getId()) != null) {
+			return sinIntercambio(rot.getNombre() + " tiene una novedad que le quita el turno: ajústelo a mano.");
+		}
+
+		// Turno de la encargada el día sobrante: el que deje los cupos 2+2
+		Long turnoEncX = filas.get(enc.getId())[x].turnoId();
+		Long turnoRotX = filas.get(rot.getId())[x].turnoId();
+		Long turnoEncDomingo = filas.get(enc.getId())[6].turnoId();
+		Long nuevoX = turnoEncX;
+		if (turnoEncX != null && turnoRotX != null && !turnoEncX.equals(turnoRotX)) {
+			int nEnc = 0;
+			int nRot = 0;
+			for (Empleado o : vigentes) {
+				if (o.getId().equals(enc.getId()) || o.getId().equals(rot.getId())) {
+					continue;
+				}
+				Long t = filas.get(o.getId())[x].turnoId();
+				if (turnoEncX.equals(t)) {
+					nEnc++;
+				} else if (turnoRotX.equals(t)) {
+					nRot++;
+				}
+			}
+			if (nRot < nEnc) {
+				nuevoX = turnoRotX;
+			}
+		}
+		log.debug("Intercambio propuesto en la semana del {}: {} y {}, día sobrante {}", lunes, enc.getNombre(),
+				rot.getNombre(), diaX);
+		return new ResultadoIntercambio(
+				new IntercambioDescanso(enc.getId(), rot.getId(), diaX, domingo, nuevoX, turnoEncDomingo), "");
 	}
 
 	// ====================== PARTE 3: GUARDAR SEMANA ======================
@@ -797,6 +1210,90 @@ public class ProgramacionService {
 		log.debug("Recálculo de la semana del {} aplicado", lunes);
 		return cambios.size();
 	}
+	
+
+    // ====================== EDITAR UN DÍA (horas reales) ======================
+
+    private static final int MAX_MOTIVO = 200;
+
+    /** Más de 12 horas seguidas: la pantalla avisa, pero no bloquea. */
+    public static final int MINUTOS_AVISO = 12 * 60;
+
+    /** Minutos entre entrada y salida. Si la salida es menor, termina al día siguiente (17:00 a 00:30 = 7 h 30). */
+    public static int minutosTrabajados(LocalTime entrada, LocalTime salida) {
+        int minutos = (salida.toSecondOfDay() - entrada.toSecondOfDay()) / 60;
+        return minutos <= 0 ? minutos + 24 * 60 : minutos;
+    }
+
+    /**
+     * Cambia las horas reales de una persona en un día (no cambia el turno). Devuelve false si no había nada
+     * que cambiar. El motivo es opcional y solo va al Registro de cambios.
+     */
+    public boolean editarHorasDia(Long programacionId, LocalTime entrada, LocalTime salida, String motivo) {
+        if (entrada == null || salida == null) {
+            throw new RuntimeException("La hora de entrada y la de salida son obligatorias");
+        }
+        if (entrada.equals(salida)) {
+            throw new RuntimeException("La entrada y la salida no pueden ser iguales");
+        }
+        String motivoLimpio = motivo == null ? "" : motivo.trim().replaceAll("\\s+", " ");
+        if (motivoLimpio.length() > MAX_MOTIVO) {
+            throw new RuntimeException("El motivo no puede pasar de " + MAX_MOTIVO + " caracteres");
+        }
+        Programacion p = obtenerFilaDia(programacionId);
+        if (Objects.equals(p.getHoraEntrada(), entrada) && Objects.equals(p.getHoraSalida(), salida)) {
+            log.debug("Editar día: fila {} sin cambios, no se guarda", programacionId);
+            return false;
+        }
+        String antes = p.getHoraEntrada() + "-" + p.getHoraSalida();
+        p.setHoraEntrada(entrada);
+        p.setHoraSalida(salida);
+        programacionRepository.save(p);
+
+        String detalle = textoDia(p) + ": " + antes + " → " + entrada + "-" + salida
+                + (motivoLimpio.isEmpty() ? "" : ". Motivo: " + motivoLimpio);
+        auditoriaService.registrarCambio("EDITAR_HORAS_DIA", detalle);
+        log.info("Horas de un día editadas");
+        log.debug("Horas editadas: fila {}, {}", programacionId, detalle);
+        return true;
+    }
+
+    /** Devuelve las horas de esa fila al horario del turno para ese día (base, sábado, domingo o festivo). */
+    public boolean restablecerHorasDia(Long programacionId) {
+        Programacion p = obtenerFilaDia(programacionId);
+        HorarioEspecialService.Horario h = horarioEspecialService.horarioDelDia(p.getTurno(), p.getFecha(),
+                festivoService.esFestivo(p.getFecha()));
+        if (Objects.equals(h.inicio(), p.getHoraEntrada()) && Objects.equals(h.fin(), p.getHoraSalida())) {
+            log.debug("Restablecer día: fila {} ya tiene el horario del turno", programacionId);
+            return false;
+        }
+        String antes = p.getHoraEntrada() + "-" + p.getHoraSalida();
+        p.setHoraEntrada(h.inicio());
+        p.setHoraSalida(h.fin());
+        programacionRepository.save(p);
+
+        String detalle = textoDia(p) + ": " + antes + " → " + h.inicio() + "-" + h.fin() + " (horario del turno)";
+        auditoriaService.registrarCambio("RESTABLECER_HORAS_DIA", detalle);
+        log.info("Horas de un día restablecidas al horario del turno");
+        log.debug("Horas restablecidas: fila {}, {}", programacionId, detalle);
+        return true;
+    }
+
+    private Programacion obtenerFilaDia(Long programacionId) {
+        if (programacionId == null) {
+            throw new RuntimeException("Falta indicar el día que se edita");
+        }
+        return programacionRepository.findById(programacionId).orElseThrow(() -> {
+            log.warn("Editar día: la fila ya no existe");
+            log.debug("Fila de programacion inexistente: id {}", programacionId);
+            return new RuntimeException("Ese día ya no está en la programación; actualiza el calendario");
+        });
+    }
+
+    private String textoDia(Programacion p) {
+        return p.getFecha().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) + " " + p.getEmpleado().getNombre()
+                + " (" + p.getTurno().getNombre() + ")";
+    }
 
 	/**
 	 * 0 = encargada de la semana en ese turno, 1 = otra encargada, 2 = rotativo.

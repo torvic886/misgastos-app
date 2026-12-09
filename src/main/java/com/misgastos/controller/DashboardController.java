@@ -71,6 +71,7 @@ public class DashboardController {
     @FXML private Button btnToggleMenu;
     @FXML private Button btnMaquinas;
     @FXML private Button btnTurnos;
+    @FXML private Button btnNomina;
     @FXML private Button btnContadores;
     @FXML private Label lblGrupoMaquinas;
     @FXML private Label lblGrupoGastos;
@@ -207,6 +208,7 @@ public class DashboardController {
             case MAQUINAS -> btnMaquinas;
             case CONTADORES -> btnContadores;
             case TURNOS -> btnTurnos;
+            case NOMINA -> btnNomina;
         };
     }
 
@@ -281,6 +283,7 @@ public class DashboardController {
             case MAQUINAS -> handleMaquinas();
             case CONTADORES -> handleContadores();
             case TURNOS -> handleTurnos();
+            case NOMINA -> handleNomina();
             case PRESUPUESTOS -> handlePresupuestos();
             case REGISTRO_CAMBIOS -> handleRegistroCambios();
             case CORREGIR_DATOS -> handleCorregirDatos();
@@ -448,6 +451,12 @@ public class DashboardController {
             btnUsuarios.setVisible(false);
             btnUsuarios.setManaged(false);
             log.debug("Opción Usuarios oculta: el rol {} no es Administrador general", rol);
+        }
+
+        if (!esAdministradorGeneral() && btnNomina != null) {
+            btnNomina.setVisible(false);
+            btnNomina.setManaged(false);
+            log.debug("Opción Nómina oculta: el rol {} no es Administrador general", rol);
         }
     }
 
@@ -728,6 +737,19 @@ public class DashboardController {
         log.debug("Navegando a Turnos");
         establecerBotonActivo(btnTurnos);
         cargarVista("/fxml/gestion-turnos.fxml");
+    }
+    
+
+    @FXML
+    public void handleNomina() {
+        if (!permitida(Ventana.NOMINA)) {
+            log.warn("Intento de abrir Nómina sin ser Administrador general: usuario '{}'", username);
+            mostrarAlerta("Acceso Denegado", "Solo el Administrador general puede ver la nómina");
+            return;
+        }
+        log.debug("Navegando a Nómina");
+        establecerBotonActivo(btnNomina);
+        cargarVista("/fxml/nomina.fxml");
     }
     
     @FXML

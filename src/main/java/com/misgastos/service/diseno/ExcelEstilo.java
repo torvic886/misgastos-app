@@ -199,10 +199,11 @@ public class ExcelEstilo {
 
     /** Calcula las fórmulas, guarda el archivo y cierra el libro. */
     public void guardar(String ruta) throws IOException {
-        libro.getCreationHelper().createFormulaEvaluator().evaluateAll();
-        try (FileOutputStream salida = new FileOutputStream(ruta)) {
-            libro.write(salida);
+        try (XSSFWorkbook cerrar = libro) {
+            libro.getCreationHelper().createFormulaEvaluator().evaluateAll();
+            try (FileOutputStream salida = new FileOutputStream(ruta)) {
+                libro.write(salida);
+            }
         }
-        libro.close();
     }
 }

@@ -292,151 +292,151 @@ public class ReporteBilleteroService {
     }
     
     private void exportarExcel(List<FilaReporte> datos, String rutaArchivo, String titulo, String subtitulo, boolean acumulado) throws Exception {
-        XSSFWorkbook workbook = new XSSFWorkbook();
-        XSSFSheet sheet = workbook.createSheet("Reporte Billeteros");
+        try (XSSFWorkbook workbook = new XSSFWorkbook()) {
+            XSSFSheet sheet = workbook.createSheet("Reporte Billeteros");
         
-        XSSFCellStyle estiloTitulo = crearEstiloTitulo(workbook);
-        XSSFCellStyle estiloSubtitulo = crearEstiloSubtitulo(workbook);
-        XSSFCellStyle estiloEncabezado = crearEstiloEncabezado(workbook);
-        XSSFCellStyle estiloMoneda = crearEstiloMoneda(workbook);
-        XSSFCellStyle estiloTotal = crearEstiloTotal(workbook);
+            XSSFCellStyle estiloTitulo = crearEstiloTitulo(workbook);
+            XSSFCellStyle estiloSubtitulo = crearEstiloSubtitulo(workbook);
+            XSSFCellStyle estiloEncabezado = crearEstiloEncabezado(workbook);
+            XSSFCellStyle estiloMoneda = crearEstiloMoneda(workbook);
+            XSSFCellStyle estiloTotal = crearEstiloTotal(workbook);
         
-        int rowNum = 0;
+            int rowNum = 0;
         
-        // TÍTULO
-        Row rowTitulo = sheet.createRow(rowNum++);
-        org.apache.poi.ss.usermodel.Cell cellTitulo = rowTitulo.createCell(0);
-        cellTitulo.setCellValue(titulo);
-        cellTitulo.setCellStyle(estiloTitulo);
-        sheet.addMergedRegion(new CellRangeAddress(rowNum - 1, rowNum - 1, 0, 8));
+            // TÍTULO
+            Row rowTitulo = sheet.createRow(rowNum++);
+            org.apache.poi.ss.usermodel.Cell cellTitulo = rowTitulo.createCell(0);
+            cellTitulo.setCellValue(titulo);
+            cellTitulo.setCellStyle(estiloTitulo);
+            sheet.addMergedRegion(new CellRangeAddress(rowNum - 1, rowNum - 1, 0, 8));
         
-        // SUBTÍTULO CON FECHAS
-        Row rowSubtitulo = sheet.createRow(rowNum++);
-        org.apache.poi.ss.usermodel.Cell cellSubtitulo = rowSubtitulo.createCell(0);
-        cellSubtitulo.setCellValue(subtitulo);
-        cellSubtitulo.setCellStyle(estiloSubtitulo);
-        sheet.addMergedRegion(new CellRangeAddress(rowNum - 1, rowNum - 1, 0, 8));
+            // SUBTÍTULO CON FECHAS
+            Row rowSubtitulo = sheet.createRow(rowNum++);
+            org.apache.poi.ss.usermodel.Cell cellSubtitulo = rowSubtitulo.createCell(0);
+            cellSubtitulo.setCellValue(subtitulo);
+            cellSubtitulo.setCellStyle(estiloSubtitulo);
+            sheet.addMergedRegion(new CellRangeAddress(rowNum - 1, rowNum - 1, 0, 8));
         
-        rowNum++; // Espacio
+            rowNum++; // Espacio
         
-        // ENCABEZADOS
-        Row rowEncabezado = sheet.createRow(rowNum++);
-        String[] encabezados = {
-            "PERIODO", "BILL", "PREMIOS", "DIFERENCIA",
-            "GASTOS LOCAL", "PAGOS MANUEL", "INVERSIÓN", "GASTO TOTAL", "UTILIDAD NETA"
-        };
+            // ENCABEZADOS
+            Row rowEncabezado = sheet.createRow(rowNum++);
+            String[] encabezados = {
+                "PERIODO", "BILL", "PREMIOS", "DIFERENCIA",
+                "GASTOS LOCAL", "PAGOS MANUEL", "INVERSIÓN", "GASTO TOTAL", "UTILIDAD NETA"
+            };
         
-        for (int i = 0; i < encabezados.length; i++) {
-            org.apache.poi.ss.usermodel.Cell cell = rowEncabezado.createCell(i);
-            cell.setCellValue(encabezados[i]);
-            cell.setCellStyle(estiloEncabezado);
+            for (int i = 0; i < encabezados.length; i++) {
+                org.apache.poi.ss.usermodel.Cell cell = rowEncabezado.createCell(i);
+                cell.setCellValue(encabezados[i]);
+                cell.setCellStyle(estiloEncabezado);
+            }
+        
+            long totalBill = 0;
+            long totalPremios = 0;
+            long totalDiferencia = 0;
+            long totalGastosLocal = 0;
+            long totalPagosManuel = 0;
+            long totalInversion = 0;
+            long totalGastoTotal = 0;
+            long totalUtilidadNeta = 0;
+        
+            for (FilaReporte fila : datos) {
+                Row row = sheet.createRow(rowNum++);
+            
+                row.createCell(0).setCellValue(fila.periodo);
+            
+                org.apache.poi.ss.usermodel.Cell cellBill = row.createCell(1);
+                cellBill.setCellValue(fila.acumuladoBill);
+                cellBill.setCellStyle(estiloMoneda);
+            
+                org.apache.poi.ss.usermodel.Cell cellPremios = row.createCell(2);
+                cellPremios.setCellValue(fila.acumuladoPremios);
+                cellPremios.setCellStyle(estiloMoneda);
+            
+                org.apache.poi.ss.usermodel.Cell cellDif = row.createCell(3);
+                cellDif.setCellValue(fila.diferencia);
+                cellDif.setCellStyle(estiloMoneda);
+            
+                org.apache.poi.ss.usermodel.Cell cellGastos = row.createCell(4);
+                cellGastos.setCellValue(fila.gastosLocal);
+                cellGastos.setCellStyle(estiloMoneda);
+            
+                org.apache.poi.ss.usermodel.Cell cellPagos = row.createCell(5);
+                cellPagos.setCellValue(fila.pagosManuel);
+                cellPagos.setCellStyle(estiloMoneda);
+            
+                org.apache.poi.ss.usermodel.Cell cellInv = row.createCell(6);
+                cellInv.setCellValue(fila.inversion);
+                cellInv.setCellStyle(estiloMoneda);
+            
+                org.apache.poi.ss.usermodel.Cell cellGastoTotal = row.createCell(7);
+                cellGastoTotal.setCellValue(fila.gastoTotal);
+                cellGastoTotal.setCellStyle(estiloMoneda);
+            
+                org.apache.poi.ss.usermodel.Cell cellUtilidad = row.createCell(8);
+                cellUtilidad.setCellValue(fila.utilidadNeta);
+                cellUtilidad.setCellStyle(fila.utilidadNeta >= 0 ? estiloMoneda : estiloTotal);
+            
+                totalBill = acumulado ? fila.acumuladoBill : totalBill + fila.acumuladoBill;
+                totalPremios = acumulado ? fila.acumuladoPremios : totalPremios + fila.acumuladoPremios;
+                totalDiferencia = acumulado ? fila.diferencia : totalDiferencia + fila.diferencia;
+                totalGastosLocal = acumulado ? fila.gastosLocal : totalGastosLocal + fila.gastosLocal;
+                totalPagosManuel = acumulado ? fila.pagosManuel : totalPagosManuel + fila.pagosManuel;
+                totalInversion = acumulado ? fila.inversion : totalInversion + fila.inversion;
+                totalGastoTotal = acumulado ? fila.gastoTotal : totalGastoTotal + fila.gastoTotal;
+                totalUtilidadNeta = acumulado ? fila.utilidadNeta : totalUtilidadNeta + fila.utilidadNeta;
+            }
+        
+            if (!datos.isEmpty()) {
+                Row rowTotal = sheet.createRow(rowNum);
+            
+                org.apache.poi.ss.usermodel.Cell cellLabelTotal = rowTotal.createCell(0);
+                cellLabelTotal.setCellValue("TOTALES");
+                cellLabelTotal.setCellStyle(estiloTotal);
+            
+                org.apache.poi.ss.usermodel.Cell cellTotalBill = rowTotal.createCell(1);
+                cellTotalBill.setCellValue(totalBill);
+                cellTotalBill.setCellStyle(estiloTotal);
+            
+                org.apache.poi.ss.usermodel.Cell cellTotalPremios = rowTotal.createCell(2);
+                cellTotalPremios.setCellValue(totalPremios);
+                cellTotalPremios.setCellStyle(estiloTotal);
+            
+                org.apache.poi.ss.usermodel.Cell cellTotalDif = rowTotal.createCell(3);
+                cellTotalDif.setCellValue(totalDiferencia);
+                cellTotalDif.setCellStyle(estiloTotal);
+            
+                org.apache.poi.ss.usermodel.Cell cellTotalGastosLocal = rowTotal.createCell(4);
+                cellTotalGastosLocal.setCellValue(totalGastosLocal);
+                cellTotalGastosLocal.setCellStyle(estiloTotal);
+            
+                org.apache.poi.ss.usermodel.Cell cellTotalPagos = rowTotal.createCell(5);
+                cellTotalPagos.setCellValue(totalPagosManuel);
+                cellTotalPagos.setCellStyle(estiloTotal);
+            
+                org.apache.poi.ss.usermodel.Cell cellTotalInv = rowTotal.createCell(6);
+                cellTotalInv.setCellValue(totalInversion);
+                cellTotalInv.setCellStyle(estiloTotal);
+            
+                org.apache.poi.ss.usermodel.Cell cellTotalGastoTotal = rowTotal.createCell(7);
+                cellTotalGastoTotal.setCellValue(totalGastoTotal);
+                cellTotalGastoTotal.setCellStyle(estiloTotal);
+            
+                org.apache.poi.ss.usermodel.Cell cellTotalUtilidad = rowTotal.createCell(8);
+                cellTotalUtilidad.setCellValue(totalUtilidadNeta);
+                cellTotalUtilidad.setCellStyle(estiloTotal);
+            }
+        
+            for (int i = 0; i < 9; i++) {
+                sheet.autoSizeColumn(i);
+                sheet.setColumnWidth(i, sheet.getColumnWidth(i) + 1000);
+            }
+        
+            try (FileOutputStream outputStream = new FileOutputStream(rutaArchivo)) {
+                workbook.write(outputStream);
+            }
         }
-        
-        long totalBill = 0;
-        long totalPremios = 0;
-        long totalDiferencia = 0;
-        long totalGastosLocal = 0;
-        long totalPagosManuel = 0;
-        long totalInversion = 0;
-        long totalGastoTotal = 0;
-        long totalUtilidadNeta = 0;
-        
-        for (FilaReporte fila : datos) {
-            Row row = sheet.createRow(rowNum++);
-            
-            row.createCell(0).setCellValue(fila.periodo);
-            
-            org.apache.poi.ss.usermodel.Cell cellBill = row.createCell(1);
-            cellBill.setCellValue(fila.acumuladoBill);
-            cellBill.setCellStyle(estiloMoneda);
-            
-            org.apache.poi.ss.usermodel.Cell cellPremios = row.createCell(2);
-            cellPremios.setCellValue(fila.acumuladoPremios);
-            cellPremios.setCellStyle(estiloMoneda);
-            
-            org.apache.poi.ss.usermodel.Cell cellDif = row.createCell(3);
-            cellDif.setCellValue(fila.diferencia);
-            cellDif.setCellStyle(estiloMoneda);
-            
-            org.apache.poi.ss.usermodel.Cell cellGastos = row.createCell(4);
-            cellGastos.setCellValue(fila.gastosLocal);
-            cellGastos.setCellStyle(estiloMoneda);
-            
-            org.apache.poi.ss.usermodel.Cell cellPagos = row.createCell(5);
-            cellPagos.setCellValue(fila.pagosManuel);
-            cellPagos.setCellStyle(estiloMoneda);
-            
-            org.apache.poi.ss.usermodel.Cell cellInv = row.createCell(6);
-            cellInv.setCellValue(fila.inversion);
-            cellInv.setCellStyle(estiloMoneda);
-            
-            org.apache.poi.ss.usermodel.Cell cellGastoTotal = row.createCell(7);
-            cellGastoTotal.setCellValue(fila.gastoTotal);
-            cellGastoTotal.setCellStyle(estiloMoneda);
-            
-            org.apache.poi.ss.usermodel.Cell cellUtilidad = row.createCell(8);
-            cellUtilidad.setCellValue(fila.utilidadNeta);
-            cellUtilidad.setCellStyle(fila.utilidadNeta >= 0 ? estiloMoneda : estiloTotal);
-            
-            totalBill = acumulado ? fila.acumuladoBill : totalBill + fila.acumuladoBill;
-            totalPremios = acumulado ? fila.acumuladoPremios : totalPremios + fila.acumuladoPremios;
-            totalDiferencia = acumulado ? fila.diferencia : totalDiferencia + fila.diferencia;
-            totalGastosLocal = acumulado ? fila.gastosLocal : totalGastosLocal + fila.gastosLocal;
-            totalPagosManuel = acumulado ? fila.pagosManuel : totalPagosManuel + fila.pagosManuel;
-            totalInversion = acumulado ? fila.inversion : totalInversion + fila.inversion;
-            totalGastoTotal = acumulado ? fila.gastoTotal : totalGastoTotal + fila.gastoTotal;
-            totalUtilidadNeta = acumulado ? fila.utilidadNeta : totalUtilidadNeta + fila.utilidadNeta;
-        }
-        
-        if (!datos.isEmpty()) {
-            Row rowTotal = sheet.createRow(rowNum);
-            
-            org.apache.poi.ss.usermodel.Cell cellLabelTotal = rowTotal.createCell(0);
-            cellLabelTotal.setCellValue("TOTALES");
-            cellLabelTotal.setCellStyle(estiloTotal);
-            
-            org.apache.poi.ss.usermodel.Cell cellTotalBill = rowTotal.createCell(1);
-            cellTotalBill.setCellValue(totalBill);
-            cellTotalBill.setCellStyle(estiloTotal);
-            
-            org.apache.poi.ss.usermodel.Cell cellTotalPremios = rowTotal.createCell(2);
-            cellTotalPremios.setCellValue(totalPremios);
-            cellTotalPremios.setCellStyle(estiloTotal);
-            
-            org.apache.poi.ss.usermodel.Cell cellTotalDif = rowTotal.createCell(3);
-            cellTotalDif.setCellValue(totalDiferencia);
-            cellTotalDif.setCellStyle(estiloTotal);
-            
-            org.apache.poi.ss.usermodel.Cell cellTotalGastosLocal = rowTotal.createCell(4);
-            cellTotalGastosLocal.setCellValue(totalGastosLocal);
-            cellTotalGastosLocal.setCellStyle(estiloTotal);
-            
-            org.apache.poi.ss.usermodel.Cell cellTotalPagos = rowTotal.createCell(5);
-            cellTotalPagos.setCellValue(totalPagosManuel);
-            cellTotalPagos.setCellStyle(estiloTotal);
-            
-            org.apache.poi.ss.usermodel.Cell cellTotalInv = rowTotal.createCell(6);
-            cellTotalInv.setCellValue(totalInversion);
-            cellTotalInv.setCellStyle(estiloTotal);
-            
-            org.apache.poi.ss.usermodel.Cell cellTotalGastoTotal = rowTotal.createCell(7);
-            cellTotalGastoTotal.setCellValue(totalGastoTotal);
-            cellTotalGastoTotal.setCellStyle(estiloTotal);
-            
-            org.apache.poi.ss.usermodel.Cell cellTotalUtilidad = rowTotal.createCell(8);
-            cellTotalUtilidad.setCellValue(totalUtilidadNeta);
-            cellTotalUtilidad.setCellStyle(estiloTotal);
-        }
-        
-        for (int i = 0; i < 9; i++) {
-            sheet.autoSizeColumn(i);
-            sheet.setColumnWidth(i, sheet.getColumnWidth(i) + 1000);
-        }
-        
-        try (FileOutputStream outputStream = new FileOutputStream(rutaArchivo)) {
-            workbook.write(outputStream);
-        }
-        workbook.close();
     }
     
     // ==================== EXPORTAR A PDF ====================
@@ -454,132 +454,132 @@ public class ReporteBilleteroService {
     }
     
     private void exportarPDF(List<FilaReporte> datos, String rutaArchivo, String titulo, String subtitulo, boolean acumulado) throws Exception {
-        PdfWriter writer = new PdfWriter(rutaArchivo);
-        PdfDocument pdf = new PdfDocument(writer);
+        try (PdfDocument pdf = new PdfDocument(new PdfWriter(rutaArchivo))) {
         
-        // 🆕 CAMBIAR A ORIENTACIÓN HORIZONTAL (Landscape)
-        pdf.setDefaultPageSize(com.itextpdf.kernel.geom.PageSize.LETTER.rotate());
+            // 🆕 CAMBIAR A ORIENTACIÓN HORIZONTAL (Landscape)
+            pdf.setDefaultPageSize(com.itextpdf.kernel.geom.PageSize.LETTER.rotate());
         
-        Document document = new Document(pdf);
+            Document document = new Document(pdf);
         
-        // 🆕 Reducir márgenes para aprovechar más espacio
-        document.setMargins(15, 15, 15, 15);
+            // 🆕 Reducir márgenes para aprovechar más espacio
+            document.setMargins(15, 15, 15, 15);
         
-        DeviceRgb azulOscuro = new DeviceRgb(30, 58, 138);
-        DeviceRgb grisClaro = new DeviceRgb(243, 244, 246);
+            DeviceRgb azulOscuro = new DeviceRgb(30, 58, 138);
+            DeviceRgb grisClaro = new DeviceRgb(243, 244, 246);
         
-        Paragraph tituloParrafo = new Paragraph(titulo)
-            .setFontSize(16)  // Reducido de 18 a 16
-            .setBold()
-            .setTextAlignment(TextAlignment.CENTER)
-            .setFontColor(azulOscuro)
-            .setMarginBottom(3);  // Reducido margen
-        document.add(tituloParrafo);
-        
-        Paragraph subtituloParrafo = new Paragraph(subtitulo)
-            .setFontSize(10)  // Reducido de 11 a 10
-            .setTextAlignment(TextAlignment.CENTER)
-            .setFontColor(new DeviceRgb(107, 114, 128))
-            .setMarginBottom(10);  // Reducido margen
-        document.add(subtituloParrafo);
-        
-        // 🆕 AJUSTAR ANCHOS DE COLUMNA: más espacio para columnas numéricas
-        float[] columnWidths = {
-            1.5f,  // PERIODO (más estrecha)
-            2.3f,  // BILL (más ancha)
-            2.3f,  // PREMIOS (más ancha)
-            2.3f,  // DIFERENCIA (más ancha)
-            2.3f,  // GASTOS LOCAL (más ancha)
-            2.3f,  // PAGOS MANUEL (más ancha)
-            2.3f,  // INVERSIÓN (más ancha)
-            2.3f,  // GASTO TOTAL (más ancha)
-            2.3f   // UTILIDAD NETA (más ancha)
-        };
-        
-        Table table = new Table(UnitValue.createPointArray(columnWidths));
-        table.setWidth(UnitValue.createPercentValue(100));
-        
-        String[] encabezados = {
-            "PERIODO", "BILL", "PREMIOS", "DIFERENCIA",
-            "GASTOS LOCAL", "PAGOS MANUEL", "INVERSIÓN", "GASTO TOTAL", "UTILIDAD NETA"
-        };
-        
-        for (String encabezado : encabezados) {
-            Cell cell = new Cell()
-                .add(new Paragraph(encabezado).setBold().setFontSize(7))  // Tamaño reducido
-                .setBackgroundColor(azulOscuro)
-                .setFontColor(ColorConstants.WHITE)
+            Paragraph tituloParrafo = new Paragraph(titulo)
+                .setFontSize(16)  // Reducido de 18 a 16
+                .setBold()
                 .setTextAlignment(TextAlignment.CENTER)
-                .setPadding(4);  // Reducido de 6 a 4
-            table.addHeaderCell(cell);
-        }
+                .setFontColor(azulOscuro)
+                .setMarginBottom(3);  // Reducido margen
+            document.add(tituloParrafo);
         
-        long totalBill = 0;
-        long totalPremios = 0;
-        long totalDiferencia = 0;
-        long totalGastosLocal = 0;
-        long totalPagosManuel = 0;
-        long totalInversion = 0;
-        long totalGastoTotal = 0;
-        long totalUtilidadNeta = 0;
+            Paragraph subtituloParrafo = new Paragraph(subtitulo)
+                .setFontSize(10)  // Reducido de 11 a 10
+                .setTextAlignment(TextAlignment.CENTER)
+                .setFontColor(new DeviceRgb(107, 114, 128))
+                .setMarginBottom(10);  // Reducido margen
+            document.add(subtituloParrafo);
         
-        boolean alternar = false;
-        for (FilaReporte fila : datos) {
-            DeviceRgb colorFondo = alternar ? grisClaro : new DeviceRgb(255, 255, 255);
-            
-            // PERIODO - alineado a la izquierda, fuente más pequeña
-            table.addCell(crearCeldaPDFAjustada(fila.periodo, colorFondo, TextAlignment.LEFT, 6.5f));
-            
-            // Todas las columnas numéricas - fuente más pequeña
-            table.addCell(crearCeldaPDFAjustada(moneyFormat.format(fila.acumuladoBill), colorFondo, TextAlignment.RIGHT, 6.5f));
-            table.addCell(crearCeldaPDFAjustada(moneyFormat.format(fila.acumuladoPremios), colorFondo, TextAlignment.RIGHT, 6.5f));
-            table.addCell(crearCeldaPDFAjustada(moneyFormat.format(fila.diferencia), colorFondo, TextAlignment.RIGHT, 6.5f));
-            table.addCell(crearCeldaPDFAjustada(moneyFormat.format(fila.gastosLocal), colorFondo, TextAlignment.RIGHT, 6.5f));
-            table.addCell(crearCeldaPDFAjustada(moneyFormat.format(fila.pagosManuel), colorFondo, TextAlignment.RIGHT, 6.5f));
-            table.addCell(crearCeldaPDFAjustada(moneyFormat.format(fila.inversion), colorFondo, TextAlignment.RIGHT, 6.5f));
-            table.addCell(crearCeldaPDFAjustada(moneyFormat.format(fila.gastoTotal), colorFondo, TextAlignment.RIGHT, 6.5f));
-            
-            Cell cellUtilidad = crearCeldaPDFAjustada(moneyFormat.format(fila.utilidadNeta), colorFondo, TextAlignment.RIGHT, 6.5f);
-            if (fila.utilidadNeta < 0) {
-                cellUtilidad.setBackgroundColor(new DeviceRgb(254, 226, 226));
-            } else if (fila.utilidadNeta > 0) {
-                cellUtilidad.setBackgroundColor(new DeviceRgb(220, 252, 231));
+            // 🆕 AJUSTAR ANCHOS DE COLUMNA: más espacio para columnas numéricas
+            float[] columnWidths = {
+                1.5f,  // PERIODO (más estrecha)
+                2.3f,  // BILL (más ancha)
+                2.3f,  // PREMIOS (más ancha)
+                2.3f,  // DIFERENCIA (más ancha)
+                2.3f,  // GASTOS LOCAL (más ancha)
+                2.3f,  // PAGOS MANUEL (más ancha)
+                2.3f,  // INVERSIÓN (más ancha)
+                2.3f,  // GASTO TOTAL (más ancha)
+                2.3f   // UTILIDAD NETA (más ancha)
+            };
+        
+            Table table = new Table(UnitValue.createPointArray(columnWidths));
+            table.setWidth(UnitValue.createPercentValue(100));
+        
+            String[] encabezados = {
+                "PERIODO", "BILL", "PREMIOS", "DIFERENCIA",
+                "GASTOS LOCAL", "PAGOS MANUEL", "INVERSIÓN", "GASTO TOTAL", "UTILIDAD NETA"
+            };
+        
+            for (String encabezado : encabezados) {
+                Cell cell = new Cell()
+                    .add(new Paragraph(encabezado).setBold().setFontSize(7))  // Tamaño reducido
+                    .setBackgroundColor(azulOscuro)
+                    .setFontColor(ColorConstants.WHITE)
+                    .setTextAlignment(TextAlignment.CENTER)
+                    .setPadding(4);  // Reducido de 6 a 4
+                table.addHeaderCell(cell);
             }
-            table.addCell(cellUtilidad);
+        
+            long totalBill = 0;
+            long totalPremios = 0;
+            long totalDiferencia = 0;
+            long totalGastosLocal = 0;
+            long totalPagosManuel = 0;
+            long totalInversion = 0;
+            long totalGastoTotal = 0;
+            long totalUtilidadNeta = 0;
+        
+            boolean alternar = false;
+            for (FilaReporte fila : datos) {
+                DeviceRgb colorFondo = alternar ? grisClaro : new DeviceRgb(255, 255, 255);
             
-            totalBill = acumulado ? fila.acumuladoBill : totalBill + fila.acumuladoBill;
-            totalPremios = acumulado ? fila.acumuladoPremios : totalPremios + fila.acumuladoPremios;
-            totalDiferencia = acumulado ? fila.diferencia : totalDiferencia + fila.diferencia;
-            totalGastosLocal = acumulado ? fila.gastosLocal : totalGastosLocal + fila.gastosLocal;
-            totalPagosManuel = acumulado ? fila.pagosManuel : totalPagosManuel + fila.pagosManuel;
-            totalInversion = acumulado ? fila.inversion : totalInversion + fila.inversion;
-            totalGastoTotal = acumulado ? fila.gastoTotal : totalGastoTotal + fila.gastoTotal;
-            totalUtilidadNeta = acumulado ? fila.utilidadNeta : totalUtilidadNeta + fila.utilidadNeta;
+                // PERIODO - alineado a la izquierda, fuente más pequeña
+                table.addCell(crearCeldaPDFAjustada(fila.periodo, colorFondo, TextAlignment.LEFT, 6.5f));
             
-            alternar = !alternar;
+                // Todas las columnas numéricas - fuente más pequeña
+                table.addCell(crearCeldaPDFAjustada(moneyFormat.format(fila.acumuladoBill), colorFondo, TextAlignment.RIGHT, 6.5f));
+                table.addCell(crearCeldaPDFAjustada(moneyFormat.format(fila.acumuladoPremios), colorFondo, TextAlignment.RIGHT, 6.5f));
+                table.addCell(crearCeldaPDFAjustada(moneyFormat.format(fila.diferencia), colorFondo, TextAlignment.RIGHT, 6.5f));
+                table.addCell(crearCeldaPDFAjustada(moneyFormat.format(fila.gastosLocal), colorFondo, TextAlignment.RIGHT, 6.5f));
+                table.addCell(crearCeldaPDFAjustada(moneyFormat.format(fila.pagosManuel), colorFondo, TextAlignment.RIGHT, 6.5f));
+                table.addCell(crearCeldaPDFAjustada(moneyFormat.format(fila.inversion), colorFondo, TextAlignment.RIGHT, 6.5f));
+                table.addCell(crearCeldaPDFAjustada(moneyFormat.format(fila.gastoTotal), colorFondo, TextAlignment.RIGHT, 6.5f));
+            
+                Cell cellUtilidad = crearCeldaPDFAjustada(moneyFormat.format(fila.utilidadNeta), colorFondo, TextAlignment.RIGHT, 6.5f);
+                if (fila.utilidadNeta < 0) {
+                    cellUtilidad.setBackgroundColor(new DeviceRgb(254, 226, 226));
+                } else if (fila.utilidadNeta > 0) {
+                    cellUtilidad.setBackgroundColor(new DeviceRgb(220, 252, 231));
+                }
+                table.addCell(cellUtilidad);
+            
+                totalBill = acumulado ? fila.acumuladoBill : totalBill + fila.acumuladoBill;
+                totalPremios = acumulado ? fila.acumuladoPremios : totalPremios + fila.acumuladoPremios;
+                totalDiferencia = acumulado ? fila.diferencia : totalDiferencia + fila.diferencia;
+                totalGastosLocal = acumulado ? fila.gastosLocal : totalGastosLocal + fila.gastosLocal;
+                totalPagosManuel = acumulado ? fila.pagosManuel : totalPagosManuel + fila.pagosManuel;
+                totalInversion = acumulado ? fila.inversion : totalInversion + fila.inversion;
+                totalGastoTotal = acumulado ? fila.gastoTotal : totalGastoTotal + fila.gastoTotal;
+                totalUtilidadNeta = acumulado ? fila.utilidadNeta : totalUtilidadNeta + fila.utilidadNeta;
+            
+                alternar = !alternar;
+            }
+        
+            DeviceRgb colorTotal = new DeviceRgb(254, 226, 226);
+            table.addCell(crearCeldaPDFAjustada("TOTALES", colorTotal, TextAlignment.LEFT, 7f).setBold());
+            table.addCell(crearCeldaPDFAjustada(moneyFormat.format(totalBill), colorTotal, TextAlignment.RIGHT, 7f).setBold());
+            table.addCell(crearCeldaPDFAjustada(moneyFormat.format(totalPremios), colorTotal, TextAlignment.RIGHT, 7f).setBold());
+            table.addCell(crearCeldaPDFAjustada(moneyFormat.format(totalDiferencia), colorTotal, TextAlignment.RIGHT, 7f).setBold());
+            table.addCell(crearCeldaPDFAjustada(moneyFormat.format(totalGastosLocal), colorTotal, TextAlignment.RIGHT, 7f).setBold());
+            table.addCell(crearCeldaPDFAjustada(moneyFormat.format(totalPagosManuel), colorTotal, TextAlignment.RIGHT, 7f).setBold());
+            table.addCell(crearCeldaPDFAjustada(moneyFormat.format(totalInversion), colorTotal, TextAlignment.RIGHT, 7f).setBold());
+            table.addCell(crearCeldaPDFAjustada(moneyFormat.format(totalGastoTotal), colorTotal, TextAlignment.RIGHT, 7f).setBold());
+            table.addCell(crearCeldaPDFAjustada(moneyFormat.format(totalUtilidadNeta), colorTotal, TextAlignment.RIGHT, 7f).setBold());
+        
+            document.add(table);
+        
+            Paragraph footer = new Paragraph("ExpenseFlow - Sistema de Control de Gastos")
+                .setFontSize(7)  // Reducido de 8 a 7
+                .setTextAlignment(TextAlignment.CENTER)
+                .setMarginTop(10)  // Reducido margen
+                .setItalic();
+            document.add(footer);
+        
+            document.close();
         }
-        
-        DeviceRgb colorTotal = new DeviceRgb(254, 226, 226);
-        table.addCell(crearCeldaPDFAjustada("TOTALES", colorTotal, TextAlignment.LEFT, 7f).setBold());
-        table.addCell(crearCeldaPDFAjustada(moneyFormat.format(totalBill), colorTotal, TextAlignment.RIGHT, 7f).setBold());
-        table.addCell(crearCeldaPDFAjustada(moneyFormat.format(totalPremios), colorTotal, TextAlignment.RIGHT, 7f).setBold());
-        table.addCell(crearCeldaPDFAjustada(moneyFormat.format(totalDiferencia), colorTotal, TextAlignment.RIGHT, 7f).setBold());
-        table.addCell(crearCeldaPDFAjustada(moneyFormat.format(totalGastosLocal), colorTotal, TextAlignment.RIGHT, 7f).setBold());
-        table.addCell(crearCeldaPDFAjustada(moneyFormat.format(totalPagosManuel), colorTotal, TextAlignment.RIGHT, 7f).setBold());
-        table.addCell(crearCeldaPDFAjustada(moneyFormat.format(totalInversion), colorTotal, TextAlignment.RIGHT, 7f).setBold());
-        table.addCell(crearCeldaPDFAjustada(moneyFormat.format(totalGastoTotal), colorTotal, TextAlignment.RIGHT, 7f).setBold());
-        table.addCell(crearCeldaPDFAjustada(moneyFormat.format(totalUtilidadNeta), colorTotal, TextAlignment.RIGHT, 7f).setBold());
-        
-        document.add(table);
-        
-        Paragraph footer = new Paragraph("ExpenseFlow - Sistema de Control de Gastos")
-            .setFontSize(7)  // Reducido de 8 a 7
-            .setTextAlignment(TextAlignment.CENTER)
-            .setMarginTop(10)  // Reducido margen
-            .setItalic();
-        document.add(footer);
-        
-        document.close();
     }
 
     // 🆕 NUEVO MÉTODO: crearCeldaPDFAjustada con tamaño de fuente personalizado

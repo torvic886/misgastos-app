@@ -39,7 +39,8 @@ import org.slf4j.LoggerFactory;
 public class PdfEstilo implements AutoCloseable {
 
     private static final Logger log = LoggerFactory.getLogger(PdfEstilo.class);
-	/** Tipos de fila de una tabla. */
+
+    /** Tipos de fila de una tabla. */
     public enum Fila { DATO, ZEBRA, GRUPO, TOTAL }
 
     private static final float MARGEN = 40f;
@@ -50,10 +51,22 @@ public class PdfEstilo implements AutoCloseable {
     private final PdfFont normal;
     private final PdfFont negrita;
     private final String nombreInforme;
+    private final float margen;
+    private final float extra;
     private float tamTabla = 8f;
+    private float rellenoFila = 3.5f;
+    private boolean conEncabezado = true;
 
     public PdfEstilo(String ruta, String nombreInforme, boolean horizontal) throws IOException {
+        this(ruta, nombreInforme, horizontal, MARGEN, 0f);
+    }
+
+    /** margen = lados; extra = espacio adicional arriba y abajo. */
+    public PdfEstilo(String ruta, String nombreInforme, boolean horizontal, float margen, float extra)
+            throws IOException {
         this.nombreInforme = nombreInforme;
+        this.margen = margen;
+        this.extra = extra;
         PageSize tamano = horizontal ? PageSize.LETTER.rotate() : PageSize.LETTER;
 
         pdf = new PdfDocument(new PdfWriter(ruta));
@@ -65,7 +78,7 @@ public class PdfEstilo implements AutoCloseable {
         negrita = PdfFontFactory.createFont(StandardFonts.HELVETICA_BOLD);
 
         doc = new Document(pdf, tamano);
-        doc.setMargins(54, MARGEN, 46, MARGEN);
+        doc.setMargins(54 + extra, margen, 46 + extra, margen);
         doc.setFont(normal);
         doc.setFontSize(9);
         doc.setFontColor(c(Diseno.TINTA));
@@ -83,6 +96,14 @@ public class PdfEstilo implements AutoCloseable {
 
     public void tamTabla(float tamano) {
         this.tamTabla = tamano;
+    }
+
+    public void rellenoFila(float relleno) {
+        this.rellenoFila = relleno;
+    }
+
+    public void sinEncabezado() {
+        this.conEncabezado = false;
     }
 
     // ==================== BLOQUES DE CONTENIDO ====================
@@ -114,10 +135,21 @@ public class PdfEstilo implements AutoCloseable {
 
     /** Línea "Etiqueta: valor" con la etiqueta en gris. */
     public void propiedad(String etiqueta, String valor) {
+        doc.add(parrafoPropiedad(etiqueta, valor));
+    }
+
+    public Paragraph parrafoPropiedad(String etiqueta, String valor) {
         Paragraph p = new Paragraph().setMarginTop(0).setMarginBottom(2).setFontSize(9);
         p.add(new Text(etiqueta + ": ").setFont(normal).setFontColor(c(Diseno.TEXTO_SUAVE)));
         p.add(new Text(valor).setFont(negrita).setFontColor(c(Diseno.TINTA)));
-        doc.add(p);
+        return p;
+    }
+
+    /** Solo la etiqueta (gris) o solo el valor (negrita), para fichas alineadas. */
+    public Paragraph parrafoDato(String texto, boolean esValor) {
+        return new Paragraph(texto)
+            .setFont(esValor ? negrita : normal).setFontSize(9)
+            .setFontColor(c(esValor ? Diseno.TINTA : Diseno.TEXTO_SUAVE)).setMargin(0);
     }
 
     /** Fila de indicadores compactos. Cada elemento es {etiqueta, valor}. */
@@ -212,7 +244,7 @@ public class PdfEstilo implements AutoCloseable {
         cell.setTextAlignment(alineacion)
             .setVerticalAlignment(VerticalAlignment.MIDDLE)
             .setBorder(Border.NO_BORDER)
-            .setPaddingTop(3.5f).setPaddingBottom(3.5f)
+            .setPaddingTop(rellenoFila).setPaddingBottom(rellenoFila)
             .setPaddingLeft(6 + sangria).setPaddingRight(6)
             .setKeepTogether(true);
         switch (tipo) {
@@ -242,13 +274,13 @@ public class PdfEstilo implements AutoCloseable {
     public PdfFont fuenteBloques() {
         try (InputStream in = PdfEstilo.class.getResourceAsStream("/fonts/DejaVuSans.ttf")) {
             if (in == null) {
-            	log.warn("No se encontró la fuente de bloques /fonts/DejaVuSans.ttf; el informe saldrá sin barras");
+                log.warn("No se encontró la fuente de bloques /fonts/DejaVuSans.ttf; el informe saldrá sin barras");
                 return null;
             }
             return PdfFontFactory.createFont(in.readAllBytes(), PdfEncodings.IDENTITY_H);
         } catch (Exception e) {
-        	log.warn("No se pudo cargar la fuente de bloques; el informe saldrá sin barras", e);
-        	return null;
+            log.warn("No se pudo cargar la fuente de bloques; el informe saldrá sin barras", e);
+            return null;
         }
     }
 
@@ -268,17 +300,19 @@ public class PdfEstilo implements AutoCloseable {
             int numero = ev.getDocument().getPageNumber(pagina);
 
             PdfCanvas canvas = new PdfCanvas(pagina.newContentStreamAfter(), pagina.getResources(), ev.getDocument());
-            float izq = MARGEN;
-            float der = tam.getWidth() - MARGEN;
+            float izq = margen;
+            float der = tam.getWidth() - margen;
 
-            // Encabezado
-            float yEnc = tam.getHeight() - 30;
-            texto(canvas, negrita, 8, Diseno.ACENTO, Diseno.APP, izq, yEnc, false);
-            texto(canvas, normal, 8, Diseno.TEXTO_SUAVE, nombreInforme, der, yEnc, true);
-            linea(canvas, izq, der, yEnc - 6);
+            // Encabezado (el recibo lo quita porque tiene su propia franja azul)
+            if (conEncabezado) {
+                float yEnc = tam.getHeight() - 30 - extra;
+                texto(canvas, negrita, 8, Diseno.ACENTO, Diseno.APP, izq, yEnc, false);
+                texto(canvas, normal, 8, Diseno.TEXTO_SUAVE, nombreInforme, der, yEnc, true);
+                linea(canvas, izq, der, yEnc - 6);
+            }
 
             // Pie
-            float yPie = 24;
+            float yPie = 24 + extra;
             linea(canvas, izq, der, yPie + 12);
             texto(canvas, normal, 7.5f, Diseno.TEXTO_SUAVE, "Generado el " + Diseno.fechaHoraActual(), izq, yPie, false);
             texto(canvas, normal, 7.5f, Diseno.TEXTO_SUAVE, "P\u00e1gina " + numero, der, yPie, true);

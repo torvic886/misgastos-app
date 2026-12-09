@@ -28,6 +28,15 @@
 		<Region HBox.hgrow="ALWAYS" />
 		<HBox fx:id="boxBotonesCalendario" spacing="10"
 			alignment="CENTER_RIGHT">
+			<Button text="Borrar rango"
+				styleClass="toolbar-button, toolbar-neutral"
+				style="-fx-text-fill: #BE123C;" onAction="#handleCalBorrarRango" />
+			<Button text="Exportar Excel"
+				styleClass="toolbar-button, toolbar-neutral"
+				onAction="#handleCalExportar" />
+			<Button text="Importar Excel"
+				styleClass="toolbar-button, toolbar-neutral"
+				onAction="#handleCalImportar" />
 			<Button text="◂ Anterior"
 				styleClass="toolbar-button, toolbar-neutral"
 				onAction="#handleCalAnterior" />

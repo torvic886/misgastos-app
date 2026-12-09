@@ -101,6 +101,82 @@ public class EmpleadoService {
         auditoriaService.registrarCambio("EDITAR_EMPLEADO", "Empleado " + anterior + ": " + cambios);
         return guardado;
     }
+    
+    /** Datos para el comprobante de nomina. Metodo aparte: no toca nombre, fechas ni encargada. Salario null = no cambiar. */
+    public Empleado actualizarDatosNomina(Long id, String nombreCompleto, String cedula, String cargo,
+                                          Long salarioMensual, String cuentaBancaria) {
+        Empleado e = obtener(id);
+        String completo = textoOpcional(nombreCompleto);
+        String cargoLimpio = textoOpcional(cargo);
+        String cuenta = textoOpcional(cuentaBancaria);
+        String ced = textoOpcional(cedula);
+
+        if (completo != null && completo.length() > 120) {
+            throw new RuntimeException("El nombre completo no puede pasar de 120 caracteres");
+        }
+        if (cargoLimpio != null && cargoLimpio.length() > 60) {
+            throw new RuntimeException("El cargo no puede pasar de 60 caracteres");
+        }
+        if (cuenta != null && !cuenta.matches("[0-9\\- ]{1,30}")) {
+            throw new RuntimeException("La cuenta solo puede tener numeros, espacios o guiones (maximo 30)");
+        }
+        if (ced != null) {
+            ced = ced.replaceAll("[\\.\\s]", "");
+            if (!ced.matches("\\d{5,15}")) {
+                throw new RuntimeException("La cedula debe tener entre 5 y 15 digitos");
+            }
+            final String buscada = ced;
+            boolean repetida = empleadoRepository.findAllByOrderByNombreAsc().stream()
+                    .anyMatch(o -> !o.getId().equals(id) && buscada.equals(o.getCedula()));
+            if (repetida) {
+                throw new RuntimeException("Ya hay otro empleado con esa cedula");
+            }
+        }
+        if (salarioMensual != null && (salarioMensual <= 0 || salarioMensual > 100_000_000L)) {
+            throw new RuntimeException("El salario mensual no es valido");
+        }
+
+        List<String> cambios = new java.util.ArrayList<>();
+        if (!Objects.equals(e.getNombreCompleto(), completo)) {
+            cambios.add("nombre completo");
+            e.setNombreCompleto(completo);
+        }
+        if (!Objects.equals(e.getCedula(), ced)) {
+            cambios.add("cedula");
+            e.setCedula(ced);
+        }
+        if (!Objects.equals(e.getCargo(), cargoLimpio)) {
+            cambios.add("cargo");
+            e.setCargo(cargoLimpio);
+        }
+        if (salarioMensual != null && !Objects.equals(e.getSalarioMensual(), salarioMensual)) {
+            cambios.add("salario " + e.getSalarioMensual() + " -> " + salarioMensual);
+            e.setSalarioMensual(salarioMensual);
+        }
+        if (!Objects.equals(e.getCuentaBancaria(), cuenta)) {
+            cambios.add("cuenta bancaria");
+            e.setCuentaBancaria(cuenta);
+        }
+        if (cambios.isEmpty()) {
+            log.debug("Empleado id {}: datos de nomina sin cambios", id);
+            return e;
+        }
+
+        Empleado guardado = empleadoRepository.save(e);
+        log.info("Datos de nomina del empleado actualizados");
+        log.debug("Datos de nomina actualizados: id {}, {}", id, cambios);
+        auditoriaService.registrarCambio("EDITAR_DATOS_NOMINA",
+                "Empleado " + e.getNombre() + ": " + String.join("; ", cambios));
+        return guardado;
+    }
+
+    private String textoOpcional(String texto) {
+        if (texto == null) {
+            return null;
+        }
+        String limpio = texto.trim().replaceAll("\\s+", " ");
+        return limpio.isEmpty() ? null : limpio;
+    }
 
     public Empleado retirar(Long id, LocalDate fechaRetiro) {
         Empleado e = obtener(id);

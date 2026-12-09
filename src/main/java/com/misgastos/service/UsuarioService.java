@@ -30,6 +30,9 @@ public class UsuarioService {
     
     @Autowired
     private AuditoriaService auditoriaService;
+
+    @Autowired
+    private SesionRecordadaService sesionRecordadaService;
     
     private BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
     
@@ -126,6 +129,9 @@ public class UsuarioService {
         if (!usuario.getActivo().equals(activo)) {
             cambios += "Activo: " + usuario.getActivo() + " → " + activo + "; ";
             usuario.setActivo(activo);
+            if (!Boolean.TRUE.equals(activo)) {
+                sesionRecordadaService.revocarSesiones(id); // TASK-010: desactivado no entra con "Recordarme"
+            }
         }
         
         if (avatar != null && !avatar.equals(usuario.getAvatar())) {
@@ -161,6 +167,7 @@ public class UsuarioService {
         
         usuario.setPassword(passwordEncoder.encode(nuevaPassword));
         usuarioRepository.save(usuario);
+        sesionRecordadaService.revocarSesiones(id); // TASK-010: la sesión anterior deja de valer
         log.info("Contraseña de un usuario cambiada");
         log.debug("Contraseña cambiada: usuario id {}", id);
         
@@ -186,6 +193,9 @@ public class UsuarioService {
         
         String username = usuario.getUsername();
         try {
+            // TASK-010: primero sus sesiones, para no dejarlas huérfanas. Si el borrado
+            // falla, la excepción revierte la transacción y las sesiones se conservan.
+            sesionRecordadaService.revocarSesiones(id);
             usuarioRepository.delete(usuario);
             usuarioRepository.flush();
         } catch (org.springframework.dao.DataAccessException e) {
