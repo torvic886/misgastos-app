@@ -12,7 +12,8 @@ import javafx.scene.control.TextArea;
 /**
  * Guarda un cambio de turnos u horas. Si toca una quincena que ya terminó (DEC-016), antes
  * muestra el valor de los recibos antes y después (DEC-017) y pregunta; al guardar lo deja en
- * el Registro de cambios. No bloquea: quien edita decide.
+ * el Registro de cambios. Sin el permiso «Modificar quincenas terminadas» (DEC-018) solo
+ * informa y no guarda.
  */
 final class AvisoQuincenaCerrada {
 
@@ -30,12 +31,32 @@ final class AvisoQuincenaCerrada {
             guardar.run();
             return true;
         }
+        if (!impactoNomina.puedeGuardar()) {
+            impactoNomina.registrarBloqueo(impacto, origen);
+            informarSinPermiso(impacto);
+            return false;
+        }
         if (!confirmar(impacto)) {
             return false;
         }
         guardar.run();
         impactoNomina.registrar(impacto, origen);
         return true;
+    }
+
+    private static void informarSinPermiso(ImpactoNominaService.Impacto impacto) {
+        Alert alerta = new Alert(Alert.AlertType.INFORMATION, null, ButtonType.CLOSE);
+        alerta.setTitle("Quincena terminada");
+        alerta.setHeaderText("No tienes permiso para cambiar quincenas terminadas");
+        TextArea detalle = new TextArea("El cambio no se guardó. Pídeselo al administrador general.\n\n"
+                + "Valor a pagar de cada persona (antes → después) si se hiciera:\n\n" + impacto.texto());
+        detalle.setEditable(false);
+        detalle.setWrapText(true);
+        detalle.setPrefRowCount(10);
+        detalle.setPrefColumnCount(48);
+        alerta.getDialogPane().setContent(detalle);
+        alerta.setResizable(true);
+        alerta.showAndWait();
     }
 
     private static boolean confirmar(ImpactoNominaService.Impacto impacto) {

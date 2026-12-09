@@ -3,7 +3,10 @@ package com.misgastos.model;
 import java.util.EnumSet;
 import java.util.Set;
 
-/** Ventanas del menú sobre las que se puede dar o quitar permiso a cada usuario. */
+/**
+ * Ventanas del menú sobre las que se puede dar o quitar permiso a cada usuario. Las entradas sin
+ * pantalla (sin rutas) son permisos de acción, por ejemplo modificar quincenas terminadas.
+ */
 public enum Ventana {
 
     INICIO("Inicio", "GASTOS", "/fxml/inicio.fxml"),
@@ -17,6 +20,8 @@ public enum Ventana {
     REPORTES_BILLETEROS("Reportes Billeteros", "PERSONAS", "/fxml/reportes-billeteros.fxml"),
     TURNOS("Turnos", "PERSONAS", "/fxml/gestion-turnos.fxml"),
     NOMINA("Nómina", "PERSONAS", "/fxml/nomina.fxml"),
+    /** Permiso de acción (DEC-018): guardar cambios de turnos u horas en una quincena terminada. */
+    MODIFICAR_QUINCENAS("Modificar quincenas terminadas", "PERSONAS"),
     MAQUINAS("Máquinas", "MAQUINAS", "/fxml/gestion-maquinas.fxml"),
     CONTADORES("Contadores", "MAQUINAS", "/fxml/contadores.fxml"),
     PRESUPUESTOS("Presupuestos", "SISTEMA", "/fxml/presupuestos.fxml"),
@@ -43,6 +48,11 @@ public enum Ventana {
         return grupo;
     }
 
+    /** true si es una pantalla del menú; false si es un permiso de acción sin pantalla. */
+    public boolean esPantalla() {
+        return rutas.length > 0;
+    }
+
     /** La ventana a la que pertenece una pantalla (ruta del .fxml), o null si no está controlada. */
     public static Ventana deRuta(String ruta) {
         if (ruta == null) {
@@ -67,6 +77,8 @@ public enum Ventana {
         if (!"ADMIN_GENERAL".equals(rol)) {
             todas.remove(USUARIOS);
             todas.remove(NOMINA);
+            // Solo si el Administrador general lo marca (DEC-018)
+            todas.remove(MODIFICAR_QUINCENAS);
         }
         return todas;
     }

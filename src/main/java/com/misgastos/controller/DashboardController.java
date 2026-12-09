@@ -209,6 +209,7 @@ public class DashboardController {
             case CONTADORES -> btnContadores;
             case TURNOS -> btnTurnos;
             case NOMINA -> btnNomina;
+            case MODIFICAR_QUINCENAS -> null; // permiso de acción, sin botón en el menú
         };
     }
 
@@ -238,7 +239,7 @@ public class DashboardController {
         }
         boolean hayAlguna = false;
         for (Ventana v : Ventana.values()) {
-            if (grupo.equals(v.getGrupo()) && permisos.contains(v)) {
+            if (v.esPantalla() && grupo.equals(v.getGrupo()) && permisos.contains(v)) {
                 hayAlguna = true;
                 break;
             }

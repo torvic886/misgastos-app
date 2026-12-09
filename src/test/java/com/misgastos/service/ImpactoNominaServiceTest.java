@@ -47,7 +47,7 @@ class ImpactoNominaServiceTest {
         tm = mock(PlatformTransactionManager.class);
         status = new SimpleTransactionStatus();
         when(tm.getTransaction(any())).thenReturn(status);
-        servicio = new ImpactoNominaService(recibos, auditoria, tm);
+        servicio = new ImpactoNominaService(recibos, auditoria, mock(UsuarioService.class), tm);
         ReflectionTestUtils.setField(servicio, "entityManager", mock(EntityManager.class));
     }
 

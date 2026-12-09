@@ -30,7 +30,7 @@
 | [ConsultaTotalesController](../../src/main/java/com/misgastos/controller/ConsultaTotalesController.java) | Reportes | Filtra y desglosa gastos | Categoria, Gasto, Subcategoria, Usuario, ConsultaTotalesService, SelectorFecha, ConsultaExcelService |
 | [ContadoresController](../../src/main/java/com/misgastos/controller/ContadoresController.java) | Lecturas | Captura y muestra lecturas | FilaContador, Lectura, SelectorFecha, Maquina, LecturaService, MaquinaService, CopiarTabla |
 | [CorregirDatosController](../../src/main/java/com/misgastos/controller/CorregirDatosController.java) | Clientes | Previsualiza y aplica correcciones | CorreccionDatosService |
-| [DashboardController](../../src/main/java/com/misgastos/controller/DashboardController.java) | Infra | Enruta pantallas y aplica permisos | SesionRecordadaService, UsuarioService, Usuario, Ventana |
+| [DashboardController](../../src/main/java/com/misgastos/controller/DashboardController.java) | Infra | Enruta pantallas y aplica permisos; los permisos de acción no tienen botón ni mantienen visible un grupo del menú | SesionRecordadaService, UsuarioService, Usuario, Ventana |
 | [DiagnosticoController](../../src/main/java/com/misgastos/controller/DiagnosticoController.java) | Infra | Explora registros de diagnóstico | ArchivoLog, EntradaLog, FiltroLogs, LectorLogs, PaginaLogs, SelectorFecha |
 | [GestionBilleterosController](../../src/main/java/com/misgastos/controller/GestionBilleterosController.java) | Maquinas | Mantiene e importa billeteros | Billetero, BilleteroService, CopiarTabla, SelectorFecha, BilleterosImportService |
 | [GestionMaquinasController](../../src/main/java/com/misgastos/controller/GestionMaquinasController.java) | Maquinas | Mantiene e intercambia máquinas | Lectura, Maquina, LecturaService, MaquinaService, CopiarTabla, SelectorFecha, MaquinaImportService, MaquinaExportService |
@@ -44,7 +44,7 @@
 | [LoginController](../../src/main/java/com/misgastos/controller/LoginController.java) | Seguridad | Autentica y abre la sesión | Usuario, SesionRecordadaService, UsuarioService, SesionActual, LicenciaService |
 | [ModalBilleteroController](../../src/main/java/com/misgastos/controller/ModalBilleteroController.java) | Maquinas | Edita un billetero | Billetero, BilleteroService, SelectorFecha |
 | [ModalDiaController](../../src/main/java/com/misgastos/controller/ModalDiaController.java) | Turnos | Edita horas reales; avisa si el día cae en una quincena que ya terminó | Programacion, ProgramacionService |
-| [AvisoQuincenaCerrada](../../src/main/java/com/misgastos/controller/AvisoQuincenaCerrada.java) | Turnos | Guarda cambios de turnos u horas; si tocan una quincena terminada muestra el valor de cada recibo antes → después, pregunta y lo anota en el Registro de cambios (no bloquea); usado por la semana, editar día, editar horas, restablecer y el horario del turno | ImpactoNominaService |
+| [AvisoQuincenaCerrada](../../src/main/java/com/misgastos/controller/AvisoQuincenaCerrada.java) | Turnos | Guarda cambios de turnos u horas; si tocan una quincena terminada muestra el valor de cada recibo antes → después, pregunta y lo anota en el Registro de cambios (no bloquea); usado por la semana, editar día, editar horas, restablecer y el horario del turno; sin el permiso «Modificar quincenas terminadas» solo informa y no guarda (DEC-018) | ImpactoNominaService |
 | [ModalEditarDiaController](../../src/main/java/com/misgastos/controller/ModalEditarDiaController.java) | Turnos | «Editar este día»: turno, descanso o vacío de cada persona en un solo día, con avisos en vivo; guarda con `guardarDia` | Empleado, Novedad, TipoNovedad, Turno, EmpleadoService, ProgramacionService, TurnoService |
 | [ModalEmpleadoController](../../src/main/java/com/misgastos/controller/ModalEmpleadoController.java) | Empleados | Edita ficha y preferencias | DiaSemanaEs, Empleado, EmpleadoService, PreferenciaService, SelectorFecha |
 | [ModalExportarRecibosController](../../src/main/java/com/misgastos/controller/ModalExportarRecibosController.java) | Nomina | Selecciona y exporta PDF | ComprobanteNomina, Empleado, ComprobanteNominaService, EmpleadoService, HorasQuincenaService, ReciboExportacionService, SesionActual, ReciboPdf |
@@ -119,7 +119,7 @@
 | [TipoNovedad](../../src/main/java/com/misgastos/model/TipoNovedad.java) · enum | Nomina | Enumera novedades del personal | — |
 | [Turno](../../src/main/java/com/misgastos/model/Turno.java) | Turnos | Persiste horario base y cupos | HoraCortaConverter |
 | [Usuario](../../src/main/java/com/misgastos/model/Usuario.java) | Seguridad | Persiste una cuenta y sus permisos | — |
-| [Ventana](../../src/main/java/com/misgastos/model/Ventana.java) · enum | Infra | Enumera pantallas, rutas y permisos | — |
+| [Ventana](../../src/main/java/com/misgastos/model/Ventana.java) · enum | Infra | Enumera pantallas, rutas y permisos; incluye el permiso de acción MODIFICAR_QUINCENAS, sin pantalla (`esPantalla`) | — |
 
 ## repository
 
@@ -164,7 +164,7 @@
 | [ClienteMovimientoService](../../src/main/java/com/misgastos/service/ClienteMovimientoService.java) | Clientes | Cuenta movimientos por cliente | Gasto, GastoService |
 | [ClienteService](../../src/main/java/com/misgastos/service/ClienteService.java) | Clientes | Mantiene fichas y propaga correcciones | Cliente, ClienteRepository, AuditoriaService |
 | [ComprobanteNominaService](../../src/main/java/com/misgastos/service/ComprobanteNominaService.java) | Nomina | Asigna consecutivos y audita exportaciones | ComprobanteNomina, Empleado, ExportacionRecibo, ComprobanteNominaRepository, ExportacionReciboRepository, AuditoriaService |
-| [ImpactoNominaService](../../src/main/java/com/misgastos/service/ImpactoNominaService.java) | Nomina | Valor neto de los recibos antes y después de un cambio en una quincena terminada: ensaya el cambio en una transacción que siempre se deshace (`simular`) y anota el resultado (`registrar`, acción VALOR_NOMINA_CAMBIADO) | ReciboService, AuditoriaService, PlatformTransactionManager, EntityManager |
+| [ImpactoNominaService](../../src/main/java/com/misgastos/service/ImpactoNominaService.java) | Nomina | Valor neto de los recibos antes y después de un cambio en una quincena terminada: ensaya el cambio en una transacción que siempre se deshace (`simular`) y anota el resultado (`registrar`, acción VALOR_NOMINA_CAMBIADO); consulta el permiso (`puedeGuardar`) y anota los intentos sin permiso (`registrarBloqueo`, QUINCENA_TERMINADA_SIN_PERMISO) | ReciboService, AuditoriaService, PlatformTransactionManager, EntityManager |
 | [CopiaBaseDatos](../../src/main/java/com/misgastos/service/CopiaBaseDatos.java) | Respaldos | Copia la base con SQLite y la verifica; valida copias a importar, incluida su versión de esquema; consolida el `-wal` antes de reemplazar (DEC-009) | — |
 | [ConsultaExcelService](../../src/main/java/com/misgastos/service/ConsultaExcelService.java) | Reportes | Exporta el detalle de totales | Gasto, ConsultaTotalesService |
 | [ConsultaTotalesService](../../src/main/java/com/misgastos/service/ConsultaTotalesService.java) | Reportes | Calcula totales y desgloses sobre el mismo detalle | Categoria, Gasto, Subcategoria, Usuario, ProductoNormalizador |
@@ -204,7 +204,7 @@
 | [CalendarioExportService](../../src/main/java/com/misgastos/service/CalendarioExportService.java) | Turnos | Arma el calendario del mes como lo muestra la pantalla y lo guarda en PDF; no escribe si el mes está vacío | CalendarioPdf, EmpleadoService, ProgramacionService, TurnoService |
 | [TurnosImportService](../../src/main/java/com/misgastos/service/TurnosImportService.java) | Turnos | Previsualiza y aplica celdas Excel | Empleado, Turno, ProgramacionService, Programacion, EmpleadoService, TurnoService, AuditoriaService |
 | [TurnosRespaldoService](../../src/main/java/com/misgastos/service/TurnosRespaldoService.java) | Turnos | Respalda la programación | TurnosExportService |
-| [UsuarioService](../../src/main/java/com/misgastos/service/UsuarioService.java) | Seguridad | Autentica y administra cuentas; revoca sesiones recordadas al desactivar, cambiar contraseña o eliminar | Usuario, Rol, UsuarioRepository, Ventana, AuditoriaService, SesionRecordadaService |
+| [UsuarioService](../../src/main/java/com/misgastos/service/UsuarioService.java) | Seguridad | Autentica y administra cuentas; revoca sesiones recordadas al desactivar, cambiar contraseña o eliminar; revisa si la sesión puede modificar quincenas terminadas (`puedeModificarQuincenasTerminadas`) | Usuario, Rol, UsuarioRepository, Ventana, AuditoriaService, SesionRecordadaService |
 
 ## service.diseno
 

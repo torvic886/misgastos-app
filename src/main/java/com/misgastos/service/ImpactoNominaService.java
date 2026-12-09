@@ -88,15 +88,17 @@ public class ImpactoNominaService {
 
     private final ReciboService reciboService;
     private final AuditoriaService auditoriaService;
+    private final UsuarioService usuarioService;
     private final TransactionTemplate ensayo;
 
     @PersistenceContext
     private EntityManager entityManager;
 
     public ImpactoNominaService(ReciboService reciboService, AuditoriaService auditoriaService,
-            PlatformTransactionManager transactionManager) {
+            UsuarioService usuarioService, PlatformTransactionManager transactionManager) {
         this.reciboService = reciboService;
         this.auditoriaService = auditoriaService;
+        this.usuarioService = usuarioService;
         this.ensayo = new TransactionTemplate(transactionManager);
     }
 
@@ -126,6 +128,20 @@ public class ImpactoNominaService {
             log.warn("No se pudo calcular el valor de la nómina antes de guardar: {}", e.getMessage());
             return new Impacto(quincenas, List.of(), e.getMessage() == null ? "error inesperado" : e.getMessage());
         }
+    }
+
+    /** true si quien tiene la sesión abierta puede guardar en quincenas terminadas (DEC-018). */
+    public boolean puedeGuardar() {
+        return usuarioService.puedeModificarQuincenasTerminadas();
+    }
+
+    /** Anota que alguien sin permiso intentó guardar en una quincena terminada y no se guardó. */
+    public void registrarBloqueo(Impacto impacto, String origen) {
+        if (impacto == null) {
+            return;
+        }
+        auditoriaService.registrarCambio("QUINCENA_TERMINADA_SIN_PERMISO",
+                "No se guardó (" + origen + "): sin permiso para modificar quincenas terminadas. " + impacto.resumen());
     }
 
     /** Anota en el Registro de cambios que se guardó un cambio en una quincena terminada y su valor. */

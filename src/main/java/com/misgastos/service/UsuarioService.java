@@ -33,6 +33,9 @@ public class UsuarioService {
 
     @Autowired
     private SesionRecordadaService sesionRecordadaService;
+
+    @Autowired
+    private SesionActual sesionActual;
     
     private BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
     
@@ -314,6 +317,26 @@ public class UsuarioService {
     }
     
     // ==================== CONSULTAS ====================
+    /**
+     * true si el usuario con la sesión abierta puede guardar cambios en quincenas terminadas
+     * (DEC-018): el Administrador general siempre; los demás solo si se les marcó el permiso.
+     * Sin sesión o si algo falla, false.
+     */
+    @Transactional(readOnly = true)
+    public boolean puedeModificarQuincenasTerminadas() {
+        try {
+            if (!sesionActual.hayUsuario()) {
+                return false;
+            }
+            return usuarioRepository.findById(sesionActual.getUsuarioId())
+                    .map(u -> Ventana.efectivas(u.getRol(), u.getPermisos()).contains(Ventana.MODIFICAR_QUINCENAS))
+                    .orElse(false);
+        } catch (RuntimeException e) {
+            log.warn("No se pudo revisar el permiso de quincenas terminadas: {}", e.getMessage());
+            return false;
+        }
+    }
+
     public Optional<Usuario> buscarPorUsername(String username) {
         return usuarioRepository.findByUsername(username);
     }
