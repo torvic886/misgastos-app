@@ -28,9 +28,8 @@
 		<!-- Tus datos -->
 		<VBox spacing="8" styleClass="form-card">
 			<HBox alignment="CENTER_LEFT">
-				<Label styleClass="res-subtitulo" text="Tus datos" />
+				<Label styleClass="res-subtitulo" text="Tus datos" minWidth="-Infinity" />
 				<Region HBox.hgrow="ALWAYS" />
-				<Label styleClass="res-texto-fuerte-gris" fx:id="lblLicencia" />
 				<Button styleClass="res-boton" text="Activar / renovar"
 					onAction="#handleActivarLicencia">
 					<graphic>
@@ -41,6 +40,8 @@
 					</HBox.margin>
 				</Button>
 			</HBox>
+			<Label styleClass="res-texto-fuerte-gris" fx:id="lblLicencia" wrapText="true"
+				maxWidth="Infinity" />
 			<Label styleClass="res-texto-gris-2" fx:id="lblCarpeta" wrapText="true" />
 			<Label styleClass="res-texto-gris-2" fx:id="lblBase" />
 			<Label styleClass="res-texto-gris-2" fx:id="lblRespaldos" wrapText="true" />

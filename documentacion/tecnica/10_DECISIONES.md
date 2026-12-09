@@ -73,6 +73,8 @@ Luego el propietario autorizó dos ajustes solo de aspecto en el Java:
 - la fila de total de Contadores pasa del amarillo a `-total-fondo` (índigo suave);
 - el aviso de licencia del login pasa del rojo sólido al ámbar suave, con borde y 10 px de separación del botón.
 
+Ajuste posterior pedido por el propietario: la barra superior usa el mismo azul medianoche del menú, así el marco oscuro es continuo. El aviso de licencia de Respaldo va en su propia fila.
+
 Sustituye como dirección visual la recomendación A «Libro mayor» de la [propuesta](14_PROPUESTA_DISENO_UI.md).
 
 ### DEC-022 · Copia de seguridad antes de cambiar una quincena terminada

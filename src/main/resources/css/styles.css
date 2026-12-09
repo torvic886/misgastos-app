@@ -923,24 +923,24 @@
 }
 
 /* ===========================
-   TOP BAR (clara, separada del contenido por una linea)
+   TOP BAR (mismo azul medianoche del menu: marco oscuro continuo)
    =========================== */
 .top-bar {
-	-fx-background-color: -card-bg;
-	-fx-border-color: transparent transparent -border transparent;
+	-fx-background-color: -sidebar-bg;
+	-fx-border-color: transparent transparent -sidebar-borde transparent;
 	-fx-border-width: 0 0 1 0;
 	-fx-padding: 10 24;
 }
 
 .top-bar .title {
-	-fx-text-fill: -text-main;
+	-fx-text-fill: white;
 	-fx-font-size: 17px;
 	-fx-font-weight: bold;
 	-fx-graphic-text-gap: 10;
 }
 
 .top-bar Label {
-	-fx-text-fill: -text-label;
+	-fx-text-fill: -sidebar-texto;
 	-fx-font-size: 13px;
 	-fx-font-weight: 500;
 }
@@ -949,7 +949,7 @@
    El color de fondo del avatar lo pone DashboardController segun el rol. */
 .top-bar .user-avatar {
 	-warning: -primary-darker;   /* administrador: indigo profundo en vez de ambar */
-	-fx-border-color: -primary-borde;
+	-fx-border-color: -violeta-claro;
 	-fx-border-width: 2;
 	-fx-border-radius: 18;
 	-fx-background-insets: 0;
@@ -968,46 +968,50 @@
 }
 
 .top-bar .user-name {
-	-fx-text-fill: -text-main;
+	-fx-text-fill: white;
 	-fx-font-size: 13px;
 	-fx-font-weight: 600;
 }
 
 .top-bar .user-role {
-	-fx-text-fill: -text-muted;
+	-fx-text-fill: -sidebar-tenue;   /* 6,9:1 sobre el fondo oscuro */
 	-fx-font-size: 11px;
 	-fx-font-weight: 600;
 }
 
 .top-bar-separator {
-	-fx-background-color: -border;
+	-fx-background-color: -sidebar-borde;
 }
 
-/* Cerrar sesion: secundario; el rojo aparece al pasar el raton (accion de salida) */
+/* Cerrar sesion: boton fantasma claro; el rojo aparece al pasar el raton */
 .top-bar Button {
-	-fx-background-color: -card-bg;
-	-fx-text-fill: -text-label;
+	-fx-background-color: transparent;
+	-fx-text-fill: -sidebar-texto;
 	-fx-font-size: 12px;
 	-fx-font-weight: 600;
 	-fx-padding: 7 14;
 	-fx-background-radius: 8;
-	-fx-border-color: #cbd5e1;
+	-fx-border-color: #374151;
 	-fx-border-width: 1;
 	-fx-border-radius: 8;
 	-fx-cursor: hand;
 }
 
 .top-bar Button:hover {
-	-fx-background-color: -danger-suave;
-	-fx-text-fill: -danger-dark;
-	-fx-border-color: #fca5a5;
-	-icono-color: -danger-dark;
+	-fx-background-color: rgba(220, 38, 38, 0.16);
+	-fx-text-fill: #fecaca;
+	-fx-border-color: rgba(248, 113, 113, 0.55);
 }
 
 .top-bar Button:pressed {
-	-fx-background-color: #fee2e2;
+	-fx-background-color: rgba(220, 38, 38, 0.28);
 	-fx-scale-x: 0.98;
 	-fx-scale-y: 0.98;
+}
+
+.top-bar Button:focused {
+	-fx-border-color: -violeta-claro;
+	-fx-effect: null;
 }
 
 /* ===========================
@@ -2337,8 +2341,9 @@
    que cada contenedor puede cambiar (botones con texto blanco, barra superior...).
    =========================== */
 .root { -icono-color: -text-label; }
-.top-bar { -icono-color: -primary; }
-.top-bar Button { -icono-color: -text-muted; }
+.top-bar { -icono-color: -violeta-claro; }
+.top-bar Button { -icono-color: -sidebar-texto; }
+.top-bar Button:hover { -icono-color: #fecaca; }
 .primary-button, .secondary-button, .login-button, .btn-guardar, .danger-button { -icono-color: white; }
 .inicio-kpi-titulo { -icono-color: #64748b; }
 .icono {
@@ -2624,6 +2629,10 @@
 }
 .pantalla-contadores .con-tabla {
 	-fx-fixed-cell-size: 34px;
+}
+/* Margen lateral menor: las 9 columnas caben sin barra horizontal */
+.pantalla-contadores .con-tabla .table-cell {
+	-fx-padding: 8 6;
 }
 .pantalla-contadores .con-columna-centro {
 	-fx-alignment: CENTER;

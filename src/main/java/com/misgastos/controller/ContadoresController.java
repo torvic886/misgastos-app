@@ -939,17 +939,18 @@ public class ContadoresController {
 		tabla.setColumnResizePolicy(TableView.UNCONSTRAINED_RESIZE_POLICY);
 
 
-		fijo(colFecha, 86);
+		// Anchos pensados para que la tabla quepa con la pantalla al 150 % (unos 770 px)
+		fijo(colFecha, 82);
 		fijo(colDen, 40);
-		fijo(colMaquina, 70);
-		fijo(colPeriodo, 68);
-		double fijos = 86 + 40 + 70 + 68;
+		fijo(colMaquina, 64);
+		fijo(colPeriodo, 58);
+		double fijos = 82 + 40 + 64 + 58;
 
-		flexible(colIn, 112, fijos);
-		flexible(colOut, 112, fijos);
-		flexible(colPrem, 112, fijos);
-		flexible(colDif, 112, fijos);
-		flexible(colTotal, 112, fijos);
+		flexible(colIn, 100, fijos);
+		flexible(colOut, 100, fijos);
+		flexible(colPrem, 100, fijos);
+		flexible(colDif, 100, fijos);
+		flexible(colTotal, 100, fijos);
 
 		// Ordenar por encabezado rompería los bloques por máquina
 		tabla.getColumns().forEach(c -> c.setSortable(false));
