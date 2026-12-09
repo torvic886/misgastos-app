@@ -387,6 +387,33 @@ public class CalendarioTurnosController {
         return alert.showAndWait().filter(b -> b == si).isPresent();
     }
 
+    /** Abre "Editar este día": turno, descanso o vacío de cada persona ese día; al guardar se redibuja. */
+    private void abrirEditarDia(LocalDate dia) {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/modal-editar-dia.fxml"));
+            loader.setControllerFactory(springContext::getBean);
+            Parent root = loader.load();
+
+            ModalEditarDiaController controller = loader.getController();
+            controller.setDia(dia);
+            controller.setOnGuardarCallback(this::cargar);
+
+            Stage stage = new Stage();
+            stage.setTitle("Editar este día");
+            stage.initModality(Modality.APPLICATION_MODAL);
+            stage.setScene(new Scene(root));
+            stage.getScene().getStylesheets().add(getClass().getResource("/css/styles.css").toExternalForm());
+            stage.showAndWait();
+        } catch (Exception e) {
+            log.error("No se pudo abrir editar este día", e);
+            Alert alert = new Alert(Alert.AlertType.ERROR,
+                    e.getMessage() == null ? "Error inesperado" : e.getMessage());
+            alert.setTitle("Error al abrir la ventana");
+            alert.setHeaderText(null);
+            alert.showAndWait();
+        }
+    }
+
     /** Abre el modal "Editar un día" para una persona; al guardar se redibuja el calendario. */
     private void abrirModalDia(Programacion fila) {
         try {
@@ -699,6 +726,14 @@ public class CalendarioTurnosController {
         if (!lineas.isEmpty()) {
             Tooltip.install(tarjeta, new Tooltip(String.join("\n", lineas)));
         }
+        // Clic derecho en el día: cambiar quién trabaja, descansa o queda sin asignar ese día
+        javafx.scene.control.MenuItem editarDia = new javafx.scene.control.MenuItem("Editar este día");
+        editarDia.setOnAction(ev -> abrirEditarDia(dia.fecha()));
+        javafx.scene.control.ContextMenu menuTarjeta = new javafx.scene.control.ContextMenu(editarDia);
+        tarjeta.setOnContextMenuRequested(ev -> {
+            menuTarjeta.show(tarjeta, ev.getScreenX(), ev.getScreenY());
+            ev.consume();
+        });
         return tarjeta;
     }
 
@@ -719,10 +754,13 @@ public class CalendarioTurnosController {
             Text nombre = texto(primerNombre(empleado.getNombre()), color[1], empleado.isEsEncargada());
             nombre.setCursor(javafx.scene.Cursor.HAND);
             Tooltip.install(nombre, new Tooltip(fila.getHoraEntrada() + " - " + fila.getHoraSalida()
-                    + "\nDoble clic o clic derecho para editar las horas"));
+                    + "\nDoble clic: editar las horas. Clic derecho: más opciones"));
             javafx.scene.control.MenuItem editarHoras = new javafx.scene.control.MenuItem("Editar horas");
             editarHoras.setOnAction(ev -> abrirModalDia(fila));
-            javafx.scene.control.ContextMenu menuDia = new javafx.scene.control.ContextMenu(editarHoras);
+            javafx.scene.control.MenuItem editarDiaNombre = new javafx.scene.control.MenuItem("Editar este día");
+            editarDiaNombre.setOnAction(ev -> abrirEditarDia(fila.getFecha()));
+            javafx.scene.control.ContextMenu menuDia = new javafx.scene.control.ContextMenu(editarHoras,
+                    editarDiaNombre);
             nombre.setOnContextMenuRequested(ev -> {
                 menuDia.show(nombre, ev.getScreenX(), ev.getScreenY());
                 ev.consume();

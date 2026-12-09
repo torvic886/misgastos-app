@@ -4,9 +4,12 @@ import com.misgastos.model.HorarioEspecial;
 import com.misgastos.model.TipoDiaHorario;
 import com.misgastos.model.Turno;
 import com.misgastos.service.HorarioEspecialService;
+import com.misgastos.service.ProgramacionService;
 import com.misgastos.service.TurnoService;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
+import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
@@ -19,6 +22,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
@@ -69,6 +73,9 @@ public class ModalTurnoController {
 
     @Autowired
     private HorarioEspecialService horarioEspecialService;
+
+    @Autowired
+    private ProgramacionService programacionService;
 
     private Turno turno;
     private Runnable onGuardarCallback;
@@ -325,6 +332,7 @@ public class ModalTurnoController {
                     ? null : leerEspecial(cmbDomingoInicio, cmbDomingoFin, "de domingo o festivo");
 
             Long turnoId;
+            boolean eraEdicion = turno != null;
             if (turno == null) {
                 String etiqueta = medio
                         ? ETIQUETA_MEDIO
@@ -355,6 +363,9 @@ public class ModalTurnoController {
             guardarEspecial(turnoId, TipoDiaHorario.DOMINGO_FESTIVO, domingo);
 
             log.info("Turno guardado correctamente");
+            if (eraEdicion) {
+                ofrecerActualizarSemanas(turnoId);
+            }
             if (onGuardarCallback != null) {
                 onGuardarCallback.run();
             }
@@ -362,6 +373,54 @@ public class ModalTurnoController {
         } catch (Exception e) {
             mostrarError(e.getMessage());
             log.error("No se pudo guardar el turno", e);
+        }
+    }
+
+    /**
+     * Si el turno cambió de horario, ofrece poner el horario nuevo en las semanas ya
+     * programadas desde esta semana en adelante (hasta 26 semanas). Las semanas
+     * pasadas no se tocan, para no cambiar quincenas ya liquidadas.
+     */
+    private void ofrecerActualizarSemanas(Long turnoId) {
+        try {
+            LocalDate desde = ProgramacionService.lunesDe(LocalDate.now());
+            LocalDate hasta = desde.plusWeeks(26).minusDays(1);
+            List<ProgramacionService.CambioHora> cambios = programacionService.previsualizarRecalculoTurno(turnoId,
+                    desde, hasta);
+            if (cambios.isEmpty()) {
+                return;
+            }
+            StringBuilder texto = new StringBuilder("Estas celdas ya programadas tienen el horario anterior "
+                    + "(actual → nuevo):\n\n");
+            int mostrados = 0;
+            for (ProgramacionService.CambioHora c : cambios) {
+                if (mostrados == 12) {
+                    texto.append("... y ").append(cambios.size() - 12).append(" más\n");
+                    break;
+                }
+                texto.append(c.texto()).append("\n");
+                mostrados++;
+            }
+            texto.append("\nLas semanas anteriores a esta no se cambian.");
+            Alert confirmar = new Alert(Alert.AlertType.CONFIRMATION, texto.toString(), ButtonType.YES,
+                    ButtonType.NO);
+            confirmar.setHeaderText("¿Poner el horario nuevo en " + cambios.size()
+                    + (cambios.size() == 1 ? " celda programada?" : " celdas programadas?"));
+            confirmar.setResizable(true);
+            Optional<ButtonType> r = confirmar.showAndWait();
+            if (r.isEmpty() || r.get() != ButtonType.YES) {
+                return;
+            }
+            int n = programacionService.recalcularHorasTurno(turnoId, desde, hasta);
+            log.debug("Horario del turno {} actualizado en {} celdas", turnoId, n);
+        } catch (Exception e) {
+            // El turno ya quedó guardado: solo se informa
+            log.error("No se pudo actualizar el horario en las semanas programadas", e);
+            Alert error = new Alert(Alert.AlertType.WARNING,
+                    "El turno se guardó, pero no se pudo actualizar el horario en las semanas programadas: "
+                            + e.getMessage());
+            error.setHeaderText(null);
+            error.showAndWait();
         }
     }
 

@@ -50,18 +50,20 @@
 		</ScrollPane>
 
 		<Label wrapText="true" styleClass="form-hint"
-			text="Elige una brocha y toca las celdas. Para cambiar una celda en orden (1, 2, ½, Des y vacía), quita la brocha tocándola de nuevo y luego toca la celda. El orden dentro del turno y las horas se calculan solos, y cada cambio queda en el Registro de cambios." />
+			text="Elige una brocha y toca las celdas. Nada se guarda hasta que pulses Guardar semana." />
+
+		<HBox fx:id="boxAcciones" spacing="10" alignment="CENTER_LEFT" managed="false" visible="false">
+			<Label text="Por resolver esta semana:" styleClass="form-hint" />
+			<Button fx:id="btnCubrir" styleClass="btn-limpiar" onAction="#handleAplicarNovedades"
+				managed="false" visible="false" />
+			<Button fx:id="btnDomingo" text="Darle el domingo a la encargada" styleClass="btn-limpiar"
+				onAction="#handleSugerirIntercambio" managed="false" visible="false" />
+		</HBox>
 
 		<Label fx:id="lblError" text="" styleClass="error-message"
 			managed="false" visible="false" wrapText="true" />
 
 		<HBox spacing="10" alignment="CENTER_RIGHT">
-			<Button text="Recalcular horas" styleClass="btn-limpiar"
-				onAction="#handleRecalcular" prefWidth="190" />
-			<Button text="Aplicar novedades" styleClass="btn-limpiar"
-				onAction="#handleAplicarNovedades" prefWidth="190" />
-			                    <Button text="Sugerir intercambio" styleClass="btn-limpiar"
-                            onAction="#handleSugerirIntercambio" prefWidth="190" />
 			<Button text="Cancelar" styleClass="btn-limpiar"
 				onAction="#handleCancelar" prefWidth="170">
 				<graphic>

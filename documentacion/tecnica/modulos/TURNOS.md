@@ -4,7 +4,7 @@
 
 Mantener empleados, turnos, festivos y novedades. Proponer, guardar, cubrir, editar e importar semanas.
 
-**Entradas UI y FXML.** gestion-turnos → calendario-turnos; modal-empleado, modal-turno, modal-festivo, modal-novedad, modal-semana y modal-dia. Importación mediante diálogo Java. [gestion-turnos](../../../src/main/resources/fxml/gestion-turnos.fxml) · [calendario-turnos](../../../src/main/resources/fxml/calendario-turnos.fxml) · [modal-empleado](../../../src/main/resources/fxml/modal-empleado.fxml) · [modal-turno](../../../src/main/resources/fxml/modal-turno.fxml) · [modal-festivo](../../../src/main/resources/fxml/modal-festivo.fxml) · [modal-novedad](../../../src/main/resources/fxml/modal-novedad.fxml) · [modal-semana](../../../src/main/resources/fxml/modal-semana.fxml) · [modal-dia](../../../src/main/resources/fxml/modal-dia.fxml)
+**Entradas UI y FXML.** gestion-turnos → calendario-turnos; modal-empleado, modal-turno, modal-festivo, modal-novedad, modal-semana, modal-dia y modal-editar-dia (clic derecho en un día del calendario). Importación mediante diálogo Java. [gestion-turnos](../../../src/main/resources/fxml/gestion-turnos.fxml) · [calendario-turnos](../../../src/main/resources/fxml/calendario-turnos.fxml) · [modal-empleado](../../../src/main/resources/fxml/modal-empleado.fxml) · [modal-turno](../../../src/main/resources/fxml/modal-turno.fxml) · [modal-festivo](../../../src/main/resources/fxml/modal-festivo.fxml) · [modal-novedad](../../../src/main/resources/fxml/modal-novedad.fxml) · [modal-semana](../../../src/main/resources/fxml/modal-semana.fxml) · [modal-dia](../../../src/main/resources/fxml/modal-dia.fxml)
 
 **Controladores.** [GestionTurnosController](../../../src/main/java/com/misgastos/controller/GestionTurnosController.java), [CalendarioTurnosController](../../../src/main/java/com/misgastos/controller/CalendarioTurnosController.java), [ModalEmpleadoController](../../../src/main/java/com/misgastos/controller/ModalEmpleadoController.java), [ModalTurnoController](../../../src/main/java/com/misgastos/controller/ModalTurnoController.java), [ModalFestivoController](../../../src/main/java/com/misgastos/controller/ModalFestivoController.java), [ModalNovedadController](../../../src/main/java/com/misgastos/controller/ModalNovedadController.java), [ModalSemanaController](../../../src/main/java/com/misgastos/controller/ModalSemanaController.java), [ModalDiaController](../../../src/main/java/com/misgastos/controller/ModalDiaController.java), [ImportarTurnosDialogo](../../../src/main/java/com/misgastos/controller/ImportarTurnosDialogo.java).
 
@@ -22,9 +22,9 @@ Dependencias principales: Nómina, Seguridad. [Matriz de impacto](../07_DEPENDEN
 
 ## Pruebas y hallazgos
 
-ProgramacionServiceEditarDiaTest, ProgramacionServiceIntercambioTest, ProgramacionServiceRecaudoTest, CalendarioPdfTest, CalendarioExportServiceTest, TurnosImportServiceTest, TurnosExportServiceTest. [Inventario de pruebas](../08_PRUEBAS.md).
+ProgramacionServiceEditarDiaTest, ProgramacionServiceIntercambioTest, ProgramacionServiceRecaudoTest, ProgramacionServiceRotacionTest, CalendarioPdfTest, CalendarioExportServiceTest, TurnosImportServiceTest, TurnosExportServiceTest. [Inventario de pruebas](../08_PRUEBAS.md).
 
-Faltan pruebas de rotación completa, cobertura y persistencia integrada. [Deuda](../09_DEUDA_TECNICA.md) · [Decisiones pendientes](../10_DECISIONES.md).
+La rotación al copiar la semana tiene pruebas (DEC-013). Faltan pruebas de cobertura y de persistencia integrada. [Deuda](../09_DEUDA_TECNICA.md) · [Decisiones pendientes](../10_DECISIONES.md).
 
 DT-024 registra que un cambio recrea las filas de la semana, aunque se conserven horas reales de turnos intactos. DT-010 identifica la doble lectura de la semana y la recarga de catálogos para avisos. Caracterizar antes de cambiar persistencia o reutilizar resultados. [Registro consolidado](../09_DEUDA_TECNICA.md).
 

@@ -85,6 +85,12 @@ public class ModalSemanaController {
 	private GridPane gridSemana;
 	@FXML
 	private Label lblError;
+	@FXML
+	private HBox boxAcciones;
+	@FXML
+	private Button btnCubrir;
+	@FXML
+	private Button btnDomingo;
 
 	@Autowired
 	private ProgramacionService programacionService;
@@ -440,6 +446,33 @@ public class ModalSemanaController {
 				control.setTooltip(new Tooltip(String.join("\n", delDia)));
 			}
 		}
+		refrescarAcciones();
+	}
+
+	/**
+	 * Muestra solo las acciones que hacen falta esta semana: cubrir a quien tiene
+	 * una novedad que le quita el turno, o darle el domingo a una encargada sin
+	 * descanso. Si no hay nada por resolver, la fila no se ve.
+	 */
+	private void refrescarAcciones() {
+		int ausencias = 0;
+		boolean domingo = false;
+		try {
+			List<Asignacion> asignaciones = aAsignaciones();
+			ausencias = programacionService.proponerCoberturaNovedades(lunes, asignaciones).size();
+			domingo = programacionService.proponerIntercambio(lunes, asignaciones).propuesta() != null;
+		} catch (Exception e) {
+			log.error("No se pudieron revisar las acciones de la semana", e);
+		}
+		btnCubrir.setText(ausencias == 1 ? "Cubrir 1 ausencia" : "Cubrir " + ausencias + " ausencias");
+		mostrarNodo(btnCubrir, ausencias > 0);
+		mostrarNodo(btnDomingo, domingo);
+		mostrarNodo(boxAcciones, ausencias > 0 || domingo);
+	}
+
+	private static void mostrarNodo(javafx.scene.Node nodo, boolean visible) {
+		nodo.setVisible(visible);
+		nodo.setManaged(visible);
 	}
 
     /**
@@ -534,60 +567,6 @@ public class ModalSemanaController {
 		original = copiarCeldas();
 		log.info("Semana guardada desde el ingreso rápido");
 		log.debug("Guardado de la semana del {}: {} cambios", lunes, cambios);
-	}
-
-	@FXML
-	private void handleRecalcular() {
-		ocultarError();
-		try {
-			if (hayCambios()) {
-				Alert guardarAntes = new Alert(Alert.AlertType.CONFIRMATION,
-						"Hay cambios sin guardar. Para recalcular hay que guardar la semana primero. ¿Guardarla ahora?",
-						ButtonType.YES, ButtonType.NO);
-				guardarAntes.setHeaderText(null);
-				Optional<ButtonType> r = guardarAntes.showAndWait();
-				if (r.isEmpty() || r.get() != ButtonType.YES) {
-					return;
-				}
-				guardarSemanaActual();
-			}
-			List<ProgramacionService.CambioHora> cambios = programacionService.previsualizarRecalculo(lunes);
-			if (cambios.isEmpty()) {
-				Alert nada = new Alert(Alert.AlertType.INFORMATION,
-						"Las horas de esta semana ya corresponden a su horario.");
-				nada.setHeaderText(null);
-				nada.showAndWait();
-				return;
-			}
-			StringBuilder texto = new StringBuilder("Se cambiarían estas horas (actuales → nuevas):\n\n");
-			int mostrados = 0;
-			for (ProgramacionService.CambioHora c : cambios) {
-				if (mostrados == 12) {
-					texto.append("... y ").append(cambios.size() - 12).append(" más\n");
-					break;
-				}
-				texto.append(c.texto()).append("\n");
-				mostrados++;
-			}
-			Alert confirmar = new Alert(Alert.AlertType.CONFIRMATION, texto.toString(), ButtonType.YES, ButtonType.NO);
-			confirmar.setHeaderText(
-					"¿Recalcular " + cambios.size() + (cambios.size() == 1 ? " horario?" : " horarios?"));
-			confirmar.setResizable(true);
-			Optional<ButtonType> r = confirmar.showAndWait();
-			if (r.isEmpty() || r.get() != ButtonType.YES) {
-				return;
-			}
-			int n = programacionService.recalcularHoras(lunes);
-			log.info("Recálculo de horas hecho desde el ingreso rápido");
-			log.debug("Recálculo de la semana del {}: {} filas", lunes, n);
-			Alert listo = new Alert(Alert.AlertType.INFORMATION,
-					n + (n == 1 ? " horario recalculado." : " horarios recalculados."));
-			listo.setHeaderText(null);
-			listo.showAndWait();
-		} catch (Exception e) {
-			log.error("No se pudo recalcular las horas de la semana", e);
-			mostrarError(e.getMessage());
-		}
 	}
 
 	@FXML

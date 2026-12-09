@@ -9,6 +9,8 @@ Abre la ficha del módulo y sigue sus enlaces. Consulta los documentos transvers
 | Funcionalidad y pruebas | [Catálogo de reglas](06_REGLAS_NEGOCIO.md) · [Dependencias](07_DEPENDENCIAS_MODULOS.md) · [Pruebas](08_PRUEBAS.md) |
 | Evolución | [Deuda](09_DEUDA_TECNICA.md) · [Decisiones](10_DECISIONES.md) · [Plan](11_PLAN_MEJORAS.md) · [Estado](12_ESTADO_AUDITORIA.md) |
 | Cambios recientes | [Historial de cambios](13_HISTORIAL_CAMBIOS.md) |
+| Auditoría de Turnos | [Auditoría de Turnos y Calendario](15_AUDITORIA_TURNOS.md) — diagnóstico 2026-12-09 |
+| Interfaz (propuesta) | [Propuesta de diseño de la interfaz](14_PROPUESTA_DISENO_UI.md) — pendiente de aprobación |
 
 | Caso | Ficha |
 |---|---|

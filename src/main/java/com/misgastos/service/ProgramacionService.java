@@ -429,9 +429,11 @@ public class ProgramacionService {
 	}
 
 	/**
-	 * Copia la semana anterior intercambiando a las dos encargadas, aunque esta
-	 * semana ya tenga datos. Sirve para el botón "Copiar semana anterior". No
-	 * guarda nada.
+	 * Copia la semana anterior, aunque esta semana ya tenga datos. Sirve para el
+	 * botón "Copiar semana anterior". No guarda nada. Las dos encargadas y los
+	 * rotativos pasan al turno contrario (Turno 1 ↔ Turno 2) y cada uno conserva
+	 * sus días de descanso. Quien ya no está vigente no se copia, y un rotativo
+	 * nuevo (sin fila la semana anterior) entra cada día al turno con menos gente.
 	 */
 	@Transactional(readOnly = true)
 	public PropuestaSemana copiarDeAnterior(LocalDate lunes) {
@@ -467,11 +469,20 @@ public class ProgramacionService {
 			log.warn("No se intercambiaron encargadas: la semana anterior no tiene exactamente dos");
 		}
 
-		Map<Long, Long> rotacion = rotacionRotativos(lunes);
+		Map<Long, Empleado> empleados = empleadoService.listarTodos().stream()
+				.collect(Collectors.toMap(Empleado::getId, e -> e));
+		Set<Long> conFilaAnterior = new HashSet<>();
 		Set<Long> turnosConRefuerzo = turnoService.listarTodos().stream().filter(Turno::isRefuerzoRecaudo)
 				.map(Turno::getId).collect(Collectors.toSet());
 		List<Asignacion> copiadas = new ArrayList<>();
 		for (Asignacion a : aAsignaciones(diasAnterior)) {
+			conFilaAnterior.add(a.empleadoId());
+			LocalDate fechaNueva = a.fecha().plusDays(7);
+			Empleado persona = empleados.get(a.empleadoId());
+			// Quien ya no está vigente ese día (retiro) no se copia
+			if (persona == null || !persona.vigenteEn(fechaNueva)) {
+				continue;
+			}
 			Long turno = a.turnoId();
 			// El refuerzo de recaudo no se arrastra: la encargada que lo hizo vuelve a su turno
 			// habitual de esa semana (si no se sabe cuál, la celda queda vacía)
@@ -484,16 +495,21 @@ public class ProgramacionService {
 				}
 			}
 			boolean esEncargada = a.empleadoId().equals(encargada1) || a.empleadoId().equals(encargada2);
-			if (intercambiar && turno != null && esEncargada) {
+			boolean esRotativo = !persona.isEsEncargada();
+			// Encargadas y rotativos pasan al turno contrario; el descanso se queda en su día
+			if (intercambiar && turno != null && (esEncargada || esRotativo)) {
 				if (turno.equals(turno1)) {
 					turno = turno2;
 				} else if (turno.equals(turno2)) {
 					turno = turno1;
 				}
 			}
-			Long empleadoNuevo = rotacion.getOrDefault(a.empleadoId(), a.empleadoId());
-			copiadas.add(new Asignacion(a.fecha().plusDays(7), empleadoNuevo, turno));
+			copiadas.add(new Asignacion(fechaNueva, a.empleadoId(), turno));
 		}
+		if (intercambiar) {
+			agregarRotativosNuevos(lunes, empleados, conFilaAnterior, turno1, turno2, copiadas);
+		}
+		rotarDomingo(lunes, empleados, copiadas);
 		log.debug("Semana del {} propuesta copiando la anterior: {} celdas", lunes, copiadas.size());
 		return new PropuestaSemana(lunes, true, copiadas, encargadasNuevas);
 	}
@@ -509,24 +525,110 @@ public class ProgramacionService {
 	}
 
 	/**
-	 * Rotación de los rotativos vigentes: la fila de cada uno pasa al siguiente
-	 * (ordenados por id) y el último pasa al primero. Con menos de dos no rota. Se
-	 * calcula al consultar, no se guarda.
+	 * Rotación del domingo libre entre todos (encargadas y rotativos) según el
+	 * historial de descansos guardado. Quien descansa el domingo en la copia lo cede
+	 * a la persona de su mismo turno que lleva más tiempo sin descansar un domingo
+	 * (mismo criterio que "Sugerir intercambio"), y toma a cambio el día de descanso
+	 * de esa persona. Los cupos de cada turno no cambian. Si nadie del turno tiene
+	 * un descanso entre semana que cambiar, o el que descansa ya es el de mayor
+	 * prioridad, se deja igual.
 	 */
-	private Map<Long, Long> rotacionRotativos(LocalDate lunes) {
-		List<Empleado> rotativos = empleadoService.listarTodos().stream()
-				.filter(e -> !e.isEsEncargada() && e.vigenteEn(lunes)).sorted(Comparator.comparing(Empleado::getId))
-				.toList();
-		Map<Long, Long> rotacion = new HashMap<>();
-		if (rotativos.size() < 2) {
-			log.debug("Semana del {}: menos de dos rotativos vigentes, no se rota", lunes);
-			return rotacion;
+	private void rotarDomingo(LocalDate lunes, Map<Long, Empleado> empleados, List<Asignacion> copiadas) {
+		LocalDate domingo = lunes.plusDays(6);
+		Map<Long, HistorialDomingo> hist = historialDomingos(lunes);
+		Comparator<Long> prioridad = prioridadDomingo(hist);
+		List<Long> descansanDomingo = copiadas.stream().filter(a -> a.fecha().equals(domingo) && a.esDescanso())
+				.map(Asignacion::empleadoId).sorted().toList();
+		Set<Long> yaCambiados = new HashSet<>();
+		for (Long quien : descansanDomingo) {
+			Long turno = turnoDeLaSemana(quien, copiadas);
+			if (turno == null) {
+				continue;
+			}
+			Long elegido = null;
+			LocalDate diaDelElegido = null;
+			for (Empleado e : empleados.values()) {
+				Long id = e.getId();
+				if (id.equals(quien) || yaCambiados.contains(id) || !e.vigenteEn(lunes) || !e.vigenteEn(domingo)
+						|| !turno.equals(turnoDeLaSemana(id, copiadas))
+						|| !turno.equals(celda(copiadas, id, domingo))) {
+					continue;
+				}
+				// Un solo descanso entre semana, y ese día quien cede el domingo trabaja en el mismo turno
+				List<LocalDate> suyos = copiadas.stream().filter(a -> a.empleadoId().equals(id) && a.esDescanso()
+						&& !a.fecha().equals(domingo)).map(Asignacion::fecha).toList();
+				if (suyos.size() != 1 || !turno.equals(celda(copiadas, quien, suyos.get(0)))) {
+					continue;
+				}
+				if (elegido == null || prioridad.compare(id, elegido) < 0) {
+					elegido = id;
+					diaDelElegido = suyos.get(0);
+				}
+			}
+			if (elegido == null || prioridad.compare(elegido, quien) >= 0) {
+				continue;
+			}
+			reemplazarCelda(copiadas, quien, domingo, turno);
+			reemplazarCelda(copiadas, elegido, domingo, null);
+			reemplazarCelda(copiadas, elegido, diaDelElegido, turno);
+			reemplazarCelda(copiadas, quien, diaDelElegido, null);
+			yaCambiados.add(quien);
+			yaCambiados.add(elegido);
+			log.debug("Semana del {}: el domingo libre rota según el historial", lunes);
 		}
-		for (int i = 0; i < rotativos.size(); i++) {
-			rotacion.put(rotativos.get(i).getId(), rotativos.get((i + 1) % rotativos.size()).getId());
+	}
+
+	/** Turno en que más días trabaja la persona en la propuesta (o null si no trabaja). */
+	private static Long turnoDeLaSemana(Long empleadoId, List<Asignacion> celdas) {
+		Map<Long, Long> dias = celdas.stream().filter(a -> a.empleadoId().equals(empleadoId) && a.turnoId() != null)
+				.collect(Collectors.groupingBy(Asignacion::turnoId, Collectors.counting()));
+		return dias.entrySet().stream().max(Map.Entry.<Long, Long>comparingByValue()
+				.thenComparing(Map.Entry.comparingByKey(Comparator.reverseOrder()))).map(Map.Entry::getKey)
+				.orElse(null);
+	}
+
+	/** Turno de la celda (null si es descanso o no hay celda). */
+	private static Long celda(List<Asignacion> celdas, Long empleadoId, LocalDate fecha) {
+		for (Asignacion a : celdas) {
+			if (a.empleadoId().equals(empleadoId) && a.fecha().equals(fecha)) {
+				return a.turnoId();
+			}
 		}
-		log.debug("Semana del {}: rotan {} rotativos", lunes, rotativos.size());
-		return rotacion;
+		return null;
+	}
+
+	private static void reemplazarCelda(List<Asignacion> celdas, Long empleadoId, LocalDate fecha, Long turnoId) {
+		celdas.removeIf(a -> a.empleadoId().equals(empleadoId) && a.fecha().equals(fecha));
+		celdas.add(new Asignacion(fecha, empleadoId, turnoId));
+	}
+
+	/**
+	 * Rotativos que ingresaron desde la semana anterior y no tenían fila en ella:
+	 * cada día que están vigentes entran al turno (1 o 2) con menos gente en la
+	 * propuesta; si empatan, al primero. Sin descanso: lo pone la encargada, y el
+	 * aviso de descanso lo recuerda.
+	 */
+	private void agregarRotativosNuevos(LocalDate lunes, Map<Long, Empleado> empleados, Set<Long> conFilaAnterior,
+			Long turno1, Long turno2, List<Asignacion> copiadas) {
+		List<Empleado> nuevos = empleados.values().stream()
+				.filter(e -> !e.isEsEncargada() && !conFilaAnterior.contains(e.getId())
+						&& e.getFechaIngreso() != null && !e.getFechaIngreso().isBefore(lunes.minusDays(7))
+						&& (e.vigenteEn(lunes) || e.vigenteEn(lunes.plusDays(6))))
+				.sorted(Comparator.comparing(Empleado::getId)).toList();
+		for (Empleado e : nuevos) {
+			for (int d = 0; d < 7; d++) {
+				LocalDate fecha = lunes.plusDays(d);
+				if (!e.vigenteEn(fecha)) {
+					continue;
+				}
+				long en1 = copiadas.stream().filter(a -> a.fecha().equals(fecha) && turno1.equals(a.turnoId()))
+						.count();
+				long en2 = copiadas.stream().filter(a -> a.fecha().equals(fecha) && turno2.equals(a.turnoId()))
+						.count();
+				copiadas.add(new Asignacion(fecha, e.getId(), en2 < en1 ? turno2 : turno1));
+			}
+			log.debug("Semana del {}: rotativo nuevo sin semana anterior, repartido por cobertura", lunes);
+		}
 	}
 
 	/**
@@ -1203,12 +1305,62 @@ public class ProgramacionService {
 		if (lunes == null || lunes.getDayOfWeek() != DayOfWeek.MONDAY) {
 			throw new RuntimeException("La semana debe empezar un lunes");
 		}
-		LocalDate domingo = lunes.plusDays(6);
-		Set<LocalDate> festivosSemana = festivoService.fechasEntre(lunes, domingo);
+		List<CambioHora> cambios = cambiosDeHorario(lunes, lunes.plusDays(6), null);
+		log.debug("Vista previa de recálculo de la semana del {}: {} filas cambiarían", lunes, cambios.size());
+		return cambios;
+	}
+
+	/**
+	 * Filas guardadas de un turno, entre dos fechas, cuyo horario ya no es el del
+	 * turno (por ejemplo, después de cambiarle el horario). No guarda nada.
+	 */
+	@Transactional(readOnly = true)
+	public List<CambioHora> previsualizarRecalculoTurno(Long turnoId, LocalDate desde, LocalDate hasta) {
+		if (turnoId == null || desde == null || hasta == null || hasta.isBefore(desde)) {
+			throw new RuntimeException("Turno o fechas no válidos");
+		}
+		return cambiosDeHorario(desde, hasta, turnoId);
+	}
+
+	/**
+	 * Pone el horario actual del turno en sus filas guardadas entre dos fechas. Las
+	 * filas de otros turnos no se tocan. Deja un solo registro en el Registro de
+	 * cambios.
+	 */
+	@Transactional
+	public int recalcularHorasTurno(Long turnoId, LocalDate desde, LocalDate hasta) {
+		List<CambioHora> cambios = previsualizarRecalculoTurno(turnoId, desde, hasta);
+		if (cambios.isEmpty()) {
+			return 0;
+		}
+		for (CambioHora c : cambios) {
+			Programacion p = programacionRepository.findById(c.programacionId()).orElseThrow(
+					() -> new RuntimeException("Una fila ya no existe; intenta de nuevo"));
+			p.setHoraEntrada(c.entradaNueva());
+			p.setHoraSalida(c.salidaNueva());
+			programacionRepository.save(p);
+		}
+		DateTimeFormatter f = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+		String resumen = cambios.get(0).turno() + " desde el " + desde.format(f) + ": " + cambios.size()
+				+ (cambios.size() == 1 ? " horario actualizado. " : " horarios actualizados. ")
+				+ cambios.stream().map(CambioHora::texto).collect(Collectors.joining("; "));
+		if (resumen.length() > 500) {
+			resumen = resumen.substring(0, 497) + "...";
+		}
+		auditoriaService.registrarCambio("RECALCULAR_HORAS", resumen);
+		log.info("Horario del turno actualizado en {} filas", cambios.size());
+		return cambios.size();
+	}
+
+	private List<CambioHora> cambiosDeHorario(LocalDate desde, LocalDate hasta, Long soloTurnoId) {
+		Set<LocalDate> festivosSemana = festivoService.fechasEntre(desde, hasta);
 		List<CambioHora> cambios = new ArrayList<>();
-		for (Programacion p : programacionRepository.findByFechaBetweenOrderByFechaAscTurnoOrdenAscPosicionAsc(lunes,
-				domingo)) {
+		for (Programacion p : programacionRepository.findByFechaBetweenOrderByFechaAscTurnoOrdenAscPosicionAsc(desde,
+				hasta)) {
 			Turno turno = p.getTurno();
+			if (soloTurnoId != null && !soloTurnoId.equals(turno.getId())) {
+				continue;
+			}
 			if ("½".equals(turno.getEtiqueta())) {
 				continue;
 			}
@@ -1220,7 +1372,6 @@ public class ProgramacionService {
 			cambios.add(new CambioHora(p.getId(), p.getFecha(), p.getEmpleado().getNombre(), turno.getNombre(),
 					p.getHoraEntrada(), p.getHoraSalida(), h.inicio(), h.fin()));
 		}
-		log.debug("Vista previa de recálculo de la semana del {}: {} filas cambiarían", lunes, cambios.size());
 		return cambios;
 	}
 
@@ -1382,6 +1533,47 @@ public class ProgramacionService {
 			}
 		}
 		return resultado;
+	}
+
+	// ====================== EDITAR UN SOLO DÍA ======================
+
+	/**
+	 * La semana guardada de esa fecha con las celdas de ese día reemplazadas por las
+	 * indicadas. Sirve para ver los avisos del día antes de guardar. No guarda nada.
+	 */
+	@Transactional(readOnly = true)
+	public List<Asignacion> semanaConDia(LocalDate fecha, List<Asignacion> delDia) {
+		if (fecha == null) {
+			throw new RuntimeException("Falta la fecha del día");
+		}
+		List<Asignacion> nuevas = delDia == null ? List.of() : delDia;
+		for (Asignacion a : nuevas) {
+			if (!fecha.equals(a.fecha())) {
+				throw new RuntimeException("Hay una celda de otro día");
+			}
+		}
+		List<Asignacion> semana = new ArrayList<>();
+		for (Asignacion a : aAsignaciones(leerSemana(lunesDe(fecha)))) {
+			if (!a.fecha().equals(fecha)) {
+				semana.add(a);
+			}
+		}
+		semana.addAll(nuevas);
+		return semana;
+	}
+
+	/**
+	 * Guarda solo un día: lee la semana guardada en ese momento, reemplaza las
+	 * celdas del día y la guarda con guardarSemana (mismas validaciones, orden con la
+	 * encargada primero, horas reales conservadas en las celdas que no cambian y un
+	 * registro en el Registro de cambios). Las encargadas de la semana no cambian.
+	 * Devuelve cuántas cosas cambiaron (0 = nada).
+	 */
+	public int guardarDia(LocalDate fecha, List<Asignacion> delDia) {
+		LocalDate lunes = lunesDe(fecha);
+		List<Asignacion> semana = semanaConDia(fecha, delDia);
+		log.debug("Guardando solo el día {} de la semana del {}", fecha, lunes);
+		return guardarSemana(lunes, semana, idsEncargadas(lunes));
 	}
 
 	private Map<Long, Long> idsEncargadas(LocalDate lunes) {
