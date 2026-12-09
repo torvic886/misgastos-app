@@ -73,10 +73,7 @@ public class ReciboService {
             if (empleadoId != null && !empleadoId.equals(e.getId())) {
                 continue;
             }
-            Long salario = e.getSalarioMensual();
-            if (salario == null || salario <= 0) {
-                throw new RuntimeException("Falta el salario mensual de " + e.getNombre());
-            }
+            long salario = salarioMensual(e, salarioMinimo);
             Resumen nov = resumenes.getOrDefault(e.getId(), Resumen.VACIO);
             int descontados = nov.diasDescontados();
             int dias = Math.max(0, DIAS_QUINCENA - descontados);
@@ -103,6 +100,25 @@ public class ReciboService {
         int comun = Math.min(nov.diasIncapacidadComun(), Math.max(0, maximo - laboral));
         int vacaciones = Math.min(nov.diasVacaciones(), Math.max(0, maximo - laboral - comun));
         return new int[] { comun, laboral, vacaciones };
+    }
+
+    /**
+     * Salario mensual de la quincena según el tipo del empleado (V20): FIJO = el escrito; MINIMO = el mínimo
+     * vigente de la quincena; MINIMO_MAS_ADICIONAL = mínimo vigente + adicional. Así el aumento del mínimo
+     * en enero no cambia los recibos de diciembre.
+     */
+    static long salarioMensual(Empleado e, int salarioMinimo) {
+        return switch (e.getTipoSalario()) {
+            case MINIMO -> salarioMinimo;
+            case MINIMO_MAS_ADICIONAL -> salarioMinimo + e.getAdicionalSalario();
+            case FIJO -> {
+                Long fijo = e.getSalarioMensual();
+                if (fijo == null || fijo <= 0) {
+                    throw new RuntimeException("Falta el salario mensual de " + e.getNombre());
+                }
+                yield fijo;
+            }
+        };
     }
 
     /** El auxilio solo aplica a quien gana hasta 2 salarios minimos (igual a 2 si recibe). */

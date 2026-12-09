@@ -1,5 +1,11 @@
 package com.misgastos.controller;
 
+import com.misgastos.util.CampoPesos;
+import javafx.scene.layout.VBox;
+import javafx.scene.control.ComboBox;
+import com.misgastos.service.ParametroNominaService;
+import com.misgastos.model.ClaveParametro;
+import com.misgastos.model.TipoSalario;
 import com.misgastos.model.DiaSemanaEs;
 import com.misgastos.model.Empleado;
 import com.misgastos.service.EmpleadoService;
@@ -50,12 +56,25 @@ public class ModalEmpleadoController {
 	private TextField txtSalario;
 	@FXML
 	private TextField txtCuenta;
+	@FXML
+	private ComboBox<TipoSalario> cmbTipoSalario;
+	@FXML
+	private VBox boxSalario;
+	@FXML
+	private VBox boxAdicional;
+	@FXML
+	private TextField txtAdicional;
+	@FXML
+	private Label lblSalarioAyuda;
 
 	@Autowired
 	private EmpleadoService empleadoService;
 
 	@Autowired
 	private PreferenciaService preferenciaService;
+
+	@Autowired
+	private ParametroNominaService parametroNominaService;
 
 	private Empleado empleado;
 	private Runnable onGuardarCallback;
@@ -78,6 +97,13 @@ public class ModalEmpleadoController {
 			checksDias.add(c);
 			panelDias.getChildren().add(c);
 		}
+		CampoPesos.aplicar(txtSalario);
+		CampoPesos.aplicar(txtAdicional);
+		cmbTipoSalario.getItems().setAll(TipoSalario.values());
+		cmbTipoSalario.setValue(TipoSalario.FIJO);
+		cmbTipoSalario.valueProperty().addListener((o, a, b) -> actualizarTipoSalario());
+		txtAdicional.textProperty().addListener((o, a, b) -> actualizarTipoSalario());
+		actualizarTipoSalario();
 
 	}
 
@@ -93,9 +119,13 @@ public class ModalEmpleadoController {
 			txtNombreCompleto.setText(empleado.getNombreCompleto()); // <- nuevas
 			txtCedula.setText(empleado.getCedula());
 			txtCargo.setText(empleado.getCargo());
-			txtSalario
-					.setText(empleado.getSalarioMensual() == null ? "" : String.valueOf(empleado.getSalarioMensual()));
+			txtSalario.setText(empleado.getSalarioMensual() == null ? ""
+					: CampoPesos.formatear(String.valueOf(empleado.getSalarioMensual())));
 			txtCuenta.setText(empleado.getCuentaBancaria());
+			txtAdicional.setText(empleado.getAdicionalSalario() > 0
+					? CampoPesos.formatear(String.valueOf(empleado.getAdicionalSalario())) : "");
+			cmbTipoSalario.setValue(empleado.getTipoSalario());
+			actualizarTipoSalario();
 		} else {
 			lblTitulo.setText("Nuevo empleado");
 		}
@@ -126,7 +156,8 @@ public class ModalEmpleadoController {
 			// Si algo falla después, volver a pulsar Guardar edita al empleado y no intenta
 			// crearlo otra vez
             guardado = empleadoService.actualizarDatosNomina(guardado.getId(), txtNombreCompleto.getText(),
-            txtCedula.getText(), txtCargo.getText(), leerSalario(), txtCuenta.getText());
+            txtCedula.getText(), txtCargo.getText(), leerSalario(), txtCuenta.getText(),
+            cmbTipoSalario.getValue(), leerAdicional());
 			empleado = guardado;
 			preferenciaService.guardarDias(guardado.getId(), diasMarcados());
 
@@ -179,6 +210,63 @@ public class ModalEmpleadoController {
 	}
 	
     /** Solo digitos: acepta "1.750.905" o "$ 1750905". Vacio = no cambiar el salario. */
+    /** Muestra el campo que corresponde al tipo y cuánto queda con el mínimo vigente hoy. */
+	private void actualizarTipoSalario() {
+		TipoSalario tipo = cmbTipoSalario.getValue() == null ? TipoSalario.FIJO : cmbTipoSalario.getValue();
+		boolean fijo = tipo == TipoSalario.FIJO;
+		boolean conAdicional = tipo == TipoSalario.MINIMO_MAS_ADICIONAL;
+		boxSalario.setVisible(fijo);
+		boxSalario.setManaged(fijo);
+		boxAdicional.setVisible(conAdicional);
+		boxAdicional.setManaged(conAdicional);
+		if (fijo) {
+			lblSalarioAyuda.setText("No cambia con el salario mínimo: si sube, hay que escribir el nuevo valor.");
+			return;
+		}
+		int minimo = minimoVigenteHoy();
+		String base = "Usa el salario mínimo vigente de cada quincena (Nómina → Parámetros); en enero se actualiza solo.";
+		if (minimo <= 0) {
+			lblSalarioAyuda.setText(base + " Todavía no hay salario mínimo cargado.");
+			return;
+		}
+		Long adicional = conAdicional ? leerAdicionalSinError() : Long.valueOf(0);
+		long total = minimo + (adicional == null ? 0 : adicional);
+		lblSalarioAyuda.setText(base + " Hoy: " + pesos(total) + " al mes (" + pesos(Math.round(total / 2.0))
+				+ " la quincena completa).");
+	}
+
+	private int minimoVigenteHoy() {
+		try {
+			return parametroNominaService.valorVigenteODefecto(ClaveParametro.SALARIO_MINIMO, LocalDate.now(), 0);
+		} catch (Exception e) {
+			log.debug("No se pudo leer el salario mínimo vigente para la ayuda", e);
+			return 0;
+		}
+	}
+
+	private static String pesos(long valor) {
+		return "$" + java.text.NumberFormat.getIntegerInstance(new java.util.Locale("es", "CO")).format(valor);
+	}
+
+	private Long leerAdicional() {
+		if (cmbTipoSalario.getValue() != TipoSalario.MINIMO_MAS_ADICIONAL) {
+			return null;
+		}
+		Long valor = leerAdicionalSinError();
+		if (valor == null) {
+			throw new RuntimeException("Escribe el adicional que se suma al salario mínimo");
+		}
+		return valor;
+	}
+
+	private Long leerAdicionalSinError() {
+		String digitos = txtAdicional.getText() == null ? "" : txtAdicional.getText().replaceAll("[^0-9]", "");
+		if (digitos.isEmpty() || digitos.length() > 12) {
+			return null;
+		}
+		return Long.valueOf(digitos);
+	}
+
     private Long leerSalario() {
             String digitos = txtSalario.getText() == null ? "" : txtSalario.getText().replaceAll("[^0-9]", "");
             if (digitos.length() > 10) {

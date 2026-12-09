@@ -16,7 +16,9 @@ Calcular horas y recibos, administrar parámetros, generar comprobantes y export
 
 ## Reglas, fórmulas y dependencias
 
-NOM-001–010 en el [catálogo implementado](../06_REGLAS_NEGOCIO.md). d=max(0,15−días de novedad únicos); básico=redondear(salario×d/30); neto=devengado−deducciones. Ver detalle de recargos, vigencias y redondeos en el catálogo.
+NOM-001–012 en el [catálogo implementado](../06_REGLAS_NEGOCIO.md). d=max(0,15−días de novedad únicos); básico=redondear(salario×d/30); neto=devengado−deducciones. Ver detalle de recargos, vigencias y redondeos en el catálogo.
+
+**Tipo de salario (DEC-020, V20).** Cada empleado es «Salario fijo» (valor escrito), «Salario mínimo» o «Mínimo + adicional»; los dos últimos usan el mínimo vigente de cada quincena. Se elige en la ventana del empleado, sección «Datos de nómina». [ReciboService.salarioMensual](../../../src/main/java/com/misgastos/service/ReciboService.java).
 
 Dependencias principales: Turnos, Reportes, Seguridad. [Matriz de impacto](../07_DEPENDENCIAS_MODULOS.md).
 

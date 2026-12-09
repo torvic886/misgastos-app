@@ -34,6 +34,16 @@ public class Empleado {
     // Pesos al mes, sin decimales. Vacío hasta que se digite.
     @Column(name = "salario_mensual")
     private Long salarioMensual;
+
+    // V20: cómo se calcula el salario de cada quincena. FIJO usa salarioMensual; MINIMO y MINIMO_MAS_ADICIONAL
+    // usan el mínimo vigente de la quincena (más adicionalSalario).
+    @Enumerated(EnumType.STRING)
+    @Column(name = "tipo_salario", nullable = false, length = 25)
+    private TipoSalario tipoSalario = TipoSalario.FIJO;
+
+    // V20: pesos al mes que se suman al mínimo cuando el tipo es MINIMO_MAS_ADICIONAL.
+    @Column(name = "adicional_salario", nullable = false)
+    private long adicionalSalario = 0;
     
     // Nombre completo como en la nomina en papel (para el comprobante). El nombre corto sigue siendo "nombre".
     @Column(name = "nombre_completo", length = 120)
@@ -66,6 +76,12 @@ public class Empleado {
 
     public Long getSalarioMensual() { return salarioMensual; }
     public void setSalarioMensual(Long salarioMensual) { this.salarioMensual = salarioMensual; }
+
+    public TipoSalario getTipoSalario() { return tipoSalario == null ? TipoSalario.FIJO : tipoSalario; }
+    public void setTipoSalario(TipoSalario tipoSalario) { this.tipoSalario = tipoSalario; }
+
+    public long getAdicionalSalario() { return adicionalSalario; }
+    public void setAdicionalSalario(long adicionalSalario) { this.adicionalSalario = adicionalSalario; }
     
     public String getNombreCompleto() { return nombreCompleto; }
     public void setNombreCompleto(String nombreCompleto) { this.nombreCompleto = nombreCompleto; }

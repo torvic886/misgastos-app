@@ -90,6 +90,9 @@ private ContadoresExportService contadoresExportService;
     private LecturasBorradoService lecturasBorradoService;
 	
 	private static final int DIAS_AVISO_LICENCIA = 30;
+
+	@Autowired
+	private org.springframework.beans.factory.ObjectProvider<DashboardController> dashboard;
 	private final LicenciaService licenciaService = new LicenciaService();
 
 	// ==================== RUTAS ====================
@@ -128,13 +131,21 @@ private ContadoresExportService contadoresExportService;
 			long dias = r.diasRestantes();
 			String texto;
 			String color = "#475569";
+			String fin = r.vence() == null ? ""
+					: " (hasta el " + r.vence().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ")";
 			if (r.estado() == LicenciaService.Estado.LICENCIADA) {
-				texto = dias == 0 ? "Licencia: vence hoy" : "Licencia: vence en " + dias + " día(s)";
+				texto = (dias == 0 ? "Licencia: vence hoy" : "Licencia: vence en " + dias + " día(s)") + fin;
 			} else if (r.estado() == LicenciaService.Estado.PRUEBA) {
-				texto = "Periodo de prueba: te quedan " + dias + " día(s)";
+				texto = "Periodo de prueba: te quedan " + dias + " día(s)" + fin;
 			} else {
-				texto = "Licencia vencida";
+				texto = com.misgastos.licencia.ModoSoloConsulta.activo()
+						? "Prueba terminada: modo solo consulta (no se guardan cambios)"
+						: "Licencia vencida";
 				color = "#c0392b";
+			}
+			if (r.licenciaGuardadaNoValida()) {
+				texto += "\nHay una licencia guardada que no es válida para este equipo o ya venció. "
+						+ "Pide una nueva con el código del equipo (botón «Activar / renovar»).";
 			}
 			if (r.estado() != LicenciaService.Estado.VENCIDA && dias <= DIAS_AVISO_LICENCIA) {
 				color = "#c2410c";
@@ -190,7 +201,12 @@ private ContadoresExportService contadoresExportService;
 		Optional<ButtonType> res = dialogo.showAndWait();
 		if (res.isPresent() && res.get() == btnActivar) {
 			log.info("Licencia activada desde la pantalla de Respaldo");
+			com.misgastos.licencia.ModoSoloConsulta.desactivar();
 			actualizarLicencia();
+			DashboardController d = dashboard.getIfAvailable();
+			if (d != null) {
+				d.actualizarAvisoLicencia();
+			}
 			alerta(Alert.AlertType.INFORMATION, "Licencia activada", lblLicencia.getText());
 		}
 	}

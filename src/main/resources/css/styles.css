@@ -2531,3 +2531,37 @@
 	-fx-font-size: 12px;
 	-fx-font-weight: bold;
 }
+
+/* Ventana de empleado: sección de nómina (V20) */
+/* -fx-background blanco (no transparente): de él sale el color del texto de casillas y similares */
+.desplazable-transparente {
+	-fx-background-color: transparent;
+	-fx-background: white;
+	-fx-padding: 0;
+}
+.desplazable-transparente > .viewport {
+	-fx-background-color: transparent;
+}
+.gasto-screen .seccion-nomina {
+	-fx-font-size: 14px;
+	-fx-font-weight: bold;
+	-fx-padding: 6 0 2 0;
+}
+
+/* Franja de prueba / licencia / solo consulta en la barra superior */
+.aviso-licencia {
+    -fx-background-color: #fff7ed;
+    -fx-text-fill: #9a3412;
+    -fx-border-color: #fdba74;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-padding: 4 10;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+.aviso-licencia-fuerte {
+    -fx-background-color: #fef2f2;
+    -fx-text-fill: #b91c1c;
+    -fx-border-color: #fca5a5;
+}

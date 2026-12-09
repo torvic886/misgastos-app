@@ -285,6 +285,13 @@ public class GestionTurnosController {
             controller.setEmpleado(empleado);
             controller.setOnGuardarCallback(this::cargarEmpleados);
 
+            // En pantallas bajas (portátil 1366×768) la ventana no debe tapar Guardar: el formulario
+            // tiene desplazamiento, así que se recorta al alto disponible
+            double altoDisponible = javafx.stage.Screen.getPrimary().getVisualBounds().getHeight() - 60;
+            if (root instanceof javafx.scene.layout.Region region && region.getPrefHeight() > altoDisponible) {
+                region.setPrefHeight(altoDisponible);
+            }
+
             Stage stage = new Stage();
             stage.setTitle(empleado == null ? "Nuevo empleado" : "Editar empleado");
             stage.initModality(Modality.APPLICATION_MODAL);

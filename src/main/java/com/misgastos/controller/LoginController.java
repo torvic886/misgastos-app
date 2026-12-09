@@ -25,6 +25,7 @@ import java.net.URL;
 import java.util.Optional;
 import java.util.ResourceBundle;
 import com.misgastos.licencia.LicenciaService;
+import com.misgastos.licencia.ModoSoloConsulta;
 import javafx.event.ActionEvent;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
@@ -379,6 +380,9 @@ public class LoginController implements Initializable {
      */
     private boolean verificarLicencia() {
         LicenciaService.Resultado r = licenciaService.evaluar();
+        if (r.estado() != LicenciaService.Estado.VENCIDA) {
+            ModoSoloConsulta.desactivar();
+        }
 
         if (r.estado() == LicenciaService.Estado.LICENCIADA) {
             if (r.diasRestantes() <= 9999) {
@@ -392,15 +396,32 @@ public class LoginController implements Initializable {
         }
         
         if (r.estado() == LicenciaService.Estado.PRUEBA) {
-            if (r.diasRestantes() <= 5) {
-                mostrarAlerta("Periodo de prueba",
-                    "Te quedan " + r.diasRestantes() + " día(s) de prueba.",
-                    Alert.AlertType.INFORMATION);
+            long dias = r.diasRestantes();
+            if (dias <= DIAS_AVISO_PRUEBA) {
+                String fin = r.vence() == null ? "" : " (" + r.vence().format(FECHA_AVISO) + ")";
+                String texto = dias == 0 ? "Tu periodo de prueba termina hoy" + fin + "."
+                    : "Tu periodo de prueba termina en " + dias + " día(s)" + fin + ".";
+                mostrarAvisoLicencia(texto + " Para seguir guardando datos, activa tu licencia en Respaldo.");
+                // Ventana emergente solo en días clave, para no molestar cada vez
+                if (DIAS_VENTANA_PRUEBA.contains(dias)) {
+                    log.info("Aviso de fin de prueba en el login ({} día(s))", dias);
+                    mostrarAlerta("Periodo de prueba", texto
+                        + "\nCuando termine, el programa queda en modo solo consulta: podrás ver y exportar"
+                        + " tus datos, pero no guardar cambios hasta activar la licencia.",
+                        Alert.AlertType.INFORMATION);
+                }
             }
             return true;
         }
-        return mostrarActivacion(r.motivo());
+        return mostrarActivacion(r.motivo(), r.licenciaGuardadaNoValida());
     }
+
+    /** Días antes del fin de la prueba en que se muestra la franja del login. */
+    private static final int DIAS_AVISO_PRUEBA = 15;
+    /** Días en que, además, sale una ventana emergente. */
+    private static final java.util.Set<Long> DIAS_VENTANA_PRUEBA = java.util.Set.of(15L, 7L, 3L, 1L, 0L);
+    private static final java.time.format.DateTimeFormatter FECHA_AVISO =
+        java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
     
     
 
@@ -430,10 +451,14 @@ public class LoginController implements Initializable {
         lblAvisoLicencia.setText(texto);
     }
 
-    private boolean mostrarActivacion(String motivo) {
+    private boolean mostrarActivacion(String motivo, boolean licenciaGuardadaNoValida) {
         Dialog<ButtonType> dialog = new Dialog<>();
         dialog.setTitle("Activación requerida");
-        dialog.setHeaderText(motivo + ".\nPara continuar, ingresa tu clave de activación.");
+        dialog.setHeaderText(motivo + ".\nIngresa tu clave de activación, o entra en modo solo consulta"
+            + "\npara ver y exportar tus datos sin guardar cambios."
+            + (licenciaGuardadaNoValida
+                ? "\nLa licencia guardada en este equipo no es válida (es de otro equipo, venció o está dañada)."
+                : ""));
 
         if (txtUsername.getScene() != null && txtUsername.getScene().getWindow() != null) {
             dialog.initOwner(txtUsername.getScene().getWindow());
@@ -460,8 +485,9 @@ public class LoginController implements Initializable {
         box.setPrefWidth(460);
 
         ButtonType btnActivar = new ButtonType("Activar", ButtonBar.ButtonData.OK_DONE);
+        ButtonType btnConsultar = new ButtonType("Solo consultar", ButtonBar.ButtonData.OTHER);
         ButtonType btnSalir = new ButtonType("Salir", ButtonBar.ButtonData.CANCEL_CLOSE);
-        dialog.getDialogPane().getButtonTypes().addAll(btnActivar, btnSalir);
+        dialog.getDialogPane().getButtonTypes().addAll(btnActivar, btnConsultar, btnSalir);
         dialog.getDialogPane().setContent(box);
 
         Node okBtn = dialog.getDialogPane().lookupButton(btnActivar);
@@ -474,6 +500,11 @@ public class LoginController implements Initializable {
 
         Optional<ButtonType> res = dialog.showAndWait();
         if (res.isPresent() && res.get() == btnActivar) {
+            ModoSoloConsulta.desactivar();
+            return true;
+        }
+        if (res.isPresent() && res.get() == btnConsultar) {
+            ModoSoloConsulta.activar();
             return true;
         }
         Platform.exit();

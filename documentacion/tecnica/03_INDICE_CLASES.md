@@ -81,7 +81,9 @@
 
 | Componente | Módulo | Responsabilidad | Referencias internas |
 |---|---|---|---|
-| [LicenciaService](../../src/main/java/com/misgastos/licencia/LicenciaService.java) | Licencia | Evalúa y gestiona el estado de licencia | — |
+| [LicenciaService](../../src/main/java/com/misgastos/licencia/LicenciaService.java) | Licencia | Evalúa prueba y licencia; `Resultado` trae fecha de fin (`vence`) y si hay una licencia guardada no válida; guarda la copia de la prueba también en `control_licencia` (V21) y, sin copias, cuenta desde la primera migración aplicada (DEC-021) | — |
+| [ModoSoloConsulta](../../src/main/java/com/misgastos/licencia/ModoSoloConsulta.java) | Licencia | `StatementInspector` de Hibernate: con la prueba vencida y «Solo consultar» rechaza INSERT/UPDATE/DELETE salvo `auditoria_logs`, `sesiones_recordadas`, `comprobante_nomina`, `exportacion_recibo` (DEC-021) | application.properties |
+| [AvisoSoloConsulta](../../src/main/java/com/misgastos/licencia/AvisoSoloConsulta.java) | Licencia | Muestra el aviso cuando una pantalla intenta guardar en solo consulta y no atrapa el error | MisGastosApplication |
 
 ## model
 
@@ -95,7 +97,7 @@
 | [ComprobanteNomina](../../src/main/java/com/misgastos/model/ComprobanteNomina.java) | Nomina | Persiste folio de empleado y quincena | Empleado |
 | [Descanso](../../src/main/java/com/misgastos/model/Descanso.java) | Turnos | Persiste un descanso por día | Empleado |
 | [DiaSemanaEs](../../src/main/java/com/misgastos/model/DiaSemanaEs.java) · enum | Turnos | Enumera días de la semana | — |
-| [Empleado](../../src/main/java/com/misgastos/model/Empleado.java) | Empleados | Persiste la ficha y vigencia laboral | — |
+| [Empleado](../../src/main/java/com/misgastos/model/Empleado.java) | Empleados | Persiste la ficha y vigencia laboral; tipo de salario y adicional (V20) | — |
 | [EncargadaSemana](../../src/main/java/com/misgastos/model/EncargadaSemana.java) | Turnos | Vincula responsable, semana y turno | EncargadaSemanaId, Turno, Empleado |
 | [EncargadaSemanaId](../../src/main/java/com/misgastos/model/EncargadaSemanaId.java) | Turnos | Define la clave compuesta semanal | EncargadaSemana |
 | [ExportacionRecibo](../../src/main/java/com/misgastos/model/ExportacionRecibo.java) | Nomina | Persiste el evento de exportación | ComprobanteNomina, LocalDateTimeConverter |
@@ -119,6 +121,7 @@
 | [Subcategoria](../../src/main/java/com/misgastos/model/Subcategoria.java) | Categorias | Detalla una categoría | Categoria |
 | [TipoDiaHorario](../../src/main/java/com/misgastos/model/TipoDiaHorario.java) · enum | Turnos | Clasifica día normal, sábado o dominical/festivo | — |
 | [TipoNovedad](../../src/main/java/com/misgastos/model/TipoNovedad.java) · enum | Nomina | Enumera novedades del personal; INCAPACIDAD_LABORAL y `impideTrabajar` (DEC-019) | — |
+| [TipoSalario](../../src/main/java/com/misgastos/model/TipoSalario.java) | Nomina | Enum FIJO, MINIMO y MINIMO_MAS_ADICIONAL con su texto para la pantalla (DEC-020) | — |
 | [Turno](../../src/main/java/com/misgastos/model/Turno.java) | Turnos | Persiste horario base y cupos | HoraCortaConverter |
 | [Usuario](../../src/main/java/com/misgastos/model/Usuario.java) | Seguridad | Persiste una cuenta y sus permisos | — |
 | [Ventana](../../src/main/java/com/misgastos/model/Ventana.java) · enum | Infra | Enumera pantallas, rutas y permisos; incluye el permiso de acción MODIFICAR_QUINCENAS, sin pantalla (`esPantalla`) | — |
@@ -174,7 +177,7 @@
 | [ContadoresImportService](../../src/main/java/com/misgastos/service/ContadoresImportService.java) | Lecturas | Valida secuencias y aplica lecturas | Lectura, Maquina, MaquinaRepository, LecturaService, AuditoriaService |
 | [ContadoresInformeService](../../src/main/java/com/misgastos/service/ContadoresInformeService.java) | Lecturas | Agrega lecturas y utilidad por máquina | FilaContador, Lectura, Maquina, Diseno, ExcelEstilo, HojaExcel, PdfEstilo, LecturaService |
 | [CorreccionDatosService](../../src/main/java/com/misgastos/service/CorreccionDatosService.java) | Clientes | Corrige datos históricos por lotes | AuditoriaService |
-| [EmpleadoService](../../src/main/java/com/misgastos/service/EmpleadoService.java) | Empleados | Gestiona fichas, vigencias e historial | Empleado, DescansoRepository, EmpleadoRepository, EncargadaSemanaRepository, NovedadRepository, ProgramacionRepository, AuditoriaService |
+| [EmpleadoService](../../src/main/java/com/misgastos/service/EmpleadoService.java) | Empleados | Gestiona fichas, vigencias e historial; `actualizarDatosNomina` guarda y valida tipo de salario y adicional (la firma anterior no los cambia) | Empleado, DescansoRepository, EmpleadoRepository, EncargadaSemanaRepository, NovedadRepository, ProgramacionRepository, AuditoriaService |
 | [EmpresaDatos](../../src/main/java/com/misgastos/service/EmpresaDatos.java) | Reportes | Proporciona cabecera documental | — |
 | [FestivoService](../../src/main/java/com/misgastos/service/FestivoService.java) | Turnos | Mantiene el calendario festivo | Festivo, FestivoRepository, AuditoriaService |
 | [GastoService](../../src/main/java/com/misgastos/service/GastoService.java) | Gastos | Registra, valoriza y restaura gastos | Gasto, Usuario, Categoria, Subcategoria, GastoRepository, UsuarioRepository, CategoriaRepository, SubcategoriaRepository |
@@ -196,7 +199,7 @@
 | [ProgramacionService](../../src/main/java/com/misgastos/service/ProgramacionService.java) | Turnos | Propone, valida y guarda semanas; al copiar, encargadas y rotativos alternan turno y se excluyen retiros y el domingo libre rota según el historial; actualiza el horario de un turno en un rango; edita un solo día sobre la semana guardada (`semanaConDia`, `guardarDia`); arma el aviso de quincenas ya terminadas (`avisoQuincenasCerradas`, `finesQuincenasCerradas`, `nombreQuincena`) (`previsualizarRecalculoTurno`, `recalcularHorasTurno`) (`copiarDeAnterior`, `agregarRotativosNuevos`, `rotarDomingo`); regla de días de recaudo (`esDiaRecaudo`) | Descanso, DiaSemanaEs, Empleado, EncargadaSemana, Festivo, Programacion, Turno, DescansoRepository |
 | [PromedioService](../../src/main/java/com/misgastos/service/PromedioService.java) | Lecturas | Consolida acumulados por mes | FilaContador, Lectura, LecturaService |
 | [ReciboExportacionService](../../src/main/java/com/misgastos/service/ReciboExportacionService.java) | Nomina | Selecciona quincenas y prepara recibos | ComprobanteNomina, Empleado, HorasQuincenaService, ReciboService, Diseno, ComprobanteNominaService |
-| [ReciboService](../../src/main/java/com/misgastos/service/ReciboService.java) | Nomina | Ensambla entradas y liquida la quincena; días de incapacidad y vacaciones pagados aparte, máximo 15 por quincena (`diasPagadosAparte`) | ClaveParametro, Empleado, CalculadoraRecibo, HorasQuincenaService, NovedadesQuincena, NovedadService, ParametroNominaService |
+| [ReciboService](../../src/main/java/com/misgastos/service/ReciboService.java) | Nomina | Ensambla entradas y liquida la quincena; días de incapacidad y vacaciones pagados aparte, máximo 15 por quincena (`diasPagadosAparte`); `salarioMensual` aplica el tipo de salario con el mínimo vigente de la quincena (NOM-012) | ClaveParametro, Empleado, CalculadoraRecibo, HorasQuincenaService, NovedadesQuincena, NovedadService, ParametroNominaService |
 | [RepartoTurnosService](../../src/main/java/com/misgastos/service/RepartoTurnosService.java) | Turnos | Indicador de reparto parejo (solo lectura): cuenta por persona turnos, domingos, festivos, horas y último domingo libre (hasta un año atrás); los días con novedad que impide trabajar no cuentan | ProgramacionRepository, DescansoRepository, NovedadRepository, FestivoService, EmpleadoService |
 | [ReporteBilleteroService](../../src/main/java/com/misgastos/service/ReporteBilleteroService.java) | Reportes | Agrega diferencias, gastos y utilidad | Billetero, BilleteroRepository, GastoRepository |
 | [ReporteService](../../src/main/java/com/misgastos/service/ReporteService.java) | Reportes | Exporta listados de gastos | Gasto, Diseno, ExcelEstilo, HojaExcel, PdfEstilo, GastoService |
@@ -236,6 +239,7 @@
 | [EstilosVentanas](../../src/main/java/com/misgastos/util/EstilosVentanas.java) | Infra | Al arrancar escucha `Window.getWindows()` y añade `styles.css` y el icono a cada ventana nueva (avisos, diálogos y modales) que no los tenga. Solo aspecto | — |
 | [Iconos](../../src/main/java/com/misgastos/util/Iconos.java) | Infra | Crea iconos dibujados con las clases CSS `icono-*` (en lugar de emoji) y botones con icono; `botonSoloIcono` añade texto de ayuda | — |
 | [ColoresTurno](../../src/main/java/com/misgastos/util/ColoresTurno.java) | Turnos | Asigna a cada turno su par de colores (fondo, texto) como colores con nombre de styles.css (`-turno-1-fondo`…); lo usan el calendario y Programar semana | Turno |
+| [CampoPesos](../../src/main/java/com/misgastos/util/CampoPesos.java) | Infra | Formato de pesos con punto de miles mientras se escribe (salario y adicional del empleado) mediante `TextFormatter`: conserva el cursor y borra el dígito junto al punto | — |
 | [SeleccionProductoNueva](../../src/main/java/com/misgastos/util/SeleccionProductoNueva.java) | Gastos | Transporta la clasificación elegida | Categoria, Subcategoria |
 | [SelectorFecha](../../src/main/java/com/misgastos/util/SelectorFecha.java) | Infra | Unifica controles de fecha | — |
 

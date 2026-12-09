@@ -31,7 +31,6 @@
 				<Label styleClass="res-subtitulo" text="Tus datos" />
 				<Region HBox.hgrow="ALWAYS" />
 				<Label styleClass="res-texto-fuerte-gris" fx:id="lblLicencia" />
-				<Label styleClass="res-texto-fuerte-gris" fx:id="lblLicencia" />
 				<Button styleClass="res-boton" text="Activar / renovar"
 					onAction="#handleActivarLicencia">
 					<graphic>

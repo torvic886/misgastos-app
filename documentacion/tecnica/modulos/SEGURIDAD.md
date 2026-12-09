@@ -16,13 +16,13 @@ Administrar acceso, usuarios y permisos. Consultar auditoría, licencia, diagnó
 
 ## Reglas, fórmulas y dependencias
 
-SEG-001–005 en el [catálogo implementado](../06_REGLAS_NEGOCIO.md). Recuerdo de sesión: 30 días. Permisos efectivos según rol, configuración y exclusiones del catálogo. Restauración diferida al reinicio con copia previa.
+SEG-001–006 en el [catálogo implementado](../06_REGLAS_NEGOCIO.md). Recuerdo de sesión: 30 días. Permisos efectivos según rol, configuración y exclusiones del catálogo. Restauración diferida al reinicio con copia previa.
 
 Dependencias principales: Todos los módulos administrativos, Persistencia. [Matriz de impacto](../07_DEPENDENCIAS_MODULOS.md).
 
 ## Pruebas y hallazgos
 
-Sin pruebas funcionales directas localizadas; contextLoads solo prueba arranque de Spring. [Inventario de pruebas](../08_PRUEBAS.md).
+Periodo de prueba y modo solo consulta: LicenciaPruebaTest y ModoSoloConsultaTest (DEC-021, SEG-006). Sin otras pruebas funcionales directas; contextLoads solo prueba arranque de Spring. [Inventario de pruebas](../08_PRUEBAS.md).
 
 DT-001 (copias consistentes, reemplazo seguro y recuperación automática con [TASK-003](../11_PLAN_MEJORAS.md#task-003)–[TASK-005](../11_PLAN_MEJORAS.md#task-005); acceso exclusivo por instancia única; verificación manual pendiente), DT-008, DT-013. Validar autorización por operación y recuperación sin datos reales. [Deuda](../09_DEUDA_TECNICA.md) · [Decisiones pendientes](../10_DECISIONES.md).
 

@@ -1,6 +1,6 @@
 # Esquema esperado y persistencia
 
-Reconstrucción estática de **25 tablas**. El esquema real y el de la plantilla quedan pendientes. Los nombres de entidad enlazados tienen un repositorio del mismo nombre seguido de `Repository`. El [inventario](03_INDICE_CLASES.md) contiene las rutas.
+Reconstrucción estática de **26 tablas**. El esquema real y el de la plantilla quedan pendientes. Los nombres de entidad enlazados tienen un repositorio del mismo nombre seguido de `Repository`. El [inventario](03_INDICE_CLASES.md) contiene las rutas.
 
 **Convención** `i` INTEGER, `b` BIGINT, `v(n)` VARCHAR, `n(p,s)` NUMERIC, `t` TIMESTAMP, `bool` BOOLEAN, `?` nullable, `id*` PK INTEGER AUTOINCREMENT. En filas JPA los tipos son esperados, sujetos al dialecto. UQ indica unicidad.
 
@@ -17,7 +17,8 @@ Reconstrucción estática de **25 tablas**. El esquema real y el de la plantilla
 | billeteros · Billetero · JPA/V7 | id b, fecha v(255), billetero/premios n(10,2), diferencia n(10,2)? | PK identidad. Diferencia calculada por callback |
 | maquinas · Maquina · V6 | id i, activa bool, codigo b, denominacion n(12,2), fecha_alta v(255), fecha_baja v(255)?, motivo_baja v(200)?, contador_in/contador_out/contador_prem b?, juego/nombre/serial v(100)? | PK id, UQ codigo |
 | lecturas · Lectura · V6/V9 | id*, anulada bool, contador_in/contador_out/contador_prem b, denominacion n(12,2), fecha v(255), motivo_anulacion v(200)?, periodo i, registrada_en t, tipo v(15), maquina_id b | FK máquina CASCADE, una inicial activa por máquina mediante UQ parcial |
-| empleado · Empleado · V12/V16/JPA | id*, nombre v(100), es_encargada bool DEFAULT 0, fecha_ingreso v(255), fecha_retiro v(255)?, cedula v(20)?, cargo v(60)?, salario_mensual i?. JPA añade nombre_completo v(120)?, cuenta_bancaria v(30)? | Sin UQ SQL de identificación |
+| empleado · Empleado · V12/V16/V18/V20/JPA | id*, nombre v(100), es_encargada bool DEFAULT 0, fecha_ingreso v(255), fecha_retiro v(255)?, cedula v(20)?, cargo v(60)?, salario_mensual i?, tipo_salario v(25) DEFAULT 'FIJO' (FIJO, MINIMO, MINIMO_MAS_ADICIONAL), adicional_salario i DEFAULT 0. JPA añade nombre_completo v(120)?, cuenta_bancaria v(30)? | Sin UQ SQL de identificación |
+| control_licencia · sin entidad · V21 | clave v(20), valor v(200) | PK clave. Una fila «prueba» con la copia firmada del periodo de prueba; solo la usa LicenciaService por JDBC (DEC-021) |
 | turno · Turno · V12 | id*, nombre v(50), etiqueta v(5), hora_inicio/hora_fin v(5), cupos i DEFAULT 1, orden i DEFAULT 0, activo bool DEFAULT 1, refuerzo_recaudo bool DEFAULT 0 (V19) | UQ nombre, CHECK cupos >= 0 |
 | programacion · Programacion · V12 | id*, fecha v(255), turno_id b, posicion i, empleado_id b, hora_entrada/hora_salida v(5) | FK turno/empleado RESTRICT, UQ fecha+empleado, CHECK posición >= 1 |
 | descanso · Descanso · V12 | id*, fecha v(255), empleado_id b | FK empleado RESTRICT, UQ fecha+empleado |

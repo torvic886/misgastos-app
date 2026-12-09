@@ -2,6 +2,10 @@
 
 DEC-009 y DEC-011 están aprobadas. Las demás están **pendientes de aprobación**. La descripción actual es evidencia del código, no una aceptación funcional ni jurídica.
 
+### Empaquetado de Windows · Interfaz WPF
+
+Autorización explícita del propietario del 2026-12-09. .NET 10 LTS se usa en compilación para publicar la interfaz WPF autónoma. JDK 17 y WiX 3.14 generan el MSI y Windows Installer lo ejecuta. La aceptación de distribución depende de las comprobaciones en Windows Sandbox. [Proceso y componentes](16_INSTALADOR_WINDOWS.md).
+
 ### DEC-001 · Recargo nocturno y HEN
 Actual: RN incluye los minutos HEN al ensamblar el recibo pese al comentario. Decidir si RN se liquida solo sobre minutos ordinarios nocturnos o si el recargo adicional de HEN es deliberado. Aportar casos de cálculo y PDF. NOM-006, DT-004.
 
@@ -34,6 +38,12 @@ Actual: baseline implícita y DDL concurrente de migraciones e Hibernate. Propue
 Actual: se truncan fracciones antes de sumar billeteros y después de agregar gastos. Decidir escala, etapa de redondeo y coherencia entre vista, Excel y PDF. Mantener el comportamiento durante la caracterización. [DT-023](09_DEUDA_TECNICA.md#dt-023).
 
 La aprobación de DEC-001–008 y DEC-010 sigue pendiente. Las políticas operativas de autorización, revocación y límites de importación se precisan en los criterios de DT-015–019. Cualquier cambio de contrato se registra antes de implementarlo.
+
+### DEC-021 · Periodo de prueba más firme y modo solo consulta
+**Aprobada por el propietario el 2026-12-09** (mejoras 1, 2, 3 y 5 del periodo de prueba). Se mantienen los 3 meses, el secreto de firma y las copias existentes, así que los clientes en prueba siguen con su misma fecha. (1) Una cuarta copia firmada va dentro de la base (`control_licencia`, V21); si faltan todas las copias, la prueba cuenta desde la primera migración aplicada de la base, y solo una base nueva es primer arranque. Una copia de la base que no valida se ignora sin bloquear. (2) Franja con la fecha de fin en el login y la barra superior desde 15 días antes, y ventana los días 15, 7, 3, 1 y 0. (3) Al vencer, el diálogo ofrece «Solo consultar»: se ve y exporta todo, pero Hibernate rechaza guardar, salvo registro de cambios, sesiones recordadas y comprobantes de exportación. (5) Respaldo y el diálogo de activación avisan si hay una licencia guardada que no es válida. Límite aceptado: quien restaura en otro equipo una base de una prueba anterior sigue con la fecha original. SEG-006.
+
+### DEC-020 · Tipo de salario por empleado
+**Aprobada por el propietario el 2026-12-09.** Las encargadas ganan más que el mínimo y el propietario quiere que el salario se actualice solo cuando cambie el mínimo. Cada empleado tiene un tipo: «Salario fijo» (el valor escrito, comportamiento anterior y valor por defecto de todos), «Salario mínimo» o «Mínimo + adicional» (por ejemplo, mínimo + 100.000). Los tipos basados en el mínimo usan el SALARIO_MINIMO vigente de cada quincena, así que el aumento de enero no cambia los recibos de diciembre. Límite aceptado: el tipo y el adicional no tienen fecha de vigencia propia. Se elige en la ventana del empleado (sección «Datos de nómina»). V20, NOM-012.
 
 ### DEC-019 · Pago de incapacidad y vacaciones
 **Aprobada por el propietario el 2026-12-09** (pregunta 2 de DEC-004), a confirmar con el contador. Los días de incapacidad y vacaciones se siguen descontando del básico y del auxilio, pero se pagan aparte en el recibo. Incapacidad común: porcentaje del parámetro «Pago de incapacidad de origen común» (6667 = 66,67 %, el valor de ley si no se carga), nunca menos que el salario mínimo diario. Nuevo tipo «Incapacidad laboral»: 100 %. Vacaciones: 100 %. Todos los días de incapacidad se pagan en la nómina; el cobro a la EPS o la ARL queda fuera del programa. Permiso y falta siguen sin pagarse. Sin cambios en la base de datos. NOM-011. [CalculadoraRecibo](../../src/main/java/com/misgastos/service/CalculadoraRecibo.java) · [ReciboService](../../src/main/java/com/misgastos/service/ReciboService.java).

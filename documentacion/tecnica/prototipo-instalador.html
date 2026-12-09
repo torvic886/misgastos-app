@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MisGastos · Prototipo del instalador</title>
+<style>
+  * { box-sizing: border-box; }
+  :root {
+    font: 16px "Segoe UI", sans-serif;
+    color: #202139;
+    background: #eef0f5;
+    --indigo: #3730a3;
+  }
+  body { max-width: 1000px; margin: 0 auto; padding: 24px; }
+  nav { display: flex; gap: 10px 20px; flex-wrap: wrap; margin-bottom: 20px; }
+  nav a { color: var(--indigo); }
+  .preview { margin: 0 0 12px; color: #505267; font-size: .875rem; }
+  .window {
+    display: grid; grid-template-columns: minmax(210px, 28%) 1fr; min-height: 500px;
+    margin-bottom: 32px; overflow: hidden; background: white; border: 1px solid #dce0eb;
+    border-radius: 16px; box-shadow: 0 12px 36px #26285412; scroll-margin-top: 24px;
+  }
+  aside { display: flex; flex-direction: column; padding: 30px 22px; background: #f5f5fc; border-right: 1px solid #e3e4f0; }
+  .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 1.22rem; color: var(--indigo); }
+  .brand img { width: 34px; height: 34px; object-fit: contain; }
+  ol { padding: 0; margin: 44px 0; list-style: none; display: grid; gap: 10px; }
+  li { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 7px 8px; border-radius: 8px; color: #575a70; }
+  .step { display: grid; place-items: center; width: 25px; height: 25px; border: 1px solid #b6b8cf; border-radius: 50%; font-size: .78rem; }
+  li[aria-current] { color: var(--indigo); background: #e8e6fa; font-weight: 650; }
+  li[aria-current] .step { background: var(--indigo); border-color: var(--indigo); color: white; }
+  .complete .step { color: var(--indigo); background: #edebfa; border-color: transparent; }
+  .identity { margin: auto 0 0; color: #505267; line-height: 1.55; font-size: .86rem; }
+  .identity strong { color: #32344b; }
+  .main { display: flex; flex-direction: column; min-width: 0; }
+  .body { flex: 1; padding: clamp(25px, 5vw, 52px); }
+  .glyph { font: 24px "Segoe MDL2 Assets", "Segoe Fluent Icons"; color: var(--indigo); }
+  .hero { display: grid; place-items: center; width: 60px; height: 60px; margin-bottom: 24px; border-radius: 16px; background: #eeecfb; }
+  h1 { font-size: clamp(1.65rem, 3vw, 2.1rem); line-height: 1.2; margin: 0 0 12px; letter-spacing: -.025em; }
+  .body p { color: #505267; line-height: 1.55; margin: 0 0 20px; }
+  footer { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 18px clamp(25px, 5vw, 52px); background: #fafafe; border-top: 1px solid #e8e9f1; }
+  .push { margin-left: auto; }
+  .button { display: inline-block; padding: 9px 17px; border: 1px solid #d8dae8; border-radius: 7px; background: white; color: #292943; text-decoration: none; font: inherit; font-weight: 600; }
+  .primary { background: var(--indigo); border-color: var(--indigo); color: white; }
+  button:disabled { color: #56586d; background: #f6f6fb; }
+  :focus-visible { outline: 2px solid #5248c9; outline-offset: 3px; }
+  label { display: block; font-weight: 600; margin: 22px 0 8px; }
+  .path { display: flex; gap: 8px; flex-wrap: wrap; }
+  input { flex: 1; min-width: 170px; padding: 9px 12px; font: inherit; color: #292943; border: 1px solid #bfc3d5; border-radius: 7px; }
+  .body .note { margin-top: 10px; font-size: .875rem; }
+  .status { display: flex; justify-content: space-between; gap: 12px; margin-top: 30px; font-weight: 600; }
+  .status strong { color: var(--indigo); }
+  progress { display: block; width: 100%; height: 8px; margin: 12px 0; appearance: none; border: 0; border-radius: 6px; overflow: hidden; background: #e8e9f3; }
+  progress::-webkit-progress-bar { background: #e8e9f3; }
+  progress::-webkit-progress-value { background: var(--indigo); }
+  progress::-moz-progress-bar { background: var(--indigo); }
+  @media (max-width: 600px) {
+    body { padding: 12px; }
+    .window { grid-template-columns: 1fr; }
+    aside { padding: 18px; border: 0; border-bottom: 1px solid #e3e4f0; }
+    ol { grid-template-columns: repeat(2, 1fr); margin: 12px 0; gap: 4px; }
+  }
+</style>
+<body id="inicio">
+  <p class="preview">Prototipo visual · Instalación y progreso simulados</p>
+  <nav aria-label="Pantallas del prototipo">
+    <a href="#bienvenida">Bienvenida</a><a href="#configuracion">Configuración</a>
+    <a href="#instalacion">Instalación</a><a href="#finalizacion">Finalización</a>
+  </nav>
+  <section class="window" id="bienvenida" aria-labelledby="titulo-bienvenida">
+    <aside>
+      <div class="brand"><img src="../../app-icon.ico" alt="">MisGastos</div>
+      <ol>
+        <li aria-current="step"><span class="step">1</span>Bienvenida</li>
+        <li><span class="step">2</span>Configuración</li>
+        <li><span class="step">3</span>Instalación</li>
+        <li><span class="step">4</span>Finalización</li>
+      </ol>
+      <p class="identity"><strong>Versión 1.1.0</strong><br>Control claro de tus gastos.</p>
+    </aside>
+    <div class="main">
+      <div class="body">
+        <div class="hero glyph" aria-hidden="true">&#xE7B8;</div>
+        <h1 id="titulo-bienvenida">Bienvenido a MisGastos</h1>
+        <p>El asistente te guiará para configurar e instalar MisGastos en este equipo.</p>
+      </div>
+      <footer><button class="button" disabled>Cancelar</button><a class="button primary push" href="#configuracion">Siguiente</a></footer>
+    </div>
+  </section>
+  <section class="window" id="configuracion" aria-labelledby="titulo-configuracion">
+    <aside>
+      <div class="brand"><img src="../../app-icon.ico" alt="">MisGastos</div>
+      <ol>
+        <li class="complete"><span class="step" aria-label="Completada">✓</span>Bienvenida</li>
+        <li aria-current="step"><span class="step">2</span>Configuración</li>
+        <li><span class="step">3</span>Instalación</li>
+        <li><span class="step">4</span>Finalización</li>
+      </ol>
+      <p class="identity"><strong>Versión 1.1.0</strong><br>Control claro de tus gastos.</p>
+    </aside>
+    <div class="main">
+      <div class="body">
+        <div class="hero glyph" aria-hidden="true">&#xE8B7;</div>
+        <h1 id="titulo-configuracion">Carpeta de instalación</h1>
+        <p>Selecciona dónde deseas instalar MisGastos para tu usuario de Windows.</p>
+        <label for="ruta">Ubicación</label>
+        <div class="path"><input id="ruta" value="C:\Ruta de ejemplo\MisGastos" readonly><button class="button" disabled>Examinar…</button></div>
+        <p class="note">Ruta ilustrativa para la vista previa.</p>
+      </div>
+      <footer><button class="button" disabled>Cancelar</button><a class="button push" href="#bienvenida">Atrás</a><a class="button primary" href="#instalacion">Instalar</a></footer>
+    </div>
+  </section>
+  <section class="window" id="instalacion" aria-labelledby="titulo-instalacion">
+    <aside>
+      <div class="brand"><img src="../../app-icon.ico" alt="">MisGastos</div>
+      <ol>
+        <li class="complete"><span class="step" aria-label="Completada">✓</span>Bienvenida</li>
+        <li class="complete"><span class="step" aria-label="Completada">✓</span>Configuración</li>
+        <li aria-current="step"><span class="step">3</span>Instalación</li>
+        <li><span class="step">4</span>Finalización</li>
+      </ol>
+      <p class="identity"><strong>Versión 1.1.0</strong><br>Control claro de tus gastos.</p>
+    </aside>
+    <div class="main">
+      <div class="body">
+        <div class="hero glyph" aria-hidden="true">&#xE896;</div>
+        <h1 id="titulo-instalacion">Instalando MisGastos</h1>
+        <p>Espera mientras se copian los archivos de la aplicación.</p>
+        <div class="status"><span>Copiando archivos</span><strong>64 %</strong></div>
+        <progress value="64" max="100" aria-label="Progreso de la instalación">64 %</progress>
+      </div>
+      <footer><button class="button" disabled>Cancelar</button><a class="button push" href="#finalizacion">Ver finalización</a></footer>
+    </div>
+  </section>
+  <section class="window" id="finalizacion" aria-labelledby="titulo-finalizacion">
+    <aside>
+      <div class="brand"><img src="../../app-icon.ico" alt="">MisGastos</div>
+      <ol>
+        <li class="complete"><span class="step" aria-label="Completada">✓</span>Bienvenida</li>
+        <li class="complete"><span class="step" aria-label="Completada">✓</span>Configuración</li>
+        <li class="complete"><span class="step" aria-label="Completada">✓</span>Instalación</li>
+        <li aria-current="step"><span class="step">4</span>Finalización</li>
+      </ol>
+      <p class="identity"><strong>Versión 1.1.0</strong><br>Control claro de tus gastos.</p>
+    </aside>
+    <div class="main">
+      <div class="body">
+        <div class="hero glyph" aria-hidden="true">&#xE73E;</div>
+        <h1 id="titulo-finalizacion">Instalación completada</h1>
+        <p>MisGastos está listo para usar. Puedes abrirlo desde el menú Inicio.</p>
+      </div>
+      <footer><a class="button primary push" href="#inicio">Finalizar</a></footer>
+    </div>
+  </section>
+</body>
+</html>

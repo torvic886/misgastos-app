@@ -50,6 +50,7 @@ public class DashboardController {
     @FXML private Label lblUsuario;  // Mantener por compatibilidad
     @FXML private Label lblUsuarioNombre;
     @FXML private Label lblUsuarioRol;
+    @FXML private Label lblAvisoLicencia;
     @FXML private Label lblAvatar;
 
     @FXML private BorderPane mainBorderPane;
@@ -112,12 +113,51 @@ public class DashboardController {
         configurarGrupoSistema();
 
         configurarModoCompacto();
+        actualizarAvisoLicencia();
 
         if (btnInicio != null) {
             establecerBotonActivo(btnInicio);
         }
     }
     
+    /**
+     * Franja en la barra superior: modo solo consulta, o la fecha de fin cuando faltan pocos días de prueba
+     * o de licencia. Respaldo la vuelve a calcular al activar una clave.
+     */
+    public void actualizarAvisoLicencia() {
+        if (lblAvisoLicencia == null) {
+            return;
+        }
+        String texto = null;
+        boolean fuerte = false;
+        try {
+            com.misgastos.licencia.LicenciaService.Resultado r = new com.misgastos.licencia.LicenciaService().evaluar();
+            java.time.format.DateTimeFormatter f = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
+            if (com.misgastos.licencia.ModoSoloConsulta.activo()) {
+                texto = "Modo solo consulta: activa tu licencia en Respaldo para guardar cambios";
+                fuerte = true;
+            } else if (r.estado() == com.misgastos.licencia.LicenciaService.Estado.PRUEBA
+                    && r.diasRestantes() <= 15 && r.vence() != null) {
+                texto = "Prueba: termina el " + r.vence().format(f) + " (" + r.diasRestantes() + " día(s))";
+                fuerte = r.diasRestantes() <= 3;
+            } else if (r.estado() == com.misgastos.licencia.LicenciaService.Estado.LICENCIADA
+                    && r.diasRestantes() <= 15 && r.vence() != null) {
+                texto = "Licencia: vence el " + r.vence().format(f) + " (" + r.diasRestantes() + " día(s))";
+                fuerte = r.diasRestantes() <= 3;
+            }
+        } catch (Exception e) {
+            log.warn("No se pudo revisar la licencia para la barra superior ({})", e.getClass().getSimpleName());
+        }
+        boolean ver = texto != null;
+        lblAvisoLicencia.setText(ver ? texto : "");
+        lblAvisoLicencia.setVisible(ver);
+        lblAvisoLicencia.setManaged(ver);
+        lblAvisoLicencia.getStyleClass().remove("aviso-licencia-fuerte");
+        if (fuerte) {
+            lblAvisoLicencia.getStyleClass().add("aviso-licencia-fuerte");
+        }
+    }
+
     private void reiniciarPermisosDeSesion() {
         // El controlador es un singleton: se borran los permisos de la sesión anterior
         permisos = EnumSet.noneOf(Ventana.class);

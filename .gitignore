@@ -1,6 +1,7 @@
 HELP.md
 target/
 .mvn/wrapper/maven-wrapper.jar
+/.installer-tools/
 !**/src/main/**/target/
 !**/src/test/**/target/
 
@@ -64,3 +65,9 @@ logs/
 *.db-shm
 *.db-journal
 
+### Instalador ###
+# EXE original 1.1.0 (112 MB, supera el límite de GitHub): se guarda fuera de git; su hash queda en SHA256SUMS.txt
+/respaldo-instalador-original/*.exe
+# Pruebas del banner del instalador, no las usa el build
+/MisGastos-banner-*.bmp
+/MisGastos-banner-*.png

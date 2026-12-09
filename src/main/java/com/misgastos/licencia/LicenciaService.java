@@ -40,7 +40,16 @@ public final class LicenciaService {
 		LICENCIADA, PRUEBA, VENCIDA
 	}
 
-	public record Resultado(Estado estado, long diasRestantes, String motivo) {
+	/**
+	 * {@code vence}: último día de la prueba o de la licencia (null si está vencida).
+	 * {@code licenciaGuardadaNoValida}: hay una clave guardada en el equipo que no sirve (otro equipo,
+	 * vencida o dañada); la pantalla lo avisa para que el cliente pida una nueva.
+	 */
+	public record Resultado(Estado estado, long diasRestantes, String motivo, LocalDate vence,
+			boolean licenciaGuardadaNoValida) {
+		public Resultado(Estado estado, long diasRestantes, String motivo) {
+			this(estado, diasRestantes, motivo, null, false);
+		}
 	}
 
 	private record Datos(LocalDate inicio, LocalDate uso) {
@@ -57,19 +66,39 @@ public final class LicenciaService {
 	private static final String K_DATOS = "d";
 	private static final String K_LICENCIA = "l";
 
-	private final Preferences prefs = Preferences.userNodeForPackage(LicenciaService.class);
-	private final Path carpeta = Paths.get(System.getProperty("user.home"), "MisGastos");
-	private final Path appData = Paths.get(System.getenv().getOrDefault("APPDATA", System.getProperty("user.home")),
-			"MisGastos");
-	private final List<Path> archivosDatos = List.of(carpeta.resolve(".ini"), appData.resolve(".cfg"));
-	private final List<Path> archivosLicencia = List.of(carpeta.resolve("licencia.lic"),
-			appData.resolve("licencia.lic"));
+	private static final String K_BASE_DATOS = "prueba";
+
+	private final Preferences prefs;
+	private final List<Path> archivosDatos;
+	private final List<Path> archivosLicencia;
+	/** Base del cliente: guarda una copia más de la prueba y la fecha en que se creó en este equipo. */
+	private final Path baseDatos;
+	/** Se marca al evaluar si hay una clave guardada que no sirve. */
+	private boolean licenciaGuardadaNoValida;
+
+	public LicenciaService() {
+		this(Preferences.userNodeForPackage(LicenciaService.class),
+				Paths.get(System.getProperty("user.home"), "MisGastos"),
+				Paths.get(System.getenv().getOrDefault("APPDATA", System.getProperty("user.home")), "MisGastos"));
+	}
+
+	/** Para pruebas: carpetas y preferencias aparte, nunca las del equipo. */
+	LicenciaService(Preferences prefs, Path carpeta, Path appData) {
+		this.prefs = prefs;
+		this.archivosDatos = List.of(carpeta.resolve(".ini"), appData.resolve(".cfg"));
+		this.archivosLicencia = List.of(carpeta.resolve("licencia.lic"), appData.resolve("licencia.lic"));
+		this.baseDatos = carpeta.resolve("misgastos.db");
+	}
 
 	// ==================== API PÚBLICA ====================
 
 	public Resultado evaluar() {
+		return evaluar(LocalDate.now());
+	}
+
+	Resultado evaluar(LocalDate hoy) {
 		log.debug("Evaluando la licencia");
-		LocalDate hoy = LocalDate.now();
+		licenciaGuardadaNoValida = false;
 
 		// 1. Leer fecha de inicio y último uso (3 copias firmadas)
 		List<String> crudos = new ArrayList<>();
@@ -88,6 +117,16 @@ public final class LicenciaService {
 			else
 				validos.add(d);
 		}
+		// Copia dentro de la base: viaja con los datos (respaldos, otro equipo). Si no valida se ignora en
+		// vez de bloquear, para no castigar una base restaurada o dañada.
+		String deBase = leerDeBase();
+		if (deBase != null) {
+			Datos d = parsear(deBase);
+			if (d != null)
+				validos.add(d);
+			else
+				log.warn("La copia de la prueba guardada en la base no es válida; se ignora");
+		}
 		log.debug("Copias de datos de la prueba: {} válida(s), alterada(s): {}", validos.size(), alterado);
 
 		Datos datos;
@@ -104,8 +143,15 @@ public final class LicenciaService {
 			log.warn("Licencia vencida: los datos de la prueba fueron alterados");
 			return new Resultado(Estado.VENCIDA, 0, "Los datos de la prueba fueron alterados");
 		} else {
-			log.info("Primer arranque: se inicia el periodo de prueba");
-			datos = new Datos(hoy, hoy); // primer arranque
+			// Sin ninguna copia: si la base ya existía en este equipo, la prueba cuenta desde que se creó
+			// (borrar las copias no la reinicia). Solo una base nueva es un primer arranque de verdad.
+			LocalDate creada = primerUsoBase().filter(f -> f.isBefore(hoy)).orElse(hoy);
+			if (creada.isBefore(hoy)) {
+				log.warn("No hay copias de la prueba, pero la base existe desde antes: la prueba cuenta desde entonces");
+			} else {
+				log.info("Primer arranque: se inicia el periodo de prueba");
+			}
+			datos = new Datos(creada, hoy);
 		}
 
 		// 2. Reloj atrasado
@@ -130,13 +176,14 @@ public final class LicenciaService {
 		}
 
 		// 4. Periodo de prueba
-		long dias = ChronoUnit.DAYS.between(hoy, datos.inicio().plusMonths(MESES_PRUEBA));
+		LocalDate fin = datos.inicio().plusMonths(MESES_PRUEBA);
+		long dias = ChronoUnit.DAYS.between(hoy, fin);
 		if (dias >= 0) {
 			log.debug("Periodo de prueba: quedan {} día(s)", dias);
-			return new Resultado(Estado.PRUEBA, dias, "");
+			return new Resultado(Estado.PRUEBA, dias, "", fin, licenciaGuardadaNoValida);
 		}
 		log.warn("Licencia vencida: el periodo de prueba terminó");
-		return new Resultado(Estado.VENCIDA, 0, "El periodo de prueba terminó");
+		return new Resultado(Estado.VENCIDA, 0, "El periodo de prueba terminó", null, licenciaGuardadaNoValida);
 	}
 
 	/**
@@ -197,11 +244,12 @@ public final class LicenciaService {
 		}
 		if (masLejana == null) {
 			log.warn("Hay una licencia guardada pero no es válida (otro equipo, vencida o dañada)");
+			licenciaGuardadaNoValida = true;
 			return Optional.empty();
 		}
 		long diasLicencia = ChronoUnit.DAYS.between(hoy, masLejana);
 		log.info("Licencia válida; días restantes: {}", diasLicencia);
-		return Optional.of(new Resultado(Estado.LICENCIADA, diasLicencia, ""));
+		return Optional.of(new Resultado(Estado.LICENCIADA, diasLicencia, "", masLejana, false));
 	}
 
 	// ==================== LICENCIA ====================
@@ -258,6 +306,64 @@ public final class LicenciaService {
 		prefs.put(K_DATOS, valor);
 		for (Path p : archivosDatos)
 			escribirArchivo(p, valor);
+		escribirEnBase(valor);
+	}
+
+	// ==================== COPIA EN LA BASE ====================
+
+	private String urlBase() {
+		return "jdbc:sqlite:" + baseDatos.toString().replace('\\', '/');
+	}
+
+	/** Copia firmada guardada en control_licencia (V21); null si no hay base, tabla o copia. */
+	private String leerDeBase() {
+		if (!Files.exists(baseDatos))
+			return null;
+		try (java.sql.Connection c = java.sql.DriverManager.getConnection(urlBase());
+				java.sql.PreparedStatement ps = c.prepareStatement("SELECT valor FROM control_licencia WHERE clave = ?")) {
+			ps.setString(1, K_BASE_DATOS);
+			try (java.sql.ResultSet rs = ps.executeQuery()) {
+				return rs.next() ? rs.getString(1) : null;
+			}
+		} catch (Exception e) {
+			log.debug("No se pudo leer la copia de la prueba en la base ({})", e.getClass().getSimpleName());
+			return null;
+		}
+	}
+
+	private void escribirEnBase(String valor) {
+		if (!Files.exists(baseDatos))
+			return;
+		try (java.sql.Connection c = java.sql.DriverManager.getConnection(urlBase())) {
+			try (java.sql.Statement st = c.createStatement()) {
+				st.execute("PRAGMA busy_timeout = 3000");
+			}
+			try (java.sql.PreparedStatement ps = c.prepareStatement(
+					"INSERT OR REPLACE INTO control_licencia (clave, valor) VALUES (?, ?)")) {
+				ps.setString(1, K_BASE_DATOS);
+				ps.setString(2, valor);
+				ps.executeUpdate();
+			}
+		} catch (Exception e) {
+			// No impide usar el programa: quedan las otras tres copias
+			log.warn("No se pudo guardar la copia de la prueba en la base ({})", e.getClass().getSimpleName());
+		}
+	}
+
+	/** Día en que el programa creó o adoptó esta base en el equipo (primera migración aplicada). */
+	private Optional<LocalDate> primerUsoBase() {
+		if (!Files.exists(baseDatos))
+			return Optional.empty();
+		try (java.sql.Connection c = java.sql.DriverManager.getConnection(urlBase());
+				java.sql.Statement st = c.createStatement();
+				java.sql.ResultSet rs = st.executeQuery("SELECT MIN(aplicada_en) FROM schema_migraciones")) {
+			String texto = rs.next() ? rs.getString(1) : null;
+			return texto == null || texto.length() < 10 ? Optional.empty()
+					: Optional.of(LocalDate.parse(texto.substring(0, 10)));
+		} catch (Exception e) {
+			log.debug("No se pudo leer la fecha de creación de la base ({})", e.getClass().getSimpleName());
+			return Optional.empty();
+		}
 	}
 
 	private Datos parsear(String raw) {

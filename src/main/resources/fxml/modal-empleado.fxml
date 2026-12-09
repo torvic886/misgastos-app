@@ -7,7 +7,7 @@
 <VBox xmlns="http://javafx.com/javafx/17"
 	xmlns:fx="http://javafx.com/fxml/1"
 	fx:controller="com.misgastos.controller.ModalEmpleadoController"
-	styleClass="content, gasto-screen" prefWidth="420" prefHeight="840">
+	styleClass="content, gasto-screen" prefWidth="420" prefHeight="660">
 
 	<VBox spacing="10" styleClass="form-card" VBox.vgrow="ALWAYS">
 
@@ -26,6 +26,9 @@
 			</VBox>
 		</HBox>
 
+		<ScrollPane fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS"
+			styleClass="desplazable-transparente">
+		<VBox spacing="10">
 		<VBox spacing="4" styleClass="form-fields">
 			<Label text="Nombre:" styleClass="form-label" />
 			<TextField fx:id="txtNombre"
@@ -52,10 +55,41 @@
 				wrapText="true" styleClass="form-hint" />
 		</VBox>
 
+		<VBox spacing="4" styleClass="form-fields">
+			<Label text="Datos de nómina" styleClass="form-label, seccion-nomina" />
+
+			<Label text="Nombre completo:" styleClass="form-label" />
+			<TextField fx:id="txtNombreCompleto"
+				promptText="Como aparece en la nómina en papel" styleClass="search-field" />
+
+			<Label text="Cédula:" styleClass="form-label, campo-sep" />
+			<TextField fx:id="txtCedula" promptText="Solo números" styleClass="search-field" />
+
+			<Label text="Cargo:" styleClass="form-label, campo-sep" />
+			<TextField fx:id="txtCargo" promptText="Ej: Cajera" styleClass="search-field" />
+
+			<Label text="Tipo de salario:" styleClass="form-label, campo-sep" />
+			<ComboBox fx:id="cmbTipoSalario" maxWidth="Infinity" />
+
+			<VBox fx:id="boxSalario" spacing="4">
+				<Label text="Salario mensual:" styleClass="form-label, campo-sep" />
+				<TextField fx:id="txtSalario" promptText="Ej: 1.966.494" styleClass="search-field" />
+			</VBox>
+			<VBox fx:id="boxAdicional" spacing="4">
+				<Label text="Adicional mensual sobre el mínimo:" styleClass="form-label, campo-sep" />
+				<TextField fx:id="txtAdicional" promptText="Ej: 100.000" styleClass="search-field" />
+			</VBox>
+			<Label fx:id="lblSalarioAyuda" text="" wrapText="true" styleClass="form-hint" />
+
+			<Label text="Cuenta bancaria:" styleClass="form-label, campo-sep" />
+			<TextField fx:id="txtCuenta" promptText="Vacía = se paga en efectivo" styleClass="search-field" />
+		</VBox>
+		</VBox>
+		</ScrollPane>
+
 		<Label fx:id="lblError" text="" styleClass="error-message"
 			managed="false" visible="false" wrapText="true" />
 
-		<Region VBox.vgrow="ALWAYS" />
 
 		<HBox spacing="10" alignment="CENTER">
 			<Button text="Cancelar" cancelButton="true" styleClass="btn-limpiar"

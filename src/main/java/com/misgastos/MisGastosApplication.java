@@ -204,6 +204,8 @@ public class MisGastosApplication extends Application {
         }
         // Avisos, diálogos y modales con el estilo de la aplicación (no el de JavaFX)
         com.misgastos.util.EstilosVentanas.instalar(icono);
+        // Si una pantalla intenta guardar en modo solo consulta y no atrapa el error, se avisa igual
+        com.misgastos.licencia.AvisoSoloConsulta.instalarEnHiloActual();
 
         FXMLLoader loader = new FXMLLoader(
                 getClass().getResource("/fxml/login.fxml")

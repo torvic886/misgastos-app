@@ -1,5 +1,6 @@
 package com.misgastos.service;
 
+import com.misgastos.model.TipoSalario;
 import com.misgastos.model.Empleado;
 import com.misgastos.repository.DescansoRepository;
 import com.misgastos.repository.EmpleadoRepository;
@@ -105,7 +106,28 @@ public class EmpleadoService {
     /** Datos para el comprobante de nomina. Metodo aparte: no toca nombre, fechas ni encargada. Salario null = no cambiar. */
     public Empleado actualizarDatosNomina(Long id, String nombreCompleto, String cedula, String cargo,
                                           Long salarioMensual, String cuentaBancaria) {
+        return actualizarDatosNomina(id, nombreCompleto, cedula, cargo, salarioMensual, cuentaBancaria, null, null);
+    }
+
+    /**
+     * Igual, con el tipo de salario (V20). {@code tipo} null = no cambiar; {@code adicional} null = no cambiar.
+     * Con MINIMO_MAS_ADICIONAL el adicional debe ser mayor que cero; con FIJO hace falta un salario.
+     */
+    public Empleado actualizarDatosNomina(Long id, String nombreCompleto, String cedula, String cargo,
+                                          Long salarioMensual, String cuentaBancaria, TipoSalario tipo,
+                                          Long adicional) {
         Empleado e = obtener(id);
+        TipoSalario tipoFinal = tipo != null ? tipo : e.getTipoSalario();
+        long adicionalFinal = adicional != null ? adicional : e.getAdicionalSalario();
+        if (adicional != null && (adicional < 0 || adicional > 100_000_000L)) {
+            throw new RuntimeException("El adicional no es valido");
+        }
+        if (tipoFinal == TipoSalario.MINIMO_MAS_ADICIONAL && adicionalFinal <= 0) {
+            throw new RuntimeException("Escribe el adicional que se suma al salario minimo");
+        }
+        if (tipoFinal == TipoSalario.FIJO && salarioMensual == null && e.getSalarioMensual() == null && tipo != null) {
+            throw new RuntimeException("Escribe el salario mensual");
+        }
         String completo = textoOpcional(nombreCompleto);
         String cargoLimpio = textoOpcional(cargo);
         String cuenta = textoOpcional(cuentaBancaria);
@@ -152,6 +174,14 @@ public class EmpleadoService {
         if (salarioMensual != null && !Objects.equals(e.getSalarioMensual(), salarioMensual)) {
             cambios.add("salario " + e.getSalarioMensual() + " -> " + salarioMensual);
             e.setSalarioMensual(salarioMensual);
+        }
+        if (tipoFinal != e.getTipoSalario()) {
+            cambios.add("tipo de salario " + e.getTipoSalario().getTexto() + " -> " + tipoFinal.getTexto());
+            e.setTipoSalario(tipoFinal);
+        }
+        if (adicionalFinal != e.getAdicionalSalario()) {
+            cambios.add("adicional " + e.getAdicionalSalario() + " -> " + adicionalFinal);
+            e.setAdicionalSalario(adicionalFinal);
         }
         if (!Objects.equals(e.getCuentaBancaria(), cuenta)) {
             cambios.add("cuenta bancaria");

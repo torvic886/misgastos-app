@@ -1,6 +1,6 @@
 # Migraciones SQLite
 
-V1 es línea base implícita. Los 18 scripts V2–V19 son consecutivos. El launcher copia la plantilla para una base ausente o vacía, intenta respaldo diario, aplica un reemplazo pendiente y ejecuta migraciones antes de Spring. La [base de datos](04_BASE_DATOS.md) registra el esquema esperado.
+V1 es línea base implícita. Los 20 scripts V2–V21 son consecutivos. El launcher copia la plantilla para una base ausente o vacía, intenta respaldo diario, aplica un reemplazo pendiente y ejecuta migraciones antes de Spring. La [base de datos](04_BASE_DATOS.md) registra el esquema esperado.
 
 | Versión | Cambio y dependencias | Riesgo conocido |
 |---|---|---|
@@ -23,6 +23,8 @@ V1 es línea base implícita. Los 18 scripts V2–V19 son consecutivos. El launc
 | [V17](../../src/main/resources/db/migraciones/V17.sql) | Comprobantes, consecutivos e historial de exportación | Depende de empleado y sus UQ; usuario exportador es lógico |
 | [V18](../../src/main/resources/db/migraciones/V18.sql) | Declara seis columnas que solo creaba Hibernate: `clientes.telefono/etiqueta/cumpleanos`, `empleado.nombre_completo/cuenta_bancaria`, `usuarios.avatar` (DEC-008 paso 1) | Donde ya existen se omiten por el mensaje de columna duplicada, sin verificar su definición |
 | [V19](../../src/main/resources/db/migraciones/V19.sql) | `turno.refuerzo_recaudo` boolean NOT NULL DEFAULT 0 (DEC-012) | Empieza desmarcado en todos los turnos: no cambia nada hasta marcarlo |
+| [V20](../../src/main/resources/db/migraciones/V20.sql) | `empleado.tipo_salario` varchar(25) NOT NULL DEFAULT 'FIJO' y `empleado.adicional_salario` bigint NOT NULL DEFAULT 0 (DEC-020) | Todos quedan como «Salario fijo» con su salario actual: nada cambia hasta elegir otro tipo |
+| [V21](../../src/main/resources/db/migraciones/V21.sql) | Tabla `control_licencia` (clave v(20) PK, valor v(200)): copia firmada del periodo de prueba dentro de la base (DEC-021, SEG-006) | Nace vacía; la llena LicenciaService con JDBC directo |
 
 El historial guarda versión, descripción y fecha. Se lee MAX(version), se recorre hasta el primer recurso ausente y se confirman script e historial en la misma transacción. Un fallo revierte la versión actual; las previas permanecen. Se tolera el mensaje de columna duplicada sin verificar su definición. La línea base se registra fuera de la transacción del script. No hay checksums ni validación de huecos o versión futura. El divisor por punto y coma no reconoce literales, bloques o triggers.
 
