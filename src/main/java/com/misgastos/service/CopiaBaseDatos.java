@@ -54,6 +54,29 @@ public final class CopiaBaseDatos {
     }
 
     /**
+     * Pasa al archivo principal los cambios que todavía están en el -wal (DEC-009, fase 2).
+     * Después de esto el -wal queda vacío o desaparece, así que borrarlo no pierde datos.
+     * Si la base está en uso o quedan cambios sin pasar, lanza una excepción: quien llama
+     * no debe reemplazar ni borrar nada.
+     */
+    public static void consolidarWal(Path base) throws IOException, SQLException {
+        Path wal = Path.of(base + "-wal");
+        if (!Files.exists(wal)) {
+            return; // no hay cambios pendientes
+        }
+        try (Connection c = DriverManager.getConnection(url(base));
+             Statement st = c.createStatement();
+             ResultSet rs = st.executeQuery("PRAGMA wal_checkpoint(TRUNCATE)")) {
+            if (rs.next() && rs.getInt(1) != 0) {
+                throw new IOException("La base está en uso; no se pudieron guardar los cambios pendientes.");
+            }
+        }
+        if (Files.exists(wal) && Files.size(wal) > 0) {
+            throw new IOException("Quedaron cambios pendientes sin guardar en la base.");
+        }
+    }
+
+    /**
      * Revisa que el archivo sea una base de MisGastos sana. Devuelve null si está
      * bien, o el motivo en palabras sencillas si no.
      */
@@ -82,6 +105,44 @@ public final class CopiaBaseDatos {
             return "No se pudo revisar el archivo: " + e.getMessage();
         }
         return null;
+    }
+
+    /**
+     * Revisión de una copia que se va a restaurar: la de {@link #validar(Path)} y, además,
+     * que no venga de un programa más nuevo que este (DEC-009). Una copia más vieja sí se
+     * acepta: al arrancar se le aplican las migraciones que le falten.
+     *
+     * @param versionPrograma última versión de base que conoce este programa
+     */
+    public static String validarParaRestaurar(Path archivo, int versionPrograma) {
+        String problema = validar(archivo);
+        if (problema != null) {
+            return problema;
+        }
+        try {
+            if (versionEsquema(archivo) > versionPrograma) {
+                return "Esta copia es de una versión más nueva del programa. "
+                        + "Actualiza el programa antes de importarla.";
+            }
+        } catch (Exception e) {
+            return "No se pudo revisar la versión de la copia: " + e.getMessage();
+        }
+        return null;
+    }
+
+    /** Versión de base registrada en la copia (0 si nunca se le aplicaron migraciones). */
+    public static int versionEsquema(Path archivo) throws SQLException {
+        try (Connection c = DriverManager.getConnection(url(archivo)); Statement st = c.createStatement()) {
+            try (ResultSet rs = st.executeQuery(
+                    "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'schema_migraciones'")) {
+                if (!rs.next() || rs.getInt(1) == 0) {
+                    return 0;
+                }
+            }
+            try (ResultSet rs = st.executeQuery("SELECT COALESCE(MAX(version), 0) FROM schema_migraciones")) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
+        }
     }
 
     private static String url(Path archivo) {

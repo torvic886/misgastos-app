@@ -93,7 +93,9 @@ Los ID son estables. Las dependencias son precedencias de ejecución. Las seccio
 
 ### TASK-004
 
-**Preparar y confirmar restauraciones.** P0 · esfuerzo medio · riesgo medio · Pendiente de dependencias y aprobación aplicable.
+**Preparar y confirmar restauraciones.** P0 · esfuerzo medio · riesgo medio · **En progreso (2026-12-08).** DEC-009 fase 2.
+
+- **Avance:** `MisGastosLauncher.aplicarImportacionPendiente` vuelve a validar la copia con `CopiaBaseDatos.validar` justo antes de aplicarla; si falla, la aparta como `importacion-rechazada.db` y no toca la base. La separación entre candidato (`importacion-pendiente.db`) y operación aplicada ya existía. La versión del esquema se valida con `CopiaBaseDatos.validarParaRestaurar` frente a `MigracionesBase.ultimaVersion` al elegir la copia y al aplicarla; una copia de un programa más nuevo se rechaza (ampliación de DEC-009 aprobada). Pendiente: validación de FK (riesgo de rechazar bases con huérfanos, DT-008) y verificación manual. Pruebas en [MisGastosLauncherImportacionTest](../../src/test/java/com/misgastos/MisGastosLauncherImportacionTest.java).
 
 - **Objetivo y cambio:** Separar candidato temporal de operación confirmada. Validar identidad del esquema, versión, integridad y FK; volver a comprobar el candidato antes de usarlo.
 - **Deuda y módulos:** [DT-001](09_DEUDA_TECNICA.md#dt-001), [DT-007](09_DEUDA_TECNICA.md#dt-007). Respaldos y persistencia.
@@ -106,7 +108,9 @@ Los ID son estables. Las dependencias son precedencias de ejecución. Las seccio
 
 ### TASK-005
 
-**Activar y recuperar una restauración.** P0 · esfuerzo alto · riesgo alto · Pendiente de dependencias y aprobación aplicable.
+**Activar y recuperar una restauración.** P0 · esfuerzo alto · riesgo alto · **Implementada (2026-12-08), pendiente de verificación manual.** DEC-009 fases 2 y 3.
+
+- **Avance:** antes de reemplazar, `CopiaBaseDatos.consolidarWal` pasa el `-wal` a la base actual (`wal_checkpoint(TRUNCATE)`) y aborta si la base está en uso o quedan cambios; solo entonces se quitan los auxiliares y se reemplaza con `ATOMIC_MOVE`. Un fallo antes del reemplazo deja la base actual intacta y la importación pendiente para el siguiente arranque. Fase 3: antes del reemplazo se escribe `restauracion-sin-confirmar.txt` con la ruta de la copia previa; `MisGastosApplication` la borra (`confirmarRestauracion`) cuando la ventana de login ya se mostró. Si al arrancar sigue la marca, o si las migraciones fallan sobre la base recién restaurada, `revertirRestauracionSinConfirmar` valida la copia previa, aparta la base restaurada como `restauracion-fallida.db` y vuelve a la anterior con `ATOMIC_MOVE`. Los rechazos, fallos y reversiones dejan un aviso que se muestra en pantalla una sola vez. Pendiente: garantizar acceso exclusivo (otra instancia abierta no se detecta), verificación manual y prueba de interrupción real.
 
 - **Objetivo y cambio:** Garantizar acceso exclusivo, preparar sustitución recuperable, preservar original y archivos auxiliares hasta validar activación y migración; definir qué hacer si no se puede asegurar sustitución atómica.
 - **Deuda y módulos:** [DT-001](09_DEUDA_TECNICA.md#dt-001), [DT-002](09_DEUDA_TECNICA.md#dt-002), [DT-003](09_DEUDA_TECNICA.md#dt-003). Respaldos y persistencia.

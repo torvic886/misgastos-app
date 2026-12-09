@@ -24,7 +24,7 @@ Dependencias principales: Todos los módulos administrativos, Persistencia. [Mat
 
 Sin pruebas funcionales directas localizadas; contextLoads solo prueba arranque de Spring. [Inventario de pruebas](../08_PRUEBAS.md).
 
-DT-001 (copias consistentes corregidas con [TASK-003](../11_PLAN_MEJORAS.md#task-003); reemplazo y recuperación pendientes), DT-008, DT-013. Validar autorización por operación y recuperación sin datos reales. [Deuda](../09_DEUDA_TECNICA.md) · [Decisiones pendientes](../10_DECISIONES.md).
+DT-001 (copias consistentes, reemplazo seguro y recuperación automática con [TASK-003](../11_PLAN_MEJORAS.md#task-003)–[TASK-005](../11_PLAN_MEJORAS.md#task-005); acceso exclusivo y verificación manual pendientes), DT-008, DT-013. Validar autorización por operación y recuperación sin datos reales. [Deuda](../09_DEUDA_TECNICA.md) · [Decisiones pendientes](../10_DECISIONES.md).
 
 DT-015 confirmaba que la sesión recordada podía abrir una cuenta inactiva; corregido en código con [TASK-010](../11_PLAN_MEJORAS.md#task-010) y [DEC-011](../10_DECISIONES.md#dec-011--revocación-de-sesiones-recordadas), verificado manualmente. DT-016 separa navegación de autorización por operación. Priorizar revocación, autorización efectiva y reducción de datos en logs; DEC-009 controla el cambio de restauración. Consultar DT-017–019 para límites de importación, POI e intentos repetidos. [Registro consolidado](../09_DEUDA_TECNICA.md).
 

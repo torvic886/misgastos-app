@@ -21,7 +21,8 @@
 | [TurnosImportServiceTest.java](../../src/test/java/com/misgastos/service/TurnosImportServiceTest.java) | TUR-004, TUR-006 o TUR-008 · edición, intercambio o Excel |
 | [ReciboPdfTest.java](../../src/test/java/com/misgastos/service/diseno/ReciboPdfTest.java) | NOM-009–010 · períodos, folios o PDF |
 | [UsuarioServiceSesionesTest.java](../../src/test/java/com/misgastos/service/UsuarioServiceSesionesTest.java) | SEG-002 · revocación al desactivar, cambiar contraseña o eliminar; sin revocación al editar, reactivar o sin permiso |
-| [CopiaBaseDatosTest.java](../../src/test/java/com/misgastos/service/CopiaBaseDatosTest.java) | DT-001 · copia con cambios en WAL, destino existente o imposible, base ajena y validación |
+| [CopiaBaseDatosTest.java](../../src/test/java/com/misgastos/service/CopiaBaseDatosTest.java) | DT-001 · copia con cambios en WAL, destino existente o imposible, base ajena, validación y versión de esquema al restaurar |
+| [MisGastosLauncherImportacionTest.java](../../src/test/java/com/misgastos/MisGastosLauncherImportacionTest.java) | DT-001 · aplicar copia válida, rechazar copia dañada, vacía o de un programa más nuevo, última versión incluida, consolidar el `-wal` antes de reemplazar, marca sin confirmar, vuelta a la base anterior y avisos |
 | [ExcelEstiloTest.java](../../src/test/java/com/misgastos/service/diseno/ExcelEstiloTest.java) | DT-022 · guardado legible, destino inválido y reintento |
 
 ## Vacíos prioritarios
@@ -58,3 +59,6 @@ Estas pruebas están pendientes. El registro de cada [hallazgo](09_DEUDA_TECNICA
 | 2026-12-08 | TASK-015 · POI 6.0.0, suite completa | `mvnw test` (con descarga de dependencias) | Compila. 139 pruebas: 138 correctas y el mismo error previo de `contextLoads`. Pruebas de Excel correctas. Pendiente: rechazo de OOXML con entradas duplicadas y regresión manual de importaciones y exportaciones. |
 | 2026-12-08 | TASK-015 · verificación manual de Excel con POI 6.0.0 | Manual, por el propietario | Correcta según el propietario. Rechazo de OOXML con entradas duplicadas sin probar. |
 | 2026-12-08 | TASK-003 (DEC-009 fase 1) · suite completa | `mvnw -o test` | 145 pruebas: 144 correctas y el mismo error previo de `contextLoads`. `CopiaBaseDatosTest` 6/6 con bases sintéticas en carpeta temporal. Verificación manual pendiente. |
+| 2026-12-08 | TASK-004/005 (DEC-009 fase 2) · suite completa | `mvnw -o test` | 149 pruebas: 148 correctas y el mismo error previo de `contextLoads`. `MisGastosLauncherImportacionTest` 4/4 y `CopiaBaseDatosTest` 6/6 con bases sintéticas. Sin prueba de interrupción real durante el reemplazo ni de base en uso; verificación manual pendiente. |
+| 2026-12-08 | TASK-004 · versión de la copia a restaurar, suite completa | `mvnw -o test` | 154 pruebas: 153 correctas y el mismo error previo de `contextLoads`. `CopiaBaseDatosTest` 9/9 y `MisGastosLauncherImportacionTest` 6/6. Verificación manual pendiente. |
+| 2026-12-08 | TASK-005 (DEC-009 fase 3) · suite completa | `mvnw -o test` | 159 pruebas: 158 correctas y el mismo error previo de `contextLoads`. `MisGastosLauncherImportacionTest` 11/11 y `CopiaBaseDatosTest` 9/9 con bases sintéticas. Sin prueba automática de `MisGastosApplication` (JavaFX) ni de interrupción real; verificación manual pendiente. |

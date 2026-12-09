@@ -5,6 +5,7 @@ import javafx.application.Application;
 import com.misgastos.service.CopiaBaseDatos;
 
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -36,6 +37,20 @@ public class MisGastosLauncher {
 
     /** Archivo que deja la pantalla "Respaldo de datos" al importar; se aplica en el siguiente arranque. */
     public static final String ARCHIVO_IMPORTACION = "importacion-pendiente.db";
+    /** Copia importada que no pasó la revisión al arrancar: se aparta aquí y no se aplica (DEC-009). */
+    static final String ARCHIVO_RECHAZADO = "importacion-rechazada.db";
+    /**
+     * Marca de una restauración aplicada que todavía no llegó a abrir el programa (DEC-009, fase 3).
+     * Guarda la ruta de la copia previa. Se borra cuando la ventana de login ya se mostró.
+     */
+    static final String ARCHIVO_MARCA = "restauracion-sin-confirmar.txt";
+    /** Base restaurada que no arrancó: se aparta aquí al volver a la anterior. */
+    static final String ARCHIVO_FALLIDO = "restauracion-fallida.db";
+
+    /** Carpeta de datos del arranque actual (null en pruebas). */
+    private static volatile Path carpetaDatos;
+    /** Mensaje para mostrar al usuario en pantalla cuando el programa ya abrió (o null). */
+    private static volatile String avisoUsuario;
 
     // Avisos del arranque: Logback todavía no existe cuando ocurren, así que se guardan
     // aquí y MisGastosApplication los pasa a misgastos.log cuando Spring ya arrancó.
@@ -109,6 +124,12 @@ public class MisGastosLauncher {
             Files.createDirectories(carpeta);
 
             Path db = carpeta.resolve("misgastos.db");
+            carpetaDatos = carpeta;
+
+            // DEC-009 fase 3: si la última restauración no llegó a abrir el programa, se vuelve
+            // a la base anterior antes de hacer cualquier otra cosa
+            revertirRestauracionSinConfirmar(carpeta, db,
+                    "La copia que importaste no llegó a abrir el programa la última vez.");
 
             // Primer arranque: si no hay base (o está vacía), copiar la plantilla
             if (!Files.exists(db) || Files.size(db) == 0) {
@@ -129,14 +150,36 @@ public class MisGastosLauncher {
             // Si hay una importación en espera, primero se guarda una copia aparte de lo actual.
             // Si esa copia falla, NO se aplica la importación (para no perder datos sin copia).
             if (Files.exists(carpeta.resolve(ARCHIVO_IMPORTACION))) {
-                if (respaldarAntesDeImportar(carpeta, db)) {
-                    aplicarImportacionPendiente(carpeta, db);
+                Path previa = null;
+                boolean copiaHecha;
+                try {
+                    previa = respaldarAntesDeImportar(carpeta, db);
+                    copiaHecha = true;
+                } catch (Exception e) {
+                    warn("no se pudo crear la copia previa a la importación: " + e.getMessage());
+                    copiaHecha = false;
+                }
+                if (copiaHecha) {
+                    aplicarImportacionPendiente(carpeta, db, previa);
                 } else {
                     warn("no se pudo guardar la copia previa, así que NO se aplica "
                             + "la importación pendiente. Se intentará en el próximo arranque.");
+                    avisar("No se aplicó la copia que importaste porque no se pudo guardar antes una copia "
+                            + "de tus datos actuales. Se intentará de nuevo la próxima vez que abras el programa.");
                 }
             }
-            MigracionesBase.aplicar(db);
+
+            // DEC-009 fase 3: si las migraciones fallan sobre una base recién restaurada,
+            // se vuelve a la anterior y se migra esa
+            try {
+                MigracionesBase.aplicar(db);
+            } catch (RuntimeException e) {
+                if (!revertirRestauracionSinConfirmar(carpeta, db,
+                        "La copia que importaste no se pudo actualizar a esta versión del programa.")) {
+                    throw e;
+                }
+                MigracionesBase.aplicar(db);
+            }
 
             String dbPath = db.toString().replace('\\', '/');
             System.setProperty("spring.datasource.url", "jdbc:sqlite:" + dbPath + "?foreign_keys=on");
@@ -199,27 +242,22 @@ public class MisGastosLauncher {
     /**
      * Guarda una copia aparte de lo actual justo antes de aplicar una importación.
      *
-     * @return true si la copia quedó hecha (o si no había nada que respaldar);
-     *         false si no se pudo crear.
+     * @return la copia creada y verificada, o null si no había nada que respaldar
+     * @throws Exception si no se pudo crear la copia (entonces no se debe aplicar la importación)
      */
-    private static boolean respaldarAntesDeImportar(Path carpeta, Path db) {
+    private static Path respaldarAntesDeImportar(Path carpeta, Path db) throws Exception {
         Path carpetaRespaldos = carpeta.resolve(CARPETA_RESPALDOS);
-        try {
-            if (!Files.exists(db) || Files.size(db) == 0) {
-                return true; // nada que respaldar
-            }
-
-            Files.createDirectories(carpetaRespaldos);
-
-            String marca = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss"));
-            Path copia = carpetaRespaldos.resolve(PREFIJO_PREVIO + marca + ".db");
-            // DEC-009: copia hecha por SQLite (incluye el -wal) y verificada
-            CopiaBaseDatos.copiar(db, copia);
-            info("Copia previa a la importación creada: " + copia);
-        } catch (Exception e) {
-            warn("no se pudo crear la copia previa a la importación: " + e.getMessage());
-            return false;
+        if (!Files.exists(db) || Files.size(db) == 0) {
+            return null; // nada que respaldar
         }
+
+        Files.createDirectories(carpetaRespaldos);
+
+        String marca = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss"));
+        Path copia = carpetaRespaldos.resolve(PREFIJO_PREVIO + marca + ".db");
+        // DEC-009: copia hecha por SQLite (incluye el -wal) y verificada
+        CopiaBaseDatos.copiar(db, copia);
+        info("Copia previa a la importación creada: " + copia);
 
         // La copia ya existe: si la limpieza falla, no cambia el resultado
         try {
@@ -227,7 +265,7 @@ public class MisGastosLauncher {
         } catch (Exception e) {
             warn("no se pudieron limpiar las copias previas antiguas: " + e.getMessage());
         }
-        return true;
+        return copia;
     }
 
     /** Borra los respaldos más viejos con ese prefijo; el nombre lleva la fecha, así que ordenar por nombre basta. */
@@ -257,9 +295,14 @@ public class MisGastosLauncher {
     /**
      * Si el usuario importó una copia, la reemplaza ahora, antes de que Spring abra la base.
      * Ya se guardó una copia previa de la base anterior justo arriba (respaldarAntesDeImportar).
+     *
+     * DEC-009, fase 2: la copia se revisa otra vez; los cambios del -wal pasan a la base actual
+     * antes de tocar nada; y el reemplazo se hace en un solo paso. Si algo falla antes del
+     * reemplazo, la base actual queda exactamente como estaba.
      */
-    private static void aplicarImportacionPendiente(Path carpeta, Path db) {
+    static void aplicarImportacionPendiente(Path carpeta, Path db, Path previa) {
         Path pendiente = carpeta.resolve(ARCHIVO_IMPORTACION);
+        Path marca = carpeta.resolve(ARCHIVO_MARCA);
         try {
             if (!Files.exists(pendiente)) {
                 return;
@@ -268,15 +311,126 @@ public class MisGastosLauncher {
                 Files.deleteIfExists(pendiente);
                 return;
             }
-            // Archivos auxiliares de la base anterior (si existieran) no deben mezclarse con la nueva
-            Files.deleteIfExists(carpeta.resolve("misgastos.db-wal"));
-            Files.deleteIfExists(carpeta.resolve("misgastos.db-shm"));
-            Files.deleteIfExists(carpeta.resolve("misgastos.db-journal"));
 
-            Files.move(pendiente, db, StandardCopyOption.REPLACE_EXISTING);
+            // 1. La copia se revisa justo antes de aplicarla (pudo cambiar o dañarse desde que se eligió)
+            String problema = CopiaBaseDatos.validarParaRestaurar(pendiente, MigracionesBase.ultimaVersion());
+            if (problema != null) {
+                Path rechazada = carpeta.resolve(ARCHIVO_RECHAZADO);
+                Files.move(pendiente, rechazada, StandardCopyOption.REPLACE_EXISTING);
+                error("la copia importada NO se aplicó porque no pasó la revisión: " + problema
+                        + " Tus datos actuales no se tocaron. El archivo quedó en " + rechazada);
+                avisar("No se aplicó la copia que importaste: " + problema
+                        + "\n\nTus datos actuales no se tocaron.");
+                return;
+            }
+
+            // 2. Los cambios recientes que estén en el -wal pasan a la base actual. Si no se puede,
+            //    no se reemplaza nada y se intentará en el próximo arranque.
+            CopiaBaseDatos.consolidarWal(db);
+
+            // 3. Los auxiliares ya no guardan datos: se quitan para que no se mezclen con la base nueva
+            Files.deleteIfExists(Path.of(db + "-wal"));
+            Files.deleteIfExists(Path.of(db + "-shm"));
+            Files.deleteIfExists(Path.of(db + "-journal"));
+
+            // 4. Fase 3: marca con la copia previa, para volver a ella si la base nueva no llega a abrir
+            if (previa != null) {
+                Files.writeString(marca, previa.toAbsolutePath().toString(), StandardCharsets.UTF_8);
+            }
+
+            // 5. Reemplazo en un solo paso: o queda la base nueva o sigue la anterior, nunca a medias
+            Files.move(pendiente, db, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
             info("Copia importada y aplicada: " + db);
         } catch (Exception e) {
-            error("no se pudo aplicar la copia importada: " + e.getMessage());
+            try {
+                Files.deleteIfExists(marca); // la base no se reemplazó: no hay nada que confirmar
+            } catch (Exception ignorada) {
+                // si quedara, al volver a la copia previa no se pierde nada
+            }
+            error("no se pudo aplicar la copia importada; la base actual no se modificó: " + e.getMessage());
+            avisar("No se pudo aplicar la copia que importaste. Tus datos actuales no se modificaron "
+                    + "y se intentará de nuevo la próxima vez que abras el programa.\n\nMotivo: " + e.getMessage());
         }
+    }
+
+    /**
+     * DEC-009 fase 3: si hay una restauración sin confirmar, vuelve a la copia previa que
+     * guarda la marca. La base restaurada se aparta como restauracion-fallida.db.
+     *
+     * @return true si se volvió a la base anterior; false si no había nada que revertir o no se pudo
+     */
+    static boolean revertirRestauracionSinConfirmar(Path carpeta, Path db, String motivo) {
+        Path marca = carpeta.resolve(ARCHIVO_MARCA);
+        if (!Files.exists(marca)) {
+            return false;
+        }
+        try {
+            Path previa = Path.of(Files.readString(marca, StandardCharsets.UTF_8).trim());
+            String problema = Files.exists(previa) ? CopiaBaseDatos.validar(previa)
+                    : "no se encontró la copia previa " + previa;
+            if (problema != null) {
+                Files.deleteIfExists(marca); // no hay a dónde volver: no se reintenta en cada arranque
+                error("no se pudo volver a la base anterior a la restauración: " + problema);
+                avisar(motivo + "\n\nNo se pudo volver automáticamente a tus datos anteriores (" + problema
+                        + "). Tus copias están en la carpeta MisGastos\\respaldos.");
+                return false;
+            }
+
+            // La base restaurada se aparta por si se quiere revisar; si no se puede copiar, se sigue
+            try {
+                Files.copy(db, carpeta.resolve(ARCHIVO_FALLIDO), StandardCopyOption.REPLACE_EXISTING);
+            } catch (Exception e) {
+                warn("no se pudo apartar la base restaurada que falló: " + e.getMessage());
+            }
+            Files.deleteIfExists(Path.of(db + "-wal"));
+            Files.deleteIfExists(Path.of(db + "-shm"));
+            Files.deleteIfExists(Path.of(db + "-journal"));
+
+            // La copia previa se prepara al lado y entra en un solo paso
+            Path temporal = carpeta.resolve("misgastos.db.recuperando");
+            Files.copy(previa, temporal, StandardCopyOption.REPLACE_EXISTING);
+            Files.move(temporal, db, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            Files.deleteIfExists(marca);
+
+            warn("se volvió a la base anterior a la restauración (" + previa + "). Motivo: " + motivo);
+            avisar(motivo + "\n\nPor seguridad se volvió automáticamente a tus datos anteriores. "
+                    + "La copia importada quedó en MisGastos\\" + ARCHIVO_FALLIDO + ".");
+            return true;
+        } catch (Exception e) {
+            error("no se pudo volver a la base anterior a la restauración: " + e.getMessage());
+            avisar(motivo + "\n\nNo se pudo volver automáticamente a tus datos anteriores. "
+                    + "Se intentará de nuevo la próxima vez que abras el programa. Motivo: " + e.getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * La ventana principal ya se mostró: la restauración aplicada en este arranque queda confirmada
+     * (DEC-009 fase 3). Lo llama MisGastosApplication.
+     */
+    public static void confirmarRestauracion() {
+        Path carpeta = carpetaDatos;
+        if (carpeta == null) {
+            return;
+        }
+        try {
+            if (Files.deleteIfExists(carpeta.resolve(ARCHIVO_MARCA))) {
+                info("Restauración confirmada: el programa abrió con la copia importada.");
+            }
+        } catch (Exception e) {
+            warn("no se pudo confirmar la restauración: " + e.getMessage());
+        }
+    }
+
+    /** Devuelve el aviso pendiente para el usuario (o null) y lo borra, para mostrarlo una sola vez. */
+    public static String tomarAvisoUsuario() {
+        String aviso = avisoUsuario;
+        avisoUsuario = null;
+        return aviso;
+    }
+
+    private static void avisar(String mensaje) {
+        String anterior = avisoUsuario;
+        avisoUsuario = anterior == null ? mensaje : anterior + "\n\n" + mensaje;
     }
 }

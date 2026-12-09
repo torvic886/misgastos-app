@@ -72,6 +72,22 @@ public final class MigracionesBase {
         }
     }
 
+    /**
+     * Última versión de base que conoce este programa: la del último V{n}.sql incluido.
+     * Una copia con una versión mayor viene de un programa más nuevo (DEC-009).
+     */
+    public static int ultimaVersion() {
+        int version = VERSION_BASE;
+        try {
+            while (leerScript(version + 1) != null) {
+                version++;
+            }
+        } catch (Exception e) {
+            throw new IllegalStateException("No se pudieron leer las migraciones incluidas: " + e.getMessage(), e);
+        }
+        return version;
+    }
+
     private static void aplicarMigracion(Connection c, int version, String script) throws Exception {
         log.info("Migraciones: aplicando V{}", version);
         c.setAutoCommit(false);

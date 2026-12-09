@@ -1,5 +1,6 @@
 package com.misgastos.controller;
 
+import com.misgastos.MigracionesBase;
 import com.misgastos.MisGastosLauncher;
 import com.misgastos.licencia.LicenciaService;
 import com.misgastos.service.ContadoresExportService;
@@ -423,8 +424,8 @@ private ContadoresExportService contadoresExportService;
 	 * bien, o el motivo en palabras sencillas si no.
 	 */
 	private String validarBase(Path archivo) {
-		// Misma verificación que las copias automáticas (DEC-009)
-		String problema = CopiaBaseDatos.validar(archivo);
+		// Misma verificación que las copias automáticas, más la versión de la copia (DEC-009)
+		String problema = CopiaBaseDatos.validarParaRestaurar(archivo, MigracionesBase.ultimaVersion());
 		if (problema != null) {
 			log.warn("Copia a importar no válida: {}", problema);
 		}

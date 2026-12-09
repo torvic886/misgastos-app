@@ -237,6 +237,20 @@ public class MisGastosApplication extends Application {
         stage.centerOnScreen();
         stage.show();
 
+        // DEC-009 fase 3: el programa abrió, así que una restauración aplicada en este
+        // arranque queda confirmada. Si hubo algo que el usuario deba saber, se le muestra.
+        MisGastosLauncher.confirmarRestauracion();
+        String aviso = MisGastosLauncher.tomarAvisoUsuario();
+        if (aviso != null) {
+            javafx.scene.control.Alert alerta = new javafx.scene.control.Alert(
+                    javafx.scene.control.Alert.AlertType.WARNING);
+            alerta.initOwner(stage);
+            alerta.setTitle("Restauración de datos");
+            alerta.setHeaderText(null);
+            alerta.setContentText(aviso);
+            alerta.show();
+        }
+
         log.info("ExpenseFlow iniciado correctamente ({}x{})",
                 (int) loginWidth, (int) loginHeight);
     }
