@@ -251,8 +251,6 @@ public class HorasQuincenaService {
 			int topeSemanal = limiteSemanalMin(ProgramacionService.lunesDe(p.getFecha()));
 			int extra = minutosExtra(total, limiteDiarioMin(topeSemanal), excesoPendiente.get(clave));
 			excesoPendiente.merge(clave, -extra, Integer::sum);
-            log.info("DEPURAR fila emp={} fecha={} {}-{} total={} extra={} clave={} tope={}", empId, p.getFecha(),
-                    p.getHoraEntrada(), p.getHoraSalida(), total, extra, clave, topeSemanal);
 			if (a != null) {
 				acumular(p, a, desde, hasta, festivos, jornadaPorDia, total - extra);
 			}

@@ -224,6 +224,12 @@
 					</content>
 				</Tab>
 
+				<Tab fx:id="tabReparto" text="Reparto">
+					<content>
+						<fx:include fx:id="reparto" source="reparto-turnos.fxml" />
+					</content>
+				</Tab>
+
 				<Tab fx:id="tabNovedades" text="Novedades">
 					<content>
 						<VBox spacing="8">

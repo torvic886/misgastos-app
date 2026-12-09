@@ -83,6 +83,9 @@ public class GestionTurnosController {
     @FXML private TableColumn<Festivo, Void> colFesAcciones;
     @FXML private CalendarioTurnosController calendarioController;
     @FXML private Tab tabCalendario;
+    /** Pestaña «Reparto» (mejora 8): se calcula cada vez que se elige. */
+    @FXML private Tab tabReparto;
+    @FXML private RepartoTurnosController repartoController;
     @FXML private HBox boxBotonesCalendario;
     @FXML private TableView<Novedad> tablaNovedades;
     @FXML private TableColumn<Novedad, String> colNovEmpleado;
@@ -140,6 +143,11 @@ public class GestionTurnosController {
         // Los botones del calendario solo se ven cuando la pestaña Calendario está activa
         boxBotonesCalendario.visibleProperty().bind(tabCalendario.selectedProperty());
         boxBotonesCalendario.managedProperty().bind(boxBotonesCalendario.visibleProperty());
+        tabReparto.selectedProperty().addListener((o, antes, elegida) -> {
+            if (elegida) {
+                repartoController.cargar();
+            }
+        });
     }
 
     private void configurarTablaEmpleados() {

@@ -86,7 +86,7 @@ Las encargadas siempre intercambian turno (Ana→T2, Bea→T1).
 - **Propuesta:** es la mejora que ya está en espera («Copiar repartiendo turnos parejo» sobre las últimas 8 semanas). Conviene hacerla **después** de H-01, que da la base correcta.
 - **Complejidad:** media-alta. **Riesgo:** bajo, porque no guarda nada. **Prioridad:** Media.
 
-### H-05 · Una semana vacía corta la continuidad 🟡
+### H-05 · Una semana vacía corta la continuidad ⏸ descartado por el propietario el 2026-12-09: se deja como está (las semanas vacías son raras; se llenan a mano)
 
 - **Actual:** si la semana anterior no tiene datos, la propuesta sale vacía ([copiarDeAnterior:443](../../src/main/java/com/misgastos/service/ProgramacionService.java#L443)).
 - **Propuesta:** buscar la última semana guardada, hasta 4 atrás, e informarlo en pantalla.
@@ -127,7 +127,7 @@ Las encargadas siempre intercambian turno (Ana→T2, Bea→T1).
 |---|---|---|
 | Generación automática del mes | ⬜ | Después de H-01 y H-04: semana a semana con vista previa. |
 | Recomendaciones inteligentes | 🟡 | H-04. |
-| Indicador de equidad | ⬜ | Panel de solo lectura: turnos T1/T2, domingos y horas por persona en N semanas. Riesgo bajo. |
+| Indicador de equidad | ✅ pestaña «Reparto» (2026-12-09) | Panel de solo lectura: turnos T1/T2, domingos y horas por persona en N semanas. Riesgo bajo. |
 | Alertas de conflictos | ✅ | Ya existen los avisos. |
 | Alertas de personal insuficiente | ✅ | Ya existen («Falta gente», «Falta el refuerzo»). |
 | Vista previa de la programación | ✅ | La grilla no se guarda hasta confirmar. |

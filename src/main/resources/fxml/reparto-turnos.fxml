@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox spacing="8" style="-fx-padding: 0;"
+	xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+	fx:controller="com.misgastos.controller.RepartoTurnosController">
+
+	<HBox spacing="10" alignment="CENTER_LEFT">
+		<Label text="Periodo:" styleClass="field-caption" />
+		<ComboBox fx:id="cmbPeriodo" prefWidth="170" />
+		<Label fx:id="lblRango" styleClass="card-hint" />
+		<Region HBox.hgrow="ALWAYS" />
+		<Button text="Actualizar"
+			styleClass="toolbar-button, toolbar-neutral"
+			onAction="#handleActualizar" />
+	</HBox>
+
+	<Label fx:id="lblDestacado" wrapText="true"
+		style="-fx-font-weight: bold; -fx-font-size: 12px;" />
+
+	<TableView fx:id="tablaReparto" VBox.vgrow="ALWAYS">
+		<columnResizePolicy>
+			<TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
+		</columnResizePolicy>
+		<placeholder>
+			<Label text="No hay turnos programados en este periodo"
+				styleClass="card-hint" />
+		</placeholder>
+	</TableView>
+
+	<Label wrapText="true" styleClass="card-hint"
+		text="Solo consulta: no cambia turnos ni nómina. Primero sale quien lleva más tiempo sin domingo libre. Los días con incapacidad, permiso, vacaciones o falta no cuentan como trabajados." />
+</VBox>
