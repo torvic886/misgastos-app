@@ -21,6 +21,7 @@
 | [TurnosImportServiceTest.java](../../src/test/java/com/misgastos/service/TurnosImportServiceTest.java) | TUR-004, TUR-006 o TUR-008 · edición, intercambio o Excel |
 | [ReciboPdfTest.java](../../src/test/java/com/misgastos/service/diseno/ReciboPdfTest.java) | NOM-009–010 · períodos, folios o PDF |
 | [UsuarioServiceSesionesTest.java](../../src/test/java/com/misgastos/service/UsuarioServiceSesionesTest.java) | SEG-002 · revocación al desactivar, cambiar contraseña o eliminar; sin revocación al editar, reactivar o sin permiso |
+| [CopiaBaseDatosTest.java](../../src/test/java/com/misgastos/service/CopiaBaseDatosTest.java) | DT-001 · copia con cambios en WAL, destino existente o imposible, base ajena y validación |
 | [ExcelEstiloTest.java](../../src/test/java/com/misgastos/service/diseno/ExcelEstiloTest.java) | DT-022 · guardado legible, destino inválido y reintento |
 
 ## Vacíos prioritarios
@@ -56,3 +57,4 @@ Estas pruebas están pendientes. El registro de cada [hallazgo](09_DEUDA_TECNICA
 | 2026-12-08 | TASK-010 · verificación manual en la aplicación | Manual, por el propietario | Correcta: tras revocar la sesión recordada, la aplicación vuelve a pedir el login en vez de entrar directo. |
 | 2026-12-08 | TASK-015 · POI 6.0.0, suite completa | `mvnw test` (con descarga de dependencias) | Compila. 139 pruebas: 138 correctas y el mismo error previo de `contextLoads`. Pruebas de Excel correctas. Pendiente: rechazo de OOXML con entradas duplicadas y regresión manual de importaciones y exportaciones. |
 | 2026-12-08 | TASK-015 · verificación manual de Excel con POI 6.0.0 | Manual, por el propietario | Correcta según el propietario. Rechazo de OOXML con entradas duplicadas sin probar. |
+| 2026-12-08 | TASK-003 (DEC-009 fase 1) · suite completa | `mvnw -o test` | 145 pruebas: 144 correctas y el mismo error previo de `contextLoads`. `CopiaBaseDatosTest` 6/6 con bases sintéticas en carpeta temporal. Verificación manual pendiente. |

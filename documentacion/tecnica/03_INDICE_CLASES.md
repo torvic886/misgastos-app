@@ -9,7 +9,7 @@
 |---|---|---|---|
 | [MigracionesBase](../../src/main/java/com/misgastos/MigracionesBase.java) | Persistencia | Aplica y registra scripts por versión | — |
 | [MisGastosApplication](../../src/main/java/com/misgastos/MisGastosApplication.java) | Infra | Coordina JavaFX, Spring y login | SceneManager, Ventana |
-| [MisGastosLauncher](../../src/main/java/com/misgastos/MisGastosLauncher.java) | Infra | Prepara base y lanza JavaFX | MisGastosApplication, RegistroLog, MigracionesBase |
+| [MisGastosLauncher](../../src/main/java/com/misgastos/MisGastosLauncher.java) | Infra | Prepara base y lanza JavaFX | MisGastosApplication, RegistroLog, MigracionesBase, CopiaBaseDatos |
 | [RegistroLog](../../src/main/java/com/misgastos/RegistroLog.java) | Infra | Captura eventos y fallos tempranos | — |
 
 ## config
@@ -61,7 +61,7 @@
 | [RegistroGastoController](../../src/main/java/com/misgastos/controller/RegistroGastoController.java) | Gastos | Captura y guarda un gasto | SelectorFecha, Categoria, Cliente, Gasto, Subcategoria, CategoriaService, GastoService, UsuarioService |
 | [ReportesBilleterosController](../../src/main/java/com/misgastos/controller/ReportesBilleterosController.java) | Reportes | Presenta resultados operativos | ReporteBilleteroService, CopiarTabla, SelectorFecha |
 | [ReportesController](../../src/main/java/com/misgastos/controller/ReportesController.java) | Reportes | Exporta listados de gastos | ReporteService, SelectorFecha |
-| [RespaldoController](../../src/main/java/com/misgastos/controller/RespaldoController.java) | Respaldos | Exporta y prepara restauraciones | MisGastosLauncher, LicenciaService, ContadoresExportService, ContadoresImportService, LecturasBorradoService |
+| [RespaldoController](../../src/main/java/com/misgastos/controller/RespaldoController.java) | Respaldos | Exporta y prepara restauraciones | MisGastosLauncher, LicenciaService, ContadoresExportService, ContadoresImportService, LecturasBorradoService, CopiaBaseDatos |
 
 ## diagnostico
 
@@ -162,6 +162,7 @@
 | [ClienteMovimientoService](../../src/main/java/com/misgastos/service/ClienteMovimientoService.java) | Clientes | Cuenta movimientos por cliente | Gasto, GastoService |
 | [ClienteService](../../src/main/java/com/misgastos/service/ClienteService.java) | Clientes | Mantiene fichas y propaga correcciones | Cliente, ClienteRepository, AuditoriaService |
 | [ComprobanteNominaService](../../src/main/java/com/misgastos/service/ComprobanteNominaService.java) | Nomina | Asigna consecutivos y audita exportaciones | ComprobanteNomina, Empleado, ExportacionRecibo, ComprobanteNominaRepository, ExportacionReciboRepository, AuditoriaService |
+| [CopiaBaseDatos](../../src/main/java/com/misgastos/service/CopiaBaseDatos.java) | Respaldos | Copia la base con SQLite y la verifica; valida copias a importar (DEC-009) | — |
 | [ConsultaExcelService](../../src/main/java/com/misgastos/service/ConsultaExcelService.java) | Reportes | Exporta el detalle de totales | Gasto, ConsultaTotalesService |
 | [ConsultaTotalesService](../../src/main/java/com/misgastos/service/ConsultaTotalesService.java) | Reportes | Calcula totales y desgloses sobre el mismo detalle | Categoria, Gasto, Subcategoria, Usuario, ProductoNormalizador |
 | [ContadoresExportService](../../src/main/java/com/misgastos/service/ContadoresExportService.java) | Lecturas | Exporta lecturas a Excel | Lectura, Maquina, ExcelEstilo, MaquinaService, LecturaService |

@@ -3,6 +3,7 @@ package com.misgastos.controller;
 import com.misgastos.MisGastosLauncher;
 import com.misgastos.licencia.LicenciaService;
 import com.misgastos.service.ContadoresExportService;
+import com.misgastos.service.CopiaBaseDatos;
 import com.misgastos.service.ContadoresImportService;
 import com.misgastos.service.LecturasBorradoService;
 import javafx.scene.control.RadioButton;
@@ -29,20 +30,15 @@ import javafx.scene.control.TextField;
 import javafx.scene.layout.VBox;
 import javax.sql.DataSource;
 import java.io.File;
-import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.ResultSet;
-import java.sql.Statement;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -323,15 +319,13 @@ private ContadoresExportService contadoresExportService;
 
 	/**
 	 * Copia la base mientras el programa está abierto. VACUUM INTO genera una copia
-	 * completa y consistente aunque haya datos recién guardados. Si no estuviera
-	 * disponible, se copia el archivo directamente.
+	 * completa y consistente aunque haya datos recién guardados, y la copia se verifica.
+	 * DEC-009: ya no se copia el archivo directamente si falla, porque con el programa
+	 * abierto esa copia puede quedar incompleta; se informa el error.
 	 */
 	private void copiarBaseConsistente(Path destino) throws Exception {
-		try (Connection c = dataSource.getConnection(); Statement st = c.createStatement()) {
-			st.execute("VACUUM INTO '" + destino.toString().replace("'", "''") + "'");
-		} catch (Exception e) {
-			log.warn("VACUUM INTO no disponible, se copia el archivo: {}", e.getMessage());
-			Files.copy(archivoBase(), destino, StandardCopyOption.REPLACE_EXISTING);
+		try (Connection c = dataSource.getConnection()) {
+			CopiaBaseDatos.copiar(c, destino);
 		}
 	}
 
@@ -429,35 +423,12 @@ private ContadoresExportService contadoresExportService;
 	 * bien, o el motivo en palabras sencillas si no.
 	 */
 	private String validarBase(Path archivo) {
-		try (InputStream in = Files.newInputStream(archivo)) {
-			byte[] cabecera = in.readNBytes(16);
-			byte[] esperada = "SQLite format 3\0".getBytes(java.nio.charset.StandardCharsets.ISO_8859_1);
-			if (!Arrays.equals(cabecera, esperada)) {
-				return "El archivo no es una base de datos de MisGastos.";
-			}
-		} catch (Exception e) {
-			log.warn("No se pudo leer el archivo de la copia a importar", e);
-			return "No se pudo leer el archivo: " + e.getMessage();
+		// Misma verificación que las copias automáticas (DEC-009)
+		String problema = CopiaBaseDatos.validar(archivo);
+		if (problema != null) {
+			log.warn("Copia a importar no válida: {}", problema);
 		}
-
-		String url = "jdbc:sqlite:" + archivo.toString().replace('\\', '/');
-		try (Connection c = DriverManager.getConnection(url); Statement st = c.createStatement()) {
-			try (ResultSet rs = st.executeQuery("PRAGMA quick_check")) {
-				if (!rs.next() || !"ok".equalsIgnoreCase(rs.getString(1))) {
-					return "El archivo está dañado, no se puede importar.";
-				}
-			}
-			try (ResultSet rs = st
-					.executeQuery("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'usuarios'")) {
-				if (!rs.next() || rs.getInt(1) == 0) {
-					return "El archivo es una base de datos, pero no es de MisGastos.";
-				}
-			}
-		} catch (Exception e) {
-			log.warn("No se pudo revisar la copia a importar", e);
-			return "No se pudo revisar el archivo: " + e.getMessage();
-		}
-		return null;
+		return problema;
 	}
 	
     // ==================== IMPORTAR CONTADORES DESDE EXCEL ====================

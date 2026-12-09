@@ -78,7 +78,9 @@ Los ID son estables. Las dependencias son precedencias de ejecución. Las seccio
 
 ### TASK-003
 
-**Obtener instantáneas consistentes.** P0 · esfuerzo medio · riesgo alto · Pendiente de dependencias y aprobación aplicable.
+**Obtener instantáneas consistentes.** P0 · esfuerzo medio · riesgo alto · **Implementada (2026-12-08), pendiente de verificación manual.** DEC-009 aprobada; fase 1.
+
+- **Avance:** nueva utilidad [CopiaBaseDatos](../../src/main/java/com/misgastos/service/CopiaBaseDatos.java) (`VACUUM INTO` + `quick_check` + tabla `usuarios`; borra la copia y lanza excepción si falla). La usan el respaldo diario y el previo a importar de `MisGastosLauncher`, «Exportar copia» de `RespaldoController` y `TurnosRespaldoService`. Se retiró la copia directa del archivo como alternativa en las dos rutas que la tenían. La validación de «Importar copia» delega en la misma utilidad, con los mismos mensajes. [CopiaBaseDatosTest](../../src/test/java/com/misgastos/service/CopiaBaseDatosTest.java) 6/6 con bases sintéticas en WAL; demuestra que la copia directa anterior omitía lo pendiente en el `-wal`. Sin fixture de TASK-002 (TASK-001 despriorizada). Pendiente: verificación manual de arranque, exportación e importación de turnos; retención sin cambios.
 
 - **Objetivo y cambio:** Unificar la generación de instantáneas consistentes y retirar el fallback a copia cruda en las rutas con posible WAL. Informar fallos y diferenciar éxito de archivo parcial.
 - **Deuda y módulos:** [DT-001](09_DEUDA_TECNICA.md#dt-001). Respaldos y turnos.

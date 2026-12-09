@@ -9,9 +9,7 @@ import javax.sql.DataSource;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.sql.Connection;
-import java.sql.Statement;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
@@ -42,11 +40,10 @@ public class TurnosRespaldoService {
         String sello = LocalDateTime.now().format(SELLO);
 
         Path db = carpeta.resolve("antes-importar-turnos_" + sello + ".db");
-        try (Connection c = dataSource.getConnection(); Statement st = c.createStatement()) {
-            st.execute("VACUUM INTO '" + db.toString().replace("'", "''") + "'");
-        } catch (Exception e) {
-            log.warn("VACUUM INTO no disponible, se copia el archivo: {}", e.getMessage());
-            Files.copy(home.resolve("misgastos.db"), db, StandardCopyOption.REPLACE_EXISTING);
+        // DEC-009: copia hecha por SQLite y verificada. Si falla, se lanza la excepción y la
+        // importación no se aplica; ya no se copia el archivo directamente con el programa abierto.
+        try (Connection c = dataSource.getConnection()) {
+            CopiaBaseDatos.copiar(c, db);
         }
         log.debug("Copia de la base previa a importar turnos: {}", db);
 

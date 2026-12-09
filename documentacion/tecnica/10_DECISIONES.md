@@ -1,6 +1,6 @@
 # Registro de decisiones
 
-DEC-001 a DEC-010 están **pendientes de aprobación**. DEC-011 está aprobada. La descripción actual es evidencia del código, no una aceptación funcional ni jurídica.
+DEC-009 y DEC-011 están aprobadas. Las demás están **pendientes de aprobación**. La descripción actual es evidencia del código, no una aceptación funcional ni jurídica.
 
 ### DEC-001 · Recargo nocturno y HEN
 Actual: RN incluye los minutos HEN al ensamblar el recibo pese al comentario. Decidir si RN se liquida solo sobre minutos ordinarios nocturnos o si el recargo adicional de HEN es deliberado. Aportar casos de cálculo y PDF. NOM-006, DT-004.
@@ -27,12 +27,12 @@ Actual: folio permanente e importes recalculables. Decidir instantánea, version
 Actual: baseline implícita y DDL concurrente de migraciones e Hibernate. Propuesta a evaluar: esquema versionado completo y retirada escalonada de update. Exigir prueba de instalaciones limpias, actualizaciones y rollback. DT-002/003/007.
 
 ### DEC-009 · Respaldo y restauración
-Actual: copia diaria, respaldo manual y reemplazo pendiente antes de Spring. Evaluar una instantánea consistente, validación, confirmación persistida y recuperación del original ante interrupción. DT-001. Acordar cuándo una copia queda confirmada, cómo se verifica la compatibilidad y cuándo se puede retirar el original.
+**Aprobada por el propietario el 2026-12-08.** (1) Una copia es válida si la genera SQLite (`VACUUM INTO`, incluye el `-wal`), abre sin errores (`PRAGMA quick_check`) y contiene la tabla `usuarios`; si no, se borra y se informa el fallo, sin copia directa del archivo como alternativa. (2) Antes de restaurar se guarda siempre una copia verificada de la base actual en `respaldos`, se conservan las 10 últimas y el original no se elimina hasta que la base nueva haya arrancado. (3) Si la restauración se interrumpe o la base nueva no arranca, se vuelve automáticamente a la anterior y se avisa. Fase 1 implementada con [TASK-003](11_PLAN_MEJORAS.md#task-003); fases 2 y 3 en [TASK-004](11_PLAN_MEJORAS.md#task-004) y [TASK-005](11_PLAN_MEJORAS.md#task-005). DT-001.
 
 ### DEC-010 · Precisión del reporte de billeteros
 Actual: se truncan fracciones antes de sumar billeteros y después de agregar gastos. Decidir escala, etapa de redondeo y coherencia entre vista, Excel y PDF. Mantener el comportamiento durante la caracterización. [DT-023](09_DEUDA_TECNICA.md#dt-023).
 
-La aprobación de DEC-001–010 sigue pendiente. Las políticas operativas de autorización, revocación y límites de importación se precisan en los criterios de DT-015–019. Cualquier cambio de contrato se registra antes de implementarlo.
+La aprobación de DEC-001–008 y DEC-010 sigue pendiente. Las políticas operativas de autorización, revocación y límites de importación se precisan en los criterios de DT-015–019. Cualquier cambio de contrato se registra antes de implementarlo.
 
 ### DEC-011 · Revocación de sesiones recordadas
 **Aprobada por el propietario el 2026-12-08.** Una sesión recordada solo abre la aplicación si la cuenta existe y está activa; en otro caso se elimina y se muestra el login. Desactivar, cambiar la contraseña o eliminar una cuenta revoca sus sesiones recordadas en todos los equipos. Reactivar no restaura sesiones. Cambiar la propia contraseña también revoca la propia sesión recordada. SEG-002, DT-015, [TASK-010](11_PLAN_MEJORAS.md#task-010).

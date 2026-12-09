@@ -2,6 +2,8 @@ package com.misgastos;
 
 import javafx.application.Application;
 
+import com.misgastos.service.CopiaBaseDatos;
+
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -165,8 +167,9 @@ public class MisGastosLauncher {
             } else {
                 String marca = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss"));
                 Path copia = carpetaRespaldos.resolve(PREFIJO_DIARIO + marca + ".db");
-                Files.copy(db, copia, StandardCopyOption.REPLACE_EXISTING);
-                info("Respaldo creado: " + copia);
+                // DEC-009: copia hecha por SQLite (incluye el -wal) y verificada
+                CopiaBaseDatos.copiar(db, copia);
+                info("Respaldo creado y verificado: " + copia);
             }
         } catch (Exception e) {
             warn("no se pudo crear el respaldo automático: " + e.getMessage());
@@ -210,7 +213,8 @@ public class MisGastosLauncher {
 
             String marca = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss"));
             Path copia = carpetaRespaldos.resolve(PREFIJO_PREVIO + marca + ".db");
-            Files.copy(db, copia, StandardCopyOption.REPLACE_EXISTING);
+            // DEC-009: copia hecha por SQLite (incluye el -wal) y verificada
+            CopiaBaseDatos.copiar(db, copia);
             info("Copia previa a la importación creada: " + copia);
         } catch (Exception e) {
             warn("no se pudo crear la copia previa a la importación: " + e.getMessage());

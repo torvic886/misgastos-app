@@ -44,8 +44,8 @@
 - **Aceptación:** Cualquier interrupción conserva un original recuperable o una restauración validada.
 - **Pruebas sintéticas:** Interrumpir antes de confirmar y durante copia, reemplazo y migración posterior; incluir WAL activo.
 - **Dependencias:** DT-002/003/008.
-- **Decisión pendiente:** DEC-009.
-- **Implementación:** abierta, sin evidencia de corrección.
+- **Decisión pendiente:** DEC-009 aprobada 2026-12-08.
+- **Implementación:** corrección parcial 2026-12-08 ([TASK-003](11_PLAN_MEJORAS.md#task-003), fase 1): copias consistentes y verificadas sin alternativa de copia directa. Pendiente: reemplazo seguro y recuperación (TASK-004, TASK-005).
 
 ### DT-002
 
