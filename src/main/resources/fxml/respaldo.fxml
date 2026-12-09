@@ -93,8 +93,12 @@
 				text="Guarda una copia completa de tus datos donde tú quieras (memoria USB, correo, otro computador)."
 				wrapText="true" />
 			<HBox>
-				<Button text="⬆ Exportar copia" onAction="#handleExportar"
-					styleClass="primary-button" />
+				<Button text="Exportar copia" onAction="#handleExportar"
+					styleClass="primary-button">
+					<graphic>
+						<Region styleClass="icono, icono-exportar" />
+					</graphic>
+				</Button>
 			</HBox>
 		</VBox>
 
@@ -105,13 +109,17 @@
 				text="Reemplaza los datos actuales por los de una copia. Antes de aplicarla se guarda una copia de lo que tienes ahora."
 				wrapText="true" />
 			<HBox spacing="10">
-				<Button text="⬇ Importar copia" onAction="#handleImportar"
-					styleClass="primary-button" />
+				<Button text="Importar copia" onAction="#handleImportar"
+					styleClass="primary-button">
+					<graphic>
+						<Region styleClass="icono, icono-importar" />
+					</graphic>
+				</Button>
 				<Button styleClass="res-boton-5" fx:id="btnCancelarPendiente"
 					text="Cancelar importación" onAction="#handleCancelarPendiente" />
 			</HBox>
 			<Label styleClass="res-texto-2" fx:id="lblPendiente" wrapText="true"
-				text="⚠ Hay una copia lista. Cierra el programa y ábrelo de nuevo para aplicarla." />
+				text="Hay una copia lista. Cierra el programa y ábrelo de nuevo para aplicarla." />
 		</VBox>
 
 	</VBox>

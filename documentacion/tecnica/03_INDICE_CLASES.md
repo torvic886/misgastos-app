@@ -237,6 +237,7 @@
 | [ProductoNormalizador](../../src/main/java/com/misgastos/util/ProductoNormalizador.java) | Gastos | Construye claves equivalentes de producto | — |
 | [ProductoNuevoResult](../../src/main/java/com/misgastos/util/ProductoNuevoResult.java) | Gastos | Transporta un resultado de alta | Categoria, Subcategoria |
 | [SceneManager](../../src/main/java/com/misgastos/util/SceneManager.java) | Infra | Carga escenas FXML y aplica estilos | — |
+| [tokens.css](../../src/main/resources/css/tokens.css) | Infra | Colores del sistema de diseño (looked-up colors en `.root`): marca, estados, superficies, menú, texto y turnos. `styles.css` lo importa al inicio (DEC-023). Solo aspecto | — |
 | [EstilosVentanas](../../src/main/java/com/misgastos/util/EstilosVentanas.java) | Infra | Al arrancar escucha `Window.getWindows()` y añade `styles.css` y el icono a cada ventana nueva (avisos, diálogos y modales) que no los tenga. Solo aspecto | — |
 | [Iconos](../../src/main/java/com/misgastos/util/Iconos.java) | Infra | Crea iconos dibujados con las clases CSS `icono-*` (en lugar de emoji) y botones con icono; `botonSoloIcono` añade texto de ayuda | — |
 | [ColoresTurno](../../src/main/java/com/misgastos/util/ColoresTurno.java) | Turnos | Asigna a cada turno su par de colores (fondo, texto) como colores con nombre de styles.css (`-turno-1-fondo`…); lo usan el calendario y Programar semana | Turno |

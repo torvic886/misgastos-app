@@ -39,6 +39,16 @@ Actual: se truncan fracciones antes de sumar billeteros y después de agregar ga
 
 La aprobación de DEC-001–008 y DEC-010 sigue pendiente. Las políticas operativas de autorización, revocación y límites de importación se precisan en los criterios de DT-015–019. Cualquier cambio de contrato se registra antes de implementarlo.
 
+### DEC-023 · Modernización visual «Enterprise Hybrid»
+**Aprobada por el propietario el 2026-12-09**, con implementación integral restringida a CSS y FXML. El menú lateral es azul medianoche (`#0B1120`), con indicador violeta en la opción activa. La barra superior es clara, el área de trabajo es gris muy claro y la marca es índigo (`#4F46E5`). Los colores viven en `css/tokens.css`, que se importa al inicio de `styles.css`. Los botones son planos, sin degradados. Hay estilos globales para controles que no tenían clase: botón, casilla, pestaña, lista, menú contextual, barra de progreso, barra de desplazamiento y calendario. Los textos y los estados semánticos cumplen contraste AA. El nombre visible pasa de «ExpenseFlow» a «MisGastos» solo en los FXML.
+
+Fuera de alcance, pendiente de autorización:
+- los 145 `setStyle` de los controladores Java, como el avatar, los colores de los gráficos del Inicio y el login;
+- los títulos de ventana «ExpenseFlow» escritos en Java;
+- el tema oscuro.
+
+Sustituye como dirección visual la recomendación A «Libro mayor» de la [propuesta](14_PROPUESTA_DISENO_UI.md).
+
 ### DEC-022 · Copia de seguridad antes de cambiar una quincena terminada
 **Aprobada por el propietario el 2026-12-09** (opción 3 de las siguientes mejoras). Si quien tiene permiso confirma un cambio de turnos u horas en una quincena que ya terminó (DEC-016–018), antes de guardar se hace una copia verificada de la base en la carpeta de respaldos con el prefijo `antes-de-cambiar-quincena_`, aparte de las copias diarias. Se conservan las 10 últimas. El Registro de cambios (VALOR_NOMINA_CAMBIADO) dice qué copia quedó. Si la copia falla, se pregunta si guardar sin ella y eso queda anotado. Para deshacer un error se importa esa copia desde Respaldo. SEG-007.
 

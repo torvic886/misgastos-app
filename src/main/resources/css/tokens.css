@@ -1,0 +1,80 @@
+/* =====================================================================
+   TOKENS - MisGastos · Enterprise Hybrid (Premium Fintech)
+   Unica fuente de colores. JavaFX solo admite variables de color
+   ("looked-up colors"); medidas, radios y sombras se documentan en
+   styles.css y se aplican con clases.
+   Contraste medido (WCAG 2.2): texto >= 4,5:1, bordes de campo >= 3:1.
+   ===================================================================== */
+.root {
+	/* Marca: indigo (texto blanco encima 6,3:1; como texto sobre blanco 6,3:1) */
+	-primary: #4f46e5;
+	-primary-dark: #4338ca;
+	-primary-darker: #3730a3;
+	-primary-suave: #eef2ff;
+	-primary-borde: #c7d2fe;
+	-violeta: #818cf8;           /* solo sobre fondo oscuro (menu): 5,0:1 */
+
+	/* Un solo color de accion: el azul anterior pasa a la marca (UI-13) */
+	-accent: -primary;
+	-accent-dark: -primary-dark;
+
+	/* Semanticos (texto y fondo solido con texto blanco >= 4,5:1) */
+	-success: #047857;
+	-success-dark: #065f46;
+	-success-suave: #ecfdf5;
+	-warning: #b45309;
+	-warning-dark: #92400e;
+	-warning-suave: #fffbeb;
+	-danger: #dc2626;
+	-danger-dark: #b91c1c;
+	-danger-suave: #fef2f2;
+
+	/* Turnos (calendario y Programar semana; usados desde util/ColoresTurno) */
+	-turno-1-fondo: #dce7ff;
+	-turno-1-texto: #1d3fa8;
+	-turno-2-fondo: #d5f1eb;
+	-turno-2-texto: #0b6b5c;
+	-turno-medio-fondo: #ffe6c7;
+	-turno-medio-texto: #8a4b08;
+	-turno-otro-fondo: #ede9fe;
+	-turno-otro-texto: #5b21b6;
+	-turno-descanso-fondo: #eceef4;
+	-turno-descanso-texto: #5b6378;
+
+	/* Superficies */
+	-background: #f5f7fb;
+	-card-bg: #ffffff;
+	-superficie-2: #f8fafc;      /* cabeceras de tabla, zonas tenues */
+	-superficie-3: #f1f5f9;      /* campos deshabilitados, pistas */
+
+	/* Menu lateral (azul medianoche) */
+	-sidebar-bg: #0b1120;
+	-sidebar-hover: #131c31;
+	-sidebar-activo: #1e2547;
+	-sidebar-borde: #1e293b;
+	-sidebar-texto: #cbd5e1;     /* 12,7:1 */
+	-sidebar-tenue: #94a3b8;     /* 7,3:1 */
+
+	/* Texto */
+	-text-main: #0f172a;
+	-text-body: #1e293b;
+	-text-label: #334155;
+	-text-muted: #5b6b82;        /* 5,1:1 sobre el fondo; 5,4:1 sobre blanco */
+	-text-subtle: #64748b;       /* solo sobre blanco: 4,8:1 */
+
+	/* Bordes */
+	-border: #e2e8f0;            /* separadores y tarjetas */
+	-field-border: #8291a5;      /* borde de campos: 3,2:1 (WCAG 1.4.11) */
+	-field-border-hover: #64748b;
+
+	/* Controles estandar de JavaFX con la marca (listas, calendario, casillas, foco) */
+	-fx-accent: -primary;
+	-fx-focus-color: -primary;
+	-fx-faint-focus-color: rgba(79, 70, 229, 0.18);
+	-fx-selection-bar: -primary-suave;
+	-fx-selection-bar-non-focused: -primary-suave;
+	-fx-selection-bar-text: -text-main;
+
+	-fx-font-family: "Segoe UI", "Segoe UI Variable", Arial, sans-serif;
+	-fx-background-color: -background;
+}

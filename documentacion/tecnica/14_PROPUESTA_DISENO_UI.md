@@ -154,6 +154,8 @@ Las tres son viables en JavaFX sin dependencias nuevas. Los colores se pueden ca
   - Introduce una segunda familia tipográfica.
 - **Viabilidad.** Media-alta. Es la que exige más disciplina.
 
+> **Actualización 2026-12-09:** el propietario aprobó e implementó la dirección «Enterprise Hybrid». Es una variante de B con menú medianoche y marca índigo. Ver [DEC-023](10_DECISIONES.md). Los tokens viven en `css/tokens.css`. Esta sección queda como registro del análisis.
+
 ### Selección: A «Libro mayor»
 
 ExpenseFlow es una herramienta de **datos densos**: gastos, contadores, nómina, turnos y billeteros. Se usa muchas horas y produce documentos impresos en blanco y negro. La alternativa A es la que mejor encaja por varias razones:

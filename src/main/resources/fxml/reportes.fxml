@@ -25,7 +25,7 @@
         <!-- Exportar todos -->
         <VBox spacing="15" styleClass="info-panel">
             <Label text="Exportar Todos los Gastos" styleClass="panel-title"/>
-            <Label text="Genera un archivo con todos tus gastos registrados" style="-fx-text-fill: #718096;"/>
+            <Label text="Genera un archivo con todos tus gastos registrados" style="-fx-text-fill: -text-muted;"/>
             
             <HBox spacing="15">
                 <Button text="Exportar a Excel" onAction="#handleExportarTodosExcel" styleClass="primary-button" prefWidth="200">
@@ -46,7 +46,7 @@
         <!-- Exportar por fecha -->
         <VBox spacing="15" styleClass="info-panel">
             <Label text="Exportar por Rango de Fechas" styleClass="panel-title"/>
-            <Label text="Filtra tus gastos por período y exporta" style="-fx-text-fill: #718096;"/>
+            <Label text="Filtra tus gastos por período y exporta" style="-fx-text-fill: -text-muted;"/>
 
             <HBox spacing="20" alignment="CENTER_LEFT">
                 <VBox spacing="8">
@@ -75,26 +75,30 @@
         </VBox>
 
         <!-- Información adicional -->
-        <VBox spacing="10" style="-fx-background-color: #ebf8ff; -fx-background-radius: 8; -fx-padding: 20;">
-            <Label text="ℹ️ Información sobre los reportes:" style="-fx-font-weight: bold; -fx-text-fill: #2c5282;"/>
+        <VBox spacing="10" style="-fx-background-color: -primary-suave; -fx-border-color: -primary-borde; -fx-border-radius: 10; -fx-background-radius: 10; -fx-padding: 20;">
+            <Label text="Información sobre los reportes:" style="-fx-font-weight: bold; -fx-text-fill: -primary-darker; -icono-color: -primary;">
+                <graphic>
+                    <Region styleClass="icono, icono-info" />
+                </graphic>
+            </Label>
             
-            <Label text="Reportes Excel:" style="-fx-font-weight: bold; -fx-text-fill: #2d3748; -fx-padding: 10 0 5 0; -icono-color: #2d3748;">
+            <Label text="Reportes Excel:" style="-fx-font-weight: bold; -fx-text-fill: -text-body; -fx-padding: 10 0 5 0; -icono-color: -text-body;">
             	<graphic>
             		<Region styleClass="icono, icono-grafico" />
             	</graphic>
             </Label>
-            <Label text="• Formato .xlsx con encabezados y filtros automáticos" style="-fx-text-fill: #2d3748;"/>
-            <Label text="• Se calculan totales automáticamente" style="-fx-text-fill: #2d3748;"/>
-            <Label text="• Compatible con Excel, Google Sheets y LibreOffice" style="-fx-text-fill: #2d3748;"/>
+            <Label text="• Formato .xlsx con encabezados y filtros automáticos" style="-fx-text-fill: -text-body;"/>
+            <Label text="• Se calculan totales automáticamente" style="-fx-text-fill: -text-body;"/>
+            <Label text="• Compatible con Excel, Google Sheets y LibreOffice" style="-fx-text-fill: -text-body;"/>
             
-            <Label text="Reportes PDF:" style="-fx-font-weight: bold; -fx-text-fill: #2d3748; -fx-padding: 10 0 5 0; -icono-color: #2d3748;">
+            <Label text="Reportes PDF:" style="-fx-font-weight: bold; -fx-text-fill: -text-body; -fx-padding: 10 0 5 0; -icono-color: -text-body;">
             	<graphic>
             		<Region styleClass="icono, icono-documento" />
             	</graphic>
             </Label>
-            <Label text="• Formato profesional listo para imprimir o compartir" style="-fx-text-fill: #2d3748;"/>
-            <Label text="• Incluye fecha de generación y totales" style="-fx-text-fill: #2d3748;"/>
-            <Label text="• Ideal para presentaciones y reportes formales" style="-fx-text-fill: #2d3748;"/>
+            <Label text="• Formato profesional listo para imprimir o compartir" style="-fx-text-fill: -text-body;"/>
+            <Label text="• Incluye fecha de generación y totales" style="-fx-text-fill: -text-body;"/>
+            <Label text="• Ideal para presentaciones y reportes formales" style="-fx-text-fill: -text-body;"/>
         </VBox>
     </children>
 </VBox>
