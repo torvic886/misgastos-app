@@ -188,15 +188,11 @@
 				minWidth="-Infinity" />
 			<DatePicker fx:id="dpHasta" minWidth="130" prefWidth="130"
 				maxWidth="130" />
-			<Button text="◀ Anterior" onAction="#handleFechasAnterior"
-				styleClass="btn-limpiar, btn-form" style="-fx-pref-height: 32px;"
-				minWidth="-Infinity" />
-			<Button text="Este mes" onAction="#handleFechasEsteMes"
-				styleClass="btn-limpiar, btn-form" style="-fx-pref-height: 32px;"
-				minWidth="-Infinity" />
-			<Button text="Siguiente ▶" onAction="#handleFechasSiguiente"
-				styleClass="btn-limpiar, btn-form" style="-fx-pref-height: 32px;"
-				minWidth="-Infinity" />
+			<HBox styleClass="segmentado" spacing="0" alignment="CENTER_LEFT" minWidth="-Infinity">
+				<Button text="◀ Anterior" onAction="#handleFechasAnterior" styleClass="seg, seg-primero" minWidth="-Infinity" />
+				<Button text="Este mes" onAction="#handleFechasEsteMes" styleClass="seg" minWidth="-Infinity" />
+				<Button text="Siguiente ▶" onAction="#handleFechasSiguiente" styleClass="seg, seg-ultimo" minWidth="-Infinity" />
+			</HBox>
 		</HBox>
 
 		<TableView fx:id="tblUltimosGastos" VBox.vgrow="ALWAYS"

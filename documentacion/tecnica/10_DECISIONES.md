@@ -75,6 +75,12 @@ Luego el propietario autorizó dos ajustes solo de aspecto en el Java:
 
 Ajuste posterior pedido por el propietario: la barra superior usa el mismo azul medianoche del menú, así el marco oscuro es continuo. El aviso de licencia de Respaldo va en su propia fila.
 
+Tercera ronda, aprobada por el propietario (mejoras 1, 2, 3 y 7):
+- Jerarquía de botones: un solo botón sólido índigo por zona, los demás con borde y los destructivos con borde rojo.
+- Encabezado de pantalla único: `panel-header`, `page-header` e `icon-circle` pasan a ser globales.
+- Control segmentado `segmentado`/`seg` para los filtros de fecha.
+- Un solo tamaño de campo en Contadores.
+
 Sustituye como dirección visual la recomendación A «Libro mayor» de la [propuesta](14_PROPUESTA_DISENO_UI.md).
 
 ### DEC-022 · Copia de seguridad antes de cambiar una quincena terminada

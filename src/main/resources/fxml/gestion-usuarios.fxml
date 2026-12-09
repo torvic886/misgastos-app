@@ -24,10 +24,14 @@
 
             <!-- Header del formulario -->
             <HBox alignment="CENTER_LEFT" spacing="10">
-                <Region styleClass="icono, icono-usuario, icono-lg" />
+                <Label styleClass="icon-circle">
+                    <graphic>
+                        <Region styleClass="icono, icono-usuario" />
+                    </graphic>
+                </Label>
                 <VBox spacing="1">
-                    <Label styleClass="usr-titulo" text="Gestión de Usuarios"/>
-                    <Label styleClass="usr-subtitulo" text="Administra usuarios del sistema"/>
+                    <Label styleClass="panel-title" text="Gestión de Usuarios"/>
+                    <Label styleClass="panel-subtitle" text="Administra usuarios del sistema"/>
                 </VBox>
             </HBox>
 

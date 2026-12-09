@@ -91,21 +91,15 @@
 			<DatePicker fx:id="dpHasta" prefWidth="140"
 				minWidth="-Infinity" />
 			<Region HBox.hgrow="ALWAYS" />
-			<Button text="◀ Anterior" onAction="#handleMesAnterior"
-				styleClass="btn-limpiar, btn-form" style="-fx-pref-height: 32px;"
-				minWidth="-Infinity" />
-			<Button text="Este mes" onAction="#handleEsteMes"
-				styleClass="btn-limpiar, btn-form" style="-fx-pref-height: 32px;"
-				minWidth="-Infinity" />
-			<Button text="Siguiente ▶" onAction="#handleMesSiguiente"
-				styleClass="btn-limpiar, btn-form" style="-fx-pref-height: 32px;"
-				minWidth="-Infinity" />
-			<Button text="1ª quincena" onAction="#handleQuincena1"
-				styleClass="btn-limpiar, btn-form" style="-fx-pref-height: 32px;"
-				minWidth="-Infinity" />
-			<Button text="2ª quincena" onAction="#handleQuincena2"
-				styleClass="btn-limpiar, btn-form" style="-fx-pref-height: 32px;"
-				minWidth="-Infinity" />
+			<HBox styleClass="segmentado" spacing="0" alignment="CENTER_LEFT" minWidth="-Infinity">
+				<Button text="◀ Anterior" onAction="#handleMesAnterior" styleClass="seg, seg-primero" minWidth="-Infinity" />
+				<Button text="Este mes" onAction="#handleEsteMes" styleClass="seg" minWidth="-Infinity" />
+				<Button text="Siguiente ▶" onAction="#handleMesSiguiente" styleClass="seg, seg-ultimo" minWidth="-Infinity" />
+			</HBox>
+			<HBox styleClass="segmentado" spacing="0" alignment="CENTER_LEFT" minWidth="-Infinity">
+				<Button text="1ª quincena" onAction="#handleQuincena1" styleClass="seg, seg-primero" minWidth="-Infinity" />
+				<Button text="2ª quincena" onAction="#handleQuincena2" styleClass="seg, seg-ultimo" minWidth="-Infinity" />
+			</HBox>
 		</HBox>
 
 		<TableView fx:id="tablaClientes" VBox.vgrow="ALWAYS"

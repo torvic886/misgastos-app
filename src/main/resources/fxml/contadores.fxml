@@ -10,8 +10,8 @@
 	fx:controller="com.misgastos.controller.ContadoresController">
 
 	<!-- ============ ENCABEZADO ============ -->
-	<HBox spacing="10" alignment="CENTER_LEFT" styleClass="table-card">
-		<HBox spacing="10" alignment="CENTER_LEFT"
+	<HBox spacing="10" alignment="CENTER_LEFT" styleClass="page-header">
+		<HBox spacing="12" alignment="CENTER_LEFT"
 			styleClass="panel-header">
 			<Label styleClass="icon-circle">
 				<graphic>
@@ -100,21 +100,15 @@
 					minWidth="-Infinity" />
 			</HBox>
 			<HBox spacing="6" alignment="CENTER_RIGHT">
-				<Button text="◀ Anterior" onAction="#handleMesAnterior"
-					styleClass="btn-limpiar, btn-form, con-boton-2"
-					minWidth="-Infinity" />
-				<Button text="Este mes" onAction="#handleEsteMes"
-					styleClass="btn-limpiar, btn-form, con-boton-2"
-					minWidth="-Infinity" />
-				<Button text="Siguiente ▶" onAction="#handleMesSiguiente"
-					styleClass="btn-limpiar, btn-form, con-boton-2"
-					minWidth="-Infinity" />
-				<Button text="1ª quincena" onAction="#handleQuincena1"
-					styleClass="btn-limpiar, btn-form, con-boton-2"
-					minWidth="-Infinity" />
-				<Button text="2ª quincena" onAction="#handleQuincena2"
-					styleClass="btn-limpiar, btn-form, con-boton-2"
-					minWidth="-Infinity" />
+				<HBox styleClass="segmentado" spacing="0" alignment="CENTER_LEFT" minWidth="-Infinity">
+					<Button text="◀ Anterior" onAction="#handleMesAnterior" styleClass="seg, seg-primero" minWidth="-Infinity" />
+					<Button text="Este mes" onAction="#handleEsteMes" styleClass="seg" minWidth="-Infinity" />
+					<Button text="Siguiente ▶" onAction="#handleMesSiguiente" styleClass="seg, seg-ultimo" minWidth="-Infinity" />
+				</HBox>
+				<HBox styleClass="segmentado" spacing="0" alignment="CENTER_LEFT" minWidth="-Infinity">
+					<Button text="1ª quincena" onAction="#handleQuincena1" styleClass="seg, seg-primero" minWidth="-Infinity" />
+					<Button text="2ª quincena" onAction="#handleQuincena2" styleClass="seg, seg-ultimo" minWidth="-Infinity" />
+				</HBox>
 			</HBox>
 			<TableView styleClass="con-tabla" fx:id="tabla" VBox.vgrow="ALWAYS">
 				<columnResizePolicy>

@@ -15,12 +15,18 @@
     </padding>
 
     <children>
-        <Label text="Reportes y Exportación" styleClass="content-title">
-        	<graphic>
-        		<Region styleClass="icono, icono-documento" />
-        	</graphic>
-        </Label>
-        <Label text="Exporta tus gastos a Excel o PDF para análisis externos" styleClass="content-subtitle"/>
+        <HBox spacing="12" alignment="CENTER_LEFT" styleClass="panel-header, page-header">
+        	<Label styleClass="icon-circle">
+        		<graphic>
+        			<Region styleClass="icono, icono-documento" />
+        		</graphic>
+        	</Label>
+        	<VBox spacing="2" HBox.hgrow="ALWAYS">
+        		<Label styleClass="panel-title" text="Reportes y Exportación" />
+        		<Label styleClass="panel-subtitle" wrapText="true"
+        			text="Exporta tus gastos a Excel o PDF para análisis externos" />
+        	</VBox>
+        </HBox>
 
         <!-- Exportar todos -->
         <VBox spacing="15" styleClass="info-panel">

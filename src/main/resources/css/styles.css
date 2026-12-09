@@ -578,13 +578,24 @@
 	-fx-background-color: -primary-darker;
 }
 
+/* Secundario: con borde, para acciones de apoyo junto a una principal */
 .secondary-button {
-	-fx-background-color: -success;
+	-fx-background-color: -card-bg;
+	-fx-border-color: #cbd5e1;
+	-fx-border-width: 1;
+	-fx-border-radius: 8;
+	-fx-text-fill: -primary-darker;
+	-fx-padding: 7 16;
+	-fx-effect: null;
 }
 
-.secondary-button:hover,
+.secondary-button:hover {
+	-fx-background-color: -primary-suave;
+	-fx-border-color: -primary-borde;
+}
+
 .secondary-button:pressed {
-	-fx-background-color: -success-dark;
+	-fx-background-color: -primary-suave-2;
 }
 
 .search-button {
@@ -648,6 +659,47 @@
 	-fx-opacity: 0.45;
 	-fx-cursor: default;
 	-fx-effect: null;
+}
+
+/* CONTROL SEGMENTADO: botones unidos (filtros Anterior / Este mes / Siguiente).
+   HBox styleClass="segmentado" spacing 0; extremos con seg-primero y seg-ultimo. */
+.button.seg {
+	-fx-background-color: -card-bg;
+	-fx-border-color: #cbd5e1;
+	-fx-border-width: 1 0 1 1;
+	-fx-background-radius: 0;
+	-fx-border-radius: 0;
+	-fx-background-insets: 0;
+	-fx-padding: 6 12;
+	-fx-pref-height: 32px;
+	-fx-font-size: 12px;
+	-fx-font-weight: 600;
+	-fx-text-fill: -text-label;
+	-fx-effect: null;
+}
+
+.button.seg.seg-primero {
+	-fx-background-radius: 8 0 0 8;
+	-fx-border-radius: 8 0 0 8;
+}
+
+.button.seg.seg-ultimo {
+	-fx-border-width: 1;
+	-fx-background-radius: 0 8 8 0;
+	-fx-border-radius: 0 8 8 0;
+}
+
+.button.seg:hover,
+.button.seg:focused {
+	-fx-background-color: -primary-suave;
+	-fx-text-fill: -primary-darker;
+	-fx-effect: null;
+}
+
+.button.seg:pressed {
+	-fx-background-color: -primary-suave-2;
+	-fx-scale-x: 1;
+	-fx-scale-y: 1;
 }
 
 .hyperlink {
@@ -1407,25 +1459,35 @@
 }
 
 /* Cabecera de cada panel */
-.gasto-screen .panel-header {
+/* ENCABEZADO DE PANTALLA Y DE PANEL (patron unico):
+   [cuadro indigo suave con icono] Titulo 20px / subtitulo */
+.panel-header {
 	-fx-padding: 0 0 4 0;
 }
 
-.gasto-screen .panel-title {
-	-fx-font-size: 20px;
-	-fx-font-weight: bold;
-	-fx-text-fill: #1e293b;
+/* Encabezado de pantalla directamente sobre el fondo, sin tarjeta */
+.page-header {
+	-fx-padding: 2 4 4 4;
 }
 
-.gasto-screen .panel-subtitle {
+.panel-title {
+	-fx-font-size: 20px;
+	-fx-font-weight: bold;
+	-fx-text-fill: -text-main;
+}
+
+.panel-subtitle {
 	-fx-font-size: 11px;
 	-fx-text-fill: -text-subtle;
 	-fx-wrap-text: true;
 }
 
-.gasto-screen .icon-circle {
-	-fx-background-color: -primary;
-	-fx-background-radius: 20;
+.icon-circle {
+	-fx-background-color: -primary-suave;
+	-fx-border-color: -primary-borde;
+	-fx-border-width: 1;
+	-fx-background-radius: 9;
+	-fx-border-radius: 9;
 	-fx-min-width: 36;
 	-fx-min-height: 36;
 	-fx-pref-width: 36;
@@ -1433,10 +1495,17 @@
 	-fx-max-width: 36;
 	-fx-max-height: 36;
 	-fx-alignment: center;
+	-icono-color: -primary;
 }
 
 .gasto-screen .icon-white {
 	-fx-fill: white;
+}
+
+/* Icono dentro del cuadro del encabezado: indigo (mas especifico que .gasto-screen .icon-white) */
+.icon-circle .icon-white,
+.gasto-screen .icon-circle .icon-white {
+	-fx-fill: -primary;
 }
 
 .gasto-screen .icon-slate {
@@ -1518,7 +1587,7 @@
 
 /* Botones Guardar / Limpiar */
 .gasto-screen .btn-guardar {
-	-fx-background-color: -success;
+	-fx-background-color: -primary;
 	-fx-text-fill: white;
 	-fx-font-weight: bold;
 	-fx-font-size: 11px;
@@ -1527,15 +1596,15 @@
 	-fx-graphic-text-gap: 4;
 	-fx-text-overrun: clip;
 	-fx-cursor: hand;
-	-fx-effect: dropshadow(gaussian, rgba(22, 163, 74, 0.25), 6, 0, 0, 2);
+	-fx-effect: dropshadow(gaussian, rgba(79, 70, 229, 0.25), 6, 0, 0, 2);
 }
 
 .gasto-screen .btn-guardar:hover {
-	-fx-background-color: -success;
+	-fx-background-color: -primary-dark;
 }
 
 .gasto-screen .btn-guardar:pressed {
-	-fx-background-color: #166534;
+	-fx-background-color: -primary-darker;
 	-fx-scale-x: 0.98;
 	-fx-scale-y: 0.98;
 }
@@ -2208,11 +2277,12 @@
 
 /* ===== CONTADORES: formulario de lectura ===== */
 
+/* Mismo alto y letra que el resto de campos (antes 38px / 14px solo en algunos) */
 .contadores-form .campo-grande,
 .contadores-form .date-picker.campo-grande>.text-field {
-	-fx-pref-height: 38px;
-	-fx-min-height: 38px;
-	-fx-font-size: 14px;
+	-fx-pref-height: 34px;
+	-fx-min-height: 34px;
+	-fx-font-size: 12px;
 }
 
 .contadores-form .campo-sep {
@@ -2345,6 +2415,7 @@
 .top-bar Button { -icono-color: -sidebar-texto; }
 .top-bar Button:hover { -icono-color: #fecaca; }
 .primary-button, .secondary-button, .login-button, .btn-guardar, .danger-button { -icono-color: white; }
+.secondary-button { -icono-color: -primary-darker; }
 .inicio-kpi-titulo { -icono-color: #64748b; }
 .icono {
 	-fx-background-color: -icono-color;
@@ -2461,7 +2532,7 @@
 	-icono-color: white;
 }
 .pantalla-usuarios .usr-boton-guardar {
-	-fx-background-color: #059669;
+	-fx-background-color: -primary;
 	-fx-background-radius: 6;
 	-fx-cursor: hand;
 	-fx-font-size: 11px;
@@ -2470,30 +2541,46 @@
 	-icono-color: white;
 }
 .pantalla-usuarios .usr-boton-clave {
-	-fx-background-color: #d97706;
+	-fx-background-color: -card-bg;
+	-fx-border-color: #fcd34d;
+	-fx-border-radius: 6;
 	-fx-background-radius: 6;
 	-fx-cursor: hand;
 	-fx-font-size: 11px;
 	-fx-font-weight: 600;
-	-fx-text-fill: white;
-	-icono-color: white;
+	-fx-text-fill: -warning-dark;
+	-icono-color: -warning-dark;
+}
+.pantalla-usuarios .usr-boton-clave:hover {
+	-fx-background-color: -superficie-2;
 }
 .pantalla-usuarios .usr-boton-eliminar {
-	-fx-background-color: #dc2626;
+	-fx-background-color: -card-bg;
+	-fx-border-color: #fca5a5;
+	-fx-border-radius: 6;
 	-fx-background-radius: 6;
 	-fx-cursor: hand;
 	-fx-font-size: 11px;
 	-fx-font-weight: 600;
-	-fx-text-fill: white;
-	-icono-color: white;
+	-fx-text-fill: -danger-dark;
+	-icono-color: -danger-dark;
+}
+.pantalla-usuarios .usr-boton-eliminar:hover {
+	-fx-background-color: -superficie-2;
 }
 .pantalla-usuarios .usr-boton-neutro {
-	-fx-background-color: #64748b;
+	-fx-background-color: -card-bg;
+	-fx-border-color: #cbd5e1;
+	-fx-border-radius: 6;
 	-fx-background-radius: 6;
 	-fx-cursor: hand;
 	-fx-font-size: 11px;
 	-fx-font-weight: 600;
-	-fx-text-fill: white;
+	-fx-text-fill: -text-label;
+	-icono-color: -text-label;
+}
+.pantalla-usuarios .usr-boton-neutro:hover {
+	-fx-background-color: -superficie-2;
 }
 .pantalla-usuarios .usr-caja-info {
 	-fx-background-color: -primary-suave;
@@ -2723,51 +2810,78 @@
 	-fx-text-fill: #475569;
 }
 .pantalla-respaldo .res-boton {
-	-fx-background-color: #e2e8f0;
-	-fx-background-radius: 6;
+	-fx-background-color: -card-bg;
+	-fx-border-color: #cbd5e1;
+	-fx-border-radius: 8;
+	-fx-background-radius: 8;
 	-fx-cursor: hand;
 	-fx-font-size: 11px;
 	-fx-font-weight: bold;
 	-fx-padding: 4 10;
-	-fx-text-fill: #334155;
-	-icono-color: #334155;
+	-fx-text-fill: -text-label;
+	-icono-color: -text-label;
+}
+.pantalla-respaldo .res-boton:hover {
+	-fx-background-color: -superficie-2;
+	-fx-border-color: #94a3b8;
 }
 .pantalla-respaldo .res-texto-gris-2 {
 	-fx-font-size: 12px;
 	-fx-text-fill: #475569;
 }
 .pantalla-respaldo .res-boton-2 {
-	-fx-background-color: #e2e8f0;
-	-fx-background-radius: 6;
+	-fx-background-color: -card-bg;
+	-fx-border-color: #cbd5e1;
+	-fx-border-radius: 8;
+	-fx-background-radius: 8;
 	-fx-cursor: hand;
+	-fx-font-size: 13px;
 	-fx-font-weight: bold;
-	-fx-padding: 8 16;
-	-fx-text-fill: #334155;
-	-icono-color: #334155;
+	-fx-padding: 7 16;
+	-fx-text-fill: -text-label;
+	-icono-color: -text-label;
+}
+.pantalla-respaldo .res-boton-2:hover {
+	-fx-background-color: -superficie-2;
+	-fx-border-color: #94a3b8;
 }
 .pantalla-respaldo .res-boton-3 {
 	-fx-font-size: 13px;
 }
 .pantalla-respaldo .res-boton-4 {
-	-fx-background-color: #fee2e2;
-	-fx-background-radius: 6;
+	-fx-background-color: -card-bg;
+	-fx-border-color: #fca5a5;
+	-fx-border-radius: 8;
+	-fx-background-radius: 8;
 	-fx-cursor: hand;
 	-fx-font-size: 13px;
 	-fx-font-weight: bold;
-	-fx-text-fill: #b91c1c;
-	-icono-color: #b91c1c;
+	-fx-padding: 7 16;
+	-fx-text-fill: -danger-dark;
+	-icono-color: -danger-dark;
+}
+.pantalla-respaldo .res-boton-4:hover {
+	-fx-background-color: -danger-suave;
 }
 .pantalla-respaldo .res-texto {
 	-fx-font-size: 11px;
 	-fx-text-fill: -text-subtle;
 }
 .pantalla-respaldo .res-boton-5 {
-	-fx-background-color: #e2e8f0;
-	-fx-background-radius: 6;
+	-fx-background-color: -card-bg;
+	-fx-border-color: #cbd5e1;
+	-fx-border-radius: 8;
+	-fx-background-radius: 8;
 	-fx-cursor: hand;
+	-fx-font-size: 13px;
 	-fx-font-weight: bold;
-	-fx-padding: 8 16;
-	-fx-text-fill: #334155;
+	-fx-padding: 7 16;
+	-fx-text-fill: -text-label;
+	-icono-color: -text-label;
+}
+.pantalla-respaldo .res-boton-5:hover {
+	-fx-background-color: -superficie-2;
+	-fx-border-color: #94a3b8;
 }
 .pantalla-respaldo .res-texto-2 {
 	-fx-background-color: -warning-suave;

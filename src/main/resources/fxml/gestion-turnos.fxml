@@ -36,15 +36,11 @@
 			<Button text="Importar Excel"
 				styleClass="toolbar-button, toolbar-neutral"
 				onAction="#handleCalImportar" />
-			<Button text="◂ Anterior"
-				styleClass="toolbar-button, toolbar-neutral"
-				onAction="#handleCalAnterior" />
-			<Button text="Este mes"
-				styleClass="toolbar-button, toolbar-neutral"
-				onAction="#handleCalEsteMes" />
-			<Button text="Siguiente ▸"
-				styleClass="toolbar-button, toolbar-neutral"
-				onAction="#handleCalSiguiente" />
+			<HBox styleClass="segmentado" spacing="0" alignment="CENTER_LEFT" minWidth="-Infinity">
+				<Button text="◂ Anterior" styleClass="seg, seg-primero" onAction="#handleCalAnterior" />
+				<Button text="Este mes" styleClass="seg" onAction="#handleCalEsteMes" />
+				<Button text="Siguiente ▸" styleClass="seg, seg-ultimo" onAction="#handleCalSiguiente" />
+			</HBox>
 			<Button text="Actualizar"
 				styleClass="toolbar-button, toolbar-neutral"
 				onAction="#handleCalActualizar" />

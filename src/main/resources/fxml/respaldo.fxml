@@ -14,16 +14,18 @@
 			<Insets top="20" right="24" bottom="20" left="24" />
 		</padding>
 
-		<VBox spacing="2">
-			<Label styleClass="res-titulo" text="Respaldo de datos">
+		<HBox spacing="12" alignment="CENTER_LEFT" styleClass="panel-header, page-header">
+			<Label styleClass="icon-circle">
 				<graphic>
 					<Region styleClass="icono, icono-guardar" />
 				</graphic>
 			</Label>
-			<Label styleClass="res-texto-gris"
-				text="Todos tus datos están en un solo archivo. Aquí puedes ver dónde está, llevarte una copia o volver a una copia anterior."
-				wrapText="true" />
-		</VBox>
+			<VBox spacing="2" HBox.hgrow="ALWAYS">
+				<Label styleClass="panel-title" text="Respaldo de datos" />
+				<Label styleClass="panel-subtitle" wrapText="true"
+					text="Todos tus datos están en un solo archivo. Aquí puedes ver dónde está, llevarte una copia o volver a una copia anterior." />
+			</VBox>
+		</HBox>
 
 		<!-- Tus datos -->
 		<VBox spacing="8" styleClass="form-card">
@@ -61,14 +63,14 @@
 				<Region HBox.hgrow="ALWAYS" />
 				<Label styleClass="res-texto-fuerte-gris" text="Contadores:" />
 				<Button text="Importar Excel"
-					onAction="#handleImportarContadores" styleClass="primary-button, res-boton-3"
+					onAction="#handleImportarContadores" styleClass="secondary-button, res-boton-3"
 					minWidth="160" prefWidth="160" minHeight="34" prefHeight="34">
 					<graphic>
 						<Region styleClass="icono, icono-importar" />
 					</graphic>
 				</Button>
 				<Button text="Exportar Excel"
-					onAction="#handleExportarContadores" styleClass="primary-button, res-boton-3"
+					onAction="#handleExportarContadores" styleClass="secondary-button, res-boton-3"
 					minWidth="160" prefWidth="160" minHeight="34" prefHeight="34">
 					<graphic>
 						<Region styleClass="icono, icono-exportar" />

@@ -94,15 +94,11 @@
 		<HBox spacing="10" alignment="CENTER_RIGHT">
 			<Label text="Ir al mes:" styleClass="field-caption"
 				minWidth="-Infinity" />
-			<Button text="◂ Anterior"
-				styleClass="toolbar-button, toolbar-neutral" minWidth="-Infinity"
-				onAction="#handleMesAnterior" />
-			<Button text="Este mes"
-				styleClass="toolbar-button, toolbar-neutral" minWidth="-Infinity"
-				onAction="#handleEsteMes" />
-			<Button text="Siguiente ▸"
-				styleClass="toolbar-button, toolbar-neutral" minWidth="-Infinity"
-				onAction="#handleMesSiguiente" />
+			<HBox styleClass="segmentado" spacing="0" alignment="CENTER_LEFT" minWidth="-Infinity">
+				<Button text="◂ Anterior" styleClass="seg, seg-primero" minWidth="-Infinity" onAction="#handleMesAnterior" />
+				<Button text="Este mes" styleClass="seg" minWidth="-Infinity" onAction="#handleEsteMes" />
+				<Button text="Siguiente ▸" styleClass="seg, seg-ultimo" minWidth="-Infinity" onAction="#handleMesSiguiente" />
+			</HBox>
 		</HBox>
 	</VBox>
 
