@@ -385,10 +385,12 @@ public class LoginController implements Initializable {
         }
 
         if (r.estado() == LicenciaService.Estado.LICENCIADA) {
-            if (r.diasRestantes() <= 9999) {
+            // Solo en los últimos días de la licencia, igual que en la prueba
+            if (r.diasRestantes() <= DIAS_AVISO_PRUEBA) {
+                String fin = r.vence() == null ? "" : " (" + r.vence().format(FECHA_AVISO) + ")";
                 String texto = r.diasRestantes() == 0
-                    ? "Tu licencia vence hoy."
-                    : "Tu licencia vence en " + r.diasRestantes() + " día(s).";
+                    ? "Tu licencia vence hoy" + fin + "."
+                    : "Tu licencia vence en " + r.diasRestantes() + " día(s)" + fin + ".";
                 log.info("Aviso de licencia por vencer en el login ({} día(s))", r.diasRestantes());
                 mostrarAvisoLicencia(texto + " Comunícate con tu proveedor para renovarla.");
             }
@@ -416,7 +418,7 @@ public class LoginController implements Initializable {
         return mostrarActivacion(r.motivo(), r.licenciaGuardadaNoValida());
     }
 
-    /** Días antes del fin de la prueba en que se muestra la franja del login. */
+    /** Días antes del fin de la prueba o de la licencia en que se muestra la franja del login. */
     private static final int DIAS_AVISO_PRUEBA = 15;
     /** Días en que, además, sale una ventana emergente. */
     private static final java.util.Set<Long> DIAS_VENTANA_PRUEBA = java.util.Set.of(15L, 7L, 3L, 1L, 0L);
