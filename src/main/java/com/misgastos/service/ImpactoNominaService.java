@@ -90,6 +90,24 @@ public class ImpactoNominaService {
     private final AuditoriaService auditoriaService;
     private final UsuarioService usuarioService;
     private final TransactionTemplate ensayo;
+    /** Copia antes de guardar (DEC-022); opcional para que las pruebas no la necesiten. */
+    private CopiaAntesDeCambioService copiaAntesDeCambio;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setCopiaAntesDeCambio(CopiaAntesDeCambioService copiaAntesDeCambio) {
+        this.copiaAntesDeCambio = copiaAntesDeCambio;
+    }
+
+    /**
+     * Copia de seguridad de la base antes de guardar en una quincena terminada (DEC-022).
+     * Devuelve el nombre del archivo, o null si no hay servicio de copias. Lanza el error si falla.
+     */
+    public String copiarAntesDeGuardar() throws Exception {
+        if (copiaAntesDeCambio == null) {
+            return null;
+        }
+        return copiaAntesDeCambio.crear().getFileName().toString();
+    }
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -146,11 +164,22 @@ public class ImpactoNominaService {
 
     /** Anota en el Registro de cambios que se guardó un cambio en una quincena terminada y su valor. */
     public void registrar(Impacto impacto, String origen) {
+        registrar(impacto, origen, null);
+    }
+
+    /**
+     * Igual, y dice qué copia previa quedó (DEC-022). {@code copia}: nombre del archivo, o un texto
+     * que empieza por «sin copia» si no se pudo hacer; null si no aplica.
+     */
+    public void registrar(Impacto impacto, String origen, String copia) {
         if (impacto == null) {
             return;
         }
-        auditoriaService.registrarCambio("VALOR_NOMINA_CAMBIADO",
-                "Cambio en quincena terminada (" + origen + "), guardado tras el aviso. " + impacto.resumen());
+        String detalle = "Cambio en quincena terminada (" + origen + "), guardado tras el aviso. " + impacto.resumen();
+        if (copia != null) {
+            detalle += copia.startsWith("sin copia") ? " (" + copia + ")" : " Copia previa: " + copia;
+        }
+        auditoriaService.registrarCambio("VALOR_NOMINA_CAMBIADO", detalle);
     }
 
     record Neto(String nombre, long valor) {

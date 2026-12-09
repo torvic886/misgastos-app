@@ -17,6 +17,8 @@ import javafx.scene.control.TextArea;
  */
 final class AvisoQuincenaCerrada {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(AvisoQuincenaCerrada.class);
+
     private AvisoQuincenaCerrada() {
     }
 
@@ -39,9 +41,35 @@ final class AvisoQuincenaCerrada {
         if (!confirmar(impacto)) {
             return false;
         }
+        // DEC-022: copia de seguridad antes de cambiar algo ya terminado
+        String copia;
+        try {
+            copia = impactoNomina.copiarAntesDeGuardar();
+        } catch (Exception e) {
+            log.warn("No se pudo hacer la copia previa al cambio de una quincena terminada ({})",
+                    e.getClass().getSimpleName());
+            if (!guardarSinCopia(e)) {
+                return false;
+            }
+            copia = "sin copia previa: no se pudo crear";
+        }
         guardar.run();
-        impactoNomina.registrar(impacto, origen);
+        impactoNomina.registrar(impacto, origen, copia);
         return true;
+    }
+
+    /** Si la copia falla, se pregunta antes de guardar sin ella. */
+    private static boolean guardarSinCopia(Exception error) {
+        ButtonType guardar = new ButtonType("Guardar sin copia", ButtonBar.ButtonData.OK_DONE);
+        ButtonType volver = new ButtonType("No guardar", ButtonBar.ButtonData.CANCEL_CLOSE);
+        Alert alerta = new Alert(Alert.AlertType.WARNING, null, guardar, volver);
+        alerta.setTitle("Copia de seguridad");
+        alerta.setHeaderText("No se pudo hacer la copia de seguridad antes del cambio");
+        alerta.setContentText("Motivo: " + (error.getMessage() == null ? error.getClass().getSimpleName()
+                : error.getMessage())
+                + "\n\nPuedes no guardar y revisar el espacio del disco, o guardar sin copia.");
+        Optional<ButtonType> r = alerta.showAndWait();
+        return r.isPresent() && r.get() == guardar;
     }
 
     private static void informarSinPermiso(ImpactoNominaService.Impacto impacto) {
@@ -66,7 +94,8 @@ final class AvisoQuincenaCerrada {
         alerta.setHeaderText("Este cambio toca una quincena que ya terminó");
         TextArea detalle = new TextArea("Valor a pagar de cada persona (antes → después):\n\n" + impacto.texto()
                 + "\n\nSi ya se liquidó o se pagó, la diferencia habrá que ajustarla aparte."
-                + "\nSi guardas, este valor queda anotado en el Registro de cambios.");
+                + "\nSi guardas, este valor queda anotado en el Registro de cambios y antes se hace"
+                + " una copia de seguridad en la carpeta de respaldos.");
         detalle.setEditable(false);
         detalle.setWrapText(true);
         detalle.setPrefRowCount(10);

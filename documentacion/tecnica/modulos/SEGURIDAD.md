@@ -16,7 +16,7 @@ Administrar acceso, usuarios y permisos. Consultar auditoría, licencia, diagnó
 
 ## Reglas, fórmulas y dependencias
 
-SEG-001–006 en el [catálogo implementado](../06_REGLAS_NEGOCIO.md). Recuerdo de sesión: 30 días. Permisos efectivos según rol, configuración y exclusiones del catálogo. Restauración diferida al reinicio con copia previa.
+SEG-001–007 en el [catálogo implementado](../06_REGLAS_NEGOCIO.md). Recuerdo de sesión: 30 días. Permisos efectivos según rol, configuración y exclusiones del catálogo. Restauración diferida al reinicio con copia previa.
 
 Dependencias principales: Todos los módulos administrativos, Persistencia. [Matriz de impacto](../07_DEPENDENCIAS_MODULOS.md).
 
