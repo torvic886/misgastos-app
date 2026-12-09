@@ -4,14 +4,14 @@
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.shape.SVGPath?>
 
-<VBox spacing="12"
+<VBox spacing="8"
 	styleClass="content, gasto-screen, pantalla-turnos" xmlns="http://javafx.com/javafx/17"
 	xmlns:fx="http://javafx.com/fxml/1"
 	fx:controller="com.misgastos.controller.GestionTurnosController">
 
 	<!-- ============ ENCABEZADO ============ -->
-	<HBox spacing="10" alignment="CENTER_LEFT" styleClass="table-card">
-		<HBox spacing="10" alignment="CENTER_LEFT"
+	<HBox spacing="10" alignment="CENTER_LEFT" styleClass="page-header">
+		<HBox spacing="12" alignment="CENTER_LEFT"
 			styleClass="panel-header">
 			<Label styleClass="icon-circle">
 				<graphic>
@@ -51,7 +51,7 @@
 	</HBox>
 
 	<!-- ============ PESTAÑAS ============ -->
-	<VBox spacing="10" VBox.vgrow="ALWAYS" styleClass="table-card">
+	<VBox spacing="10" VBox.vgrow="ALWAYS" styleClass="table-card, tur-pestanas">
 		<TabPane fx:id="tabPane" tabClosingPolicy="UNAVAILABLE"
 			VBox.vgrow="ALWAYS">
 			<tabs>

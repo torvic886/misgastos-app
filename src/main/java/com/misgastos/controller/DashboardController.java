@@ -79,7 +79,24 @@ public class DashboardController {
     @FXML private Label lblGrupoPersonas;
     @FXML private Label lblGrupoSistema;
     private boolean menuColapsado = false;
-    private boolean sistemaAbierto = false;
+    /** Grupos del menú plegados (SISTEMA empieza plegado). Se reinicia en cada inicio de sesión. */
+    private final java.util.Set<Label> gruposCerrados = new java.util.HashSet<>();
+    /** Marca de los botones que el rol oculta: plegar o desplegar su grupo no los vuelve a mostrar. */
+    private static final String OCULTO_POR_ROL = "oculto-por-rol";
+
+    @FXML private Button btnBuscarMenu;
+    @FXML private Label lblHora;
+    @FXML private Label lblFecha;
+    @FXML private HBox boxSesionActiva;
+
+    /** Reloj de la barra superior: uno solo; se detiene al cerrar sesión o la ventana. */
+    private javafx.animation.Timeline relojBarra;
+    private static final java.time.format.DateTimeFormatter FORMATO_FECHA_BARRA =
+            java.time.format.DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM 'de' yyyy",
+                    java.util.Locale.forLanguageTag("es-CO"));
+    private static final javafx.scene.input.KeyCombination ATAJO_BUSCAR =
+            new javafx.scene.input.KeyCodeCombination(javafx.scene.input.KeyCode.K,
+                    javafx.scene.input.KeyCombination.SHORTCUT_DOWN);
 
     @Autowired
     private ApplicationContext springContext;
@@ -110,7 +127,9 @@ public class DashboardController {
 
         log.debug("Dashboard inicializado");
         cargarVista("/fxml/inicio.fxml");
-        configurarGrupoSistema();
+        configurarGruposPlegables();
+        configurarBarraYAtajos();
+        iniciarReloj();
 
         configurarModoCompacto();
         actualizarAvisoLicencia();
@@ -179,6 +198,7 @@ public class DashboardController {
         this.username = username;
         actualizarLabelUsuario();
         actualizarAvatar();
+        actualizarIndicadorSesion();
     }
 
     public void setRol(String rol) {
@@ -442,9 +462,9 @@ public class DashboardController {
             nuevoBotonActivo.getStyleClass().add("active");
         }
 
-        if (nuevoBotonActivo != null && botonesSistema().contains(nuevoBotonActivo) && !sistemaAbierto) {
-            sistemaAbierto = true;
-            actualizarGrupoSistema();
+        Label grupo = grupoDe(nuevoBotonActivo);
+        if (grupo != null && gruposCerrados.remove(grupo)) {
+            actualizarGrupos();
         }
 
         botonActivo = nuevoBotonActivo;
@@ -491,50 +511,243 @@ public class DashboardController {
         if (!esAdministradorGeneral() && btnUsuarios != null) {
             btnUsuarios.setVisible(false);
             btnUsuarios.setManaged(false);
+            btnUsuarios.getProperties().put(OCULTO_POR_ROL, Boolean.TRUE);
             log.debug("Opción Usuarios oculta: el rol {} no es Administrador general", rol);
         }
 
         if (!esAdministradorGeneral() && btnNomina != null) {
             btnNomina.setVisible(false);
             btnNomina.setManaged(false);
+            btnNomina.getProperties().put(OCULTO_POR_ROL, Boolean.TRUE);
             log.debug("Opción Nómina oculta: el rol {} no es Administrador general", rol);
         }
     }
 
 
 
-    private List<Button> botonesSistema() {
-        return List.of(btnPresupuestos, btnRegistroCambios, btnCorregirDatos, btnRespaldo, btnDiagnostico);
+    // ==================== MENÚ: GRUPOS PLEGABLES ====================
+
+    /**
+     * Cada título de grupo (GASTOS, PERSONAS, MÁQUINAS, SISTEMA) se pliega con un clic.
+     * Al iniciar, SISTEMA queda plegado y los demás abiertos; al ir a una opción se abre su grupo.
+     */
+    private void configurarGruposPlegables() {
+        gruposCerrados.clear();
+        if (lblGrupoSistema != null) {
+            gruposCerrados.add(lblGrupoSistema);
+        }
+        for (Label titulo : titulosDeGrupo()) {
+            titulo.getProperties().putIfAbsent("grupo-nombre", titulo.getText().replace("▾", "").replace("▸", "").trim());
+            titulo.setCursor(Cursor.HAND);
+            titulo.setOnMouseClicked(e -> {
+                if (!gruposCerrados.remove(titulo)) {
+                    gruposCerrados.add(titulo);
+                }
+                log.debug("Grupo {} {}", titulo.getProperties().get("grupo-nombre"),
+                        gruposCerrados.contains(titulo) ? "plegado" : "abierto");
+                actualizarGrupos();
+            });
+        }
+        actualizarGrupos();
     }
 
-    /** Hace clicable el título SISTEMA y lo deja cerrado al iniciar. */
-    private void configurarGrupoSistema() {
-        if (lblGrupoSistema == null) {
-            return;
+    private List<Label> titulosDeGrupo() {
+        return java.util.stream.Stream.of(lblGrupoGastos, lblGrupoPersonas, lblGrupoMaquinas, lblGrupoSistema)
+                .filter(java.util.Objects::nonNull).toList();
+    }
+
+    /** Título del grupo al que pertenece un botón, según su posición en el menú. */
+    private Label grupoDe(Button boton) {
+        Label actual = null;
+        for (Node n : sidebar.getChildren()) {
+            if (n instanceof Label l && l.getStyleClass().contains("sidebar-group")) {
+                actual = l;
+            } else if (n == boton) {
+                return actual;
+            }
         }
-        lblGrupoSistema.setCursor(Cursor.HAND);
-        lblGrupoSistema.setOnMouseClicked(e -> {
-            sistemaAbierto = !sistemaAbierto;
-            log.debug("Grupo SISTEMA {}", sistemaAbierto ? "abierto" : "cerrado");
-            actualizarGrupoSistema();
-        });
-        actualizarGrupoSistema();
+        return null;
     }
 
     /**
-     * Muestra u oculta los botones de SISTEMA según la flecha.
-     * Con el menú contraído (solo íconos) siempre se muestran, porque
-     * ahí no hay título que se pueda pulsar para abrirlos.
+     * Muestra u oculta los botones de cada grupo según su flecha. Con el menú contraído
+     * (solo íconos) se ven todos, porque no hay títulos que pulsar. Los botones que el rol
+     * oculta siguen ocultos.
      */
-    private void actualizarGrupoSistema() {
-        if (lblGrupoSistema != null) {
-            lblGrupoSistema.setText((sistemaAbierto ? "▾ " : "▸ ") + "SISTEMA");
+    private void actualizarGrupos() {
+        Label actual = null;
+        for (Node n : sidebar.getChildren()) {
+            if (n instanceof Label l && l.getStyleClass().contains("sidebar-group")) {
+                actual = l;
+                Object nombre = l.getProperties().getOrDefault("grupo-nombre", l.getText());
+                l.setText((gruposCerrados.contains(l) ? "▸ " : "▾ ") + nombre);
+            } else if (actual != null && n instanceof Button b) {
+                boolean mostrar = (menuColapsado || !gruposCerrados.contains(actual))
+                        && !Boolean.TRUE.equals(b.getProperties().get(OCULTO_POR_ROL));
+                b.setVisible(mostrar);
+                b.setManaged(mostrar);
+            }
         }
-        boolean mostrar = sistemaAbierto || menuColapsado;
-        for (Button b : botonesSistema()) {
-            b.setVisible(mostrar);
-            b.setManaged(mostrar);
+    }
+
+    // ==================== BÚSQUEDA RÁPIDA (Ctrl + K) ====================
+
+    @FXML
+    public void handleBuscarMenu() {
+        abrirBusquedaRapida();
+    }
+
+    /** Opciones del menú que este usuario puede abrir (las que siguen en el menú). */
+    private List<Button> opcionesDelMenu() {
+        List<Button> opciones = new java.util.ArrayList<>();
+        for (Node n : sidebar.getChildren()) {
+            if (n instanceof Button b && b != btnToggleMenu && b != btnBuscarMenu
+                    && !Boolean.TRUE.equals(b.getProperties().get(OCULTO_POR_ROL))) {
+                opciones.add(b);
+            }
         }
+        return opciones;
+    }
+
+    private static String sinTildes(String s) {
+        return java.text.Normalizer.normalize(s == null ? "" : s, java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "").toLowerCase(java.util.Locale.ROOT);
+    }
+
+    /** Cajita para escribir parte del nombre de una pantalla y abrirla con Enter (como un clic en el menú). */
+    private void abrirBusquedaRapida() {
+        Scene escena = mainBorderPane.getScene();
+        if (escena == null || escena.getWindow() == null) {
+            return;
+        }
+        List<Button> opciones = opcionesDelMenu();
+
+        javafx.scene.control.TextField campo = new javafx.scene.control.TextField();
+        campo.setPromptText("Escribe el nombre de una pantalla…");
+        javafx.scene.control.ListView<Button> lista = new javafx.scene.control.ListView<>();
+        lista.setCellFactory(lv -> new javafx.scene.control.ListCell<>() {
+            @Override
+            protected void updateItem(Button b, boolean vacio) {
+                super.updateItem(b, vacio);
+                setText(vacio || b == null ? null : b.getText());
+            }
+        });
+        lista.getItems().setAll(opciones);
+        lista.getSelectionModel().selectFirst();
+        lista.setPrefHeight(Math.min(8, Math.max(1, opciones.size())) * 34 + 6);
+
+        Label ayuda = new Label("↑ ↓ para moverte · Enter para abrir · Esc para cerrar");
+        ayuda.getStyleClass().add("busqueda-ayuda");
+
+        VBox caja = new VBox(8, campo, lista, ayuda);
+        // "root" para que los colores del sistema de diseño (definidos en .root) apliquen en la ventana emergente
+        caja.getStyleClass().addAll("root", "busqueda-rapida");
+        caja.getStylesheets().addAll(escena.getStylesheets());
+        caja.setPrefWidth(420);
+
+        javafx.stage.Popup popup = new javafx.stage.Popup();
+        popup.setAutoHide(true);
+        popup.setHideOnEscape(true);
+        popup.getContent().add(caja);
+
+        Runnable abrirSeleccion = () -> {
+            Button elegido = lista.getSelectionModel().getSelectedItem();
+            popup.hide();
+            if (elegido != null) {
+                elegido.fire();   // mismo efecto que el clic en el menú (incluye la revisión de permisos)
+            }
+        };
+
+        campo.textProperty().addListener((obs, antes, texto) -> {
+            String buscado = sinTildes(texto).trim();
+            lista.getItems().setAll(opciones.stream()
+                    .filter(b -> sinTildes(b.getText()).contains(buscado)).toList());
+            lista.getSelectionModel().selectFirst();
+        });
+        campo.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, e -> {
+            switch (e.getCode()) {
+                case DOWN -> { lista.getSelectionModel().selectNext(); lista.scrollTo(lista.getSelectionModel().getSelectedIndex()); e.consume(); }
+                case UP -> { lista.getSelectionModel().selectPrevious(); lista.scrollTo(lista.getSelectionModel().getSelectedIndex()); e.consume(); }
+                case ENTER -> { abrirSeleccion.run(); e.consume(); }
+                default -> { }
+            }
+        });
+        lista.setOnMouseClicked(e -> {
+            if (e.getClickCount() >= 1 && lista.getSelectionModel().getSelectedItem() != null) {
+                abrirSeleccion.run();
+            }
+        });
+
+        javafx.stage.Window ventana = escena.getWindow();
+        popup.show(ventana, ventana.getX() + (ventana.getWidth() - 420) / 2, ventana.getY() + 110);
+        Platform.runLater(campo::requestFocus);
+    }
+
+    // ==================== BARRA SUPERIOR: RELOJ Y SESIÓN ====================
+
+    /** Atajo Ctrl + K y parada del reloj cuando la vista deja la ventana (cerrar sesión o cerrar). */
+    private void configurarBarraYAtajos() {
+        mainBorderPane.sceneProperty().addListener((obs, antes, escena) -> {
+            if (escena == null) {
+                detenerReloj();
+                return;
+            }
+            escena.getAccelerators().put(ATAJO_BUSCAR, this::abrirBusquedaRapida);
+            escena.windowProperty().addListener((o, ventanaAntes, ventana) -> {
+                if (ventana == null) {
+                    detenerReloj();
+                } else {
+                    ventana.addEventHandler(javafx.stage.WindowEvent.WINDOW_HIDDEN, e -> detenerReloj());
+                }
+            });
+        });
+    }
+
+    /** Un solo reloj por vista: si ya había uno (otro inicio de sesión), se detiene antes. */
+    private void iniciarReloj() {
+        detenerReloj();
+        if (lblHora == null || lblFecha == null) {
+            return;
+        }
+        actualizarReloj();
+        relojBarra = new javafx.animation.Timeline(
+                new javafx.animation.KeyFrame(javafx.util.Duration.seconds(1), e -> actualizarReloj()));
+        relojBarra.setCycleCount(javafx.animation.Animation.INDEFINITE);
+        // Arranca al cambiar de segundo para que el reloj no vaya atrasado
+        relojBarra.setDelay(javafx.util.Duration.millis(1000 - java.time.LocalTime.now().getNano() / 1_000_000.0));
+        relojBarra.play();
+    }
+
+    private void detenerReloj() {
+        if (relojBarra != null) {
+            relojBarra.stop();
+            relojBarra = null;
+        }
+    }
+
+    private void actualizarReloj() {
+        java.time.LocalDateTime ahora = java.time.LocalDateTime.now();
+        int hora12 = ahora.getHour() % 12 == 0 ? 12 : ahora.getHour() % 12;
+        lblHora.setText(String.format("%02d:%02d:%02d %s", hora12, ahora.getMinute(), ahora.getSecond(),
+                ahora.getHour() < 12 ? "a. m." : "p. m."));
+        String fecha = ahora.format(FORMATO_FECHA_BARRA);
+        lblFecha.setText(fecha.isEmpty() ? fecha : Character.toUpperCase(fecha.charAt(0)) + fecha.substring(1));
+    }
+
+    /** «Sesión activa» solo si el usuario de esta sesión existe y está activo (no toca la autenticación). */
+    private void actualizarIndicadorSesion() {
+        if (boxSesionActiva == null) {
+            return;
+        }
+        boolean activa = false;
+        try {
+            activa = username != null && usuarioService.buscarPorUsername(username)
+                    .map(u -> Boolean.TRUE.equals(u.getActivo())).orElse(false);
+        } catch (Exception e) {
+            log.debug("No se pudo leer el estado del usuario para el indicador de sesión", e);
+        }
+        boxSesionActiva.setVisible(activa);
+        boxSesionActiva.setManaged(activa);
     }
 
     @FXML
@@ -561,7 +774,7 @@ public class DashboardController {
                 l.setManaged(!menuColapsado);
             }
         }
-        actualizarGrupoSistema();
+        actualizarGrupos();
         btnToggleMenu.setTooltip(new Tooltip(menuColapsado ? "Expandir menú" : "Contraer menú"));
     }
 
@@ -825,6 +1038,7 @@ public class DashboardController {
 
     @FXML
     private void handleCerrarSesion() {
+        detenerReloj();
         try {
             // Obtener Stage actual ANTES de cualquier cambio
             Stage stage = (Stage) mainBorderPane.getScene().getWindow();

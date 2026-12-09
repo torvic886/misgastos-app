@@ -115,6 +115,10 @@ public class RegistroGastoController {
     private boolean formateandoMoneda = false;
     private boolean ignorarCambioTexto = false;
     private boolean actualizandoLista = false;
+    /** true mientras se recorre la lista de productos con las flechas (aún no se elige). */
+    private boolean navegandoProductoConFlechas = false;
+    private final javafx.animation.PauseTransition pausaFiltroProducto =
+            new javafx.animation.PauseTransition(javafx.util.Duration.millis(180));
     private Set<String> productosYaUsados = new HashSet<>();
 
     private final ObservableList<Gasto> gastosMaestro = FXCollections.observableArrayList();
@@ -184,22 +188,51 @@ public class RegistroGastoController {
         cmbProducto.setEditable(true);
         TextField editor = cmbProducto.getEditor();
 
-        // EventFilter para capturar Enter ANTES que el ComboBox lo procese
+        // El filtro espera un momento a que se deje de teclear (borrar rápido ya no traba el campo)
+        pausaFiltroProducto.setOnFinished(e -> filtrarProductos(editor));
+
+        // EventFilter para capturar teclas ANTES que el ComboBox las procese
         cmbProducto.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, event -> {
-            if (event.getCode() == KeyCode.ENTER) {
+            KeyCode codigo = event.getCode();
+            if (codigo == KeyCode.UP || codigo == KeyCode.DOWN) {
+                // Recorrer la lista con las flechas no la vuelve a filtrar ni elige todavía
+                navegandoProductoConFlechas = true;
+                return;
+            }
+            if (codigo == KeyCode.ENTER) {
+                pausaFiltroProducto.stop();
+                String marcado = cmbProducto.getSelectionModel().getSelectedItem();
+                if (navegandoProductoConFlechas && marcado != null && !marcado.isBlank()) {
+                    // Enter elige el producto marcado con las flechas, igual que un clic
+                    event.consume();
+                    navegandoProductoConFlechas = false;
+                    cmbProducto.hide();
+                    ignorarCambioTexto = true;
+                    editor.setText(marcado);
+                    editor.positionCaret(marcado.length());
+                    ignorarCambioTexto = false;
+                    productoElegido(marcado);
+                    Platform.runLater(this::enfocarDespuesDeProducto);
+                    return;
+                }
+                navegandoProductoConFlechas = false;
                 String textoActual = editor.getText();
                 if (textoActual != null && !textoActual.trim().isEmpty()) {
                     event.consume();
-                    Platform.runLater(() -> {
-                        if (txtCedula.isVisible()) {
-                            txtCedula.requestFocus();
-                        } else {
-                            txtCantidad.requestFocus();
-                        }
-                    });
+                    Platform.runLater(this::enfocarDespuesDeProducto);
                 }
+                return;
+            }
+            if (!codigo.isArrowKey() && !codigo.isNavigationKey() && !codigo.isModifierKey()
+                    && codigo != KeyCode.TAB && codigo != KeyCode.ESCAPE) {
+                // Se volvió a escribir o borrar: el texto vuelve a filtrar la lista
+                navegandoProductoConFlechas = false;
             }
         });
+
+        // Un clic en la lista elige el producto aunque antes se haya usado las flechas
+        cmbProducto.skinProperty().addListener((obs, antes, skin) -> escucharClicEnLista(skin));
+        escucharClicEnLista(cmbProducto.getSkin());
 
         editor.setOnKeyPressed(event -> {
             if (event.getCode() == KeyCode.DOWN) {
@@ -212,6 +245,10 @@ public class RegistroGastoController {
             if (ignorarCambioTexto) {
                 return;
             }
+            if (navegandoProductoConFlechas) {
+                // Texto puesto por la flecha: la lista no se rehace mientras se recorre
+                return;
+            }
 
             log.debug("Texto del producto cambió");
 
@@ -221,6 +258,7 @@ public class RegistroGastoController {
             }
 
             if (newText == null || newText.isBlank()) {
+                pausaFiltroProducto.stop();
                 Platform.runLater(() -> {
                     cmbProducto.hide();
                     cmbProducto.getSelectionModel().clearSelection();
@@ -229,47 +267,82 @@ public class RegistroGastoController {
                 return;
             }
 
-            List<String> productos = gastoService.buscarProductos(newText);
-            if (productos.isEmpty()) {
-                cmbProducto.hide();
-                return;
-            }
-
-            // Al cambiar la lista, el ComboBox puede reescribir el editor con el valor viejo.
-            // Se descarta la selección anterior y se restaura lo que el usuario tiene escrito.
-            String textoEscrito = newText;
-            int posicionCursor = editor.getCaretPosition();
-
-            ignorarCambioTexto = true;
-            actualizandoLista = true;
-            try {
-                cmbProducto.getSelectionModel().clearSelection();
-                cmbProducto.getItems().setAll(productos);
-                if (!textoEscrito.equals(editor.getText())) {
-                    editor.setText(textoEscrito);
-                    editor.positionCaret(Math.min(posicionCursor, textoEscrito.length()));
-                }
-                cmbProducto.show();
-            } finally {
-                ignorarCambioTexto = false;
-                actualizandoLista = false;
-            }
+            pausaFiltroProducto.playFromStart();
         });
 
         // Se dispara cuando se SELECCIONA del dropdown
         cmbProducto.valueProperty().addListener((obs, oldVal, newVal) -> {
-            if (actualizandoLista || ignorarCambioTexto) {
+            if (actualizandoLista || ignorarCambioTexto || navegandoProductoConFlechas) {
                 return;
             }
 
             if (newVal != null && !newVal.isBlank()) {
-                log.debug("Producto seleccionado del autocomplete");
-
-                autocompletarDatosPorProducto(newVal);
-                productosYaUsados.add(newVal.trim());
-                ultimoProductoAutocompletado = newVal;
+                productoElegido(newVal);
             }
         });
+    }
+
+    /** Lo que pasa al elegir un producto de la lista (clic o Enter): igual en los dos casos. */
+    private void productoElegido(String producto) {
+        log.debug("Producto seleccionado del autocomplete");
+
+        autocompletarDatosPorProducto(producto);
+        productosYaUsados.add(producto.trim());
+        ultimoProductoAutocompletado = producto;
+    }
+
+    /** Filtra la lista con el texto escrito (se llama tras una pausa corta al teclear). */
+    private void filtrarProductos(TextField editor) {
+        if (navegandoProductoConFlechas || !(editor.isFocused() || cmbProducto.isFocused())) {
+            return;
+        }
+        String textoEscrito = editor.getText();
+        if (textoEscrito == null || textoEscrito.isBlank()) {
+            return;
+        }
+
+        List<String> productos = gastoService.buscarProductos(textoEscrito);
+        if (productos.isEmpty()) {
+            cmbProducto.hide();
+            return;
+        }
+
+        // Al cambiar la lista, el ComboBox puede reescribir el editor con el valor viejo.
+        // Se descarta la selección anterior y se restaura lo que el usuario tiene escrito.
+        int posicionCursor = editor.getCaretPosition();
+
+        ignorarCambioTexto = true;
+        actualizandoLista = true;
+        try {
+            cmbProducto.getSelectionModel().clearSelection();
+            cmbProducto.getItems().setAll(productos);
+            if (!textoEscrito.equals(editor.getText())) {
+                editor.setText(textoEscrito);
+                editor.positionCaret(Math.min(posicionCursor, textoEscrito.length()));
+            }
+            cmbProducto.show();
+        } finally {
+            ignorarCambioTexto = false;
+            actualizandoLista = false;
+        }
+    }
+
+    /** Al hacer clic en la lista, deja de contar como recorrido con flechas para que el clic elija. */
+    private void escucharClicEnLista(Skin<?> skin) {
+        if (skin instanceof javafx.scene.control.skin.ComboBoxListViewSkin<?> s
+                && s.getPopupContent() != null) {
+            s.getPopupContent().addEventFilter(javafx.scene.input.MouseEvent.MOUSE_PRESSED,
+                    e -> navegandoProductoConFlechas = false);
+        }
+    }
+
+    /** Después de Producto sigue Cédula (si se ve) o Cantidad, como antes. */
+    private void enfocarDespuesDeProducto() {
+        if (txtCedula.isVisible()) {
+            txtCedula.requestFocus();
+        } else {
+            txtCantidad.requestFocus();
+        }
     }
 
     private void autocompletarDatosPorProducto(String producto) {

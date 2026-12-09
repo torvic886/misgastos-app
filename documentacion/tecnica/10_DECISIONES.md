@@ -81,6 +81,10 @@ Tercera ronda, aprobada por el propietario (mejoras 1, 2, 3 y 7):
 - Control segmentado `segmentado`/`seg` para los filtros de fecha.
 - Un solo tamaño de campo en Contadores.
 
+Menú y barra superior, aprobados por el propietario:
+- Grupos del menú plegables, opciones de 30 px y búsqueda rápida con Ctrl + K, siguiendo el patrón actual de los programas de gestión.
+- Reloj, fecha e indicador «Sesión activa» en la barra superior, solo en la presentación.
+
 Sustituye como dirección visual la recomendación A «Libro mayor» de la [propuesta](14_PROPUESTA_DISENO_UI.md).
 
 ### DEC-022 · Copia de seguridad antes de cambiar una quincena terminada

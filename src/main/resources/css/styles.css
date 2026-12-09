@@ -901,7 +901,43 @@
 	-fx-text-fill: -sidebar-tenue;
 	-fx-font-size: 10px;
 	-fx-font-weight: bold;
-	-fx-padding: 12 0 4 12;
+	-fx-padding: 9 0 3 12;
+	-fx-cursor: hand;
+}
+
+/* Titulo de grupo plegable: se aclara al pasar el raton */
+.sidebar-group:hover {
+	-fx-text-fill: -sidebar-texto;
+}
+
+/* Boton "Buscar" (Ctrl + K) arriba del menu, con aspecto de campo */
+.sidebar .menu-button.menu-buscar {
+	-fx-background-color: -sidebar-hover;
+	-fx-border-color: #374151;
+	-fx-border-width: 1;
+	-fx-border-radius: 8;
+	-fx-background-radius: 8;
+	-fx-text-fill: -sidebar-tenue;
+}
+
+.sidebar .menu-button.menu-buscar:hover {
+	-fx-border-color: -violeta-claro;
+	-fx-text-fill: white;
+}
+
+/* Ventana de busqueda rapida (Ctrl + K) */
+.busqueda-rapida {
+	-fx-background-color: -card-bg;
+	-fx-background-radius: 12;
+	-fx-border-color: -border;
+	-fx-border-radius: 12;
+	-fx-padding: 12;
+	-fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.28), 28, 0, 0, 10);
+}
+
+.busqueda-rapida .busqueda-ayuda {
+	-fx-font-size: 11px;
+	-fx-text-fill: -text-subtle;
 }
 
 .sidebar .menu-button,
@@ -918,9 +954,9 @@
 	-fx-alignment: CENTER_LEFT;
 	-fx-graphic-text-gap: 10;
 	-fx-padding: 0 8 0 10;
-	-fx-pref-height: 36;
-	-fx-min-height: 36;
-	-fx-max-height: 36;
+	-fx-pref-height: 30;
+	-fx-min-height: 30;
+	-fx-max-height: 30;
 	-fx-translate-x: 0;
 	-fx-cursor: hand;
 	-icono-color: -sidebar-tenue;
@@ -981,7 +1017,7 @@
 	-fx-background-color: -sidebar-bg;
 	-fx-border-color: transparent transparent -sidebar-borde transparent;
 	-fx-border-width: 0 0 1 0;
-	-fx-padding: 10 24;
+	-fx-padding: 6 24;
 }
 
 .top-bar .title {
@@ -1023,6 +1059,43 @@
 	-fx-text-fill: white;
 	-fx-font-size: 13px;
 	-fx-font-weight: 600;
+}
+
+/* Reloj y fecha (a la izquierda del perfil) */
+.top-bar .reloj-hora {
+	-fx-text-fill: white;
+	-fx-font-size: 13px;
+	-fx-font-weight: 600;
+	-fx-graphic-text-gap: 7;
+	-icono-color: -violeta-claro;
+}
+
+.top-bar .reloj-fecha {
+	-fx-text-fill: -sidebar-tenue;
+	-fx-font-size: 11px;
+	-fx-graphic-text-gap: 7;
+	-icono-color: -violeta-claro;
+}
+
+.top-bar .reloj-hora .icono,
+.top-bar .reloj-fecha .icono {
+	-fx-min-width: 12px; -fx-pref-width: 12px; -fx-max-width: 12px;
+	-fx-min-height: 12px; -fx-pref-height: 12px; -fx-max-height: 12px;
+}
+
+/* Indicador "Sesion activa" bajo el rol */
+.top-bar .sesion-texto {
+	-fx-text-fill: -success-claro;   /* 9,4:1 sobre el fondo oscuro */
+	-fx-font-size: 10.5px;
+	-fx-font-weight: 600;
+}
+
+.top-bar .punto-sesion {
+	-fx-background-color: -success-claro;
+	-fx-background-radius: 4;
+	-fx-min-width: 7px; -fx-pref-width: 7px; -fx-max-width: 7px;
+	-fx-min-height: 7px; -fx-pref-height: 7px; -fx-max-height: 7px;
+	-fx-effect: dropshadow(gaussian, rgba(52, 211, 153, 0.6), 5, 0.3, 0, 0);
 }
 
 .top-bar .user-role {
@@ -2450,6 +2523,7 @@
 .icono-billetera { -fx-shape: "M3 6 H18 V9 H21 V20 H3 Z M14 12 V17 H20 V12 Z"; }
 .icono-estrella { -fx-shape: "M12 2 L15 9 L22 9.5 L16.5 14 L18.5 21 L12 17 L5.5 21 L7.5 14 L2 9.5 L9 9 Z"; }
 .icono-pastel { -fx-shape: "M11 3 V13 H21 A10 10 0 1 1 11 3 Z M13 1 A10 10 0 0 1 23 11 H13 Z"; }
+.icono-reloj { -fx-shape: "M12 2 A10 10 0 1 1 12 22 A10 10 0 1 1 12 2 Z M12 4.2 A7.8 7.8 0 1 0 12 19.8 A7.8 7.8 0 1 0 12 4.2 Z M11 7 H13 V11.4 L16.3 13.4 L15.3 15.1 L11 12.5 Z"; }
 .icono-info { -fx-shape: "M12 2 A10 10 0 1 1 12 22 A10 10 0 1 1 12 2 Z M11 10 V17 H13 V10 Z M11 6 V8 H13 V6 Z"; }
 
 /* ===========================
@@ -2920,6 +2994,16 @@
    =========================== */
 .pantalla-turnos {
 	-fx-padding: 0;
+}
+/* Pestanas de Turnos compactas: el calendario del mes cabe sin desplazarse (150 %) */
+.pantalla-turnos .tur-pestanas {
+	-fx-padding: 8 12 10 12;
+}
+.pantalla-turnos .tur-pestanas > .tab-pane > .tab-content-area {
+	-fx-padding: 6 0 0 0;
+}
+.pantalla-turnos .tur-pestanas > .tab-pane > .tab-header-area > .headers-region > .tab {
+	-fx-padding: 4 14 6 14;
 }
 .pantalla-turnos .tur-boton {
 	-fx-text-fill: #BE123C;

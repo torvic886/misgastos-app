@@ -40,6 +40,7 @@
 	-success: #047857;
 	-success-dark: #065f46;
 	-success-suave: #ecfdf5;
+	-success-claro: #34d399;     /* solo sobre fondo oscuro (barra): 9,4:1 */
 	-warning: #b45309;
 	-warning-dark: #92400e;
 	-warning-suave: #fffbeb;

@@ -592,8 +592,9 @@ public class CalendarioTurnosController {
         gridMes.getRowConstraints().add(filaEncabezado);
         for (int s = 0; s < dias.size() / 7; s++) {
             RowConstraints semana = new RowConstraints();
-            semana.setMinHeight(78);
-            semana.setPrefHeight(70);
+            // Minimo bajo para que 6 semanas quepan sin desplazarse; crecen si hay espacio
+            semana.setMinHeight(60);
+            semana.setPrefHeight(60);
             semana.setVgrow(Priority.ALWAYS);
             gridMes.getRowConstraints().add(semana);
         }
@@ -617,7 +618,7 @@ public class CalendarioTurnosController {
     /** Casilla de un día que no es del mes (gris con borde punteado). */
     private Node tarjetaVacia() {
         VBox tarjeta = new VBox();
-        tarjeta.setMinHeight(60);
+        tarjeta.setMinHeight(50);
         tarjeta.setStyle("-fx-background-color: #EFF0F6; -fx-border-color: #D9DCE8; "
                 + "-fx-border-style: dashed; -fx-border-radius: 10; -fx-background-radius: 10;");
         return tarjeta;
@@ -625,9 +626,9 @@ public class CalendarioTurnosController {
 
     private Node tarjetaDia(DiaProgramado dia, Map<Long, String[]> colores, List<String> avisosDelDia) {
         boolean especial = dia.esDomingoOFestivo();
-        VBox tarjeta = new VBox(2);
-        tarjeta.setMinHeight(60);
-        tarjeta.setPadding(new Insets(4, 6, 4, 6));
+        VBox tarjeta = new VBox(1);
+        tarjeta.setMinHeight(50);
+        tarjeta.setPadding(new Insets(3, 6, 3, 6));
         tarjeta.setStyle("-fx-background-color: " + (especial ? "#FFF6F8" : "white") + "; "
                 + "-fx-border-color: " + (especial ? "#F5C2CE" : "#E3E6F0") + "; "
                 + "-fx-border-radius: 10; -fx-background-radius: 10;");

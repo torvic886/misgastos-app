@@ -33,15 +33,37 @@
 				</HBox.margin>
 			</Label>
 
+			<VBox styleClass="barra-reloj" spacing="1" alignment="CENTER_LEFT"
+				minWidth="-Infinity">
+				<Label fx:id="lblHora" styleClass="reloj-hora" text="--:--:--">
+					<graphic>
+						<Region styleClass="icono, icono-reloj" />
+					</graphic>
+				</Label>
+				<Label fx:id="lblFecha" styleClass="reloj-fecha" text="">
+					<graphic>
+						<Region styleClass="icono, icono-calendario" />
+					</graphic>
+				</Label>
+			</VBox>
+
+			<Region styleClass="top-bar-separator" prefWidth="1"
+				prefHeight="30" />
+
 			<HBox styleClass="user-info-container" spacing="10"
 				alignment="CENTER">
 				<Label fx:id="lblAvatar" styleClass="user-avatar" text="A" />
 
-				<VBox spacing="2" alignment="CENTER_LEFT">
+				<VBox spacing="0" alignment="CENTER_LEFT">
 					<Label fx:id="lblUsuarioNombre" styleClass="user-name"
 						text="admin" />
 					<Label fx:id="lblUsuarioRol" styleClass="user-role"
 						text="ADMINISTRADOR" />
+					<HBox fx:id="boxSesionActiva" styleClass="sesion-activa" spacing="5"
+						alignment="CENTER_LEFT" visible="false" managed="false">
+						<Region styleClass="punto-sesion" />
+						<Label styleClass="sesion-texto" text="Sesión activa" />
+					</HBox>
 				</VBox>
 			</HBox>
 
@@ -69,6 +91,15 @@
 					<graphic>
 						<SVGPath styleClass="menu-icon"
 							content="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z" />
+					</graphic>
+				</Button>
+
+				<Button fx:id="btnBuscarMenu" text="Buscar…  Ctrl+K"
+					styleClass="menu-button, menu-buscar" onAction="#handleBuscarMenu"
+					maxWidth="Infinity">
+					<graphic>
+						<SVGPath styleClass="menu-icon"
+							content="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
 					</graphic>
 				</Button>
 
