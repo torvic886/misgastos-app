@@ -185,6 +185,50 @@ public class UsuarioService {
         }
     }
     
+    // ==================== CÓDIGO DE SOPORTE (DEC-027) ====================
+
+    /** Largo mínimo de una contraseña puesta con código de soporte. */
+    public static final int LARGO_MINIMO_SOPORTE = 8;
+
+    /** El Administrador general activo (la cuenta que se recupera con un código de soporte). */
+    public Optional<Usuario> buscarAdministradorGeneral() {
+        return usuarioRepository.findAll().stream()
+            .filter(u -> Rol.ADMIN_GENERAL.name().equals(u.getRol()) && Boolean.TRUE.equals(u.getActivo()))
+            .findFirst();
+    }
+
+    /** Entrada única como Administrador general, sin cambiar contraseñas. Queda en la auditoría. */
+    @Transactional
+    public Usuario entrarConSoporte(com.misgastos.licencia.CodigoSoporte.Autorizacion autorizacion) {
+        Usuario general = buscarAdministradorGeneral()
+            .orElseThrow(() -> new IllegalStateException("No hay un Administrador general activo"));
+        autorizacion.gastar();
+        auditoriaService.registrarAccion(general.getId(), "SOPORTE_ACCESO",
+            "Acceso con código de soporte (solicitud " + autorizacion.solicitud() + ")");
+        log.info("Acceso de soporte como Administrador general (solicitud {})", autorizacion.solicitud());
+        return general;
+    }
+
+    /** Nueva contraseña para el Administrador general con un código de soporte. Cierra sus sesiones recordadas. */
+    @Transactional
+    public Usuario restablecerConSoporte(com.misgastos.licencia.CodigoSoporte.Autorizacion autorizacion,
+                                         String nuevaPassword) {
+        if (nuevaPassword == null || nuevaPassword.length() < LARGO_MINIMO_SOPORTE) {
+            throw new IllegalArgumentException("La contraseña debe tener al menos " + LARGO_MINIMO_SOPORTE + " caracteres");
+        }
+        Usuario general = buscarAdministradorGeneral()
+            .orElseThrow(() -> new IllegalStateException("No hay un Administrador general activo"));
+        autorizacion.gastar();
+        general.setPassword(passwordEncoder.encode(nuevaPassword));
+        usuarioRepository.save(general);
+        sesionRecordadaService.revocarSesiones(general.getId());
+        auditoriaService.registrarAccion(general.getId(), "SOPORTE_CONTRASENA",
+            "Contraseña restablecida con código de soporte (solicitud " + autorizacion.solicitud() + ")");
+        log.info("Contraseña del Administrador general restablecida con código de soporte (solicitud {})",
+            autorizacion.solicitud());
+        return general;
+    }
+
     // ==================== ELIMINAR USUARIO ====================
     public void eliminarUsuario(Long id, String usuarioEliminador) {
         Usuario usuario = usuarioRepository.findById(id)

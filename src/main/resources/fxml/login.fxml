@@ -117,6 +117,13 @@
                         <Insets top="5"/>
                     </VBox.margin>
                 </Button>
+
+                <!-- Código de soporte (DEC-027): recuperar el acceso o dar soporte sin contraseña universal -->
+                <Hyperlink text="¿Olvidaste tu contraseña o necesitas soporte?"
+                           onAction="#handleSoporte"
+                           maxWidth="Infinity" alignment="CENTER"
+                           style="-fx-font-size: 12px;"
+                           focusTraversable="false"/>
             </VBox>
 
             <!-- Espaciador flexible -->

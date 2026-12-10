@@ -39,17 +39,19 @@ public class RegistroCambiosController {
     private static final String TODOS = "Todos";
     private static final String TODAS = "Todas";
 
-    private static final Map<String, String> NOMBRES_ACCION = Map.of(
-            "EDITAR_GASTO", "Editar gasto",
-            "BORRAR_GASTO", "Borrar gasto (a la papelera)",
-            "RESTAURAR_GASTO", "Restaurar gasto",
-            "ELIMINAR_DEFINITIVO", "Eliminar definitivamente",
-            "VACIAR_PAPELERA", "Vaciar papelera",
-            "LOGIN", "Inicio de sesión",
-            "CREAR_USUARIO", "Crear usuario",
-            "ACTUALIZAR_USUARIO", "Modificar usuario",
-            "CAMBIAR_PASSWORD", "Cambiar contraseña",
-            "ELIMINAR_USUARIO", "Eliminar usuario");
+    private static final Map<String, String> NOMBRES_ACCION = Map.ofEntries(
+            Map.entry("EDITAR_GASTO", "Editar gasto"),
+            Map.entry("BORRAR_GASTO", "Borrar gasto (a la papelera)"),
+            Map.entry("RESTAURAR_GASTO", "Restaurar gasto"),
+            Map.entry("ELIMINAR_DEFINITIVO", "Eliminar definitivamente"),
+            Map.entry("VACIAR_PAPELERA", "Vaciar papelera"),
+            Map.entry("LOGIN", "Inicio de sesión"),
+            Map.entry("CREAR_USUARIO", "Crear usuario"),
+            Map.entry("ACTUALIZAR_USUARIO", "Modificar usuario"),
+            Map.entry("CAMBIAR_PASSWORD", "Cambiar contraseña"),
+            Map.entry("ELIMINAR_USUARIO", "Eliminar usuario"),
+            Map.entry("SOPORTE_ACCESO", "Acceso con código de soporte"),
+            Map.entry("SOPORTE_CONTRASENA", "Contraseña restablecida con código de soporte"));
 
     @FXML private ComboBox<String> cmbUsuario;
     @FXML private ComboBox<String> cmbAccion;

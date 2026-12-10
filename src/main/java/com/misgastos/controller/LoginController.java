@@ -559,6 +559,14 @@ public class LoginController implements Initializable {
         }
     }
     
+    /** «¿Olvidaste tu contraseña o necesitas soporte?» (DEC-027). */
+    @FXML
+    public void handleSoporte() {
+        ocultarSugerencias();
+        DialogoSoporte.mostrar(obtenerStageActual(), usuarioService)
+            .ifPresent(u -> abrirDashboard(u.getUsername(), u.getRol()));
+    }
+
     @FXML
     public void handleLogin() {
         String username = txtUsername.getText().trim();

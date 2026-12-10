@@ -254,6 +254,11 @@ public final class LicenciaService {
 
 	// ==================== LICENCIA ====================
 
+	/** La misma llave pública verifica los códigos de soporte (CodigoSoporte, DEC-027). */
+	static String clavePublica() {
+		return CLAVE_PUBLICA;
+	}
+
 	private Optional<LocalDate> validarClave(String clave) {
 		return validarClave(clave, LocalDate.now());
 	}

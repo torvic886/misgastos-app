@@ -559,6 +559,15 @@ Hecho: [V18](../../src/main/resources/db/migraciones/V18.sql) con seis columnas 
 - **Rollback:** Descartar entorno piloto y conservar SQLite como fuente productiva.
 - **Documentación:** [02](02_ARQUITECTURA.md), [04](04_BASE_DATOS.md), [05](05_MIGRACIONES.md), [08](08_PRUEBAS.md).
 
+### TASK-038
+
+**Herramienta en el celular para generar códigos.** P3 · esfuerzo medio · riesgo medio · Propuesta del propietario del 2026-12-10, para más adelante (no aprobada para implementar).
+
+- **Objetivo y cambio:** Generar desde el celular los códigos que hoy da `GeneradorLicencias` en el PC: licencia al vencer, código de soporte ([DEC-027](10_DECISIONES.md)) y otros que se agreguen.
+- **Reglas a conservar:** SEG-004, SEG-008; mismo formato de códigos y llaves Ed25519.
+- **Aceptación:** La llave privada queda cifrada con frase en el celular y nunca pasa por un servidor público; los códigos generados en el celular validan igual que los del PC.
+- **Documentación:** [10](10_DECISIONES.md), [modulos/SEGURIDAD](modulos/SEGURIDAD.md).
+
 ## Estrategia de pruebas y autorización futura
 
 ### Aislamiento verificable
