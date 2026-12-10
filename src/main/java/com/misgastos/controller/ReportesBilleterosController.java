@@ -1,5 +1,6 @@
 package com.misgastos.controller;
 
+import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.util.AvisoExportacion;
 import com.misgastos.util.NombreArchivo;
 import com.misgastos.service.ReporteBilleteroService;
@@ -328,7 +329,7 @@ public class ReportesBilleterosController {
         Alert alert = new Alert(Alert.AlertType.ERROR);
         alert.setTitle("Error");
         alert.setHeaderText(mensaje);
-        alert.setContentText(e.getMessage());
+        alert.setContentText(CodigoError.texto(e));
         alert.showAndWait();
     }
 

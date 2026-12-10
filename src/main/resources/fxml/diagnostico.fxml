@@ -73,6 +73,7 @@
                     <columns>
                         <TableColumn fx:id="colFecha" text="Fecha y hora" prefWidth="140" minWidth="120"/>
                         <TableColumn fx:id="colNivel" text="Nivel" prefWidth="70" minWidth="64"/>
+                        <TableColumn fx:id="colContexto" text="Usuario · pantalla" prefWidth="150" minWidth="110"/>
                         <TableColumn fx:id="colClase" text="Clase" prefWidth="160" minWidth="100"/>
                         <TableColumn fx:id="colMensaje" text="Mensaje" prefWidth="300"/>
                     </columns>

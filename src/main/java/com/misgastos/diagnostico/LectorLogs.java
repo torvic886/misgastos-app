@@ -50,7 +50,8 @@ public class LectorLogs {
     private static final String ARCHIVO_ACTUAL = "misgastos.log";
 
     private static final Pattern CABECERA = Pattern.compile(
-            "^(\\d{4}-\\d{2}-\\d{2}) (\\d{2}:\\d{2}:\\d{2}\\.\\d{3}) (TRACE|DEBUG|INFO|WARN|ERROR)\\s+\\[(.*?)\\] (\\S+) - (.*)$");
+            "^(\\d{4}-\\d{2}-\\d{2}) (\\d{2}:\\d{2}:\\d{2}\\.\\d{3}) (TRACE|DEBUG|INFO|WARN|ERROR)\\s+\\[(.*?)\\] "
+            + "(?:\\{([^}]*)\\} )?(\\S+) - (.*)$");
     private static final Pattern ARCHIVADO = Pattern.compile(
             "^misgastos-(\\d{4}-\\d{2}-\\d{2})\\.(\\d+)\\.log\\.gz$");
     private static final DateTimeFormatter FECHA_HORA = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS");
@@ -262,7 +263,8 @@ public class LectorLogs {
         boolean descartado = (f.nivel() != null && !f.nivel().equals(nivel))
                 || (f.desde() != null && dia.isBefore(f.desde()))
                 || (f.hasta() != null && dia.isAfter(f.hasta()));
-        return new Registro(fecha, nivel, m.group(4), m.group(5), m.group(6), descartado);
+        String contexto = m.group(5) == null ? "" : m.group(5);
+        return new Registro(fecha, nivel, m.group(4), contexto, m.group(6), m.group(7), descartado);
     }
 
     private boolean entregar(Registro r, FiltroLogs f, ArchivoLog a, Predicate<EntradaLog> consumidor) {
@@ -271,12 +273,13 @@ public class LectorLogs {
         }
         if (f.texto() != null) {
             String t = f.texto();
-            boolean coincide = contiene(r.mensaje, t) || contiene(r.clase, t) || contiene(r.detalle.toString(), t);
+            boolean coincide = contiene(r.mensaje, t) || contiene(r.clase, t) || contiene(r.contexto, t)
+                    || contiene(r.detalle.toString(), t);
             if (!coincide) {
                 return true;
             }
         }
-        return consumidor.test(new EntradaLog(r.fecha, r.nivel, r.hilo, r.clase, r.mensaje,
+        return consumidor.test(new EntradaLog(r.fecha, r.nivel, r.hilo, r.contexto, r.clase, r.mensaje,
                 r.detalle.toString(), a.ruta()));
     }
 
@@ -289,16 +292,19 @@ public class LectorLogs {
         final LocalDateTime fecha;
         final String nivel;
         final String hilo;
+        final String contexto;
         final String clase;
         final String mensaje;
         final boolean descartado;
         final StringBuilder detalle = new StringBuilder();
         int lineas;
 
-        Registro(LocalDateTime fecha, String nivel, String hilo, String clase, String mensaje, boolean descartado) {
+        Registro(LocalDateTime fecha, String nivel, String hilo, String contexto, String clase, String mensaje,
+                 boolean descartado) {
             this.fecha = fecha;
             this.nivel = nivel;
             this.hilo = hilo;
+            this.contexto = contexto;
             this.clase = clase;
             this.mensaje = mensaje;
             this.descartado = descartado;

@@ -207,7 +207,7 @@ Hecho: [V18](../../src/main/resources/db/migraciones/V18.sql) con seis columnas 
 
 ### TASK-012
 
-**Minimizar datos sensibles en registros y archivos.** P1 · esfuerzo medio · riesgo medio · Pendiente de dependencias y aprobación aplicable.
+**Minimizar datos sensibles en registros y archivos.** P1 · esfuerzo medio · riesgo medio · En curso: parte de registros hecha el 2026-12-10 ([DEC-024](10_DECISIONES.md)); faltan permisos de archivos y almacenamiento del recuerdo de sesión.
 
 - **Objetivo y cambio:** Redactar logs en origen, revisar perfiles y destinos locales, permisos de archivos y almacenamiento del recuerdo de sesión.
 - **Deuda y módulos:** [DT-008](09_DEUDA_TECNICA.md#dt-008). Seguridad, gastos y nómina.

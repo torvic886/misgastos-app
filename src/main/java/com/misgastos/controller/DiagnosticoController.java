@@ -78,6 +78,7 @@ public class DiagnosticoController {
     @FXML private TableView<EntradaLog> tabla;
     @FXML private TableColumn<EntradaLog, String> colFecha;
     @FXML private TableColumn<EntradaLog, String> colNivel;
+    @FXML private TableColumn<EntradaLog, String> colContexto;
     @FXML private TableColumn<EntradaLog, String> colClase;
     @FXML private TableColumn<EntradaLog, String> colMensaje;
     @FXML private Label lblPagina;
@@ -131,6 +132,8 @@ public class DiagnosticoController {
 
         colFecha.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().fecha().format(FECHA_TABLA)));
         colNivel.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().nivel()));
+        colContexto.setCellValueFactory(c -> new SimpleStringProperty(
+                c.getValue().contexto().isEmpty() ? "—" : c.getValue().contexto()));
         colClase.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().clase()));
         colMensaje.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().mensaje()));
 
@@ -327,7 +330,7 @@ public class DiagnosticoController {
         lblDetalleFecha.setText(e.fecha().format(FECHA_DETALLE));
         lblDetalleNivel.setText(e.nivel());
         lblDetalleNivel.getStyleClass().setAll("label", "log-badge", "log-" + e.nivel().toLowerCase());
-        lblDetalleClase.setText(e.clase());
+        lblDetalleClase.setText(e.contexto().isEmpty() ? e.clase() : e.contexto() + "  —  " + e.clase());
         txtMensaje.setText(e.mensaje());
         txtTraza.setText(e.tieneDetalle() ? e.detalle() : "(sin excepción ni traza)");
         txtTraza.positionCaret(0);
@@ -364,7 +367,8 @@ public class DiagnosticoController {
         EntradaLog e = seleccionada;
         StringBuilder sb = new StringBuilder();
         sb.append(e.fecha().format(FECHA_DETALLE)).append(' ').append(e.nivel())
-                .append(" [").append(e.hilo()).append("] ").append(e.clase())
+                .append(" [").append(e.hilo()).append("] ")
+                .append(e.contexto().isEmpty() ? "" : "{" + e.contexto() + "} ").append(e.clase())
                 .append('\n').append(e.mensaje());
         if (e.tieneDetalle()) {
             sb.append('\n').append(e.detalle());

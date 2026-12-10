@@ -1,5 +1,6 @@
 package com.misgastos.service;
 
+import com.misgastos.diagnostico.ContextoLog;
 import org.springframework.stereotype.Component;
 
 /** Guarda quién está usando el programa (app de escritorio: un solo usuario a la vez). */
@@ -12,11 +13,13 @@ public class SesionActual {
     public void iniciar(Long usuarioId, String username) {
         this.usuarioId = usuarioId;
         this.username = username;
+        ContextoLog.iniciarSesion(username);
     }
 
     public void cerrar() {
         this.usuarioId = null;
         this.username = null;
+        ContextoLog.cerrarSesion();
     }
 
     public Long getUsuarioId() { return usuarioId; }

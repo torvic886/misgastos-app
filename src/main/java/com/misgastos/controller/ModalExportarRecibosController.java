@@ -1,5 +1,6 @@
 package com.misgastos.controller;
 
+import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.model.ComprobanteNomina;
 import com.misgastos.model.Empleado;
 import com.misgastos.service.ComprobanteNominaService;
@@ -116,7 +117,7 @@ public class ModalExportarRecibosController {
 			List<Periodo> periodos = exportacionService.periodos(dpDesde.getValue(), dpHasta.getValue());
 			lblPeriodos.setText("Se exportarán: " + etiquetas(periodos));
 		} catch (Exception e) {
-			lblPeriodos.setText(e.getMessage());
+			lblPeriodos.setText(CodigoError.texto(e));
 		}
 	}
 
@@ -172,7 +173,7 @@ public class ModalExportarRecibosController {
 			guardar(recibos);
 		} catch (Exception e) {
 			log.error("No se pudieron exportar los recibos", e);
-			mostrarError(e.getMessage());
+			mostrarError(CodigoError.texto(e));
 		}
 	}
 

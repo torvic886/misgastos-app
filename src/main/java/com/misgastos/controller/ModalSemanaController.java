@@ -1,5 +1,6 @@
 package com.misgastos.controller;
 
+import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.util.ColoresTurno;
 import com.misgastos.model.Empleado;
 import com.misgastos.model.Turno;
@@ -131,7 +132,7 @@ public class ModalSemanaController {
 			cargarSemanaActual();
 		} catch (Exception e) {
 			log.error("No se pudo abrir la semana", e);
-			mostrarError(e.getMessage());
+			mostrarError(CodigoError.texto(e));
 		}
 	}
 
@@ -404,7 +405,7 @@ public class ModalSemanaController {
 			refrescar();
 		} catch (Exception e) {
 			log.error("No se pudo copiar la semana anterior", e);
-			mostrarError(e.getMessage());
+			mostrarError(CodigoError.texto(e));
 		}
 	}
 
@@ -553,7 +554,7 @@ public class ModalSemanaController {
 			}
 		} catch (Exception e) {
 			log.error("No se pudo guardar la semana", e);
-			mostrarError(e.getMessage());
+			mostrarError(CodigoError.texto(e));
 		}
 	}
 
@@ -681,7 +682,7 @@ public class ModalSemanaController {
 			log.debug("Semana del {}: {} cambios por novedades", lunes, propuestas.size());
 		} catch (Exception e) {
 			log.error("No se pudieron aplicar las novedades de la semana", e);
-			mostrarError(e.getMessage());
+			mostrarError(CodigoError.texto(e));
 		}
 	}
 	
@@ -732,7 +733,8 @@ public class ModalSemanaController {
                             aviso.setWrapText(true);
                             aviso.setStyle("-fx-text-fill: -warning;");
                             texto.setText(texto.getText() + "\n\n" + aviso.getText());
-                            log.debug("Intercambio: {} ya descansa {} día(s) entre semana", nombreRot, yaDescansa.size());
+                            log.debug("Intercambio: empleado #{} ya descansa {} día(s) entre semana",
+                                    rotativo == null ? "?" : rotativo.getId(), yaDescansa.size());
                     }
                     ComboBox<String> combo = new ComboBox<>();
                     combo.getItems().addAll("Aplicar el intercambio", "No cambiar nada");
@@ -764,7 +766,7 @@ public class ModalSemanaController {
                                     p.rotativoId());
             } catch (Exception e) {
                     log.error("No se pudo sugerir el intercambio de descansos de la semana", e);
-                    mostrarError(e.getMessage());
+                    mostrarError(CodigoError.texto(e));
             }
     }
 
@@ -816,7 +818,7 @@ public class ModalSemanaController {
 					}
 				} catch (Exception e) {
 					log.error("No se pudo guardar la semana antes de cambiar", e);
-					mostrarError(e.getMessage());
+					mostrarError(CodigoError.texto(e));
 					return;
 				}
 			}
@@ -826,7 +828,7 @@ public class ModalSemanaController {
 			cargarSemanaActual();
 		} catch (Exception e) {
 			log.error("No se pudo abrir la semana", e);
-			mostrarError(e.getMessage());
+			mostrarError(CodigoError.texto(e));
 		}
 	}
 

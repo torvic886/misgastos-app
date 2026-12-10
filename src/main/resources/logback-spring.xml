@@ -4,9 +4,15 @@
     <!-- Carpeta de logs: %USERPROFILE%\MisGastos\logs (junto a la base de datos y los respaldos) -->
     <property name="LOG_DIR" value="${user.home}/MisGastos/logs"/>
 
-    <!-- Formato fijo: la pantalla "Diagnóstico y registros" lo va a leer, no lo cambies sin avisar -->
+    <!-- Usuario y pantalla en cada línea ("{owner · Informes} ") y código en cada ERROR con excepción
+         ("[E-7F3A2] "), el mismo que ve el usuario en el aviso. Ver ContextoLog y CodigoError. -->
+    <conversionRule conversionWord="contexto" converterClass="com.misgastos.diagnostico.ConvertidorContexto"/>
+    <conversionRule conversionWord="codigo" converterClass="com.misgastos.diagnostico.ConvertidorCodigo"/>
+
+    <!-- Formato fijo: la pantalla "Diagnóstico y registros" lo lee (LectorLogs.CABECERA).
+         Si lo cambias, cambia también esa expresión; las líneas viejas, sin {contexto}, se siguen leyendo. -->
     <property name="LOG_PATTERN"
-              value="%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] %logger{40} - %msg%n"/>
+              value="%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] %contexto%logger{40} - %codigo%msg%n"/>
 
     <!-- Archivo principal con rotación y limpieza automática -->
     <appender name="ARCHIVO" class="ch.qos.logback.core.rolling.RollingFileAppender">

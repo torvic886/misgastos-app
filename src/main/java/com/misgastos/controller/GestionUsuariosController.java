@@ -1,5 +1,6 @@
 package com.misgastos.controller;
 
+import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.model.Usuario;
 import com.misgastos.model.Rol;
 import com.misgastos.model.Ventana;
@@ -297,7 +298,7 @@ public class GestionUsuariosController {
 
 		} catch (Exception e) {
 			log.error("No se pudieron guardar los permisos", e);
-			mostrarAlerta("Error", "No se pudieron guardar los permisos: " + e.getMessage(), Alert.AlertType.ERROR);
+			mostrarAlerta("Error", "No se pudieron guardar los permisos: " + CodigoError.texto(e), Alert.AlertType.ERROR);
 		}
 	}
 
@@ -320,7 +321,7 @@ public class GestionUsuariosController {
 
 		} catch (Exception e) {
 			log.error("No se pudo crear el usuario", e);
-			mostrarAlerta("Error", "No se pudo crear el usuario: " + e.getMessage(), Alert.AlertType.ERROR);
+			mostrarAlerta("Error", "No se pudo crear el usuario: " + CodigoError.texto(e), Alert.AlertType.ERROR);
 		}
 	}
 
@@ -357,7 +358,7 @@ public class GestionUsuariosController {
 
 		} catch (Exception e) {
 			log.error("No se pudo actualizar el usuario", e);
-			mostrarAlerta("Error", "No se pudo actualizar el usuario: " + e.getMessage(), Alert.AlertType.ERROR);
+			mostrarAlerta("Error", "No se pudo actualizar el usuario: " + CodigoError.texto(e), Alert.AlertType.ERROR);
 		}
 	}
 
@@ -384,7 +385,7 @@ public class GestionUsuariosController {
 
 		} catch (Exception e) {
 			log.error("No se pudo cambiar la contraseña de un usuario", e);
-			mostrarAlerta("Error", "No se pudo cambiar la contraseña: " + e.getMessage(), Alert.AlertType.ERROR);
+			mostrarAlerta("Error", "No se pudo cambiar la contraseña: " + CodigoError.texto(e), Alert.AlertType.ERROR);
 		}
 	}
 
@@ -414,7 +415,7 @@ public class GestionUsuariosController {
 
 			} catch (Exception e) {
 				log.error("No se pudo eliminar el usuario", e);
-				mostrarAlerta("Error", "No se pudo eliminar el usuario: " + e.getMessage(), Alert.AlertType.ERROR);
+				mostrarAlerta("Error", "No se pudo eliminar el usuario: " + CodigoError.texto(e), Alert.AlertType.ERROR);
 			}
 		}
 	}

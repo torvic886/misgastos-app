@@ -1,5 +1,6 @@
 package com.misgastos.controller;
 
+import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.util.CampoPesos;
 import javafx.scene.layout.VBox;
 import javafx.scene.control.ComboBox;
@@ -167,7 +168,7 @@ public class ModalEmpleadoController {
 			}
 			cerrar();
 		} catch (Exception e) {
-			mostrarError(e.getMessage());
+			mostrarError(CodigoError.texto(e));
 			log.error("No se pudo guardar el empleado", e);
 		}
 	}

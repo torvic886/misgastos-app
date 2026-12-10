@@ -1,5 +1,6 @@
 package com.misgastos.controller;
 
+import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.model.FilaContador;
 import com.misgastos.model.Lectura;
 import com.misgastos.util.SelectorFecha;
@@ -657,7 +658,7 @@ public class ContadoresController {
 
 		} catch (Exception e) {
 			log.error("No se pudo registrar la lectura", e);
-			mostrarEstado(e.getMessage(), true);
+			mostrarEstado(CodigoError.texto(e), true);
 		}
 	}
 
@@ -788,7 +789,7 @@ public class ContadoresController {
 					lecturaService.editarDenominacion(l.getId(), BigDecimal.valueOf(den));
 				}
 			} catch (Exception e) {
-				lblError.setText(e.getMessage());
+				lblError.setText(CodigoError.texto(e));
 				ev.consume();
 			}
 		});
@@ -821,7 +822,7 @@ public class ContadoresController {
 				Alert alert = new Alert(Alert.AlertType.ERROR);
 				alert.setTitle("Error al anular");
 				alert.setHeaderText(null);
-				alert.setContentText(e.getMessage());
+				alert.setContentText(CodigoError.texto(e));
 				alert.showAndWait();
 			}
 		}
@@ -1163,7 +1164,7 @@ public class ContadoresController {
 			mostrarEstado("Fecha inválida: escríbala como dd/mm/aaaa", true);
 		} catch (Exception e) {
 			log.error("No se pudo editar la lectura {}", l.getId(), e);
-			mostrarEstado(e.getMessage(), true);
+			mostrarEstado(CodigoError.texto(e), true);
 		}
 	}
 

@@ -1,5 +1,6 @@
 package com.misgastos.controller;
 
+import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.model.ClaveParametro;
 import com.misgastos.model.ParametroNomina;
 import com.misgastos.service.ParametroNominaService;
@@ -105,7 +106,7 @@ public class ModalParametroNominaController {
             }
             cerrar();
         } catch (Exception e) {
-            mostrarError(e.getMessage());
+            mostrarError(CodigoError.texto(e));
             log.error("No se pudo guardar el parámetro de nómina", e);
         }
     }

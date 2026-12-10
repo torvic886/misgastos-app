@@ -1,5 +1,6 @@
 package com.misgastos.controller;
 
+import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.model.Festivo;
 import com.misgastos.service.FestivoService;
 import com.misgastos.util.SelectorFecha;
@@ -75,7 +76,7 @@ public class ModalFestivoController {
             }
             cerrar();
         } catch (Exception e) {
-            mostrarError(e.getMessage());
+            mostrarError(CodigoError.texto(e));
             log.error("No se pudo guardar el festivo", e);
         }
     }

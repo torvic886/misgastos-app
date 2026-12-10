@@ -1,5 +1,6 @@
 package com.misgastos.controller;
 
+import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.model.Empleado;
 import com.misgastos.model.Novedad;
 import com.misgastos.model.TipoNovedad;
@@ -252,7 +253,7 @@ public class ModalEditarDiaController {
             cerrar();
         } catch (Exception e) {
             log.error("No se pudo guardar el día", e);
-            mostrarError(e.getMessage());
+            mostrarError(CodigoError.texto(e));
         }
     }
 

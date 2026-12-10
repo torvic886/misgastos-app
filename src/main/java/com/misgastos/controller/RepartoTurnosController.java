@@ -1,5 +1,6 @@
 package com.misgastos.controller;
 
+import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.model.Turno;
 import com.misgastos.service.ProgramacionService;
 import com.misgastos.service.RepartoTurnosService;
@@ -88,7 +89,7 @@ public class RepartoTurnosController {
         } catch (Exception e) {
             log.error("No se pudo calcular el reparto de turnos", e);
             tablaReparto.getItems().clear();
-            lblDestacado.setText("No se pudo calcular el reparto: " + e.getMessage());
+            lblDestacado.setText("No se pudo calcular el reparto: " + CodigoError.texto(e));
         }
     }
 

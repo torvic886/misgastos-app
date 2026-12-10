@@ -1,5 +1,6 @@
 package com.misgastos.service;
 
+import com.misgastos.diagnostico.DatoSensible;
 import com.misgastos.model.Cliente;
 import com.misgastos.repository.ClienteRepository;
 import jakarta.persistence.EntityManager;
@@ -50,7 +51,7 @@ public class ClienteService {
 
         if (clienteRepository.existsById(cedula)) {
             log.warn("No se creó el cliente: la cédula ya existe");
-            log.debug("Cédula duplicada al crear cliente: {}", cedula);
+            log.debug("Cédula duplicada al crear cliente: {}", DatoSensible.cedula(cedula));
             throw new IllegalArgumentException("Ya existe un cliente con la cédula " + cedula
                 + ". Búscalo en la lista y usa «Editar cliente».");
         }
@@ -60,7 +61,7 @@ public class ClienteService {
         cliente.setNombre(nombre);
         Cliente guardado = clienteRepository.save(cliente);
         log.info("Cliente creado manualmente");
-        log.debug("Cliente creado: cédula {}", cedula);
+        log.debug("Cliente creado: cédula {}", DatoSensible.cedula(cedula));
         return guardado;
     }
 
@@ -76,7 +77,7 @@ public class ClienteService {
 
         Cliente cliente = clienteRepository.findById(cedula).orElseThrow(() -> {
             log.warn("No se pudo editar el cliente: ya no existe");
-            log.debug("Cliente inexistente al editar: cédula {}", cedula);
+            log.debug("Cliente inexistente al editar: cédula {}", DatoSensible.cedula(cedula));
             return new IllegalArgumentException("El cliente ya no existe. Cierra esta ventana y actualiza la lista.");
         });
 
@@ -86,7 +87,7 @@ public class ClienteService {
             cliente.setNombre(nombre);
             cliente = clienteRepository.save(cliente);
             log.info("Nombre de cliente actualizado");
-            log.debug("Cliente actualizado: cédula {}", cedula);
+            log.debug("Cliente actualizado: cédula {}", DatoSensible.cedula(cedula));
         }
 
         int corregidos = 0;
@@ -103,7 +104,7 @@ public class ClienteService {
         }
 
         if (!cambioNombre && corregidos == 0) {
-            log.debug("Edición de cliente sin cambios (cédula {})", cedula);
+            log.debug("Edición de cliente sin cambios (cédula {})", DatoSensible.cedula(cedula));
         }
         return new ResultadoEdicion(cliente, corregidos);
     }
@@ -121,7 +122,7 @@ public class ClienteService {
             .setParameter("cedula", cedula)
             .executeUpdate();
         log.info("Nombre corregido en {} gasto(s) ya registrados", filas);
-        log.debug("Corrección de nombre en gastos: cédula {}, {} fila(s)", cedula, filas);
+        log.debug("Corrección de nombre en gastos: cédula {}, {} fila(s)", DatoSensible.cedula(cedula), filas);
         return filas;
     }
     

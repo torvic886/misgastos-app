@@ -1,5 +1,6 @@
 package com.misgastos.controller;
 
+import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.util.Iconos;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -241,7 +242,7 @@ public class GestionBilleterosController {
 
 			log.debug("Billeteros cargados: {} registros", billeteros.size());
 		} catch (Exception e) {
-			mostrarError("Error al cargar datos", e.getMessage());
+			mostrarError("Error al cargar datos", CodigoError.texto(e));
 			log.error("No se pudieron cargar los billeteros", e);
 		}
 	}
@@ -325,7 +326,7 @@ public class GestionBilleterosController {
 			actualizarResumenPorFechas(fechaInicio, fechaFin);
 
 		} catch (Exception e) {
-			mostrarError("Error al buscar", e.getMessage());
+			mostrarError("Error al buscar", CodigoError.texto(e));
 			log.error("No se pudo buscar billeteros por rango de fechas", e);
 		}
 	}
@@ -389,7 +390,7 @@ public class GestionBilleterosController {
             log.error("No se pudo leer el Excel de billeteros", e);
             mostrarError("No se pudo leer el Excel",
                     "Revisa que el archivo no esté abierto en Excel y que tenga las columnas Fecha, Billeteros y Premios.\n\nMotivo: "
-                            + e.getMessage());
+                            + CodigoError.texto(e));
             return;
         }
 
@@ -416,7 +417,7 @@ public class GestionBilleterosController {
                     + BilleterosImportService.etiqueta(vista.mes()) + ".");
         } catch (Exception e) {
             log.error("No se pudo guardar la importación de billeteros", e);
-            mostrarError("No se pudo importar", "Motivo: " + e.getMessage());
+            mostrarError("No se pudo importar", "Motivo: " + CodigoError.texto(e));
         }
     }
 
@@ -457,7 +458,7 @@ public class GestionBilleterosController {
 
 				mostrarInfo("Éxito", "Registro eliminado correctamente");
 			} catch (Exception e) {
-				mostrarError("Error al eliminar", e.getMessage());
+				mostrarError("Error al eliminar", CodigoError.texto(e));
 				log.error("No se pudo eliminar el billetero {}", billetero.getId(), e);
 			}
 		}
@@ -489,7 +490,7 @@ public class GestionBilleterosController {
 			stage.showAndWait();
 
 		} catch (Exception e) {
-			mostrarError("Error al abrir modal", e.getMessage());
+			mostrarError("Error al abrir modal", CodigoError.texto(e));
 			log.error("No se pudo abrir el modal de billetero", e);
 		}
 	}

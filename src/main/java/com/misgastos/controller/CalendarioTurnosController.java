@@ -1,5 +1,6 @@
 package com.misgastos.controller;
 
+import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.util.AvisoExportacion;
 import com.misgastos.util.NombreArchivo;
 import com.misgastos.util.ColoresTurno;
@@ -182,7 +183,7 @@ public class CalendarioTurnosController {
         } catch (Exception e) {
             log.error("No se pudo abrir el ingreso de la semana", e);
             Alert alert = new Alert(Alert.AlertType.ERROR,
-                    e.getMessage() == null ? "Error inesperado" : e.getMessage());
+                    CodigoError.texto(e));
             alert.setTitle("Error al abrir la ventana");
             alert.setHeaderText(null);
             alert.showAndWait();
@@ -238,7 +239,7 @@ public class CalendarioTurnosController {
             log.error("No se pudo exportar el calendario a PDF", e);
             avisoExportacion(Alert.AlertType.ERROR, "No se pudo exportar",
                     "Revisa que el archivo no esté abierto en otro programa.\n\n"
-                            + (e.getMessage() == null ? "Error inesperado" : e.getMessage()));
+                            + CodigoError.texto(e));
         }
     }
 
@@ -269,7 +270,7 @@ public class CalendarioTurnosController {
             log.error("No se pudieron exportar los turnos a Excel", e);
             avisoExportacion(Alert.AlertType.ERROR, "No se pudo exportar",
                     "Revisa que el archivo no esté abierto en otro programa.\n\n"
-                            + (e.getMessage() == null ? "Error inesperado" : e.getMessage()));
+                            + CodigoError.texto(e));
         }
     }
 
@@ -363,7 +364,7 @@ public class CalendarioTurnosController {
         } catch (Exception e) {
             log.error("No se pudieron importar los turnos", e);
             avisoExportacion(Alert.AlertType.ERROR, "No se importó nada",
-                    "No se cambió ningún dato.\n\n" + (e.getMessage() == null ? "Error inesperado" : e.getMessage()));
+                    "No se cambió ningún dato.\n\n" + CodigoError.texto(e));
         }
     }
 
@@ -399,7 +400,7 @@ public class CalendarioTurnosController {
         } catch (Exception e) {
             log.error("No se pudo abrir editar este día", e);
             Alert alert = new Alert(Alert.AlertType.ERROR,
-                    e.getMessage() == null ? "Error inesperado" : e.getMessage());
+                    CodigoError.texto(e));
             alert.setTitle("Error al abrir la ventana");
             alert.setHeaderText(null);
             alert.showAndWait();
@@ -427,7 +428,7 @@ public class CalendarioTurnosController {
         } catch (Exception e) {
             log.error("No se pudo abrir el modal de editar un día", e);
             Alert alert = new Alert(Alert.AlertType.ERROR,
-                    e.getMessage() == null ? "Error inesperado" : e.getMessage());
+                    CodigoError.texto(e));
             alert.setTitle("Error al abrir la ventana");
             alert.setHeaderText(null);
             alert.showAndWait();
@@ -458,7 +459,7 @@ public class CalendarioTurnosController {
         } catch (Exception e) {
             log.error("No se pudo cargar el calendario", e);
             Alert alert = new Alert(Alert.AlertType.ERROR,
-                    e.getMessage() == null ? "Error inesperado" : e.getMessage());
+                    CodigoError.texto(e));
             alert.setTitle("Error al cargar el calendario");
             alert.setHeaderText(null);
             alert.showAndWait();
@@ -878,7 +879,7 @@ public class CalendarioTurnosController {
         } catch (Exception e) {
             log.error("No se pudo borrar el rango", e);
             avisoExportacion(Alert.AlertType.ERROR, "No se pudo borrar",
-                    e.getMessage() == null ? "Revisa las fechas." : e.getMessage());
+                    CodigoError.texto(e));
         }
     }
     

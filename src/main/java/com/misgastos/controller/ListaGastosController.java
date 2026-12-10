@@ -1,5 +1,6 @@
 package com.misgastos.controller;
 
+import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.util.AvisoExportacion;
 import com.misgastos.util.NombreArchivo;
 import com.misgastos.model.Gasto;
@@ -390,7 +391,7 @@ public class ListaGastosController {
         } catch (Exception e) {
         	log.error("No se pudo exportar la lista de gastos a Excel", e);
             mostrarAlerta("Error",
-                "No se pudo exportar el archivo:\n" + e.getMessage(),
+                "No se pudo exportar el archivo:\n" + CodigoError.texto(e),
                 Alert.AlertType.ERROR);
         }
     }

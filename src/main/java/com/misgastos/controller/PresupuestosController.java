@@ -1,5 +1,6 @@
 package com.misgastos.controller;
 
+import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.service.PresupuestoService;
 import com.misgastos.service.PresupuestoService.EstadoPresupuesto;
 import javafx.beans.property.SimpleStringProperty;
@@ -111,7 +112,7 @@ public class PresupuestosController {
             recargar();
         } catch (Exception e) {
         	log.error("No se pudo fijar el tope de la categoría {}", fila.categoriaId(), e);
-            alerta(Alert.AlertType.ERROR, "No se pudo guardar", "Motivo: " + e.getMessage());
+            alerta(Alert.AlertType.ERROR, "No se pudo guardar", "Motivo: " + CodigoError.texto(e));
         }
     }
 
@@ -131,7 +132,7 @@ public class PresupuestosController {
             recargar();
         } catch (Exception e) {
         	log.error("No se pudo quitar el tope de la categoría {}", fila.categoriaId(), e);
-            alerta(Alert.AlertType.ERROR, "No se pudo quitar", "Motivo: " + e.getMessage());
+            alerta(Alert.AlertType.ERROR, "No se pudo quitar", "Motivo: " + CodigoError.texto(e));
         }
     }
 

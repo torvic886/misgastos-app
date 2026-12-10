@@ -31,7 +31,7 @@
 | [ContadoresController](../../src/main/java/com/misgastos/controller/ContadoresController.java) | Lecturas | Captura y muestra lecturas | FilaContador, Lectura, SelectorFecha, Maquina, LecturaService, MaquinaService, CopiarTabla |
 | [CorregirDatosController](../../src/main/java/com/misgastos/controller/CorregirDatosController.java) | Clientes | Previsualiza y aplica correcciones | CorreccionDatosService |
 | [DashboardController](../../src/main/java/com/misgastos/controller/DashboardController.java) | Infra | Enruta pantallas y aplica permisos; los permisos de acción no tienen botón ni mantienen visible un grupo del menú. Presentación: grupos del menú plegables (`configurarGruposPlegables`, `actualizarGrupos`; los botones ocultos por rol siguen ocultos), búsqueda rápida Ctrl + K (`abrirBusquedaRapida`, que usa `fire()` del botón del menú) y barra superior con reloj de un solo `Timeline` (`iniciarReloj` / `detenerReloj`) e indicador «Sesión activa» (`actualizarIndicadorSesion`, usuario existente y activo) | SesionRecordadaService, UsuarioService, Usuario, Ventana |
-| [DiagnosticoController](../../src/main/java/com/misgastos/controller/DiagnosticoController.java) | Infra | Explora registros de diagnóstico | ArchivoLog, EntradaLog, FiltroLogs, LectorLogs, PaginaLogs, SelectorFecha |
+| [DiagnosticoController](../../src/main/java/com/misgastos/controller/DiagnosticoController.java) | Infra | Explora registros de diagnóstico, con la columna «Usuario · pantalla» | ArchivoLog, EntradaLog, FiltroLogs, LectorLogs, PaginaLogs, SelectorFecha |
 | [GestionBilleterosController](../../src/main/java/com/misgastos/controller/GestionBilleterosController.java) | Maquinas | Mantiene e importa billeteros | Billetero, BilleteroService, CopiarTabla, SelectorFecha, BilleterosImportService |
 | [GestionMaquinasController](../../src/main/java/com/misgastos/controller/GestionMaquinasController.java) | Maquinas | Mantiene e intercambia máquinas | Lectura, Maquina, LecturaService, MaquinaService, CopiarTabla, SelectorFecha, MaquinaImportService, MaquinaExportService |
 | [GestionTurnosController](../../src/main/java/com/misgastos/controller/GestionTurnosController.java) | Turnos | Mantiene catálogos de programación; pestaña «Reparto», que se recalcula al elegirla | Empleado, EmpleadoService, Turno, TurnoService, Festivo, Novedad, TipoNovedad, NovedadService |
@@ -72,9 +72,14 @@
 | Componente | Módulo | Responsabilidad | Referencias internas |
 |---|---|---|---|
 | [ArchivoLog](../../src/main/java/com/misgastos/diagnostico/ArchivoLog.java) · record | Infra | Describe un archivo de registro | — |
-| [EntradaLog](../../src/main/java/com/misgastos/diagnostico/EntradaLog.java) · record | Infra | Representa una entrada de registro | — |
+| [EntradaLog](../../src/main/java/com/misgastos/diagnostico/EntradaLog.java) · record | Infra | Representa una entrada de registro, con `contexto` (usuario · pantalla) | — |
 | [FiltroLogs](../../src/main/java/com/misgastos/diagnostico/FiltroLogs.java) · record | Infra | Define criterios de diagnóstico | — |
-| [LectorLogs](../../src/main/java/com/misgastos/diagnostico/LectorLogs.java) | Infra | Lee, filtra y pagina registros | ArchivoLog, PaginaLogs, FiltroLogs, EntradaLog |
+| [LectorLogs](../../src/main/java/com/misgastos/diagnostico/LectorLogs.java) | Infra | Lee, filtra y pagina registros; separa «{usuario · pantalla}» de cada línea (opcional, para leer también las viejas) y lo incluye en la búsqueda (DEC-024) | ArchivoLog, PaginaLogs, FiltroLogs, EntradaLog |
+| [ContextoLog](../../src/main/java/com/misgastos/diagnostico/ContextoLog.java) | Infra | Usuario y pantalla actuales para el registro; lo fijan SesionActual, DashboardController.establecerBotonActivo y el cierre de sesión (DEC-024) | — |
+| [ConvertidorContexto](../../src/main/java/com/misgastos/diagnostico/ConvertidorContexto.java) | Infra | `%contexto` de Logback: escribe «{usuario · pantalla} » | ContextoLog |
+| [ConvertidorCodigo](../../src/main/java/com/misgastos/diagnostico/ConvertidorCodigo.java) | Infra | `%codigo` de Logback: antepone «[E-XXXXX] » a cada ERROR con excepción | CodigoError |
+| [CodigoError](../../src/main/java/com/misgastos/diagnostico/CodigoError.java) | Infra | Texto para el usuario cuando algo falla: el mensaje de validación de la app tal cual o un texto claro con el código del registro; registra el error si nadie lo había hecho (DEC-024) | ModoSoloConsulta |
+| [DatoSensible](../../src/main/java/com/misgastos/diagnostico/DatoSensible.java) | Infra | Enmascara cédulas y textos que podrían ser claves antes de escribirlos en el registro (DT-008) | — |
 | [PaginaLogs](../../src/main/java/com/misgastos/diagnostico/PaginaLogs.java) · record | Infra | Agrupa resultados paginados | EntradaLog |
 
 ## licencia
@@ -204,7 +209,7 @@
 | [RepartoTurnosService](../../src/main/java/com/misgastos/service/RepartoTurnosService.java) | Turnos | Indicador de reparto parejo (solo lectura): cuenta por persona turnos, domingos, festivos, horas y último domingo libre (hasta un año atrás); los días con novedad que impide trabajar no cuentan | ProgramacionRepository, DescansoRepository, NovedadRepository, FestivoService, EmpleadoService |
 | [ReporteBilleteroService](../../src/main/java/com/misgastos/service/ReporteBilleteroService.java) | Reportes | Agrega diferencias, gastos y utilidad | Billetero, BilleteroRepository, GastoRepository |
 | [ReporteService](../../src/main/java/com/misgastos/service/ReporteService.java) | Reportes | Exporta listados de gastos | Gasto, Diseno, ExcelEstilo, HojaExcel, PdfEstilo, GastoService |
-| [SesionActual](../../src/main/java/com/misgastos/service/SesionActual.java) | Seguridad | Conserva el usuario de la sesión | — |
+| [SesionActual](../../src/main/java/com/misgastos/service/SesionActual.java) | Seguridad | Conserva el usuario de la sesión y lo pasa al registro (ContextoLog) | ContextoLog |
 | [SesionRecordadaService](../../src/main/java/com/misgastos/service/SesionRecordadaService.java) | Seguridad | Gestiona el recuerdo, la caducidad y la revocación de sesión | SesionRecordada, SesionRecordadaRepository |
 | [TurnoService](../../src/main/java/com/misgastos/service/TurnoService.java) | Turnos | Mantiene turnos, cupos, refuerzo de recaudo y vigencia | Turno, EncargadaSemanaRepository, ProgramacionRepository, TurnoRepository, AuditoriaService |
 | [TurnosBorradoService](../../src/main/java/com/misgastos/service/TurnosBorradoService.java) | Turnos | Borra programación del período | Descanso, EncargadaSemana, Programacion, DescansoRepository, EncargadaSemanaRepository, ProgramacionRepository, AuditoriaService |

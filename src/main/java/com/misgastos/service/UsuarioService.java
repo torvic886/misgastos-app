@@ -1,5 +1,6 @@
 package com.misgastos.service;
 
+import com.misgastos.diagnostico.DatoSensible;
 import com.misgastos.model.Usuario;
 import com.misgastos.model.Rol;
 import com.misgastos.repository.UsuarioRepository;
@@ -308,7 +309,8 @@ public class UsuarioService {
         
         if (usuario.isEmpty()) {
             log.warn("Inicio de sesión fallido: el usuario no existe");
-            log.debug("Usuario inexistente al iniciar sesión: '{}'", username);
+            // Puede ser una contraseña escrita en el campo de usuario: no se guarda completo (DT-008)
+            log.debug("Usuario inexistente al iniciar sesión: '{}'", DatoSensible.texto(username));
         } else {
             log.warn("Inicio de sesión fallido: el usuario está inactivo");
             log.debug("Usuario inactivo al iniciar sesión: '{}'", username);

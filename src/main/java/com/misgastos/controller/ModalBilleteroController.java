@@ -1,5 +1,6 @@
 package com.misgastos.controller;
 
+import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.model.Billetero;
 import com.misgastos.service.BilleteroService;
 import com.misgastos.util.SelectorFecha;
@@ -265,7 +266,7 @@ public class ModalBilleteroController {
             cerrarModal();
             
         } catch (Exception e) {
-            mostrarError("Error al guardar: " + e.getMessage());
+            mostrarError("Error al guardar: " + CodigoError.texto(e));
             log.error("No se pudo guardar el billetero", e);
         }
     }

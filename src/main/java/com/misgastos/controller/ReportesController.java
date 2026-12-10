@@ -1,5 +1,6 @@
 package com.misgastos.controller;
 
+import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.service.ReporteService;
 import com.misgastos.util.SelectorFecha;
 
@@ -49,7 +50,7 @@ public class ReportesController {
             }
         } catch (Exception e) {
         	log.error("No se pudo exportar el reporte de todos los gastos a Excel", e);
-            mostrarAlerta("Error", "No se pudo exportar el reporte Excel: " + e.getMessage(), Alert.AlertType.ERROR);
+            mostrarAlerta("Error", "No se pudo exportar el reporte Excel: " + CodigoError.texto(e), Alert.AlertType.ERROR);
         }
     }
     
@@ -63,7 +64,7 @@ public class ReportesController {
             }
         } catch (Exception e) {
         	log.error("No se pudo exportar el reporte de todos los gastos a PDF", e);
-            mostrarAlerta("Error", "No se pudo exportar el reporte PDF: " + e.getMessage(), Alert.AlertType.ERROR);
+            mostrarAlerta("Error", "No se pudo exportar el reporte PDF: " + CodigoError.texto(e), Alert.AlertType.ERROR);
         }
     }
 
@@ -86,7 +87,7 @@ public class ReportesController {
             }
         } catch (Exception e) {
         	log.error("No se pudo exportar el reporte por fechas {} a {} a Excel", inicio, fin, e);
-            mostrarAlerta("Error", "No se pudo exportar el reporte Excel: " + e.getMessage(), Alert.AlertType.ERROR);
+            mostrarAlerta("Error", "No se pudo exportar el reporte Excel: " + CodigoError.texto(e), Alert.AlertType.ERROR);
         }
     }
     
@@ -107,7 +108,7 @@ public class ReportesController {
             }
         } catch (Exception e) {
         	log.error("No se pudo exportar el reporte por fechas {} a {} a PDF", inicio, fin, e);
-            mostrarAlerta("Error", "No se pudo exportar el reporte PDF: " + e.getMessage(), Alert.AlertType.ERROR);
+            mostrarAlerta("Error", "No se pudo exportar el reporte PDF: " + CodigoError.texto(e), Alert.AlertType.ERROR);
         }
     }
 

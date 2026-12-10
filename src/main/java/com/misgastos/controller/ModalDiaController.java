@@ -1,5 +1,6 @@
 package com.misgastos.controller;
 
+import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.model.Programacion;
 import com.misgastos.service.ProgramacionService;
 import javafx.fxml.FXML;
@@ -126,7 +127,7 @@ public class ModalDiaController {
             log.info(cambio ? "Horas del día guardadas" : "Horas del día sin cambios");
             terminar();
         } catch (Exception e) {
-            mostrarError(e.getMessage());
+            mostrarError(CodigoError.texto(e));
             log.error("No se pudieron guardar las horas del día", e);
         }
     }
@@ -146,7 +147,7 @@ public class ModalDiaController {
             log.info(cambio ? "Horas del día restablecidas" : "El día ya tenía el horario del turno");
             terminar();
         } catch (Exception e) {
-            mostrarError(e.getMessage());
+            mostrarError(CodigoError.texto(e));
             log.error("No se pudieron restablecer las horas del día", e);
         }
     }

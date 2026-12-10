@@ -1,5 +1,6 @@
 package com.misgastos.controller;
 
+import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.model.HorarioEspecial;
 import com.misgastos.model.TipoDiaHorario;
 import com.misgastos.model.Turno;
@@ -374,7 +375,7 @@ public class ModalTurnoController {
             }
             cerrar();
         } catch (Exception e) {
-            mostrarError(e.getMessage());
+            mostrarError(CodigoError.texto(e));
             log.error("No se pudo guardar el turno", e);
         }
     }
@@ -428,7 +429,7 @@ public class ModalTurnoController {
             log.error("No se pudo actualizar el horario en las semanas programadas", e);
             Alert error = new Alert(Alert.AlertType.WARNING,
                     "El turno se guardó, pero no se pudo actualizar el horario en las semanas programadas: "
-                            + e.getMessage());
+                            + CodigoError.texto(e));
             error.setHeaderText(null);
             error.showAndWait();
         }

@@ -1,5 +1,6 @@
 package com.misgastos.controller;
 
+import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.model.Empleado;
 import com.misgastos.model.Novedad;
 import com.misgastos.model.TipoNovedad;
@@ -221,7 +222,7 @@ public class ModalNovedadController {
             }
             cerrar();
         } catch (Exception e) {
-            mostrarError(e.getMessage());
+            mostrarError(CodigoError.texto(e));
             log.error("No se pudo guardar la novedad", e);
         }
     }

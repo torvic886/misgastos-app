@@ -1,5 +1,6 @@
 package com.misgastos.controller;
 
+import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.model.Categoria;
 import com.misgastos.model.Gasto;
 import com.misgastos.model.Subcategoria;
@@ -497,7 +498,7 @@ public class BuscarEditarGastosController {
                     return gasto;
                 } catch (Exception e) {
                 	log.error("No se pudo actualizar el gasto", e);
-                	mostrarAlerta("Error", "Error al guardar: " + e.getMessage(), Alert.AlertType.ERROR);
+                	mostrarAlerta("Error", "Error al guardar: " + CodigoError.texto(e), Alert.AlertType.ERROR);
                     return null;
                 }
             }

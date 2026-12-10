@@ -251,7 +251,7 @@ public class ProgramacionService {
 			}
 		}
 		if (otra == null || !otra.vigenteEn(lunes) || !otra.vigenteEn(lunes.plusDays(6))) {
-			log.debug("Aviso E omitido para {}: no hay otra encargada vigente toda la semana", e.getNombre());
+			log.debug("Aviso E omitido para empleado #{}: no hay otra encargada vigente toda la semana", e.getId());
 			return;
 		}
 		Long otraId = otra.getId();
@@ -272,7 +272,7 @@ public class ProgramacionService {
 			}
 		}
 		if (vistas < 7) {
-			log.debug("Aviso E omitido para {}: la semana de {} está incompleta", e.getNombre(), otra.getNombre());
+			log.debug("Aviso E omitido para empleado #{}: la semana de #{} está incompleta", e.getId(), otra.getId());
 			return;
 		}
 		LocalDate domingo = lunes.plusDays(6);
@@ -282,7 +282,7 @@ public class ProgramacionService {
 			return;
 		}
 		if (otraDomingo) {
-			log.debug("Aviso E omitido para {}: {} ya descansa el domingo", e.getNombre(), otra.getNombre());
+			log.debug("Aviso E omitido para empleado #{}: #{} ya descansa el domingo", e.getId(), otra.getId());
 			return;
 		}
 		// Las dos sin descanso: decide el último domingo descansado (mismo criterio del
@@ -295,7 +295,7 @@ public class ProgramacionService {
 		String motivo = "(último domingo descansado: " + e.getNombre() + " " + textoUltimoDomingo(hMia) + "; "
 				+ otra.getNombre() + " " + textoUltimoDomingo(hOtra) + (empate ? "; empate: se sugiere por orden" : "")
 				+ ")";
-		log.debug("Aviso E {} vs {}: sugerida={}", e.getNombre(), otra.getNombre(), ella);
+		log.debug("Aviso E empleado #{} vs #{}: sugerida={}", e.getId(), otra.getId(), ella);
 		if (ella) {
 			avisos.add(new Aviso(domingo,
 					"Ninguna encargada descansa esta semana: según el historial le toca a " + e.getNombre()
@@ -981,7 +981,7 @@ public class ProgramacionService {
 		for (Empleado e : vigentes) {
 			for (int d = 0; d < 7; d++) {
 				if (filas.get(e.getId())[d] == null) {
-					log.debug("Intercambio omitido: celda vacía de {} el día {}", e.getNombre(), d);
+					log.debug("Intercambio omitido: celda vacía de empleado #{} el día {}", e.getId(), d);
 					return sinIntercambio(
 							"La semana está incompleta: complete todas las celdas antes de sugerir el intercambio.");
 				}
@@ -1058,7 +1058,7 @@ public class ProgramacionService {
 					enc = c;
 				}
 			}
-			log.debug("Intercambio: las dos encargadas sin descanso, el historial elige a {}", enc.getNombre());
+			log.debug("Intercambio: las dos encargadas sin descanso, el historial elige a empleado #{}", enc.getId());
 		}
 
 		int x = diasSobrantes.get(0);
@@ -1092,8 +1092,8 @@ public class ProgramacionService {
 				nuevoX = turnoRotX;
 			}
 		}
-		log.debug("Intercambio propuesto en la semana del {}: {} y {}, día sobrante {}", lunes, enc.getNombre(),
-				rot.getNombre(), diaX);
+		log.debug("Intercambio propuesto en la semana del {}: empleados #{} y #{}, día sobrante {}", lunes, enc.getId(),
+				rot.getId(), diaX);
 		return new ResultadoIntercambio(
 				new IntercambioDescanso(enc.getId(), rot.getId(), diaX, domingo, nuevoX, turnoEncDomingo), "");
 	}

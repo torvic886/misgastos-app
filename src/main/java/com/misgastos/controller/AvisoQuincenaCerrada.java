@@ -1,5 +1,6 @@
 package com.misgastos.controller;
 
+import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.service.ImpactoNominaService;
 import java.time.LocalDate;
 import java.util.Collection;
@@ -65,8 +66,7 @@ final class AvisoQuincenaCerrada {
         Alert alerta = new Alert(Alert.AlertType.WARNING, null, guardar, volver);
         alerta.setTitle("Copia de seguridad");
         alerta.setHeaderText("No se pudo hacer la copia de seguridad antes del cambio");
-        alerta.setContentText("Motivo: " + (error.getMessage() == null ? error.getClass().getSimpleName()
-                : error.getMessage())
+        alerta.setContentText("Motivo: " + CodigoError.texto(error)
                 + "\n\nPuedes no guardar y revisar el espacio del disco, o guardar sin copia.");
         Optional<ButtonType> r = alerta.showAndWait();
         return r.isPresent() && r.get() == guardar;

@@ -1,5 +1,6 @@
 package com.misgastos.controller;
 
+import com.misgastos.diagnostico.CodigoError;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.scene.control.Alert;
@@ -88,7 +89,7 @@ public final class ClaveRespaldo {
                     return true;
                 } catch (Exception e) {
                     log.error("No se pudo guardar la clave de respaldo", e);
-                    alerta(ventana, Alert.AlertType.ERROR, "No se pudo guardar la clave", e.getMessage());
+                    alerta(ventana, Alert.AlertType.ERROR, "No se pudo guardar la clave", CodigoError.texto(e));
                     return false;
                 }
             }
@@ -141,7 +142,7 @@ public final class ClaveRespaldo {
                 }
             } catch (Exception e) {
                 log.error("No se pudo verificar la clave de respaldo", e);
-                alerta(ventana, Alert.AlertType.ERROR, "Error", e.getMessage());
+                alerta(ventana, Alert.AlertType.ERROR, "Error", CodigoError.texto(e));
                 return false;
             }
             intentos++;

@@ -137,7 +137,7 @@
 - **Pruebas sintéticas:** Datos sintéticos trazables en perfiles ordinario/dev, dos cuentas locales y revocación.
 - **Dependencias:** DT-001/015/019.
 - **Decisión pendiente:** Sin nuevo acuerdo funcional registrado; coordinar DEC-009.
-- **Implementación:** abierta, sin evidencia de corrección.
+- **Implementación:** parcial 2026-12-10 ([DEC-024](10_DECISIONES.md), [TASK-012](11_PLAN_MEJORAS.md#task-012)): el registro ya no escribe cédulas completas (`DatoSensible.cedula` en GastoService y ClienteService), ni nombres de empleados (ProgramacionService, ModalSemanaController) ni el usuario completo de un inicio de sesión fallido; prueba sintética en `RegistroContextoTest`. Siguen abiertos la credencial compartida de V5, la sesión recordada y los permisos de archivos.
 
 ### DT-009
 

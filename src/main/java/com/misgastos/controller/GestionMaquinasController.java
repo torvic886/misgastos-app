@@ -1,5 +1,6 @@
 package com.misgastos.controller;
 
+import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.util.AvisoExportacion;
 import com.misgastos.util.NombreArchivo;
 import com.misgastos.model.Lectura;
@@ -194,7 +195,7 @@ public class GestionMaquinasController {
 
             log.debug("Máquinas cargadas: {} activas, {} de baja", activas.size(), bajas.size());
         } catch (Exception e) {
-            mostrarError("Error al cargar datos", e.getMessage());
+            mostrarError("Error al cargar datos", CodigoError.texto(e));
             log.error("No se pudieron cargar las máquinas", e);
         }
     }
@@ -263,7 +264,7 @@ public class GestionMaquinasController {
         } catch (Exception e) {
             log.error("No se pudo leer el Excel de máquinas: {}", archivo.getName(), e);
             mostrarError("No se pudo leer el archivo",
-                "Revisa que sea un Excel válido y que no esté abierto en otro programa.\n\n" + e.getMessage());
+                "Revisa que sea un Excel válido y que no esté abierto en otro programa.\n\n" + CodigoError.texto(e));
             return;
         }
 
@@ -417,7 +418,7 @@ public class GestionMaquinasController {
             cargarDatos();
         } catch (Exception e) {
             log.error("No se pudo cambiar la fecha de alta", e);
-            mostrarError("No se pudo cambiar la fecha", e.getMessage());
+            mostrarError("No se pudo cambiar la fecha", CodigoError.texto(e));
         }
     }
 
@@ -463,7 +464,7 @@ public class GestionMaquinasController {
                 maquinaService.darDeBaja(maquina.getId(), dpFecha.getValue(), txtMotivo.getText());
                 cargarDatos();
             } catch (Exception e) {
-                mostrarError("Error al dar de baja", e.getMessage());
+                mostrarError("Error al dar de baja", CodigoError.texto(e));
                 log.error("No se pudo dar de baja la máquina {}", maquina.getId(), e);
             }
         }
@@ -482,7 +483,7 @@ public class GestionMaquinasController {
                 maquinaService.reactivar(maquina.getId());
                 cargarDatos();
             } catch (Exception e) {
-                mostrarError("Error al reactivar", e.getMessage());
+                mostrarError("Error al reactivar", CodigoError.texto(e));
                 log.error("No se pudo reactivar la máquina {}", maquina.getId(), e);
             }
         }
@@ -505,7 +506,7 @@ public class GestionMaquinasController {
                 maquinaService.eliminarDefinitivamente(maquina.getId());
                 cargarDatos();
             } catch (Exception e) {
-                mostrarError("Error al eliminar", e.getMessage());
+                mostrarError("Error al eliminar", CodigoError.texto(e));
                 log.error("No se pudo eliminar la máquina {}", maquina.getId(), e);
             }
         }
@@ -535,7 +536,7 @@ public class GestionMaquinasController {
             stage.showAndWait();
 
         } catch (Exception e) {
-            mostrarError("Error al abrir la ventana", e.getMessage());
+            mostrarError("Error al abrir la ventana", CodigoError.texto(e));
             log.error("No se pudo abrir el modal de máquina", e);
         }
     }
@@ -554,7 +555,7 @@ public class GestionMaquinasController {
         } catch (Exception e) {
             log.error("No se pudieron exportar las máquinas a Excel", e);
             mostrarError("No se pudo exportar",
-                    "Revisa que el archivo no esté abierto en otro programa.\n\n" + e.getMessage());
+                    "Revisa que el archivo no esté abierto en otro programa.\n\n" + CodigoError.texto(e));
         }
     }
 
@@ -708,7 +709,7 @@ public class GestionMaquinasController {
                 maquinaService.darDeBaja(m.getId(), fecha, motivo);
                 hechas++;
             } catch (Exception e) {
-                errores.add("Código " + m.getCodigo() + ": " + e.getMessage());
+                errores.add("Código " + m.getCodigo() + ": " + CodigoError.texto(e));
                 log.error("No se pudo dar de baja la máquina {}", m.getId(), e);
             }
         }
@@ -748,7 +749,7 @@ public class GestionMaquinasController {
                 maquinaService.eliminarDefinitivamente(m.getId());
                 hechas++;
             } catch (Exception e) {
-                errores.add("Código " + m.getCodigo() + ": " + e.getMessage());
+                errores.add("Código " + m.getCodigo() + ": " + CodigoError.texto(e));
                 log.error("No se pudo eliminar la máquina {}", m.getId(), e);
             }
         }

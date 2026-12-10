@@ -1,5 +1,6 @@
 package com.misgastos.controller;
 
+import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.util.AvisoExportacion;
 import com.misgastos.util.NombreArchivo;
 import com.misgastos.model.Categoria;
@@ -346,7 +347,7 @@ public class ConsultaTotalesController {
         } catch (Exception e) {
             ultimoResultado = null; // la consulta falló: no se exporta el resultado anterior
         	log.error("No se pudo hacer la consulta de totales", e);
-            mostrarAlerta("Error", "No se pudo hacer la consulta:\n" + e.getMessage());
+            mostrarAlerta("Error", "No se pudo hacer la consulta:\n" + CodigoError.texto(e));
         }
     }
 
@@ -554,7 +555,7 @@ public class ConsultaTotalesController {
         } catch (Exception e) {
         	log.error("No se pudo exportar la consulta a Excel", e);
             mostrarAlerta("No se pudo guardar",
-                    "Si tienes ese archivo abierto en Excel, ciérralo e inténtalo de nuevo.\n\nMotivo: " + e.getMessage());
+                    "Si tienes ese archivo abierto en Excel, ciérralo e inténtalo de nuevo.\n\nMotivo: " + CodigoError.texto(e));
         }
     }
 

@@ -1,5 +1,6 @@
 package com.misgastos.controller;
 
+import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.model.Maquina;
 import com.misgastos.service.MaquinaService;
 import com.misgastos.util.SelectorFecha;
@@ -288,7 +289,7 @@ public class ModalMaquinaController {
             cerrarModal();
 
         } catch (Exception e) {
-            mostrarError(e.getMessage());
+            mostrarError(CodigoError.texto(e));
             log.error("No se pudo guardar la máquina", e);
         }
     }

@@ -1,5 +1,6 @@
 package com.misgastos.controller;
 
+import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.util.Iconos;
 import com.misgastos.model.Empleado;
 import com.misgastos.service.EmpleadoService;
@@ -226,7 +227,7 @@ public class GestionTurnosController {
             log.debug("Empleados cargados: {}", empleados.size());
         } catch (Exception e) {
             log.error("No se pudieron cargar los empleados", e);
-            mostrarError("Error al cargar", e.getMessage());
+            mostrarError("Error al cargar", CodigoError.texto(e));
         }
     }
 
@@ -266,7 +267,7 @@ public class GestionTurnosController {
             cargarEmpleados();
         } catch (Exception e) {
             log.error("No se pudo eliminar el empleado {}", seleccionado.getId(), e);
-            mostrarError("No se pudo eliminar", e.getMessage());
+            mostrarError("No se pudo eliminar", CodigoError.texto(e));
         }
     }
 
@@ -301,7 +302,7 @@ public class GestionTurnosController {
             stage.showAndWait();
         } catch (Exception e) {
             log.error("No se pudo abrir el modal de empleado", e);
-            mostrarError("Error al abrir la ventana", e.getMessage());
+            mostrarError("Error al abrir la ventana", CodigoError.texto(e));
         }
     }
 
@@ -386,7 +387,7 @@ public class GestionTurnosController {
             log.debug("Festivos cargados: {}", festivos.size());
         } catch (Exception e) {
             log.error("No se pudieron cargar los festivos", e);
-            mostrarError("Error al cargar", e.getMessage());
+            mostrarError("Error al cargar", CodigoError.texto(e));
         }
     }
 
@@ -447,7 +448,7 @@ public class GestionTurnosController {
             cargarFestivos();
         } catch (Exception e) {
             log.error("No se pudieron generar los festivos", e);
-            mostrarError("No se pudieron generar", e.getMessage());
+            mostrarError("No se pudieron generar", CodigoError.texto(e));
             cargarFestivos();
         }
     }
@@ -466,7 +467,7 @@ public class GestionTurnosController {
             cargarFestivos();
         } catch (Exception e) {
             log.error("No se pudo eliminar el festivo {}", festivo.getId(), e);
-            mostrarError("No se pudo eliminar", e.getMessage());
+            mostrarError("No se pudo eliminar", CodigoError.texto(e));
         }
     }
 
@@ -489,7 +490,7 @@ public class GestionTurnosController {
             stage.showAndWait();
         } catch (Exception e) {
             log.error("No se pudo abrir el modal de festivo", e);
-            mostrarError("Error al abrir la ventana", e.getMessage());
+            mostrarError("Error al abrir la ventana", CodigoError.texto(e));
         }
     }
 
@@ -600,7 +601,7 @@ colTurDomingo.setCellValueFactory(c ->
             log.debug("Turnos cargados: {}", turnos.size());
         } catch (Exception e) {
             log.error("No se pudieron cargar los turnos", e);
-            mostrarError("Error al cargar", e.getMessage());
+            mostrarError("Error al cargar", CodigoError.texto(e));
         }
     }
 
@@ -645,7 +646,7 @@ colTurDomingo.setCellValueFactory(c ->
             cargarTurnos();
         } catch (Exception e) {
             log.error("No se pudo eliminar el turno {}", turno.getId(), e);
-            mostrarError("No se pudo eliminar", e.getMessage());
+            mostrarError("No se pudo eliminar", CodigoError.texto(e));
         }
     }
 
@@ -659,7 +660,7 @@ colTurDomingo.setCellValueFactory(c ->
             cargarTurnos();
         } catch (Exception e) {
             log.error("No se pudo cambiar el estado del turno {}", turno.getId(), e);
-            mostrarError("No se pudo cambiar el estado", e.getMessage());
+            mostrarError("No se pudo cambiar el estado", CodigoError.texto(e));
         }
     }
 
@@ -682,7 +683,7 @@ colTurDomingo.setCellValueFactory(c ->
             stage.showAndWait();
         } catch (Exception e) {
             log.error("No se pudo abrir el modal de turno", e);
-            mostrarError("Error al abrir la ventana", e.getMessage());
+            mostrarError("Error al abrir la ventana", CodigoError.texto(e));
         }
     }
 
@@ -778,7 +779,7 @@ colTurDomingo.setCellValueFactory(c ->
             log.debug("Novedades cargadas: {}", novedades.size());
         } catch (Exception e) {
             log.error("No se pudieron cargar las novedades", e);
-            mostrarError("Error al cargar", e.getMessage());
+            mostrarError("Error al cargar", CodigoError.texto(e));
         }
     }
 
@@ -824,7 +825,7 @@ colTurDomingo.setCellValueFactory(c ->
             cargarNovedades();
         } catch (Exception e) {
             log.error("No se pudo eliminar la novedad {}", novedad.getId(), e);
-            mostrarError("No se pudo eliminar", e.getMessage());
+            mostrarError("No se pudo eliminar", CodigoError.texto(e));
         }
     }
 
@@ -847,7 +848,7 @@ colTurDomingo.setCellValueFactory(c ->
             stage.showAndWait();
         } catch (Exception e) {
             log.error("No se pudo abrir el modal de novedad", e);
-            mostrarError("Error al abrir la ventana", e.getMessage());
+            mostrarError("Error al abrir la ventana", CodigoError.texto(e));
         }
     }
     

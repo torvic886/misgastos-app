@@ -1,5 +1,6 @@
 package com.misgastos.controller;
 
+import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.util.AvisoExportacion;
 import com.misgastos.util.NombreArchivo;
 import com.misgastos.model.Categoria;
@@ -614,7 +615,7 @@ public class InformesController {
 
 		} catch (Exception e) {
 			log.error("No se pudo generar el informe '{}'", tipoInforme, e);
-			mostrarAlerta("Error", "No se pudo generar el informe:\n" + e.getMessage(), Alert.AlertType.ERROR);
+			mostrarAlerta("Error", "No se pudo generar el informe:\n" + CodigoError.texto(e), Alert.AlertType.ERROR);
 		}
 	}
 
@@ -716,7 +717,7 @@ public class InformesController {
 			}
 		} catch (Exception e) {
 			log.error("No se pudo exportar el informe a PDF", e);
-			mostrarAlerta("Error", "No se pudo exportar el PDF:\n" + e.getMessage(), Alert.AlertType.ERROR);
+			mostrarAlerta("Error", "No se pudo exportar el PDF:\n" + CodigoError.texto(e), Alert.AlertType.ERROR);
 		}
 	}
 
@@ -791,7 +792,7 @@ public class InformesController {
 			}
 		} catch (Exception e) {
 			log.error("No se pudo exportar el informe a Excel", e);
-			mostrarAlerta("Error", "No se pudo exportar el Excel:\n" + e.getMessage(), Alert.AlertType.ERROR);
+			mostrarAlerta("Error", "No se pudo exportar el Excel:\n" + CodigoError.texto(e), Alert.AlertType.ERROR);
 		}
 	}
 

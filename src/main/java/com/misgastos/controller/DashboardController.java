@@ -468,6 +468,9 @@ public class DashboardController {
         }
 
         botonActivo = nuevoBotonActivo;
+        // Pantalla actual en cada línea del registro (DEC-023, ContextoLog)
+        com.misgastos.diagnostico.ContextoLog.pantalla(
+                nuevoBotonActivo == null ? null : nuevoBotonActivo.getText());
     }
 
     private boolean esAdministrador() {
@@ -1049,6 +1052,9 @@ public class DashboardController {
                 sesionService.eliminarSesion(usuarioOpt.get().getId());
                 log.debug("Sesión 'Recordarme' eliminada para el usuario '{}'", this.username);
             }
+
+            // Desde aquí el registro ya no lleva usuario ni pantalla
+            com.misgastos.diagnostico.ContextoLog.cerrarSesion();
 
             // Cargar vista de Login
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/login.fxml"));

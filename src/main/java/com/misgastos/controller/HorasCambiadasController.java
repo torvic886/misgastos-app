@@ -1,5 +1,6 @@
 package com.misgastos.controller;
 
+import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.service.HorasCambiadasService;
 import com.misgastos.service.HorasCambiadasService.HoraCambiada;
 import java.time.LocalDate;
@@ -136,7 +137,7 @@ public class HorasCambiadasController {
         } catch (Exception e) {
             log.error("No se pudo calcular el reporte de horas cambiadas", e);
             tabla.getItems().clear();
-            lblResumen.setText("No se pudo calcular el reporte: " + e.getMessage());
+            lblResumen.setText("No se pudo calcular el reporte: " + CodigoError.texto(e));
         }
     }
 

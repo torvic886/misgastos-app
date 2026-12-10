@@ -1,5 +1,6 @@
 package com.misgastos.controller;
 
+import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.service.CalculadoraRecibo.Resultado;
 import com.misgastos.service.ReciboService;
 import com.misgastos.service.ReciboService.Recibo;
@@ -157,7 +158,7 @@ public class RecibosQuincenaController {
             stage.showAndWait();
         } catch (Exception e) {
             log.error("No se pudo abrir el modal de exportar recibos", e);
-            Alert alerta = new Alert(Alert.AlertType.ERROR, "No se pudo abrir la ventana: " + e.getMessage());
+            Alert alerta = new Alert(Alert.AlertType.ERROR, "No se pudo abrir la ventana: " + CodigoError.texto(e));
             alerta.setHeaderText(null);
             alerta.showAndWait();
         }
@@ -187,7 +188,7 @@ public class RecibosQuincenaController {
             filas.clear();
             lblTotales.setText("");
             log.warn("No se pudieron calcular los recibos de la quincena: {}", e.getMessage());
-            mostrarAviso(e.getMessage());
+            mostrarAviso(CodigoError.texto(e));
         }
     }
 

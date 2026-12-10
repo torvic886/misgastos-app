@@ -1,5 +1,6 @@
 package com.misgastos.controller;
 
+import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.model.Empleado;
 import com.misgastos.service.HorasQuincenaService;
 import com.misgastos.service.HorasQuincenaService.FilaHoras;
@@ -189,7 +190,7 @@ public class HorasQuincenaController {
             filas.clear();
             lblTotales.setText("");
             log.warn("No se pudieron calcular las horas de la quincena: {}", e.getMessage());
-            mostrarAviso(e.getMessage());
+            mostrarAviso(CodigoError.texto(e));
         }
     }
 

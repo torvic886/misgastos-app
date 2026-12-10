@@ -1,5 +1,6 @@
 package com.misgastos.service;
 
+import com.misgastos.diagnostico.DatoSensible;
 import com.misgastos.model.Gasto;
 import com.misgastos.model.Usuario;
 import com.misgastos.model.Categoria;
@@ -347,7 +348,7 @@ public class GastoService {
             c.setNombre(nombre.trim());
             clienteRepository.save(c);
             log.info("Cliente creado automáticamente al registrar un gasto");
-            log.debug("Cliente creado automáticamente: cédula {}", ced);
+            log.debug("Cliente creado automáticamente: cédula {}", DatoSensible.cedula(ced));
         }
     }
 

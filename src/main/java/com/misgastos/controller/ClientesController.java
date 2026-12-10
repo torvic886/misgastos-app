@@ -1,5 +1,6 @@
 package com.misgastos.controller;
 
+import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.util.AvisoExportacion;
 import com.misgastos.util.NombreArchivo;
 import java.io.File;
@@ -646,7 +647,7 @@ public class ClientesController {
 							txtTelefonoForm.getText(), etiqueta, dpCumpleForm.getValue());
 				}
 			} catch (IllegalArgumentException ex) {
-				lblError.setText(ex.getMessage());
+				lblError.setText(CodigoError.texto(ex));
 				ev.consume();
 			} catch (Exception ex) {
 				log.error("No se pudo guardar el cliente", ex);
@@ -809,7 +810,7 @@ public class ClientesController {
 		try {
 			cambioNombre = guardarCambio(c, tipo, valor);
 		} catch (IllegalArgumentException ex) {
-			mostrar(Alert.AlertType.WARNING, "Editar cliente", ex.getMessage(), null);
+			mostrar(Alert.AlertType.WARNING, "Editar cliente", CodigoError.texto(ex), null);
 		} catch (Exception ex) {
 			log.error("No se pudo guardar el cambio del cliente", ex);
 			mostrar(Alert.AlertType.ERROR, "Editar cliente",
@@ -902,7 +903,7 @@ public class ClientesController {
 			log.error("No se pudo leer el Excel de clientes: {}", archivo.getName(), e);
 			mostrar(Alert.AlertType.ERROR, "No se pudo leer el archivo",
 					"Revisa que sea un Excel válido y que no esté abierto en otro programa.\n\n"
-							+ e.getMessage(), null);
+							+ CodigoError.texto(e), null);
 			return;
 		}
 
@@ -938,7 +939,7 @@ public class ClientesController {
 		} catch (Exception e) {
 			log.error("No se pudieron guardar los clientes importados", e);
 			mostrar(Alert.AlertType.ERROR, "No se pudo guardar",
-					"No se guardó ningún cambio.\n\n" + e.getMessage(), null);
+					"No se guardó ningún cambio.\n\n" + CodigoError.texto(e), null);
 		}
 	}
 
@@ -965,7 +966,7 @@ public class ClientesController {
 		} catch (Exception e) {
 			log.error("No se pudieron eliminar los clientes", e);
 			mostrar(Alert.AlertType.ERROR, "No se pudo eliminar",
-					"No se eliminó ningún cliente.\n\n" + e.getMessage(), null);
+					"No se eliminó ningún cliente.\n\n" + CodigoError.texto(e), null);
 		}
 	}
 

@@ -1,5 +1,6 @@
 package com.misgastos.controller;
 
+import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.MigracionesBase;
 import com.misgastos.MisGastosLauncher;
 import com.misgastos.licencia.LicenciaService;
@@ -330,7 +331,7 @@ private ContadoresExportService contadoresExportService;
 					+ "\n\nPuedes llevarla a otro computador o guardarla como respaldo.");
 		} catch (Exception e) {
 			log.error("No se pudo exportar la copia de la base de datos", e);
-			alerta(Alert.AlertType.ERROR, "No se pudo exportar", "Motivo: " + e.getMessage());
+			alerta(Alert.AlertType.ERROR, "No se pudo exportar", "Motivo: " + CodigoError.texto(e));
 		}
 	}
 
@@ -418,7 +419,7 @@ private ContadoresExportService contadoresExportService;
 			} catch (Exception ignorada) {
 				// nada más que hacer
 			}
-			alerta(Alert.AlertType.ERROR, "No se pudo importar", "Motivo: " + e.getMessage());
+			alerta(Alert.AlertType.ERROR, "No se pudo importar", "Motivo: " + CodigoError.texto(e));
 			actualizarResumen();
 		}
 	}
@@ -430,7 +431,7 @@ private ContadoresExportService contadoresExportService;
 			log.info("Importación pendiente cancelada");
 		} catch (Exception e) {
 			log.error("No se pudo cancelar la importación pendiente", e);
-			alerta(Alert.AlertType.ERROR, "No se pudo cancelar", "Motivo: " + e.getMessage());
+			alerta(Alert.AlertType.ERROR, "No se pudo cancelar", "Motivo: " + CodigoError.texto(e));
 		}
 		actualizarResumen();
 	}
@@ -475,7 +476,7 @@ private ContadoresExportService contadoresExportService;
                     vista = contadoresImportService.analizar(archivo, anio, mes);
             } catch (Exception e) {
                     log.error("No se pudo leer el Excel de contadores", e);
-                    alerta(Alert.AlertType.ERROR, "No se pudo leer el Excel", e.getMessage());
+                    alerta(Alert.AlertType.ERROR, "No se pudo leer el Excel", CodigoError.texto(e));
                     return;
             }
 
@@ -503,7 +504,7 @@ private ContadoresExportService contadoresExportService;
             } catch (Exception e) {
                     log.error("No se pudo guardar la copia previa a importar contadores", e);
                     alerta(Alert.AlertType.ERROR, "No se importó nada",
-                                    "No se pudo guardar la copia de seguridad previa. Motivo: " + e.getMessage());
+                                    "No se pudo guardar la copia de seguridad previa. Motivo: " + CodigoError.texto(e));
                     return;
             }
 
@@ -663,7 +664,7 @@ private ContadoresExportService contadoresExportService;
             } catch (Exception e) {
                     log.error("No se pudieron exportar los contadores a Excel", e);
                     alerta(Alert.AlertType.ERROR, "No se pudo exportar",
-                                    "Revisa que el archivo no esté abierto en otro programa.\n\n" + e.getMessage());
+                                    "Revisa que el archivo no esté abierto en otro programa.\n\n" + CodigoError.texto(e));
             }
     }
 
@@ -852,7 +853,7 @@ private ContadoresExportService contadoresExportService;
             } catch (Exception e) {
                     log.error("No se pudo guardar la copia previa a borrar lecturas", e);
                     alerta(Alert.AlertType.ERROR, "No se borró nada",
-                                    "No se pudo guardar la copia de seguridad previa. Motivo: " + e.getMessage());
+                                    "No se pudo guardar la copia de seguridad previa. Motivo: " + CodigoError.texto(e));
                     return;
             }
 
@@ -862,7 +863,7 @@ private ContadoresExportService contadoresExportService;
                                     + "\n\nCopia guardada antes de borrar:\n" + respaldo);
             } catch (Exception e) {
                     log.error("No se pudieron borrar las lecturas", e);
-                    alerta(Alert.AlertType.ERROR, "No se pudo borrar", "Motivo: " + e.getMessage()
+                    alerta(Alert.AlertType.ERROR, "No se pudo borrar", "Motivo: " + CodigoError.texto(e)
                                     + "\n\nLa copia previa quedó en:\n" + respaldo);
             }
     }

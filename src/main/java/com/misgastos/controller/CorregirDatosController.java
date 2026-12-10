@@ -1,5 +1,6 @@
 package com.misgastos.controller;
 
+import com.misgastos.diagnostico.CodigoError;
 import java.util.List;
 import java.util.Optional;
 
@@ -243,7 +244,7 @@ public class CorregirDatosController {
             mostrar(Alert.AlertType.INFORMATION, "Corrección lista", msg);
         } catch (IllegalArgumentException ex) {
             log.warn("Corrección de datos rechazada: {}", ex.getMessage());
-            mostrar(Alert.AlertType.WARNING, "No se pudo corregir", ex.getMessage());
+            mostrar(Alert.AlertType.WARNING, "No se pudo corregir", CodigoError.texto(ex));
         } catch (Exception ex) {
             log.error("No se pudo aplicar la corrección de datos", ex);
             mostrar(Alert.AlertType.ERROR, "No se pudo corregir",

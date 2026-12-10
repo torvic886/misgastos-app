@@ -1,5 +1,6 @@
 package com.misgastos.controller;
 
+import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.util.Iconos;
 import com.misgastos.model.ClaveParametro;
 import com.misgastos.model.ParametroNomina;
@@ -205,7 +206,7 @@ public class NominaController {
 			log.debug("Parámetros de nómina cargados: {}", todos.size());
 		} catch (Exception e) {
 			log.error("No se pudieron cargar los parámetros de nómina", e);
-			mostrarError("Error al cargar", e.getMessage());
+			mostrarError("Error al cargar", CodigoError.texto(e));
 		}
 	}
 
@@ -300,7 +301,7 @@ public class NominaController {
 			cargar();
 		} catch (Exception e) {
 			log.error("No se pudo eliminar el parámetro de nómina {}", p.getId(), e);
-			mostrarError("No se pudo eliminar", e.getMessage());
+			mostrarError("No se pudo eliminar", CodigoError.texto(e));
 		}
 	}
 
@@ -323,7 +324,7 @@ public class NominaController {
 			stage.showAndWait();
 		} catch (Exception e) {
 			log.error("No se pudo abrir el modal de parámetro de nómina", e);
-			mostrarError("Error al abrir la ventana", e.getMessage());
+			mostrarError("Error al abrir la ventana", CodigoError.texto(e));
 		}
 	}
 

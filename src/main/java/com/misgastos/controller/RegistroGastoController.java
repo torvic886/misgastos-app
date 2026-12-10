@@ -1,5 +1,6 @@
 package com.misgastos.controller;
 
+import com.misgastos.diagnostico.CodigoError;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.scene.control.TextField;
@@ -564,7 +565,7 @@ public class RegistroGastoController {
             mostrarAlerta("Error", "Cantidad o valor inválido", Alert.AlertType.ERROR);
         } catch (Exception e) {
         	log.error("No se pudo guardar el gasto", e);
-            mostrarAlerta("Error", "No se pudo guardar: " + e.getMessage(), Alert.AlertType.ERROR);
+            mostrarAlerta("Error", "No se pudo guardar: " + CodigoError.texto(e), Alert.AlertType.ERROR);
         }
     }
 
@@ -722,7 +723,7 @@ public class RegistroGastoController {
                             gastoService.actualizarFecha(gasto.getId(), nueva);
                         } catch (RuntimeException ex) {
                             log.error("No se pudo cambiar la fecha del gasto", ex);
-                            mostrarAlerta("Cambiar fecha", ex.getMessage(), Alert.AlertType.ERROR);
+                            mostrarAlerta("Cambiar fecha", CodigoError.texto(ex), Alert.AlertType.ERROR);
                         }
                         recargarTablaConservandoFiltros();
                     });
