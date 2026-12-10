@@ -7,9 +7,9 @@
 
 | Componente | Módulo | Responsabilidad | Referencias internas |
 |---|---|---|---|
-| [MigracionesBase](../../src/main/java/com/misgastos/MigracionesBase.java) | Persistencia | Aplica y registra scripts por versión; informa la última versión incluida | — |
+| [MigracionesBase](../../src/main/java/com/misgastos/MigracionesBase.java) | Persistencia | Aplica y registra scripts por versión; informa la última versión incluida | —; versión guardada y pendiente de una base sin modificarla (`versionGuardada`, `pendiente`, DEC-031) |
 | [MisGastosApplication](../../src/main/java/com/misgastos/MisGastosApplication.java) | Infra | Coordina JavaFX, Spring y login; pasa las etapas del arranque a la pantalla de carga; arma el login oculto y lo muestra al cerrarse la carga (`mostrarInicio`); confirma la restauración y muestra su aviso | SceneManager, PantallaCarga, Ventana, MisGastosLauncher |
-| [MisGastosLauncher](../../src/main/java/com/misgastos/MisGastosLauncher.java) | Infra | Impide una segunda instancia, prepara base, aplica y revierte restauraciones, y lanza JavaFX | MisGastosApplication, RegistroLog, MigracionesBase, CopiaBaseDatos |
+| [MisGastosLauncher](../../src/main/java/com/misgastos/MisGastosLauncher.java) | Infra | Impide una segunda instancia, prepara base, aplica y revierte restauraciones, y lanza JavaFX | MisGastosApplication, RegistroLog, MigracionesBase, CopiaBaseDatos; copia antes de actualizar la base, bloqueo de bases más nuevas y ventana de error de arranque (`actualizarBase`, `avisarErrorBase`, DEC-031) |
 | [RegistroLog](../../src/main/java/com/misgastos/RegistroLog.java) | Infra | Captura eventos y fallos tempranos | — |
 
 ## config

@@ -47,6 +47,9 @@ public class MisGastosLauncher {
     private static final String PREFIJO_PREVIO = "antes-de-importar_";
     private static final int RESPALDOS_A_CONSERVAR = 30;
     private static final int PREVIOS_A_CONSERVAR = 10;
+    /** Copia que se hace justo antes de actualizar la base a una versión nueva del programa. */
+    static final String PREFIJO_ACTUALIZAR = "antes-de-actualizar_";
+    private static final int ACTUALIZACIONES_A_CONSERVAR = 10;
 
     /** Archivo que deja la pantalla "Respaldo de datos" al importar; se aplica en el siguiente arranque. */
     public static final String ARCHIVO_IMPORTACION = "importacion-pendiente.db";
@@ -88,7 +91,14 @@ public class MisGastosLauncher {
             return;
         }
 
-        prepararBaseDeDatos();
+        try {
+            prepararBaseDeDatos();
+        } catch (RuntimeException e) {
+            // Sin base lista no se abre el programa: se explica el motivo en una ventana y se sale
+            avisarErrorBase(e);
+            System.exit(1);
+            return;
+        }
         Application.launch(MisGastosApplication.class, args);
     }
 
@@ -157,6 +167,30 @@ public class MisGastosLauncher {
     }
 
     /** Muestra "ExpenseFlow ya está abierto" con JavaFX, antes de que arranque el programa. */
+    /** La base no se pudo preparar (versión más nueva, copia previa o migración fallida). */
+    private static void avisarErrorBase(RuntimeException e) {
+        String motivo = e.getCause() != null && e.getCause().getMessage() != null
+                ? e.getCause().getMessage() : e.getMessage();
+        System.err.println("No se pudo preparar la base de datos: " + motivo);
+        try {
+            CountDownLatch cerrado = new CountDownLatch(1);
+            Platform.startup(() -> {
+                Alert aviso = new Alert(Alert.AlertType.ERROR);
+                aviso.setTitle("ExpenseFlow");
+                aviso.setHeaderText("ExpenseFlow no puede abrir la base de datos");
+                aviso.setContentText(motivo);
+                aviso.getDialogPane().setMinWidth(520);
+                darEstiloAviso(aviso);
+                aviso.setOnHidden(ev -> cerrado.countDown());
+                aviso.show();
+            });
+            cerrado.await();
+            Platform.exit();
+        } catch (Exception ex) {
+            // Sin ventana: el motivo ya quedó en la consola y en el registro
+        }
+    }
+
     private static void avisarYaAbierto() {
         warn("MisGastos ya está abierto; no se abre una segunda ventana.");
         try {
@@ -312,13 +346,13 @@ public class MisGastosLauncher {
             // DEC-009 fase 3: si las migraciones fallan sobre una base recién restaurada,
             // se vuelve a la anterior y se migra esa
             try {
-                MigracionesBase.aplicar(db);
+                actualizarBase(carpeta, db);
             } catch (RuntimeException e) {
                 if (!revertirRestauracionSinConfirmar(carpeta, db,
                         "La copia que importaste no se pudo actualizar a esta versión del programa.")) {
                     throw e;
                 }
-                MigracionesBase.aplicar(db);
+                actualizarBase(carpeta, db);
             }
             // DEC-008 3a/4: copia de la base recién migrada, antes de que Hibernate la complete
             com.misgastos.diagnostico.RevisionBase.tomarFoto(db);
@@ -368,6 +402,59 @@ public class MisGastosLauncher {
             warn("no se pudieron limpiar los respaldos antiguos: " + e.getMessage());
         }
         return true;
+    }
+
+    /**
+     * Si a la base le faltan migraciones de este programa, primero guarda una copia verificada
+     * («antes-de-actualizar_fecha_V15-a-V21.db») y después migra. Si la copia no se puede hacer, no se
+     * actualiza la base y el programa no abre: los datos quedan como estaban.
+     */
+    static void actualizarBase(Path carpeta, Path db) {
+        // DEC-031: una base de una versión más nueva no se abre ni se toca con un programa más viejo
+        int guardada;
+        int conocida = MigracionesBase.ultimaVersion();
+        try {
+            guardada = MigracionesBase.versionGuardada(db);
+        } catch (Exception e) {
+            throw new IllegalStateException("No se pudo leer la versión de la base de datos: " + e.getMessage(), e);
+        }
+        if (guardada > conocida) {
+            throw new IllegalStateException("Esta base de datos es de una versión más nueva de ExpenseFlow "
+                    + "(base versión " + guardada + ") y este programa solo llega a la versión " + conocida + ". "
+                    + "Instala la versión más reciente del programa. Tus datos no se modificaron.");
+        }
+        int[] pendiente;
+        try {
+            pendiente = MigracionesBase.pendiente(db);
+        } catch (Exception e) {
+            throw new IllegalStateException("No se pudo leer la versión de la base de datos: " + e.getMessage(), e);
+        }
+        if (pendiente != null) {
+            try {
+                Path copia = respaldarAntesDeActualizar(carpeta, db, pendiente[0], pendiente[1]);
+                info("Copia antes de actualizar la base de V" + pendiente[0] + " a V" + pendiente[1] + ": " + copia);
+            } catch (Exception e) {
+                throw new IllegalStateException("No se pudo guardar la copia de seguridad antes de actualizar la "
+                        + "base de datos, así que no se actualizó y tus datos quedan como estaban. Revisa que haya "
+                        + "espacio libre en el disco y vuelve a abrir el programa. Motivo: " + e.getMessage(), e);
+            }
+        }
+        MigracionesBase.aplicar(db);
+    }
+
+    static Path respaldarAntesDeActualizar(Path carpeta, Path db, int desde, int hasta) throws Exception {
+        Path carpetaRespaldos = carpeta.resolve(CARPETA_RESPALDOS);
+        Files.createDirectories(carpetaRespaldos);
+        String marca = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss"));
+        Path copia = carpetaRespaldos.resolve(PREFIJO_ACTUALIZAR + marca + "_V" + desde + "-a-V" + hasta + ".db");
+        // Copia hecha por SQLite (incluye el -wal) y verificada, como las demás (DEC-009)
+        CopiaBaseDatos.copiar(db, copia);
+        try {
+            limpiarRespaldosAntiguos(carpetaRespaldos, PREFIJO_ACTUALIZAR, ACTUALIZACIONES_A_CONSERVAR);
+        } catch (Exception e) {
+            warn("no se pudieron limpiar las copias antiguas previas a actualizar: " + e.getMessage());
+        }
+        return copia;
     }
 
     /** true si en la carpeta de respaldos ya hay una copia diaria con la fecha de hoy. */

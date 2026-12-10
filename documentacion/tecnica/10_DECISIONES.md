@@ -43,6 +43,14 @@ Actual: se truncan fracciones antes de sumar billeteros y después de agregar ga
 
 La aprobación de DEC-001–008 y DEC-010 sigue pendiente. Las políticas operativas de autorización, revocación y límites de importación se precisan en los criterios de DT-015–019. Cualquier cambio de contrato se registra antes de implementarlo.
 
+### DEC-031 · Copia antes de actualizar la base y bloqueo de bases más nuevas
+**Aprobada por el propietario el 2026-12-10.**
+- Al arrancar, si a la base le faltan migraciones de este programa ([MigracionesBase.pendiente](../../src/main/java/com/misgastos/MigracionesBase.java)), el lanzador guarda primero una copia verificada en `MisGastos\respaldos` con el nombre `antes-de-actualizar_<fecha>_V<desde>-a-V<hasta>.db` y después migra ([MisGastosLauncher.actualizarBase](../../src/main/java/com/misgastos/MisGastosLauncher.java)). Se conservan las 10 últimas; la limpieza de las copias diarias no las toca.
+- Si la copia no se puede hacer, la base **no** se actualiza y el programa no abre, con un mensaje que lo explica (misma política que la copia previa a importar). Una base nueva, vacía o al día no genera copia.
+- Motivo: la copia diaria se omite si ya hubo una ese día, así que podía no reflejar lo registrado justo antes de actualizar.
+- **Bloqueo (aprobado el mismo día):** si la versión guardada en la base ([MigracionesBase.versionGuardada](../../src/main/java/com/misgastos/MigracionesBase.java)) es mayor que la última migración que trae el programa, no se migra, no se copia y no arranca Hibernate: el programa muestra «Esta base de datos es de una versión más nueva de ExpenseFlow… Instala la versión más reciente del programa. Tus datos no se modificaron.» y se cierra. Antes un programa más viejo abría la base y Hibernate `update` podía modificarla. Solo protege desde la versión que lo incluye.
+- Los errores al preparar la base (bloqueo, copia previa fallida o migración fallida) ahora se muestran en una ventana antes de cerrar (`avisarErrorBase`); antes el programa se cerraba sin explicar el motivo.
+
 ### DEC-030 · Errores de hoy en el botón de Diagnóstico
 **Aprobada por el propietario el 2026-12-10** (mejora pendiente de DEC-024/025).
 - Para administradores con acceso a Diagnóstico, un número rojo sobre el ícono del botón muestra los errores (nivel ERROR) de hoy que todavía no vieron; el tooltip lo explica. Hasta «99+».

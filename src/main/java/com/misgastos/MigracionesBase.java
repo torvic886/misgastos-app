@@ -1,6 +1,7 @@
 package com.misgastos;
 
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -116,6 +117,41 @@ public final class MigracionesBase {
             throw new IllegalStateException("Falló la migración V" + version + ": " + e.getMessage(), e);
         } finally {
             c.setAutoCommit(true);
+        }
+    }
+
+    /**
+     * Versión guardada en la base y si le faltan migraciones de este programa: {actual, última}.
+     * null si no hay nada que actualizar (no existe, está vacía, todavía no tiene tablas o ya está al
+     * día). Una base con tablas y sin historial cuenta como versión 1. Solo lee.
+     */
+    public static int[] pendiente(Path db) throws Exception {
+        if (!Files.exists(db) || Files.size(db) == 0) {
+            return null;
+        }
+        try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + db.toString().replace('\\', '/'))) {
+            if (!existeTabla(c, "usuarios")) {
+                return null;
+            }
+            int actual = existeTabla(c, "schema_migraciones") ? versionActual(c) : 0;
+            if (actual == 0) {
+                actual = VERSION_BASE;
+            }
+            int ultima = ultimaVersion();
+            return actual < ultima ? new int[] {actual, ultima} : null;
+        }
+    }
+
+    /**
+     * Versión guardada en la base (0 si no existe, está vacía o no tiene historial). Solo lee.
+     * Si es mayor que {@link #ultimaVersion()}, la base viene de un programa más nuevo.
+     */
+    public static int versionGuardada(Path db) throws Exception {
+        if (!Files.exists(db) || Files.size(db) == 0) {
+            return 0;
+        }
+        try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + db.toString().replace('\\', '/'))) {
+            return existeTabla(c, "schema_migraciones") ? versionActual(c) : 0;
         }
     }
 
