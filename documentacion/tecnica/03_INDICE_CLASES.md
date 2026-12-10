@@ -66,7 +66,8 @@
 | [RegistroGastoController](../../src/main/java/com/misgastos/controller/RegistroGastoController.java) | Gastos | Captura y guarda un gasto | SelectorFecha, Categoria, Cliente, Gasto, Subcategoria, CategoriaService, GastoService, UsuarioService |
 | [ReportesBilleterosController](../../src/main/java/com/misgastos/controller/ReportesBilleterosController.java) | Reportes | Presenta resultados operativos | ReporteBilleteroService, CopiarTabla, SelectorFecha |
 | [ReportesController](../../src/main/java/com/misgastos/controller/ReportesController.java) | Reportes | Exporta listados de gastos | ReporteService, SelectorFecha |
-| [RespaldoController](../../src/main/java/com/misgastos/controller/RespaldoController.java) | Respaldos | Exporta y prepara restauraciones | MisGastosLauncher, LicenciaService, ContadoresExportService, ContadoresImportService, LecturasBorradoService, CopiaBaseDatos |
+| [DialogosRespaldoCifrado](../../src/main/java/com/misgastos/controller/DialogosRespaldoCifrado.java) | Respaldos | Contraseña propuesta al exportar (proponer otra, copiar, imprimir, confirmar que se anotó) y contraseña al importar (DEC-028) | RespaldoCifrado |
+| [RespaldoController](../../src/main/java/com/misgastos/controller/RespaldoController.java) | Respaldos | Exporta respaldos cifrados `.mgbak` y prepara restauraciones desde `.mgbak` o `.db` (DEC-028) | MisGastosLauncher, LicenciaService, ContadoresExportService, ContadoresImportService, LecturasBorradoService, CopiaBaseDatos |
 
 ## diagnostico
 
@@ -215,6 +216,7 @@
 | [ReporteBilleteroService](../../src/main/java/com/misgastos/service/ReporteBilleteroService.java) | Reportes | Agrega diferencias, gastos y utilidad | Billetero, BilleteroRepository, GastoRepository |
 | [ReporteService](../../src/main/java/com/misgastos/service/ReporteService.java) | Reportes | Exporta listados de gastos | Gasto, Diseno, ExcelEstilo, HojaExcel, PdfEstilo, GastoService |
 | [SesionActual](../../src/main/java/com/misgastos/service/SesionActual.java) | Seguridad | Conserva el usuario de la sesión y lo pasa al registro (ContextoLog) | ContextoLog |
+| [RespaldoCifrado](../../src/main/java/com/misgastos/service/RespaldoCifrado.java) | Respaldos | Cifra y descifra el respaldo exportado (AES-256-GCM, PBKDF2 600 000, gzip) y propone contraseñas de cuatro palabras y cuatro dígitos (DEC-028) | — |
 | [RevisionSeguridadArranque](../../src/main/java/com/misgastos/service/RevisionSeguridadArranque.java) | Seguridad | Al terminar el arranque limpia sesiones recordadas y avisa si la carpeta de datos la leen cuentas ajenas (DEC-026) | SesionRecordadaService, PermisosCarpeta |
 | [SesionRecordadaService](../../src/main/java/com/misgastos/service/SesionRecordadaService.java) | Seguridad | Gestiona el recuerdo, la caducidad y la revocación de sesión; guarda en la base solo la huella de la llave y limpia al arrancar (`limpiarAlArrancar`, DEC-026) | SesionRecordada, SesionRecordadaRepository |
 | [TurnoService](../../src/main/java/com/misgastos/service/TurnoService.java) | Turnos | Mantiene turnos, cupos, refuerzo de recaudo y vigencia | Turno, EncargadaSemanaRepository, ProgramacionRepository, TurnoRepository, AuditoriaService |

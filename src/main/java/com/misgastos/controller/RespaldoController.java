@@ -1,5 +1,6 @@
 package com.misgastos.controller;
 
+import com.misgastos.service.RespaldoCifrado;
 import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.MigracionesBase;
 import com.misgastos.MisGastosLauncher;
@@ -296,42 +297,99 @@ private ContadoresExportService contadoresExportService;
 
 	// ==================== EXPORTAR ====================
 
+	/**
+	 * Exporta un respaldo cifrado «.mgbak» (DEC-028): se propone una contraseña fuerte, se copia la base
+	 * de forma consistente a un temporal dentro de la carpeta de datos, se cifra en el destino y se
+	 * borra el temporal. Sin la contraseña el respaldo no se puede abrir.
+	 */
 	@FXML
 	public void handleExportar() {
-		FileChooser selector = new FileChooser();
-		selector.setTitle("Exportar copia de ExpenseFlow");
-		selector.setInitialFileName("misgastos_" + LocalDateTime.now().format(FECHA_ARCHIVO) + ".db");
-		selector.getExtensionFilters().add(new FileChooser.ExtensionFilter("Base de datos ExpenseFlow (*.db)", "*.db"));
-
-		File elegido = selector.showSaveDialog(ventana());
+		Window w = ventana();
+		File elegido = com.misgastos.util.NombreArchivo.elegir(w, "Exportar respaldo cifrado",
+				com.misgastos.util.NombreArchivo.armar("Respaldo ExpenseFlow", java.time.LocalDate.now().toString()),
+				RespaldoCifrado.EXTENSION);
 		if (elegido == null) {
 			return;
 		}
-
 		Path destino = elegido.toPath();
-		if (!destino.getFileName().toString().toLowerCase().endsWith(".db")) {
-			destino = destino.resolveSibling(destino.getFileName() + ".db");
+		Optional<String> clave = DialogosRespaldoCifrado.claveParaExportar(w, destino.getFileName().toString());
+		if (clave.isEmpty()) {
+			return;
 		}
-
-		try {
-			if (Files.isSameFile(archivoBase(), destino)) {
-				alerta(Alert.AlertType.WARNING, "Elige otro lugar",
-						"No puedes exportar encima de la base que el programa está usando.");
-				return;
+		Path temporal = carpetaDatos().resolve("exportando-respaldo.tmp");
+		javafx.concurrent.Task<Void> tarea = new javafx.concurrent.Task<>() {
+			@Override
+			protected Void call() throws Exception {
+				try {
+					Files.deleteIfExists(temporal);
+					copiarBaseConsistente(temporal);
+					RespaldoCifrado.cifrar(temporal, destino, clave.get().toCharArray());
+				} finally {
+					Files.deleteIfExists(temporal);
+				}
+				return null;
 			}
-		} catch (Exception ignorada) {
-			// el destino aún no existe: es lo normal
-		}
+		};
+		esperando(true);
+		tarea.setOnSucceeded(e -> {
+			esperando(false);
+			log.info("Respaldo cifrado exportado");
+			com.misgastos.util.AvisoExportacion.mostrar(w, "Respaldo exportado",
+					"Cifrado · para importarlo necesitarás su contraseña", destino.toFile());
+		});
+		tarea.setOnFailed(e -> {
+			esperando(false);
+			log.error("No se pudo exportar el respaldo cifrado", tarea.getException());
+			alerta(Alert.AlertType.ERROR, "No se pudo exportar", CodigoError.texto(tarea.getException()));
+		});
+		Thread hilo = new Thread(tarea, "exportar-respaldo");
+		hilo.setDaemon(true);
+		hilo.start();
+	}
 
-		try {
-			Files.deleteIfExists(destino);
-			copiarBaseConsistente(destino);
-			log.info("Copia exportada: {}", destino);
-			alerta(Alert.AlertType.INFORMATION, "Copia exportada", "La copia quedó guardada en:\n" + destino
-					+ "\n\nPuedes llevarla a otro computador o guardarla como respaldo.");
-		} catch (Exception e) {
-			log.error("No se pudo exportar la copia de la base de datos", e);
-			alerta(Alert.AlertType.ERROR, "No se pudo exportar", "Motivo: " + CodigoError.texto(e));
+	private void esperando(boolean si) {
+		if (lblCarpeta.getScene() != null) {
+			lblCarpeta.getScene().setCursor(si ? javafx.scene.Cursor.WAIT : javafx.scene.Cursor.DEFAULT);
+		}
+	}
+
+	/**
+	 * Deja en {@code preparado} la base que trae {@code origen}: copiada tal cual si es un «.db» o
+	 * descifrada si es un respaldo cifrado (pide la contraseña). Devuelve false si se canceló.
+	 */
+	private boolean prepararArchivo(Path origen, Path preparado) throws Exception {
+		if (!RespaldoCifrado.esCifrado(origen)) {
+			Files.copy(origen, preparado, StandardCopyOption.REPLACE_EXISTING);
+			return true;
+		}
+		String error = null;
+		while (true) {
+			Optional<String> clave = DialogosRespaldoCifrado.claveParaImportar(ventana(),
+					origen.getFileName().toString(), error);
+			if (clave.isEmpty()) {
+				log.info("Importación cancelada: no se escribió la contraseña del respaldo");
+				return false;
+			}
+			esperando(true);
+			try {
+				RespaldoCifrado.descifrar(origen, preparado, clave.get().toCharArray());
+				return true;
+			} catch (RespaldoCifrado.ClaveIncorrecta e) {
+				// La contraseña propuesta va en mayúsculas: si la escribieron en minúsculas, se prueba también así
+				String mayus = clave.get().toUpperCase(java.util.Locale.ROOT);
+				if (!mayus.equals(clave.get())) {
+					try {
+						RespaldoCifrado.descifrar(origen, preparado, mayus.toCharArray());
+						return true;
+					} catch (RespaldoCifrado.ClaveIncorrecta otra) {
+						// sigue siendo incorrecta
+					}
+				}
+				log.info("Contraseña incorrecta al importar un respaldo cifrado");
+				error = "La contraseña no corresponde a este respaldo. Revísala e inténtalo de nuevo.";
+			} finally {
+				esperando(false);
+			}
 		}
 	}
 
@@ -353,7 +411,8 @@ private ContadoresExportService contadoresExportService;
 	public void handleImportar() {
 		FileChooser selector = new FileChooser();
 		selector.setTitle("Elige la copia que quieres importar");
-		selector.getExtensionFilters().add(new FileChooser.ExtensionFilter("Base de datos ExpenseFlow (*.db)", "*.db"));
+		selector.getExtensionFilters().add(new FileChooser.ExtensionFilter(
+				"Respaldos de ExpenseFlow (*." + RespaldoCifrado.EXTENSION + ", *.db)", "*." + RespaldoCifrado.EXTENSION, "*.db"));
 		if (Files.isDirectory(carpetaRespaldos())) {
 			selector.setInitialDirectory(carpetaRespaldos().toFile());
 		}
@@ -376,7 +435,11 @@ private ContadoresExportService contadoresExportService;
 
 		Path preparado = archivoPendiente();
 		try {
-			Files.copy(origen, preparado, StandardCopyOption.REPLACE_EXISTING);
+			if (!prepararArchivo(origen, preparado)) {
+				Files.deleteIfExists(preparado);
+				actualizarResumen();
+				return;
+			}
 
 			String problema = validarBase(preparado);
 			if (problema != null) {

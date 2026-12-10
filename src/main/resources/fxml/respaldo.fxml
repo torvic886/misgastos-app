@@ -93,7 +93,7 @@
 		<VBox spacing="8" styleClass="form-card">
 			<Label styleClass="res-subtitulo" text="Exportar copia" />
 			<Label styleClass="res-texto-gris-2"
-				text="Guarda una copia completa de tus datos donde tú quieras (memoria USB, correo, otro computador)."
+				text="Guarda una copia completa y cifrada de tus datos donde tú quieras (memoria USB, correo, otro computador). Para abrirla se necesita la contraseña que elijas al exportar."
 				wrapText="true" />
 			<HBox>
 				<Button text="Exportar copia" onAction="#handleExportar"
@@ -109,7 +109,7 @@
 		<VBox spacing="8" styleClass="form-card">
 			<Label styleClass="res-subtitulo" text="Importar copia" />
 			<Label styleClass="res-texto-gris-2"
-				text="Reemplaza los datos actuales por los de una copia. Antes de aplicarla se guarda una copia de lo que tienes ahora."
+				text="Reemplaza los datos actuales por los de una copia (.mgbak cifrada o .db de versiones anteriores). Antes de aplicarla se guarda una copia de lo que tienes ahora."
 				wrapText="true" />
 			<HBox spacing="10">
 				<Button text="Importar copia" onAction="#handleImportar"
