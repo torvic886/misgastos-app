@@ -112,6 +112,7 @@ public class MisGastosApplication extends Application {
 
         log.info("ExpenseFlow iniciado correctamente ({}x{})", (int) stage.getWidth(), (int) stage.getHeight());
         registrarFicha();
+        com.misgastos.diagnostico.RevisionBase.revisarEnSegundoPlano();   // DEC-008 3a/4: solo informa
 
         if (login != null) {
             login.continuarTrasCarga();

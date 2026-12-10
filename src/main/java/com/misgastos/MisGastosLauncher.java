@@ -320,6 +320,8 @@ public class MisGastosLauncher {
                 }
                 MigracionesBase.aplicar(db);
             }
+            // DEC-008 3a/4: copia de la base recién migrada, antes de que Hibernate la complete
+            com.misgastos.diagnostico.RevisionBase.tomarFoto(db);
 
             String dbPath = db.toString().replace('\\', '/');
             System.setProperty("spring.datasource.url", "jdbc:sqlite:" + dbPath + "?foreign_keys=on");

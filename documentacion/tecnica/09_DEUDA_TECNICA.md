@@ -57,21 +57,21 @@
 - **Aceptación:** Ambas rutas convergen a las mismas tablas, columnas y restricciones.
 - **Pruebas sintéticas:** Instalación limpia con y sin plantilla y actualización de una V1 parcial.
 - **Dependencias:** DT-001/003/007.
-- **Decisión pendiente:** DEC-008 (pasos 1 y 2 y corrección de plantilla aprobados; `validate` y huérfanos pendientes).
-- **Implementación:** parcial. V18, plantilla corregida y prueba de esquema en verde (tablas y columnas); restricciones e índices sin comparar; `ddl-auto=update` sigue activo.
+- **Decisión pendiente:** DEC-008 (pasos 1, 2, 3a y 4 aprobados; falta 3b, retirar `update`).
+- **Implementación:** parcial. V18, plantilla corregida y prueba de esquema en verde (tablas y columnas). Desde 2026-12-10 cada arranque informa en el registro las tablas y columnas que faltan antes de que Hibernate las complete ([RevisionBase](../../src/main/java/com/misgastos/diagnostico/RevisionBase.java), DEC-008 3a). Restricciones e índices sin comparar; `ddl-auto=update` sigue activo; `validate` rechaza `integer` contra `bigint` incluso en instalación limpia.
 
 ### DT-003
 
 **Integridad referencial por conexión.** URL normal habilita FK; migrador abre conexión aparte y no comprueba integridad después. Reconstrucción puede arrastrar huérfanos; activar FK sin revisar orden puede abortar. [MisGastosLauncher:140](../../src/main/java/com/misgastos/MisGastosLauncher.java#L140) · [MigracionesBase:35](../../src/main/java/com/misgastos/MigracionesBase.java#L35) · [SQLiteConfig:17](../../src/main/java/com/misgastos/config/SQLiteConfig.java#L17) SQLiteConfig aplica el ajuste a una conexión prestada y continúa ante fallo. El migrador abre su conexión aparte. [SQLiteConfig:17](../../src/main/java/com/misgastos/config/SQLiteConfig.java#L17) · [MigracionesBase:35](../../src/main/java/com/misgastos/MigracionesBase.java#L35)
 
-- **Verificación:** Configuración por ruta confirmada; huérfanos pendientes.
+- **Verificación:** Configuración por ruta confirmada. Desde 2026-12-10 cada arranque cuenta los huérfanos por relación (entidades y llaves declaradas) y los escribe en el registro sin borrarlos ([RevisionBase](../../src/main/java/com/misgastos/diagnostico/RevisionBase.java), DEC-008 paso 4).
 - **Impacto:** huérfanos o reconstrucciones incompatibles.
 - **Propuesta:** Definir política por conexión y revisar orden de reconstrucciones V6/V8 antes de exigir FK.
 - **Aceptación:** Rutas verificadas y migración rechaza o trata huérfanos conforme al contrato.
 - **Pruebas sintéticas:** Reconstrucciones con FK activas, huérfanos y rollback.
 - **Dependencias:** DT-001/002/007.
-- **Decisión pendiente:** DEC-008.
-- **Implementación:** abierta, sin evidencia de corrección.
+- **Decisión pendiente:** DEC-008 (qué hacer con los huérfanos que aparezcan).
+- **Implementación:** parcial: detección e informe; sin tratamiento ni exigencia de FK en el migrador.
 
 ### DT-004
 
