@@ -8,7 +8,7 @@
 | Componente | Módulo | Responsabilidad | Referencias internas |
 |---|---|---|---|
 | [MigracionesBase](../../src/main/java/com/misgastos/MigracionesBase.java) | Persistencia | Aplica y registra scripts por versión; informa la última versión incluida | — |
-| [MisGastosApplication](../../src/main/java/com/misgastos/MisGastosApplication.java) | Infra | Coordina JavaFX, Spring y login; confirma la restauración y muestra su aviso | SceneManager, Ventana, MisGastosLauncher |
+| [MisGastosApplication](../../src/main/java/com/misgastos/MisGastosApplication.java) | Infra | Coordina JavaFX, Spring y login; pasa las etapas del arranque a la pantalla de carga; confirma la restauración y muestra su aviso | SceneManager, PantallaCarga, Ventana, MisGastosLauncher |
 | [MisGastosLauncher](../../src/main/java/com/misgastos/MisGastosLauncher.java) | Infra | Impide una segunda instancia, prepara base, aplica y revierte restauraciones, y lanza JavaFX | MisGastosApplication, RegistroLog, MigracionesBase, CopiaBaseDatos |
 | [RegistroLog](../../src/main/java/com/misgastos/RegistroLog.java) | Infra | Captura eventos y fallos tempranos | — |
 
@@ -218,11 +218,11 @@
 
 | Componente | Módulo | Responsabilidad | Referencias internas |
 |---|---|---|---|
-| [Diseno](../../src/main/java/com/misgastos/service/diseno/Diseno.java) | Reportes | Concentra formatos compartidos | — |
-| [ExcelEstilo](../../src/main/java/com/misgastos/service/diseno/ExcelEstilo.java) | Reportes | Define estilos de celdas | — |
-| [HojaExcel](../../src/main/java/com/misgastos/service/diseno/HojaExcel.java) | Reportes | Construye hojas y tablas | ExcelEstilo |
+| [Diseno](../../src/main/java/com/misgastos/service/diseno/Diseno.java) | Reportes | Concentra formatos compartidos, la paleta de los informes y la de marca de las exportaciones (`MEDIANOCHE`, `MARCA`, `CIAN`, `AZUL_PROFUNDO`…), el lema `LEMA` y `esDinero` | — |
+| [ExcelEstilo](../../src/main/java/com/misgastos/service/diseno/ExcelEstilo.java) | Reportes | Define estilos de celdas: franja de marca (`banda`, `fuenteLema`, `lineaMarca`), encabezado azul profundo, filas alternas, totales e indicadores de color (`Rol.INDICADOR`, `Rol.INDICADOR_DINERO`) | — |
+| [HojaExcel](../../src/main/java/com/misgastos/service/diseno/HojaExcel.java) | Reportes | Construye hojas y tablas; `titulo` pone primero la franja «ExpenseFlow + lema» combinada a lo ancho de la tabla, y los `indicador*` usan celdas de color sin pintar el resto de la fila (la etiqueta no ensancha la columna más de 14 caracteres; pasa a dos líneas); `configurarImpresion` deja cualquier hoja en Carta, ajustada al ancho, con márgenes y pie | ExcelEstilo |
 | [InformeGastosPdf](../../src/main/java/com/misgastos/service/diseno/InformeGastosPdf.java) | Reportes | Genera un PDF específico de gastos | Gasto |
-| [PdfEstilo](../../src/main/java/com/misgastos/service/diseno/PdfEstilo.java) | Reportes | Define elementos visuales PDF | — |
+| [PdfEstilo](../../src/main/java/com/misgastos/service/diseno/PdfEstilo.java) | Reportes | Define elementos visuales PDF: franja medianoche con logo, lema, curva azul y cian y nombre del informe; indicadores en tarjetas de color con ícono; tabla con encabezado azul profundo; pie con «Página N de T» (se dibujan al cerrar, `dibujarEncabezadosYPies`); `repartirColumnas` calcula el ancho de cada columna según su contenido al `agregar` la tabla | — |
 | [CalendarioPdf](../../src/main/java/com/misgastos/service/diseno/CalendarioPdf.java) | Turnos | Dibuja el calendario del mes en blanco y negro con el estilo del comprobante: encabezado, resumen, cuadrícula lunes–domingo y leyenda, en carta horizontal | Diseno, PdfEstilo |
 | [ReciboPdf](../../src/main/java/com/misgastos/service/diseno/ReciboPdf.java) | Reportes | Maqueta y emite recibos; líneas Incapacidad y Vacaciones | CalculadoraRecibo, EmpresaDatos, HorasQuincenaService, ReciboExportacionService, ReciboService |
 
@@ -237,6 +237,9 @@
 | [ProductoNormalizador](../../src/main/java/com/misgastos/util/ProductoNormalizador.java) | Gastos | Construye claves equivalentes de producto | — |
 | [ProductoNuevoResult](../../src/main/java/com/misgastos/util/ProductoNuevoResult.java) | Gastos | Transporta un resultado de alta | Categoria, Subcategoria |
 | [SceneManager](../../src/main/java/com/misgastos/util/SceneManager.java) | Infra | Carga escenas FXML y aplica estilos | — |
+| [NombreArchivo](../../src/main/java/com/misgastos/util/NombreArchivo.java) | Infra | Nombre de las exportaciones «Tipo - filtro - período» sin emojis ni caracteres prohibidos (`armar`, `limpiar`, `periodo`, `mesAnio`); `elegir` abre «Guardar como» en la última carpeta usada (o el Escritorio) y propone «nombre (2)» si ya existe. DEC-023 | InformesController, ListaGastosController, ConsultaTotalesController, ClientesController, CalendarioTurnosController, GestionMaquinasController, ReportesBilleterosController |
+| [AvisoExportacion](../../src/main/java/com/misgastos/util/AvisoExportacion.java) | Infra | Aviso común al terminar una exportación: qué se exportó, nombre, carpeta y tamaño del archivo, con «Abrir archivo», «Abrir carpeta» y «Cerrar». DEC-023 | Los mismos controladores |
+| [PantallaCarga](../../src/main/java/com/misgastos/util/PantallaCarga.java) | Infra | Pantalla de carga del arranque (DEC-023): barra con el progreso real (`etapa`), cursor dibujado que la jala y cierre animado con ✓ (`cerrar`); `cerrarYa` cierra sin animación si el arranque falla. Solo aspecto | MisGastosApplication |
 | [tokens.css](../../src/main/resources/css/tokens.css) | Infra | Colores del sistema de diseño (looked-up colors en `.root`): marca, estados, superficies, menú, texto y turnos. `styles.css` lo importa al inicio (DEC-023). Solo aspecto | — |
 | [EstilosVentanas](../../src/main/java/com/misgastos/util/EstilosVentanas.java) | Infra | Al arrancar escucha `Window.getWindows()` y añade `styles.css` y el icono a cada ventana nueva (avisos, diálogos y modales) que no los tenga. Solo aspecto | — |
 | [Iconos](../../src/main/java/com/misgastos/util/Iconos.java) | Infra | Crea iconos dibujados con las clases CSS `icono-*` (en lugar de emoji) y botones con icono; `botonSoloIcono` añade texto de ayuda; los botones no se encogen por debajo de su texto | — |

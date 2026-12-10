@@ -12,7 +12,7 @@ flowchart LR
 ```
 
 1. `MisGastosLauncher.main` inicia el registro, prepara el archivo local, aplica migraciones y lanza JavaFX.
-2. `MisGastosApplication.init` abre Spring y muestra el splash. `DataInitializer` siembra categorías si el catálogo está vacío.
+2. `MisGastosApplication.init` abre Spring y muestra la pantalla de carga (`PantallaCarga`), que avanza con cada etapa del arranque y se cierra con su animación cuando el login ya está abierto. `DataInitializer` siembra categorías si el catálogo está vacío.
 3. `start` carga login. `FXMLLoader.setControllerFactory(springContext::getBean)` vincula FXML y Spring. `SceneManager` reproduce el mecanismo al navegar.
 4. `stop` cierra el contexto. El `main` alternativo invoca JavaFX directamente y prescinde de la preparación del launcher.
 

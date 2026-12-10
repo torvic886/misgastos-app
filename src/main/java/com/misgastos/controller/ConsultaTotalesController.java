@@ -1,5 +1,7 @@
 package com.misgastos.controller;
 
+import com.misgastos.util.AvisoExportacion;
+import com.misgastos.util.NombreArchivo;
 import com.misgastos.model.Categoria;
 import com.misgastos.model.Gasto;
 import com.misgastos.model.Subcategoria;
@@ -41,10 +43,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import com.misgastos.service.ConsultaExcelService;
-import javafx.stage.FileChooser;
 import java.io.File;
 import java.nio.file.Path;
-import java.time.LocalDateTime;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -535,14 +535,9 @@ public class ConsultaTotalesController {
             return;
         }
 
-        FileChooser selector = new FileChooser();
-        selector.setTitle("Guardar consulta en Excel");
-        selector.setInitialFileName("consulta_"
-                + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm")) + ".xlsx");
-        selector.getExtensionFilters().add(
-                new FileChooser.ExtensionFilter("Libro de Excel (*.xlsx)", "*.xlsx"));
-
-        File elegido = selector.showSaveDialog(lblTotal.getScene().getWindow());
+        String periodo = NombreArchivo.periodo(dpDesde.getValue(), dpHasta.getValue());
+        File elegido = NombreArchivo.elegir(lblTotal.getScene().getWindow(), "Guardar consulta en Excel",
+                NombreArchivo.armar("Consulta de totales", periodo), "xlsx");
         if (elegido == null) {
             return;
         }
@@ -554,11 +549,8 @@ public class ConsultaTotalesController {
         try {
             excelService.exportar(ultimoResultado, ultimaDescripcion,
                     tituloDesglose(ultimoResultado.agrupadoPor()), destino);
-            Alert ok = new Alert(Alert.AlertType.INFORMATION);
-            ok.setTitle("Excel guardado");
-            ok.setHeaderText(null);
-            ok.setContentText("El archivo quedó en:\n" + destino);
-            ok.showAndWait();
+            AvisoExportacion.mostrar(lblTotal.getScene().getWindow(), "Consulta exportada",
+                    "Consulta de totales  ·  Excel" + (periodo.isEmpty() ? "" : "  ·  " + periodo), destino.toFile());
         } catch (Exception e) {
         	log.error("No se pudo exportar la consulta a Excel", e);
             mostrarAlerta("No se pudo guardar",

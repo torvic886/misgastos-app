@@ -432,6 +432,7 @@ public class ReporteBilleteroService {
                 sheet.autoSizeColumn(i);
                 sheet.setColumnWidth(i, sheet.getColumnWidth(i) + 1000);
             }
+            com.misgastos.service.diseno.HojaExcel.configurarImpresion(sheet, true);
         
             try (FileOutputStream outputStream = new FileOutputStream(rutaArchivo)) {
                 workbook.write(outputStream);

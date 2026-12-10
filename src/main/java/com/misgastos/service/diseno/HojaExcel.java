@@ -7,8 +7,10 @@ import org.apache.poi.ss.usermodel.HorizontalAlignment;
 import org.apache.poi.ss.usermodel.PageMargin;
 import org.apache.poi.ss.usermodel.PrintSetup;
 import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.ss.util.CellReference;
+import org.apache.poi.xssf.usermodel.XSSFRichTextString;
 import org.apache.poi.xssf.usermodel.XSSFSheet;
 import org.apache.poi.ss.usermodel.IgnoredErrorType;
 
@@ -72,6 +74,7 @@ public class HojaExcel {
 
     public HojaExcel titulo(String titulo, String subtitulo) {
         cerrarFila();
+        franjaMarca();
         Row r = hoja.createRow(fila++);
         r.setHeightInPoints(26);
         Cell c = r.createCell(0);
@@ -86,6 +89,31 @@ public class HojaExcel {
         }
         fila++; // fila en blanco
         return this;
+    }
+
+    /** Franja oscura "ExpenseFlow  Lema" a todo el ancho de la tabla y línea azul debajo (DEC-023). */
+    private void franjaMarca() {
+        int filaBanda = fila++;
+        Row banda = hoja.createRow(filaBanda);
+        banda.setHeightInPoints(28);
+        for (int i = 0; i < columnas; i++) {
+            banda.createCell(i).setCellStyle(estilos.banda());
+        }
+        String texto = Diseno.APP + "     " + Diseno.LEMA;
+        XSSFRichTextString rico = new XSSFRichTextString(texto);
+        rico.applyFont(Diseno.APP.length(), texto.length(), estilos.fuenteLema());
+        banda.getCell(0).setCellValue(rico);
+
+        int filaLinea = fila++;
+        Row linea = hoja.createRow(filaLinea);
+        linea.setHeightInPoints(3);
+        for (int i = 0; i < columnas; i++) {
+            linea.createCell(i).setCellStyle(estilos.lineaMarca());
+        }
+        if (columnas > 1) {
+            hoja.addMergedRegion(new CellRangeAddress(filaBanda, filaBanda, 0, columnas - 1));
+            hoja.addMergedRegion(new CellRangeAddress(filaLinea, filaLinea, 0, columnas - 1));
+        }
     }
 
     public HojaExcel seccion(String texto) {
@@ -163,31 +191,48 @@ public class HojaExcel {
         return ultima;
     }
 
-    // Indicadores de resumen: etiqueta en la primera columna y valor en la segunda
+    // Indicadores de resumen: etiqueta en la primera columna y valor en la segunda,
+    // en celdas de color (azul para cantidades, verde para dinero), sin pintar el resto de la fila
     public HojaExcel indicadorMoneda(String etiqueta, BigDecimal valor) {
-        fila(Rol.DATO).texto(etiqueta).moneda(valor);
+        indicador(true, etiqueta).texto(etiqueta).moneda(valor);
         return this;
     }
 
     public HojaExcel indicadorEntero(String etiqueta, long valor) {
-        fila(Rol.DATO).texto(etiqueta).entero(valor);
+        indicador(false, etiqueta).texto(etiqueta).entero(valor);
         return this;
     }
 
     public HojaExcel indicadorTexto(String etiqueta, String valor) {
-        fila(Rol.DATO).texto(etiqueta).texto(valor);
+        indicador(Diseno.esDinero(valor), etiqueta).texto(etiqueta).texto(valor);
         return this;
     }
 
     public HojaExcel indicadorFormulaMoneda(String etiqueta, String formula) {
-        fila(Rol.DATO).texto(etiqueta).formulaMoneda(formula);
+        indicador(true, etiqueta).texto(etiqueta).formulaMoneda(formula);
         return this;
     }
 
     public HojaExcel indicadorFormulaEntero(String etiqueta, String formula) {
-        fila(Rol.DATO).texto(etiqueta).formulaEntero(formula);
+        indicador(false, etiqueta).texto(etiqueta).formulaEntero(formula);
         return this;
     }
+
+    /**
+     * La etiqueta del indicador no ensancha la primera columna más allá de
+     * {@link #LARGO_ETIQUETA_INDICADOR} caracteres: si es más larga pasa a dos líneas.
+     * Antes, "Bonos + parqueaderos" dejaba la columna Cédula con el doble de ancho.
+     */
+    private FilaExcel indicador(boolean dinero, String etiqueta) {
+        FilaExcel f = fila(dinero ? Rol.INDICADOR_DINERO : Rol.INDICADOR);
+        boolean dosLineas = etiqueta != null && etiqueta.length() > LARGO_ETIQUETA_INDICADOR;
+        f.fila.setHeightInPoints(dosLineas ? 30 : 20);
+        f.completar = false;
+        f.limiteEtiqueta = LARGO_ETIQUETA_INDICADOR;
+        return f;
+    }
+
+    private static final int LARGO_ETIQUETA_INDICADOR = 14;
 
     // ==================== CIERRE ====================
 
@@ -218,10 +263,24 @@ public class HojaExcel {
             hoja.setAutoFilter(new CellRangeAddress(filaEncabezado, ultimaFilaDatos, 0, columnas - 1));
         }
 
-        // Impresión
+        configurarImpresion(hoja, horizontal);
+        if (filaEncabezado >= 0) {
+            String fila1 = String.valueOf(filaEncabezado + 1);
+            hoja.setRepeatingRows(CellRangeAddress.valueOf(fila1 + ":" + fila1));
+        }
+        estilos.libro().setPrintArea(estilos.libro().getSheetIndex(hoja), 0, columnas - 1, 0, Math.max(fila - 1, 0));
+    }
+
+    /**
+     * Impresión común de todas las hojas: papel Carta (el mismo de los PDF; antes era A4 y al
+     * imprimir en Carta salía mal dimensionado), todo el ancho en una sola página y las páginas
+     * que hagan falta hacia abajo, márgenes de 1,3 cm a los lados y pie con número de página.
+     */
+    public static void configurarImpresion(Sheet hoja, boolean horizontal) {
         hoja.setFitToPage(true);
+        hoja.setAutobreaks(true);
         PrintSetup impresion = hoja.getPrintSetup();
-        impresion.setPaperSize(PrintSetup.A4_PAPERSIZE);
+        impresion.setPaperSize(PrintSetup.LETTER_PAPERSIZE);
         impresion.setLandscape(horizontal);
         impresion.setFitWidth((short) 1);
         impresion.setFitHeight((short) 0);
@@ -229,15 +288,12 @@ public class HojaExcel {
         hoja.setMargin(PageMargin.RIGHT, 0.5);
         hoja.setMargin(PageMargin.TOP, 0.7);
         hoja.setMargin(PageMargin.BOTTOM, 0.7);
+        hoja.setMargin(PageMargin.HEADER, 0.3);
+        hoja.setMargin(PageMargin.FOOTER, 0.3);
         hoja.setHorizontallyCenter(true);
         hoja.getFooter().setLeft(Diseno.APP);
         hoja.getFooter().setCenter("P\u00e1gina &P de &N");
         hoja.getFooter().setRight("&D");
-        if (filaEncabezado >= 0) {
-            String fila1 = String.valueOf(filaEncabezado + 1);
-            hoja.setRepeatingRows(CellRangeAddress.valueOf(fila1 + ":" + fila1));
-        }
-        estilos.libro().setPrintArea(estilos.libro().getSheetIndex(hoja), 0, columnas - 1, 0, Math.max(fila - 1, 0));
     }
 
     // ==================== INTERNOS ====================
@@ -264,6 +320,8 @@ public class HojaExcel {
         private final Rol rol;
         private final boolean zebra;
         private int columna = 0;
+        private boolean completar = true;
+        private int limiteEtiqueta = 0;   // 0 = sin límite
 
         private FilaExcel(HojaExcel hoja, Row fila, Rol rol, boolean zebra) {
             this.hoja = hoja;
@@ -275,7 +333,8 @@ public class HojaExcel {
         private Cell nueva(Fmt fmt, int anchoEstimado) {
             Cell c = fila.createCell(columna);
             c.setCellStyle(hoja.estilos.estilo(rol, zebra, fmt));
-            hoja.registrarAncho(columna, anchoEstimado);
+            boolean etiqueta = columna == 0 && limiteEtiqueta > 0;
+            hoja.registrarAncho(columna, etiqueta ? Math.min(anchoEstimado, limiteEtiqueta) : anchoEstimado);
             columna++;
             return c;
         }
@@ -388,7 +447,7 @@ public class HojaExcel {
 
         /** Rellena con celdas vacías el resto de columnas para que el fondo y los bordes lleguen al final. */
         private void completar() {
-            while (columna < hoja.columnas) {
+            while (completar && columna < hoja.columnas) {
                 vacio();
             }
         }

@@ -1,5 +1,7 @@
 package com.misgastos.controller;
 
+import com.misgastos.util.AvisoExportacion;
+import com.misgastos.util.NombreArchivo;
 import com.misgastos.model.Gasto;
 import com.misgastos.service.GastoService;
 import javafx.beans.binding.Bindings;
@@ -11,7 +13,6 @@ import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
-import javafx.stage.FileChooser;
 import org.apache.poi.ss.usermodel.CellStyle;
 import org.apache.poi.ss.usermodel.FillPatternType;
 import org.apache.poi.ss.usermodel.Font;
@@ -374,17 +375,17 @@ public class ListaGastosController {
         }
 
         try {
-            File archivo = seleccionarArchivoExcel();
+            String busqueda = txtBuscar.getText().trim();
+            String periodo = NombreArchivo.periodo(fechaInicio, fechaFin);
+            File archivo = NombreArchivo.elegir(tableGastos.getScene().getWindow(), "Exportar gastos a Excel",
+                    NombreArchivo.armar("Gastos", busqueda.length() > 40 ? busqueda.substring(0, 40) : busqueda, periodo),
+                    "xlsx");
             if (archivo != null) {
-                String busqueda = txtBuscar.getText().trim();
                 exportarGastosExcel(fechaInicio, fechaFin, busqueda, archivo);
-
-                String mensaje = "Gastos exportados correctamente a:\n" + archivo.getAbsolutePath();
-                if (!busqueda.isEmpty()) {
-                    mensaje += "\n\n🔍 Filtro aplicado: \"" + busqueda + "\"";
-                }
-
-                mostrarAlerta("Éxito", mensaje, Alert.AlertType.INFORMATION);
+                AvisoExportacion.mostrar(tableGastos.getScene().getWindow(), "Gastos exportados",
+                        "Lista de gastos  ·  Excel  ·  " + periodo
+                                + (busqueda.isEmpty() ? "" : "  ·  filtro «" + busqueda + "»"),
+                        archivo);
             }
         } catch (Exception e) {
         	log.error("No se pudo exportar la lista de gastos a Excel", e);
@@ -392,20 +393,6 @@ public class ListaGastosController {
                 "No se pudo exportar el archivo:\n" + e.getMessage(),
                 Alert.AlertType.ERROR);
         }
-    }
-
-    private File seleccionarArchivoExcel() {
-        FileChooser fileChooser = new FileChooser();
-        fileChooser.setTitle("Exportar Gastos - Excel");
-
-        String timestamp = String.valueOf(System.currentTimeMillis());
-        fileChooser.setInitialFileName("gastos_" + timestamp + ".xlsx");
-
-        fileChooser.getExtensionFilters().add(
-            new FileChooser.ExtensionFilter("Excel Files", "*.xlsx")
-        );
-
-        return fileChooser.showSaveDialog(tableGastos.getScene().getWindow());
     }
 
     private void exportarGastosExcel(LocalDate inicio, LocalDate fin, String filtro, File archivo) throws Exception {
@@ -523,6 +510,8 @@ public class ListaGastosController {
             for (int i = 0; i < columnas.length; i++) {
                 sheet.autoSizeColumn(i);
             }
+            // Carta, todo el ancho en una página (DEC-023)
+            com.misgastos.service.diseno.HojaExcel.configurarImpresion(sheet, columnas.length > 6);
 
             // Escribir archivo
             try (FileOutputStream fos = new FileOutputStream(archivo)) {

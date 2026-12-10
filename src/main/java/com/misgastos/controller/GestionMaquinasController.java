@@ -1,5 +1,7 @@
 package com.misgastos.controller;
 
+import com.misgastos.util.AvisoExportacion;
+import com.misgastos.util.NombreArchivo;
 import com.misgastos.model.Lectura;
 import com.misgastos.model.Maquina;
 import com.misgastos.service.LecturaService;
@@ -540,21 +542,15 @@ public class GestionMaquinasController {
     
     @FXML
     private void handleExportar() {
-        FileChooser selector = new FileChooser();
-        selector.setTitle("Exportar máquinas a Excel");
-        selector.setInitialFileName("maquinas_" + LocalDate.now() + ".xlsx");
-        selector.getExtensionFilters().add(new FileChooser.ExtensionFilter("Excel (*.xlsx)", "*.xlsx"));
-        File archivo = selector.showSaveDialog(tablaActivas.getScene().getWindow());
+        File archivo = NombreArchivo.elegir(tablaActivas.getScene().getWindow(), "Exportar máquinas a Excel",
+                NombreArchivo.armar("Máquinas", String.valueOf(LocalDate.now())), "xlsx");
         if (archivo == null) {
             return;
         }
         try {
             exportService.exportar(new java.util.ArrayList<>(activas), new java.util.ArrayList<>(bajas), archivo);
-            Alert listo = new Alert(Alert.AlertType.INFORMATION,
-                    "Máquinas exportadas: " + activas.size() + " activas y " + bajas.size()
-                    + " de baja.\n\n" + archivo.getAbsolutePath());
-            listo.setHeaderText(null);
-            listo.showAndWait();
+            AvisoExportacion.mostrar(tablaActivas.getScene().getWindow(), "Máquinas exportadas",
+                    "Excel  ·  " + activas.size() + " activas y " + bajas.size() + " de baja", archivo);
         } catch (Exception e) {
             log.error("No se pudieron exportar las máquinas a Excel", e);
             mostrarError("No se pudo exportar",

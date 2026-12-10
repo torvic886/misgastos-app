@@ -1,5 +1,7 @@
 package com.misgastos.controller;
 
+import com.misgastos.util.AvisoExportacion;
+import com.misgastos.util.NombreArchivo;
 import com.misgastos.service.ReporteBilleteroService;
 import com.misgastos.util.CopiarTabla;
 import com.misgastos.util.SelectorFecha;
@@ -10,7 +12,6 @@ import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
-import javafx.stage.FileChooser;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -204,10 +205,11 @@ public class ReportesBilleterosController {
         }
 
         try {
-            File archivo = seleccionarArchivo("Reporte Mensual Billeteros - Excel", "xlsx");
+            File archivo = seleccionarArchivo("Reporte mensual de billeteros", inicio, fin, "xlsx");
             if (archivo != null) {
                 reporteService.exportarReporteMensualExcel(inicio, fin, archivo.getAbsolutePath());
-                mostrarExito("Reporte mensual Excel generado correctamente en:\n" + archivo.getAbsolutePath());
+                AvisoExportacion.mostrar(ventana(), "Reporte exportado",
+                        "Reporte mensual de billeteros  ·  Excel  ·  " + NombreArchivo.periodo(inicio, fin), archivo);
             }
         } catch (Exception e) {
             mostrarError("No se pudo generar el reporte Excel", e);
@@ -224,10 +226,11 @@ public class ReportesBilleterosController {
         }
 
         try {
-            File archivo = seleccionarArchivo("Reporte Mensual Billeteros - PDF", "pdf");
+            File archivo = seleccionarArchivo("Reporte mensual de billeteros", inicio, fin, "pdf");
             if (archivo != null) {
                 reporteService.exportarReporteMensualPDF(inicio, fin, archivo.getAbsolutePath());
-                mostrarExito("Reporte mensual PDF generado correctamente en:\n" + archivo.getAbsolutePath());
+                AvisoExportacion.mostrar(ventana(), "Reporte exportado",
+                        "Reporte mensual de billeteros  ·  PDF  ·  " + NombreArchivo.periodo(inicio, fin), archivo);
             }
         } catch (Exception e) {
             mostrarError("No se pudo generar el reporte PDF", e);
@@ -246,10 +249,11 @@ public class ReportesBilleterosController {
         }
 
         try {
-            File archivo = seleccionarArchivo("Reporte Diario Billeteros - Excel", "xlsx");
+            File archivo = seleccionarArchivo("Reporte diario de billeteros", inicio, fin, "xlsx");
             if (archivo != null) {
                 reporteService.exportarReporteDiarioExcel(inicio, fin, archivo.getAbsolutePath());
-                mostrarExito("Reporte diario Excel generado correctamente en:\n" + archivo.getAbsolutePath());
+                AvisoExportacion.mostrar(ventana(), "Reporte exportado",
+                        "Reporte diario de billeteros  ·  Excel  ·  " + NombreArchivo.periodo(inicio, fin), archivo);
             }
         } catch (Exception e) {
             mostrarError("No se pudo generar el reporte Excel", e);
@@ -266,10 +270,11 @@ public class ReportesBilleterosController {
         }
 
         try {
-            File archivo = seleccionarArchivo("Reporte Diario Billeteros - PDF", "pdf");
+            File archivo = seleccionarArchivo("Reporte diario de billeteros", inicio, fin, "pdf");
             if (archivo != null) {
                 reporteService.exportarReporteDiarioPDF(inicio, fin, archivo.getAbsolutePath());
-                mostrarExito("Reporte diario PDF generado correctamente en:\n" + archivo.getAbsolutePath());
+                AvisoExportacion.mostrar(ventana(), "Reporte exportado",
+                        "Reporte diario de billeteros  ·  PDF  ·  " + NombreArchivo.periodo(inicio, fin), archivo);
             }
         } catch (Exception e) {
             mostrarError("No se pudo generar el reporte PDF", e);
@@ -292,21 +297,14 @@ public class ReportesBilleterosController {
         return true;
     }
 
-    private File seleccionarArchivo(String titulo, String extension) {
-        FileChooser fileChooser = new FileChooser();
-        fileChooser.setTitle(titulo);
+    /** «Reporte mensual de billeteros - noviembre 2026.xlsx» (DEC-023). */
+    private File seleccionarArchivo(String nombre, LocalDate inicio, LocalDate fin, String extension) {
+        return NombreArchivo.elegir(ventana(), "Guardar " + nombre.toLowerCase(),
+                NombreArchivo.armar(nombre, NombreArchivo.periodo(inicio, fin)), extension);
+    }
 
-        String nombreArchivo = "reporte_billeteros_" +
-                              LocalDate.now().toString().replace("-", "") +
-                              "." + extension;
-        fileChooser.setInitialFileName(nombreArchivo);
-
-        String descripcion = extension.equals("xlsx") ? "Excel Files (*.xlsx)" : "PDF Files (*.pdf)";
-        fileChooser.getExtensionFilters().add(
-            new FileChooser.ExtensionFilter(descripcion, "*." + extension)
-        );
-
-        return fileChooser.showSaveDialog(null);
+    private javafx.stage.Window ventana() {
+        return dpMensualInicio.getScene() == null ? null : dpMensualInicio.getScene().getWindow();
     }
 
     private void mostrarExito(String mensaje) {

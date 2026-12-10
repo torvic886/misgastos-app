@@ -1,5 +1,7 @@
 package com.misgastos.controller;
 
+import com.misgastos.util.AvisoExportacion;
+import com.misgastos.util.NombreArchivo;
 import com.misgastos.util.ColoresTurno;
 import com.misgastos.service.CalendarioExportService;
 import javafx.scene.control.ButtonBar;
@@ -219,11 +221,8 @@ public class CalendarioTurnosController {
         String nombreMes = mes.getMonth().getDisplayName(TextStyle.FULL, ES);
         nombreMes = Character.toUpperCase(nombreMes.charAt(0)) + nombreMes.substring(1);
         try {
-            FileChooser selector = new FileChooser();
-            selector.setTitle("Exportar calendario a PDF");
-            selector.setInitialFileName("Calendario_" + nombreMes + "_" + mes.getYear() + ".pdf");
-            selector.getExtensionFilters().add(new FileChooser.ExtensionFilter("PDF (*.pdf)", "*.pdf"));
-            File archivo = selector.showSaveDialog(gridMes.getScene().getWindow());
+            File archivo = NombreArchivo.elegir(gridMes.getScene().getWindow(), "Exportar calendario a PDF",
+                    NombreArchivo.armar("Calendario de turnos", NombreArchivo.mesAnio(mes)), "pdf");
             if (archivo == null) {
                 log.debug("Exportar calendario a PDF cancelado por el usuario");
                 return;
@@ -233,9 +232,8 @@ public class CalendarioTurnosController {
                         "No hay turnos guardados en " + nombreMes + " " + mes.getYear() + " para exportar.");
                 return;
             }
-            avisoExportacion(Alert.AlertType.INFORMATION, "Calendario exportado",
-                    "Se exportó el calendario de " + nombreMes + " " + mes.getYear() + ".\n\n"
-                            + archivo.getAbsolutePath());
+            AvisoExportacion.mostrar(gridMes.getScene().getWindow(), "Calendario exportado",
+                    "Calendario de turnos  ·  PDF  ·  " + NombreArchivo.mesAnio(mes), archivo);
         } catch (Exception e) {
             log.error("No se pudo exportar el calendario a PDF", e);
             avisoExportacion(Alert.AlertType.ERROR, "No se pudo exportar",
@@ -256,21 +254,17 @@ public class CalendarioTurnosController {
                 return;
             }
 
-            FileChooser selector = new FileChooser();
-            selector.setTitle("Exportar turnos a Excel");
-            selector.setInitialFileName("Turnos_" + nombreMes + "_" + mes.getYear() + ".xlsx");
-            selector.getExtensionFilters().add(new FileChooser.ExtensionFilter("Excel (*.xlsx)", "*.xlsx"));
-            File archivo = selector.showSaveDialog(gridMes.getScene().getWindow());
+            File archivo = NombreArchivo.elegir(gridMes.getScene().getWindow(), "Exportar turnos a Excel",
+                    NombreArchivo.armar("Turnos", NombreArchivo.mesAnio(mes)), "xlsx");
             if (archivo == null) {
                 log.debug("Exportar turnos cancelado por el usuario");
                 return;
             }
 
             turnosExportService.guardar(tabla, archivo);
-            avisoExportacion(Alert.AlertType.INFORMATION, "Turnos exportados",
-                    "Se exportaron " + tabla.fechas().size() + " días y " + tabla.empleados().size()
-                            + " empleado(s) (" + nombreMes + " " + mes.getYear() + ").\n\n"
-                            + archivo.getAbsolutePath());
+            AvisoExportacion.mostrar(gridMes.getScene().getWindow(), "Turnos exportados",
+                    NombreArchivo.mesAnio(mes) + "  ·  Excel  ·  " + tabla.fechas().size() + " días y "
+                            + tabla.empleados().size() + " empleado(s)", archivo);
         } catch (Exception e) {
             log.error("No se pudieron exportar los turnos a Excel", e);
             avisoExportacion(Alert.AlertType.ERROR, "No se pudo exportar",

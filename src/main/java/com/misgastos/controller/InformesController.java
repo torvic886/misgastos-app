@@ -1,5 +1,7 @@
 package com.misgastos.controller;
 
+import com.misgastos.util.AvisoExportacion;
+import com.misgastos.util.NombreArchivo;
 import com.misgastos.model.Categoria;
 import com.misgastos.model.Gasto;
 import com.misgastos.service.CategoriaService;
@@ -24,7 +26,6 @@ import javafx.scene.shape.SVGPath;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.layout.VBox;
-import javafx.stage.FileChooser;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.input.KeyCode;
@@ -37,6 +38,7 @@ import org.springframework.stereotype.Component;
 import java.io.File;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
 import java.text.NumberFormat;
 import java.util.Locale;
@@ -710,8 +712,7 @@ public class InformesController {
 					informeService.exportarAnualPDF(anio, archivo.getAbsolutePath());
 				}
 
-				mostrarAlerta("Éxito", "Informe PDF exportado correctamente a:\n" + archivo.getAbsolutePath(),
-						Alert.AlertType.INFORMATION);
+				AvisoExportacion.mostrar(ventana(), "Informe exportado", detalleExportacion("PDF"), archivo);
 			}
 		} catch (Exception e) {
 			log.error("No se pudo exportar el informe a PDF", e);
@@ -786,8 +787,7 @@ public class InformesController {
 					informeService.exportarAnualExcel(inicio.getYear(), archivo.getAbsolutePath());
 				}
 
-				mostrarAlerta("Éxito", "Informe Excel exportado correctamente a:\n" + archivo.getAbsolutePath(),
-						Alert.AlertType.INFORMATION);
+				AvisoExportacion.mostrar(ventana(), "Informe exportado", detalleExportacion("Excel"), archivo);
 			}
 		} catch (Exception e) {
 			log.error("No se pudo exportar el informe a Excel", e);
@@ -885,17 +885,52 @@ public class InformesController {
 		return true;
 	}
 
+	/** «Guardar como» con un nombre que dice qué informe es: «Tipo - filtro - período». */
 	private File seleccionarArchivo(String titulo, String extension) {
-		FileChooser fileChooser = new FileChooser();
-		fileChooser.setTitle(titulo);
+		return NombreArchivo.elegir(ventana(), titulo, nombreSugerido(), extension);
+	}
 
-		String timestamp = String.valueOf(System.currentTimeMillis());
-		fileChooser.setInitialFileName("informe_" + timestamp + "." + extension);
+	/**
+	 * «Consolidado por cliente - Solo bonos - noviembre 2026», «Informe por Categoría - Cafetería -
+	 * 2026-11-01 a 2026-11-15», «Informe Anual - 2026»... (DEC-023).
+	 */
+	private String nombreSugerido() {
+		String tipo = cmbTipoInforme.getValue() == null ? "Informe" : cmbTipoInforme.getValue();
+		LocalDate inicio = dpFechaInicio.getValue();
+		LocalDate fin = dpFechaFin.getValue();
+		String filtro = "";
+		String periodo = NombreArchivo.periodo(inicio, fin);
 
-		String descripcion = extension.equals("xlsx") ? "Excel Files" : "PDF Files";
-		fileChooser.getExtensionFilters().add(new FileChooser.ExtensionFilter(descripcion, "*." + extension));
+		if (tipo.contains(CLAVE_CLIENTES)) {
+			if (cmbTipoCliente.getSelectionModel().getSelectedIndex() > 0) {
+				filtro = cmbTipoCliente.getValue();
+			}
+		} else if (tipo.contains(CLAVE_GESTION) && inicio != null) {
+			periodo = NombreArchivo.mesAnio(YearMonth.from(inicio));
+		} else if (tipo.contains(CLAVE_CAT_PROD)) {
+			// sin filtro propio
+		} else if (tipo.contains("Categoría") && cmbCategoria.getValue() != null) {
+			filtro = cmbCategoria.getValue().getNombre();
+		} else if (tipo.contains("Producto") && txtProducto.getText() != null) {
+			filtro = txtProducto.getText().trim();
+		} else if (tipo.contains("Anual") && inicio != null) {
+			periodo = String.valueOf(inicio.getYear());
+		}
+		if (filtro.length() > 40) {
+			filtro = filtro.substring(0, 40);
+		}
+		return NombreArchivo.armar(tipo, filtro, periodo);
+	}
 
-		return fileChooser.showSaveDialog(txtPreview.getScene().getWindow());
+	/** «Consolidado por cliente · Excel · noviembre 2026» para el aviso. */
+	private String detalleExportacion(String formato) {
+		String tipo = NombreArchivo.limpiar(cmbTipoInforme.getValue());
+		String periodo = NombreArchivo.periodo(dpFechaInicio.getValue(), dpFechaFin.getValue());
+		return tipo + "  ·  " + formato + (periodo.isEmpty() ? "" : "  ·  " + periodo);
+	}
+
+	private javafx.stage.Window ventana() {
+		return txtPreview.getScene() == null ? null : txtPreview.getScene().getWindow();
 	}
 
 	private void mostrarAlerta(String titulo, String mensaje, Alert.AlertType tipo) {

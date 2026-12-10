@@ -1,5 +1,7 @@
 package com.misgastos.controller;
 
+import com.misgastos.util.AvisoExportacion;
+import com.misgastos.util.NombreArchivo;
 import java.io.File;
 import java.util.List;
 import java.util.Optional;
@@ -456,12 +458,9 @@ public class ClientesController {
 			subtitulo = "Del " + dpDesde.getValue().format(fmt) + " al " + dpHasta.getValue().format(fmt);
 		}
 
-		String base = txtTitulo.getText().replaceAll("[\\\\/:*?\"<>|]", "").trim();
-		FileChooser selector = new FileChooser();
-		selector.setTitle("Guardar Excel");
-		selector.setInitialFileName((base.isEmpty() ? "lista_clientes" : base) + ".xlsx");
-		selector.getExtensionFilters().add(new FileChooser.ExtensionFilter("Excel (*.xlsx)", "*.xlsx"));
-		File destino = selector.showSaveDialog(tablaClientes.getScene().getWindow());
+		String base = NombreArchivo.limpiar(txtTitulo.getText());
+		File destino = NombreArchivo.elegir(tablaClientes.getScene().getWindow(), "Guardar Excel",
+				base.isEmpty() ? "Lista de clientes" : base, "xlsx");
 		if (destino == null) {
 			return;
 		}
@@ -473,7 +472,9 @@ public class ClientesController {
 		try {
 			excelService.exportar(txtTitulo.getText(), subtitulo, columnas, filas,
 					chkNumerar.isSelected(), 0, "Horizontal".equals(cmbOrientacion.getValue()), ruta);
-			mostrar(Alert.AlertType.INFORMATION, "Exportar a Excel", "Archivo guardado:\n" + ruta, null);
+			AvisoExportacion.mostrar(tablaClientes.getScene().getWindow(), "Lista exportada",
+					(base.isEmpty() ? "Lista de clientes" : base) + "  ·  Excel  ·  " + filas.size() + " clientes",
+					new File(ruta));
 		} catch (Exception e) {
 			log.error("No se pudo exportar el Excel de clientes", e);
 			mostrar(Alert.AlertType.ERROR, "Exportar a Excel",

@@ -70,6 +70,7 @@ public class ConsultaExcelService {
     private void hojaResumen(XSSFWorkbook libro, Estilos e, Resultado r,
                              String descripcionFiltros, String tituloDesglose) {
         Sheet hoja = libro.createSheet("Resumen");
+        com.misgastos.service.diseno.HojaExcel.configurarImpresion(hoja, false);
         hoja.setColumnWidth(0, 44 * 256);
         hoja.setColumnWidth(1, 14 * 256);
         hoja.setColumnWidth(2, 22 * 256);
@@ -142,6 +143,7 @@ public class ConsultaExcelService {
 
     private void hojaDetalle(XSSFWorkbook libro, Estilos e, List<Gasto> gastos) {
         Sheet hoja = libro.createSheet("Detalle");
+        com.misgastos.service.diseno.HojaExcel.configurarImpresion(hoja, true);
 
         String[] titulos = {"Fecha", "Categoría", "Subcategoría", "Producto", "Cant.",
                 "Valor unitario", "Valor total", "Registrado por", "Persona"};

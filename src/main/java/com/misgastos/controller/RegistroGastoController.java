@@ -54,6 +54,7 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.geometry.Side;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -1361,6 +1362,24 @@ public class RegistroGastoController {
         caja.setAlignment(Pos.CENTER);
         col.setText("");
         col.setGraphic(caja);
+
+        // El título nunca se corta con «…»: la columna mide al menos lo que ocupa el
+        // encabezado (título + botón + 8 px de margen a cada lado, 4 px más en las columnas
+        // de cifras y aire para el redondeo de la escala de Windows).
+        // Se recalcula cuando la letra y el botón ya tienen su tamaño real (CSS y escala).
+        lbl.setMinWidth(Region.USE_PREF_SIZE);
+        btn.setMinWidth(Region.USE_PREF_SIZE);
+        Runnable ajustarAncho = () -> {
+            double necesario = Math.ceil(caja.prefWidth(-1) + 30);
+            if (col.getMinWidth() < necesario) {
+                col.setMinWidth(necesario);
+            }
+            if (col.getPrefWidth() < necesario) {
+                col.setPrefWidth(necesario);
+            }
+        };
+        lbl.fontProperty().addListener(o -> ajustarAncho.run());
+        btn.widthProperty().addListener(o -> ajustarAncho.run());
 
         extractores.put(col, extractor);
         botonesFiltro.put(col, btn);

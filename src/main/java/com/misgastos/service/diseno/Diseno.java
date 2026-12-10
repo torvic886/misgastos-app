@@ -35,6 +35,35 @@ public final class Diseno {
     public static final int[] NEGATIVO = {185, 28, 28};           // aumento del gasto
     public static final int[] BLANCO = {255, 255, 255};
 
+    // ---------- Marca de los informes exportados (DEC-023) ----------
+    // Solo los usan PdfEstilo, ExcelEstilo y HojaExcel; el recibo y el calendario
+    // siguen con la paleta de arriba.
+    public static final String LEMA = "Control de gastos y operación";
+    public static final int[] MEDIANOCHE = {15, 23, 42};          // franja del encabezado
+    public static final int[] MARCA = {73, 90, 255};              // azul de marca
+    public static final int[] CIAN = {10, 207, 254};              // curva del encabezado
+    public static final int[] AZUL_PROFUNDO = {30, 58, 138};      // encabezado de tabla y totales
+    public static final int[] TEXTO_LEMA = {203, 213, 225};       // lema sobre la franja
+    public static final int[] FONDO_ALTERNO = {241, 245, 255};    // filas alternas
+    public static final int[] FONDO_TOTAL = {224, 231, 255};      // filas de total
+    public static final int[] FONDO_INDICADOR = {238, 242, 255};  // tarjeta de cantidades
+    public static final int[] TEXTO_INDICADOR = {55, 48, 163};
+    public static final int[] VALOR_INDICADOR = {30, 27, 75};
+    public static final int[] FONDO_DINERO = {236, 253, 245};     // tarjeta de dinero
+    public static final int[] VERDE_DINERO = {5, 150, 105};
+    public static final int[] TEXTO_DINERO = {4, 120, 87};
+    public static final int[] VALOR_DINERO = {6, 78, 59};
+    public static final int[] CERO = {148, 163, 184};             // "$0" en gris claro
+
+    /** Un indicador es de dinero si su valor empieza con "$", "-$" o "+$". */
+    public static boolean esDinero(String valor) {
+        if (valor == null) {
+            return false;
+        }
+        String v = valor.trim();
+        return v.startsWith("$") || v.startsWith("-$") || v.startsWith("+$");
+    }
+
     private static final Locale CO = new Locale("es", "CO");
     private static final Locale ES = new Locale("es");
     private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");

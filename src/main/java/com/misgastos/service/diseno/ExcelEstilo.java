@@ -22,7 +22,7 @@ import java.util.Map;
 public class ExcelEstilo {
 
     /** Papel de una fila dentro de la tabla. */
-    public enum Rol { DATO, GRUPO, TOTAL }
+    public enum Rol { DATO, GRUPO, TOTAL, INDICADOR, INDICADOR_DINERO }
 
     /** Formato de una celda. */
     public enum Fmt { TEXTO, CENTRO, FECHA, HORA, ID, ENTERO, MONEDA, SIGNO, PCT, PCT_SIGNO }
@@ -41,7 +41,22 @@ public class ExcelEstilo {
     // ==================== ESTILOS ESPECIALES ====================
 
     public XSSFCellStyle titulo() {
-        return especial("titulo", fuente(true, false, 16, Diseno.ACENTO), null, null, HorizontalAlignment.LEFT);
+        return especial("titulo", fuente(true, false, 16, Diseno.MEDIANOCHE), null, null, HorizontalAlignment.LEFT);
+    }
+
+    /** Franja oscura de la marca, arriba de cada hoja. */
+    public XSSFCellStyle banda() {
+        return especial("banda", fuente(true, false, 14, Diseno.BLANCO), Diseno.MEDIANOCHE, null, HorizontalAlignment.LEFT);
+    }
+
+    /** Letra del lema dentro de la franja (texto enriquecido). */
+    public XSSFFont fuenteLema() {
+        return fuente(false, false, 10, Diseno.TEXTO_LEMA);
+    }
+
+    /** Línea azul de marca bajo la franja. */
+    public XSSFCellStyle lineaMarca() {
+        return especial("lineaMarca", fuente(false, false, 2, Diseno.MARCA), Diseno.MARCA, null, HorizontalAlignment.LEFT);
     }
 
     public XSSFCellStyle subtitulo() {
@@ -49,7 +64,7 @@ public class ExcelEstilo {
     }
 
     public XSSFCellStyle seccion() {
-        return especial("seccion", fuente(true, false, 11, Diseno.ACENTO), null, Diseno.LINEA, HorizontalAlignment.LEFT);
+        return especial("seccion", fuente(true, false, 11, Diseno.AZUL_PROFUNDO), null, Diseno.MARCA, HorizontalAlignment.LEFT);
     }
 
     public XSSFCellStyle nota() {
@@ -66,8 +81,8 @@ public class ExcelEstilo {
         s.setFont(fuente(true, false, 10, Diseno.BLANCO));
         s.setAlignment(alineacion);
         s.setVerticalAlignment(VerticalAlignment.CENTER);
-        rellenar(s, Diseno.ACENTO);
-        bordes(s, Diseno.LINEA_FUERTE);
+        rellenar(s, Diseno.AZUL_PROFUNDO);
+        bordes(s, Diseno.AZUL_PROFUNDO);
         estilos.put(clave, s);
         return s;
     }
@@ -102,21 +117,56 @@ public class ExcelEstilo {
             return existente;
         }
         XSSFCellStyle s = libro.createCellStyle();
-        int[] colorTexto = rol == Rol.GRUPO ? Diseno.ACENTO
-            : (rol == Rol.TOTAL ? Diseno.BLANCO : Diseno.TINTA);
-        s.setFont(fuente(rol != Rol.DATO, false, 10, colorTexto));
+        int[] colorTexto;
+        switch (rol) {
+            case GRUPO:
+            case TOTAL:
+                colorTexto = Diseno.AZUL_PROFUNDO;
+                break;
+            case INDICADOR:
+                colorTexto = Diseno.VALOR_INDICADOR;
+                break;
+            case INDICADOR_DINERO:
+                colorTexto = Diseno.VALOR_DINERO;
+                break;
+            default:
+                colorTexto = Diseno.TINTA;
+                break;
+        }
+        s.setFont(fuente(rol != Rol.DATO, false, rol == Rol.INDICADOR || rol == Rol.INDICADOR_DINERO ? 11 : 10,
+                colorTexto));
         s.setAlignment(alineacion(fmt));
         s.setVerticalAlignment(VerticalAlignment.CENTER);
         s.setDataFormat(formato.getFormat(patron(fmt)));
 
-        if (rol == Rol.GRUPO) {
-            rellenar(s, Diseno.ACENTO_SUAVE);
-        } else if (rol == Rol.TOTAL) {
-            rellenar(s, Diseno.TINTA);
-        } else if (zebra) {
-            rellenar(s, Diseno.FONDO_ENCABEZADO);
+        switch (rol) {
+            case GRUPO:
+                rellenar(s, Diseno.ACENTO_SUAVE);
+                bordes(s, Diseno.LINEA_FUERTE);
+                break;
+            case TOTAL:
+                rellenar(s, Diseno.FONDO_TOTAL);
+                bordes(s, Diseno.LINEA_FUERTE);
+                s.setBorderTop(BorderStyle.MEDIUM);
+                s.setTopBorderColor(color(Diseno.AZUL_PROFUNDO));
+                break;
+            case INDICADOR:
+                s.setWrapText(fmt == Fmt.TEXTO);   // etiqueta larga en dos líneas
+                rellenar(s, Diseno.FONDO_INDICADOR);
+                bordes(s, Diseno.BLANCO);
+                break;
+            case INDICADOR_DINERO:
+                s.setWrapText(fmt == Fmt.TEXTO);
+                rellenar(s, Diseno.FONDO_DINERO);
+                bordes(s, Diseno.BLANCO);
+                break;
+            default:
+                if (zebra) {
+                    rellenar(s, Diseno.FONDO_ALTERNO);
+                }
+                bordes(s, Diseno.LINEA_FUERTE);
+                break;
         }
-        bordes(s, Diseno.LINEA_FUERTE);
         estilos.put(clave, s);
         return s;
     }

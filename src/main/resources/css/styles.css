@@ -3118,3 +3118,70 @@
     -fx-text-fill: #b91c1c;
     -fx-border-color: #fca5a5;
 }
+
+/* ===== AVISO DE EXPORTACIÓN (AvisoExportacion, DEC-023) ===== */
+.dialog-pane.export-dialog {
+	-fx-background-color: #059669, white;
+}
+
+.export-ok-circulo {
+	-fx-background-color: #ecfdf5;
+	-fx-background-radius: 24;
+	-fx-border-color: #a7f3d0;
+	-fx-border-radius: 24;
+	-fx-border-width: 1.5;
+}
+
+.export-ok-icono {
+	-fx-fill: #059669;
+	-fx-scale-x: 1.3;
+	-fx-scale-y: 1.3;
+}
+
+.export-titulo {
+	-fx-font-size: 16px;
+	-fx-font-weight: bold;
+	-fx-text-fill: #0f172a;
+}
+
+.export-detalle {
+	-fx-font-size: 13px;
+	-fx-text-fill: -text-subtle;
+}
+
+.export-ficha {
+	-fx-background-color: #f8fafc;
+	-fx-background-radius: 8;
+	-fx-border-color: #e2e8f0;
+	-fx-border-radius: 8;
+	-fx-padding: 10 12 10 12;
+}
+
+.export-cuadro-excel {
+	-fx-background-color: #ecfdf5;
+	-fx-background-radius: 6;
+}
+
+.export-cuadro-pdf {
+	-fx-background-color: #fef2f2;
+	-fx-background-radius: 6;
+}
+
+.export-icono-excel {
+	-fx-fill: #047857;
+}
+
+.export-icono-pdf {
+	-fx-fill: #b91c1c;
+}
+
+.export-nombre {
+	-fx-font-size: 13px;
+	-fx-font-weight: bold;
+	-fx-text-fill: #0f172a;
+}
+
+.export-carpeta {
+	-fx-font-size: 12px;
+	-fx-text-fill: -text-subtle;
+}
