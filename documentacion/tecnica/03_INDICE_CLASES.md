@@ -82,6 +82,7 @@
 | [DatoSensible](../../src/main/java/com/misgastos/diagnostico/DatoSensible.java) | Infra | Enmascara cédulas y textos que podrían ser claves antes de escribirlos en el registro (DT-008) | — |
 | [FichaEquipo](../../src/main/java/com/misgastos/diagnostico/FichaEquipo.java) | Infra | Ficha técnica del equipo (versión, Java, Windows, pantalla, esquema, base, arranque) para el registro y el paquete de diagnóstico (DEC-025) | DataSource |
 | [PaqueteDiagnostico](../../src/main/java/com/misgastos/diagnostico/PaqueteDiagnostico.java) | Infra | Genera el .zip de soporte con la ficha y los registros de los últimos 7 días, sin la base (DEC-025) | — |
+| [PermisosCarpeta](../../src/main/java/com/misgastos/diagnostico/PermisosCarpeta.java) | Infra | Lista las cuentas ajenas con permiso de lectura sobre la carpeta de datos; solo informa (DEC-026) | — |
 | [PaginaLogs](../../src/main/java/com/misgastos/diagnostico/PaginaLogs.java) · record | Infra | Agrupa resultados paginados | EntradaLog |
 
 ## licencia
@@ -156,7 +157,7 @@
 | [PreferenciaEmpleadoRepository](../../src/main/java/com/misgastos/repository/PreferenciaEmpleadoRepository.java) · interfaz | Turnos | Consulta y persiste PreferenciaEmpleado | PreferenciaEmpleado |
 | [PresupuestoCategoriaRepository](../../src/main/java/com/misgastos/repository/PresupuestoCategoriaRepository.java) · interfaz | Presupuestos | Consulta y persiste PresupuestoCategoria | PresupuestoCategoria |
 | [ProgramacionRepository](../../src/main/java/com/misgastos/repository/ProgramacionRepository.java) · interfaz | Turnos | Consulta y persiste Programacion | Programacion |
-| [SesionRecordadaRepository](../../src/main/java/com/misgastos/repository/SesionRecordadaRepository.java) · interfaz | Seguridad | Consulta y persiste SesionRecordada | SesionRecordada |
+| [SesionRecordadaRepository](../../src/main/java/com/misgastos/repository/SesionRecordadaRepository.java) · interfaz | Seguridad | Consulta y persiste SesionRecordada; `borrarSinHuella` descarta las sesiones anteriores a DEC-026 | SesionRecordada |
 | [SubcategoriaRepository](../../src/main/java/com/misgastos/repository/SubcategoriaRepository.java) · interfaz | Categorias | Consulta y persiste Subcategoria | Subcategoria |
 | [TurnoRepository](../../src/main/java/com/misgastos/repository/TurnoRepository.java) · interfaz | Turnos | Consulta y persiste Turno | Turno |
 | [UsuarioRepository](../../src/main/java/com/misgastos/repository/UsuarioRepository.java) · interfaz | Seguridad | Consulta y persiste Usuario | Usuario |
@@ -212,7 +213,8 @@
 | [ReporteBilleteroService](../../src/main/java/com/misgastos/service/ReporteBilleteroService.java) | Reportes | Agrega diferencias, gastos y utilidad | Billetero, BilleteroRepository, GastoRepository |
 | [ReporteService](../../src/main/java/com/misgastos/service/ReporteService.java) | Reportes | Exporta listados de gastos | Gasto, Diseno, ExcelEstilo, HojaExcel, PdfEstilo, GastoService |
 | [SesionActual](../../src/main/java/com/misgastos/service/SesionActual.java) | Seguridad | Conserva el usuario de la sesión y lo pasa al registro (ContextoLog) | ContextoLog |
-| [SesionRecordadaService](../../src/main/java/com/misgastos/service/SesionRecordadaService.java) | Seguridad | Gestiona el recuerdo, la caducidad y la revocación de sesión | SesionRecordada, SesionRecordadaRepository |
+| [RevisionSeguridadArranque](../../src/main/java/com/misgastos/service/RevisionSeguridadArranque.java) | Seguridad | Al terminar el arranque limpia sesiones recordadas y avisa si la carpeta de datos la leen cuentas ajenas (DEC-026) | SesionRecordadaService, PermisosCarpeta |
+| [SesionRecordadaService](../../src/main/java/com/misgastos/service/SesionRecordadaService.java) | Seguridad | Gestiona el recuerdo, la caducidad y la revocación de sesión; guarda en la base solo la huella de la llave y limpia al arrancar (`limpiarAlArrancar`, DEC-026) | SesionRecordada, SesionRecordadaRepository |
 | [TurnoService](../../src/main/java/com/misgastos/service/TurnoService.java) | Turnos | Mantiene turnos, cupos, refuerzo de recaudo y vigencia | Turno, EncargadaSemanaRepository, ProgramacionRepository, TurnoRepository, AuditoriaService |
 | [TurnosBorradoService](../../src/main/java/com/misgastos/service/TurnosBorradoService.java) | Turnos | Borra programación del período | Descanso, EncargadaSemana, Programacion, DescansoRepository, EncargadaSemanaRepository, ProgramacionRepository, AuditoriaService |
 | [TurnosExportService](../../src/main/java/com/misgastos/service/TurnosExportService.java) | Turnos | Exporta la grilla a Excel | Empleado, Programacion, ProgramacionService, ExcelEstilo |

@@ -39,6 +39,14 @@ Actual: se truncan fracciones antes de sumar billeteros y después de agregar ga
 
 La aprobación de DEC-001–008 y DEC-010 sigue pendiente. Las políticas operativas de autorización, revocación y límites de importación se precisan en los criterios de DT-015–019. Cualquier cambio de contrato se registra antes de implementarlo.
 
+### DEC-026 · Huella de «Recordarme» y revisión de permisos de la carpeta de datos
+**Aprobada por el propietario el 2026-12-10** (opción A de la revisión de DT-008).
+- **Huella de la llave:** la tabla `sesiones_recordadas` guarda solo el SHA-256 de la llave de «Recordarme»; la llave queda únicamente en el registro de Windows del usuario. Una copia de la base (respaldos diarios, copias previas, `.db` exportados) ya no trae una llave que sirva para entrar. No cambia el esquema: la huella ocupa la misma columna `token`.
+- **Al arrancar** (`RevisionSeguridadArranque`): se borran las sesiones vencidas y las de antes del cambio, que guardaban la llave tal cual. Quien las tenía entra una vez con su contraseña y vuelve a marcar «Recordarme».
+- **Permisos:** al arrancar se revisa quién puede leer `%USERPROFILE%\MisGastos` (`PermisosCarpeta`). Si hay cuentas distintas de la propia, el sistema y los administradores, queda un WARN en el registro. El programa no cambia permisos.
+- **Sin cambios:** las contraseñas, la cuenta `owner` creada por V5 (TASK-013 sigue abierta) y la duración de 30 días.
+- **Hallazgo del 2026-12-10:** la carpeta de datos del equipo de desarrollo tiene un permiso de lectura explícito para `CodexSandboxUsers`, agregado por una herramienta externa, no por ExpenseFlow. Quitarlo queda a decisión del propietario.
+
 ### DEC-025 · Ficha de arranque y paquete de diagnóstico
 **Aprobada por el propietario el 2026-12-10.**
 - **Ficha de arranque:** al abrir el login se escribe una línea INFO «Ficha de arranque: …» con la versión del programa (la que jpackage pone en `jpackage.app-version`, «(desarrollo)» fuera del instalador), Java, Windows, pantalla con su escala, memoria máxima, procesadores, versión del esquema, tamaño de la base, espacio libre y tiempo de arranque (`FichaEquipo`, llamado desde `MisGastosApplication.start`). No lleva rutas completas, nombre del equipo ni usuario de Windows. Si falla, se registra un WARN y el arranque sigue.

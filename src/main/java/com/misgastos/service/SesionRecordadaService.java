@@ -19,6 +19,8 @@ public class SesionRecordadaService {
     private SesionRecordadaRepository sesionRepository;
     
     private static final String PREF_TOKEN_KEY = "session_token";
+    /** SHA-256 en hexadecimal. */
+    public static final int LARGO_HUELLA = 64;
     private static final int DIAS_EXPIRACION = 30; // Token válido por 30 días
     
     /**
@@ -35,8 +37,9 @@ public class SesionRecordadaService {
         // 3. Eliminar sesión anterior si existe
         sesionRepository.deleteByUsuarioId(usuarioId);
         
-        // 4. Crear nueva sesión en BD
-        SesionRecordada sesion = new SesionRecordada(usuarioId, token, fechaExpiracion);
+        // 4. Crear nueva sesión en BD: solo la huella de la llave (DT-008). Así una copia de la base
+        //    (respaldos, .db exportados) no trae una llave que sirva para entrar.
+        SesionRecordada sesion = new SesionRecordada(usuarioId, huella(token), fechaExpiracion);
         sesionRepository.save(sesion);
         
         // 5. Guardar token en PC del usuario
@@ -56,8 +59,8 @@ public class SesionRecordadaService {
             return Optional.empty();
         }
         
-        // 2. Buscar token en BD
-        Optional<SesionRecordada> sesionOpt = sesionRepository.findByToken(tokenLocal);
+        // 2. Buscar la huella del token en BD
+        Optional<SesionRecordada> sesionOpt = sesionRepository.findByToken(huella(tokenLocal));
         
         if (sesionOpt.isEmpty()) {
             log.debug("Token local sin sesión en BD; se borra el token local");
@@ -107,21 +110,62 @@ public class SesionRecordadaService {
     public void limpiarSesionesExpiradas() {
         sesionRepository.deleteByFechaExpiracionBefore(LocalDateTime.now());
     }
+
+    /**
+     * Al arrancar (DT-008): borra las sesiones vencidas y las de antes del cambio, que guardaban
+     * la llave tal cual. Quien las tenía entra una vez con su contraseña y vuelve a marcar «Recordarme».
+     */
+    @Transactional
+    public void limpiarAlArrancar() {
+        sesionRepository.deleteByFechaExpiracionBefore(LocalDateTime.now());
+        int antiguas = sesionRepository.borrarSinHuella();
+        if (antiguas > 0) {
+            log.info("Sesiones recordadas antiguas descartadas: {} (guardaban la llave sin proteger)", antiguas);
+        }
+    }
+
+    /** SHA-256 de la llave, en hexadecimal. La llave es aleatoria (UUID), así que no hace falta sal. */
+    static String huella(String token) {
+        try {
+            byte[] h = java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(token.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            return java.util.HexFormat.of().formatHex(h);
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 no disponible", e);
+        }
+    }
     
-    // ========== MÉTODOS PRIVADOS PARA MANEJAR PREFERENCES ==========
-    
+    // ========== LLAVE LOCAL (registro de Windows del usuario) ==========
+
+    /** Dónde queda la llave en este equipo. Las pruebas usan uno en memoria para no tocar el real. */
+    interface AlmacenLocal {
+        String leer();
+        void guardar(String token);
+        void borrar();
+    }
+
+    private AlmacenLocal almacen = new AlmacenLocal() {
+        private Preferences prefs() {
+            return Preferences.userNodeForPackage(SesionRecordadaService.class);
+        }
+        @Override public String leer() { return prefs().get(PREF_TOKEN_KEY, null); }
+        @Override public void guardar(String token) { prefs().put(PREF_TOKEN_KEY, token); }
+        @Override public void borrar() { prefs().remove(PREF_TOKEN_KEY); }
+    };
+
+    void usarAlmacen(AlmacenLocal otro) {
+        this.almacen = otro;
+    }
+
     private void guardarTokenLocal(String token) {
-        Preferences prefs = Preferences.userNodeForPackage(SesionRecordadaService.class);
-        prefs.put(PREF_TOKEN_KEY, token);
+        almacen.guardar(token);
     }
-    
+
     private String leerTokenLocal() {
-        Preferences prefs = Preferences.userNodeForPackage(SesionRecordadaService.class);
-        return prefs.get(PREF_TOKEN_KEY, null);
+        return almacen.leer();
     }
-    
+
     private void borrarTokenLocal() {
-        Preferences prefs = Preferences.userNodeForPackage(SesionRecordadaService.class);
-        prefs.remove(PREF_TOKEN_KEY);
+        almacen.borrar();
     }
 }

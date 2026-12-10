@@ -16,4 +16,10 @@ public interface SesionRecordadaRepository extends JpaRepository<SesionRecordada
     void deleteByUsuarioId(Long usuarioId);
     
     void deleteByFechaExpiracionBefore(LocalDateTime fecha);
+
+    /** Sesiones de antes de DT-008: guardaban la llave tal cual, no su huella de 64 caracteres. */
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.data.jpa.repository.Query(
+            "DELETE FROM SesionRecordada s WHERE LENGTH(s.token) <> " + com.misgastos.service.SesionRecordadaService.LARGO_HUELLA)
+    int borrarSinHuella();
 }
