@@ -971,6 +971,22 @@
 	-fx-fill: -sidebar-tenue;
 }
 
+/* Número de errores de hoy sobre el ícono de Diagnóstico */
+.sidebar .menu-aviso-errores {
+	-fx-background-color: #dc2626;
+	-fx-background-radius: 8;
+	-fx-text-fill: white;
+	-fx-font-size: 9px;
+	-fx-font-weight: bold;
+	-fx-padding: 0 4 0 4;
+	-fx-min-width: 15;
+	-fx-min-height: 15;
+	-fx-alignment: center;
+	-fx-border-color: #1a2236;
+	-fx-border-width: 1.5;
+	-fx-border-radius: 8;
+}
+
 .sidebar .menu-button:hover {
 	-fx-background-color: -sidebar-hover;
 	-fx-text-fill: white;

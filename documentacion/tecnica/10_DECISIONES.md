@@ -43,6 +43,13 @@ Actual: se truncan fracciones antes de sumar billeteros y después de agregar ga
 
 La aprobación de DEC-001–008 y DEC-010 sigue pendiente. Las políticas operativas de autorización, revocación y límites de importación se precisan en los criterios de DT-015–019. Cualquier cambio de contrato se registra antes de implementarlo.
 
+### DEC-030 · Errores de hoy en el botón de Diagnóstico
+**Aprobada por el propietario el 2026-12-10** (mejora pendiente de DEC-024/025).
+- Para administradores con acceso a Diagnóstico, un número rojo sobre el ícono del botón muestra los errores (nivel ERROR) de hoy que todavía no vieron; el tooltip lo explica. Hasta «99+».
+- Se cuenta al entrar y cada minuto, fuera del hilo de pantalla, leyendo solo lo nuevo de `misgastos.log` ([ErroresHoy](../../src/main/java/com/misgastos/diagnostico/ErroresHoy.java)); las líneas de la traza no cuentan.
+- Al abrir Diagnóstico los errores de hoy quedan como vistos (se recuerda en las preferencias de Windows del usuario, solo fecha y número) y el número desaparece; los errores nuevos vuelven a mostrarlo. Al día siguiente empieza de cero.
+- Límite conocido: si el registro pasa de 10 MB el mismo día y el programa se abre después, los errores de la parte ya archivada no se cuentan (siguen visibles en Diagnóstico).
+
 ### DEC-029 · Confirmación al copiar y aviso de balance de turnos
 **Aprobada por el propietario el 2026-12-10** (pendientes de Turnos del 2026-12-09).
 - **Confirmación:** «Copiar semana anterior» pregunta antes de reemplazar una semana que ya tiene al menos una celda (turno o descanso, guardado o pintado): «Reemplazar» / «Cancelar». Si la semana está vacía copia directo, como antes. Sin botones nuevos.

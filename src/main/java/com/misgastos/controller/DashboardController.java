@@ -91,6 +91,9 @@ public class DashboardController {
 
     /** Reloj de la barra superior: uno solo; se detiene al cerrar sesión o la ventana. */
     private javafx.animation.Timeline relojBarra;
+    /** Revisa cada minuto los errores de hoy para el número sobre el botón de Diagnóstico. */
+    private javafx.animation.Timeline revisionErrores;
+    private Label avisoErrores;
     private static final java.time.format.DateTimeFormatter FORMATO_FECHA_BARRA =
             java.time.format.DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM 'de' yyyy",
                     java.util.Locale.forLanguageTag("es-CO"));
@@ -213,6 +216,7 @@ public class DashboardController {
             // Sin permisos guardados: el menú de siempre, según el rol
             configurarMenuPorRol();
         }
+        iniciarAvisoErrores();
     }
 
     // ==================== PERMISOS POR VENTANA ====================
@@ -686,6 +690,71 @@ public class DashboardController {
         Platform.runLater(campo::requestFocus);
     }
 
+    // ==================== ERRORES DE HOY (botón de Diagnóstico) ====================
+
+    /**
+     * Solo para administradores con acceso a Diagnóstico: un número rojo sobre el ícono con los
+     * errores de hoy que todavía no vio. Se revisa al entrar y cada minuto, fuera del hilo de pantalla.
+     */
+    private void iniciarAvisoErrores() {
+        if (revisionErrores != null) {
+            revisionErrores.stop();
+            revisionErrores = null;
+        }
+        if (btnDiagnostico == null || btnDiagnostico.getParent() == null || !esAdministrador()
+                || (permisosListos && !permisos.contains(Ventana.DIAGNOSTICO))) {
+            mostrarAvisoErrores(0);
+            return;
+        }
+        if (avisoErrores == null) {
+            avisoErrores = new Label();
+            avisoErrores.getStyleClass().add("menu-aviso-errores");
+            avisoErrores.setMouseTransparent(true);
+            avisoErrores.setVisible(false);
+            // El número flota sobre la esquina del ícono sin ocupar espacio (el texto del botón no se mueve)
+            avisoErrores.setManaged(false);
+            javafx.scene.Node icono = btnDiagnostico.getGraphic();
+            javafx.scene.layout.StackPane conAviso = new javafx.scene.layout.StackPane(icono, avisoErrores) {
+                @Override
+                protected void layoutChildren() {
+                    super.layoutChildren();
+                    avisoErrores.autosize();
+                    avisoErrores.relocate(getWidth() - avisoErrores.getWidth() / 2 - 1,
+                            -avisoErrores.getHeight() / 2 + 1);
+                }
+            };
+            btnDiagnostico.setGraphic(conAviso);
+        }
+        revisarErrores();
+        revisionErrores = new javafx.animation.Timeline(
+                new javafx.animation.KeyFrame(javafx.util.Duration.minutes(1), e -> revisarErrores()));
+        revisionErrores.setCycleCount(javafx.animation.Animation.INDEFINITE);
+        revisionErrores.play();
+    }
+
+    private void revisarErrores() {
+        Thread hilo = new Thread(() -> {
+            int n = com.misgastos.diagnostico.ErroresHoy.instancia().sinVer(java.time.LocalDate.now());
+            javafx.application.Platform.runLater(() -> mostrarAvisoErrores(n));
+        }, "errores-hoy");
+        hilo.setDaemon(true);
+        hilo.start();
+    }
+
+    private void mostrarAvisoErrores(int n) {
+        if (avisoErrores == null) {
+            return;
+        }
+        boolean hay = n > 0;
+        avisoErrores.setVisible(hay);
+        avisoErrores.setText(n > 99 ? "99+" : String.valueOf(n));
+        btnDiagnostico.setTooltip(hay
+                ? new javafx.scene.control.Tooltip(n == 1
+                        ? "Hay 1 error de hoy sin revisar. Abre Diagnóstico para ver el detalle."
+                        : "Hay " + n + " errores de hoy sin revisar. Abre Diagnóstico para ver el detalle.")
+                : null);
+    }
+
     // ==================== BARRA SUPERIOR: RELOJ Y SESIÓN ====================
 
     /** Atajo Ctrl + K y parada del reloj cuando la vista deja la ventana (cerrar sesión o cerrar). */
@@ -725,6 +794,10 @@ public class DashboardController {
         if (relojBarra != null) {
             relojBarra.stop();
             relojBarra = null;
+        }
+        if (revisionErrores != null) {
+            revisionErrores.stop();
+            revisionErrores = null;
         }
     }
 
@@ -922,6 +995,12 @@ public class DashboardController {
         log.debug("Navegando a Diagnóstico y registros");
         establecerBotonActivo(btnDiagnostico);
         cargarVista("/fxml/diagnostico.fxml");
+        // Al abrir Diagnóstico, los errores de hoy quedan como vistos
+        mostrarAvisoErrores(0);
+        Thread hilo = new Thread(() -> com.misgastos.diagnostico.ErroresHoy.instancia()
+                .marcarVistos(java.time.LocalDate.now()), "errores-vistos");
+        hilo.setDaemon(true);
+        hilo.start();
     }
 
     @FXML
