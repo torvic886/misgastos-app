@@ -75,7 +75,7 @@
 									<TableColumn fx:id="colParNota" text="Nota"
 										prefWidth="260" />
 									<TableColumn fx:id="colParAcciones" text="Acciones"
-										prefWidth="150" sortable="false"
+										prefWidth="150" minWidth="150" sortable="false"
 										style="-fx-alignment: CENTER;" />
 								</columns>
 								<placeholder>

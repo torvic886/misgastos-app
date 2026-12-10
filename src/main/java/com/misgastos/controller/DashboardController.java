@@ -1076,7 +1076,7 @@ public class DashboardController {
             stage.setMinHeight(Math.min(700, screenBounds.getHeight()));
             
             // Cambiar escena
-            stage.setTitle("MisGastos - Login");
+            stage.setTitle("ExpenseFlow - Login");
             stage.setScene(scene);
 
             // Usar Platform.runLater para que el cambio de escena se complete primero

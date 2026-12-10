@@ -3,6 +3,11 @@ package com.misgastos;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.scene.control.Alert;
+import javafx.scene.control.DialogPane;
+import javafx.scene.image.Image;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.stage.Stage;
 
 import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
@@ -151,17 +156,18 @@ public class MisGastosLauncher {
         }
     }
 
-    /** Muestra "MisGastos ya está abierto" con JavaFX, antes de que arranque el programa. */
+    /** Muestra "ExpenseFlow ya está abierto" con JavaFX, antes de que arranque el programa. */
     private static void avisarYaAbierto() {
         warn("MisGastos ya está abierto; no se abre una segunda ventana.");
         try {
             CountDownLatch cerrado = new CountDownLatch(1);
             Platform.startup(() -> {
                 Alert aviso = new Alert(Alert.AlertType.INFORMATION);
-                aviso.setTitle("MisGastos");
-                aviso.setHeaderText("MisGastos ya está abierto");
+                aviso.setTitle("ExpenseFlow");
+                aviso.setHeaderText("ExpenseFlow ya está abierto");
                 aviso.setContentText("Ya hay una ventana del programa abierta en este computador. "
                         + "Búscala en la barra de tareas.");
+                darEstiloAviso(aviso);
                 aviso.setOnHidden(e -> cerrado.countDown());
                 aviso.show();
             });
@@ -169,6 +175,38 @@ public class MisGastosLauncher {
             Platform.exit();
         } catch (Exception e) {
             System.err.println("MisGastos ya está abierto.");
+        }
+    }
+
+    /**
+     * El aviso sale antes de que arranque el programa, cuando EstilosVentanas todavía no está
+     * instalado: se le pone aquí la hoja de estilos, el icono del programa y un icono propio.
+     * Solo aspecto; si algo falla, el aviso se muestra igual con el estilo de JavaFX.
+     */
+    private static void darEstiloAviso(Alert aviso) {
+        DialogPane panel = aviso.getDialogPane();
+        try {
+            panel.getStylesheets().add(
+                    MisGastosLauncher.class.getResource("/css/styles.css").toExternalForm());
+        } catch (Exception ignorada) {
+            // sin hoja de estilos: aspecto por defecto
+        }
+        panel.getStyleClass().add("aviso-instancia");
+        panel.setPrefWidth(440);
+        panel.setMinHeight(Region.USE_PREF_SIZE); // el texto completo, sin "..."
+
+        Region simbolo = new Region();
+        simbolo.getStyleClass().addAll("icono", "icono-info", "icono-lg");
+        StackPane circulo = new StackPane(simbolo);
+        circulo.getStyleClass().add("aviso-icono");
+        aviso.setGraphic(circulo);
+
+        try (InputStream in = MisGastosLauncher.class.getResourceAsStream("/images/app-icon.png")) {
+            if (in != null && panel.getScene().getWindow() instanceof Stage ventana) {
+                ventana.getIcons().add(new Image(in, 64, 64, true, true));
+            }
+        } catch (Exception ignorada) {
+            // sin icono: el de Java
         }
     }
 

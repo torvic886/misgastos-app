@@ -124,7 +124,7 @@
 				<TableColumn styleClass="col-numero" fx:id="colPromedio" text="Promedio día"
 					prefWidth="160" style="-fx-alignment: CENTER_RIGHT;" />
 				<TableColumn fx:id="colAcciones" text="Acciones"
-					prefWidth="120" style="-fx-alignment: CENTER;" />
+					prefWidth="150" minWidth="150" style="-fx-alignment: CENTER;" />
 			</columns>
 			<placeholder>
 				<VBox alignment="CENTER" spacing="8">

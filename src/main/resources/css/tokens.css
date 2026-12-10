@@ -1,5 +1,5 @@
 /* =====================================================================
-   TOKENS - MisGastos · Enterprise Hybrid (Premium Fintech)
+   TOKENS - ExpenseFlow · Enterprise Hybrid (Premium Fintech)
    Unica fuente de colores. JavaFX solo admite variables de color
    ("looked-up colors"); medidas, radios y sombras se documentan en
    styles.css y se aplican con clases.
@@ -19,6 +19,17 @@
 	-primary-suave: #eef2ff;     /* seleccion y subtotales */
 	-primary-suave-2: #e0e7ff;   /* totales y hover sobre seleccion */
 	-primary-borde: #c7d2fe;
+
+	/* Degradado de marca ExpenseFlow (cian -> azul): solo fondos y adornos.
+	   Texto blanco sobre el cian no llega a AA (1,9:1): no usar para botones con texto. */
+	-marca-cian: #0acffe;
+	-marca-azul: #495aff;         /* texto blanco encima 5,0:1 (boton del login) */
+	-marca-azul-dark: #3445e6;    /* hover: 6,7:1 */
+	-marca-azul-darker: #2836c4;  /* pressed: 8,7:1 */
+	/* Fondo del login: resplandor azul en el centro que se apaga a casi negro */
+	-login-fondo-1: #1c3383;     /* centro */
+	-login-fondo-2: #0f1a48;     /* medio */
+	-login-fondo-3: #121214;     /* bordes */
 
 	/* Acentos de apoyo */
 	-violeta: #7c3aed;           /* texto blanco encima 5,7:1 */

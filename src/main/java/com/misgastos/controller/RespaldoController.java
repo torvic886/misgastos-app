@@ -298,9 +298,9 @@ private ContadoresExportService contadoresExportService;
 	@FXML
 	public void handleExportar() {
 		FileChooser selector = new FileChooser();
-		selector.setTitle("Exportar copia de MisGastos");
+		selector.setTitle("Exportar copia de ExpenseFlow");
 		selector.setInitialFileName("misgastos_" + LocalDateTime.now().format(FECHA_ARCHIVO) + ".db");
-		selector.getExtensionFilters().add(new FileChooser.ExtensionFilter("Base de datos MisGastos (*.db)", "*.db"));
+		selector.getExtensionFilters().add(new FileChooser.ExtensionFilter("Base de datos ExpenseFlow (*.db)", "*.db"));
 
 		File elegido = selector.showSaveDialog(ventana());
 		if (elegido == null) {
@@ -352,7 +352,7 @@ private ContadoresExportService contadoresExportService;
 	public void handleImportar() {
 		FileChooser selector = new FileChooser();
 		selector.setTitle("Elige la copia que quieres importar");
-		selector.getExtensionFilters().add(new FileChooser.ExtensionFilter("Base de datos MisGastos (*.db)", "*.db"));
+		selector.getExtensionFilters().add(new FileChooser.ExtensionFilter("Base de datos ExpenseFlow (*.db)", "*.db"));
 		if (Files.isDirectory(carpetaRespaldos())) {
 			selector.setInitialDirectory(carpetaRespaldos().toFile());
 		}

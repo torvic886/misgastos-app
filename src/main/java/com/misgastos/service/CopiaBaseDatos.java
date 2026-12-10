@@ -83,7 +83,7 @@ public final class CopiaBaseDatos {
     public static String validar(Path archivo) {
         try (InputStream in = Files.newInputStream(archivo)) {
             if (!Arrays.equals(in.readNBytes(16), CABECERA_SQLITE)) {
-                return "El archivo no es una base de datos de MisGastos.";
+                return "El archivo no es una base de datos de ExpenseFlow.";
             }
         } catch (Exception e) {
             return "No se pudo leer el archivo: " + e.getMessage();
@@ -98,7 +98,7 @@ public final class CopiaBaseDatos {
             try (ResultSet rs = st
                     .executeQuery("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'usuarios'")) {
                 if (!rs.next() || rs.getInt(1) == 0) {
-                    return "El archivo es una base de datos, pero no es de MisGastos.";
+                    return "El archivo es una base de datos, pero no es de ExpenseFlow.";
                 }
             }
         } catch (Exception e) {

@@ -85,6 +85,14 @@ Menú y barra superior, aprobados por el propietario:
 - Grupos del menú plegables, opciones de 30 px y búsqueda rápida con Ctrl + K, siguiendo el patrón actual de los programas de gestión.
 - Reloj, fecha e indicador «Sesión activa» en la barra superior, solo en la presentación.
 
+Login, pedido por el propietario el 2026-12-09:
+- Degradado de marca cian `#0ACFFE` → azul `#495AFF` (tokens `-marca-cian` y `-marca-azul`) en el círculo del logo y en la franja superior de los avisos «ya está abierto» y «No se pudo iniciar sesión». El texto blanco sobre el cian no llega a AA, así que no se usa en botones.
+- Fondo del login: resplandor radial azul `#1C3383` en el centro que pasa por `#0F1A48` y se apaga a casi negro `#121214` en los bordes (tokens `-login-fondo-1` a `-login-fondo-3`), elegido por el propietario a partir de una referencia. Sustituye los fondos cian → azul y medianoche → acero, que se probaron antes.
+- Botón «Iniciar Sesión» en el azul de marca `#495AFF` (texto blanco 5,0:1), con hover `#3445E6` y pulsado `#2836C4`.
+- El aviso de usuario o contraseña incorrectos es una tarjeta sin barra de Windows; se cierra con «Aceptar», Enter o Esc.
+- El nombre visible del programa es «ExpenseFlow» en todas las pantallas (aprobado por el propietario el 2026-12-09): login, barra superior y bienvenida del Inicio, títulos de ventana, pantalla de carga, aviso «ya está abierto», selector de archivos de Respaldo, mensajes al importar una copia y la consulta en Excel. Sustituye el punto anterior «Los títulos de ventana y la pantalla de carga dicen "MisGastos"».
+- Siguen como «MisGastos», a propósito, porque cambiarlos afecta datos o instalaciones existentes: la carpeta de datos `%USERPROFILE%\MisGastos` (y los textos que la nombran), la base `misgastos.db`, el texto usado en el identificador de la licencia (`LicenciaService`), los mensajes del registro interno, el paquete `com.misgastos`, el nombre del proyecto Maven y el instalador.
+
 Sustituye como dirección visual la recomendación A «Libro mayor» de la [propuesta](14_PROPUESTA_DISENO_UI.md).
 
 ### DEC-022 · Copia de seguridad antes de cambiar una quincena terminada

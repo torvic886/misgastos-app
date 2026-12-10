@@ -18,7 +18,7 @@
 	<top>
 		<HBox styleClass="top-bar" spacing="15" alignment="CENTER_LEFT">
 
-			<Label text="MisGastos" styleClass="title">
+			<Label text="ExpenseFlow" styleClass="title">
 				<graphic>
 					<Region styleClass="icono, icono-billetera" />
 				</graphic>
@@ -275,7 +275,7 @@
 
 	<center>
 		<VBox styleClass="content" alignment="CENTER" spacing="20">
-			<Label text="Bienvenido a MisGastos"
+			<Label text="Bienvenido a ExpenseFlow"
 				styleClass="content-title" />
 			<Label text="Selecciona una opción del menú para comenzar"
 				styleClass="content-subtitle" />

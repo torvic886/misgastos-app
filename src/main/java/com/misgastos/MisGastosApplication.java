@@ -104,7 +104,7 @@ public class MisGastosApplication extends Application {
         Platform.runLater(() -> {
             Image icono = cargarIcono();
 
-            Label titulo = new Label("MisGastos");
+            Label titulo = new Label("ExpenseFlow");
             titulo.setStyle("-fx-font-size: 28px; -fx-font-weight: bold; -fx-text-fill: white;");
 
             lblEstado = new Label(mensaje);
@@ -224,7 +224,7 @@ public class MisGastosApplication extends Application {
 
         SceneManager.applyStyles(scene);
 
-        stage.setTitle("MisGastos - Login");
+        stage.setTitle("ExpenseFlow - Login");
         stage.setScene(scene);
 
 //        stage.setMinWidth(500);

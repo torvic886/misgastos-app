@@ -33,13 +33,14 @@
                 </StackPane>
 
                 <!-- Título más pequeño -->
-                <Label text="MisGastos" styleClass="login-title" style="-fx-font-size: 24px; -fx-font-weight: bold;"/>
+                <Label text="ExpenseFlow" styleClass="login-title" style="-fx-font-size: 24px; -fx-font-weight: bold;"/>
                 
                 <!-- Subtítulo más pequeño -->
                 <Label text="Control Inteligente de Gastos"
                        styleClass="login-subtitle"
                        style="-fx-font-size: 12px;"
                        textAlignment="CENTER"
+                       alignment="CENTER"
                        maxWidth="320"/>
 
                 <padding>
@@ -123,7 +124,7 @@
 
             <!-- Footer -->
             <VBox alignment="CENTER" spacing="2">
-                <Label text="© 2026 MisGastos" 
+                <Label text="© 2026 ExpenseFlow" 
                        styleClass="login-footer"
                        style="-fx-font-size: 10.5px;"/>
                 <Label text="v1.0.0" 

@@ -942,15 +942,17 @@ public class ContadoresController {
 		// Anchos pensados para que la tabla quepa con la pantalla al 150 % (unos 770 px)
 		fijo(colFecha, 82);
 		fijo(colDen, 40);
-		fijo(colMaquina, 64);
-		fijo(colPeriodo, 58);
-		double fijos = 82 + 40 + 64 + 58;
+		// Máquina y Periodo: lo justo para que su encabezado en negrita no salga cortado
+		fijo(colMaquina, 70);
+		fijo(colPeriodo, 64);
+		double fijos = 82 + 40 + 70 + 64;
 
-		flexible(colIn, 100, fijos);
-		flexible(colOut, 100, fijos);
-		flexible(colPrem, 100, fijos);
-		flexible(colDif, 100, fijos);
-		flexible(colTotal, 100, fijos);
+		// El mínimo de las cifras baja de 100 a 98 para que el mínimo total casi no crezca (766 px)
+		flexible(colIn, 98, fijos);
+		flexible(colOut, 98, fijos);
+		flexible(colPrem, 98, fijos);
+		flexible(colDif, 98, fijos);
+		flexible(colTotal, 98, fijos);
 
 		// Ordenar por encabezado rompería los bloques por máquina
 		tabla.getColumns().forEach(c -> c.setSortable(false));

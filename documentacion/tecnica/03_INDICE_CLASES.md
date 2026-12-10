@@ -239,7 +239,7 @@
 | [SceneManager](../../src/main/java/com/misgastos/util/SceneManager.java) | Infra | Carga escenas FXML y aplica estilos | — |
 | [tokens.css](../../src/main/resources/css/tokens.css) | Infra | Colores del sistema de diseño (looked-up colors en `.root`): marca, estados, superficies, menú, texto y turnos. `styles.css` lo importa al inicio (DEC-023). Solo aspecto | — |
 | [EstilosVentanas](../../src/main/java/com/misgastos/util/EstilosVentanas.java) | Infra | Al arrancar escucha `Window.getWindows()` y añade `styles.css` y el icono a cada ventana nueva (avisos, diálogos y modales) que no los tenga. Solo aspecto | — |
-| [Iconos](../../src/main/java/com/misgastos/util/Iconos.java) | Infra | Crea iconos dibujados con las clases CSS `icono-*` (en lugar de emoji) y botones con icono; `botonSoloIcono` añade texto de ayuda | — |
+| [Iconos](../../src/main/java/com/misgastos/util/Iconos.java) | Infra | Crea iconos dibujados con las clases CSS `icono-*` (en lugar de emoji) y botones con icono; `botonSoloIcono` añade texto de ayuda; los botones no se encogen por debajo de su texto | — |
 | [ColoresTurno](../../src/main/java/com/misgastos/util/ColoresTurno.java) | Turnos | Asigna a cada turno su par de colores (fondo, texto) como colores con nombre de styles.css (`-turno-1-fondo`…); lo usan el calendario y Programar semana | Turno |
 | [CampoPesos](../../src/main/java/com/misgastos/util/CampoPesos.java) | Infra | Formato de pesos con punto de miles mientras se escribe (salario y adicional del empleado) mediante `TextFormatter`: conserva el cursor y borra el dígito junto al punto | — |
 | [SeleccionProductoNueva](../../src/main/java/com/misgastos/util/SeleccionProductoNueva.java) | Gastos | Transporta la clasificación elegida | Categoria, Subcategoria |

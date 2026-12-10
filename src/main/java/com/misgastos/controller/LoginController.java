@@ -18,6 +18,8 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
+import javafx.stage.StageStyle;
+import javafx.scene.paint.Color;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Component;
@@ -584,7 +586,7 @@ public class LoginController implements Initializable {
             scene.getStylesheets().add(getClass().getResource("/css/styles.css").toExternalForm());
 
             stage.setScene(scene);
-            stage.setTitle("MisGastos - Dashboard");
+            stage.setTitle("ExpenseFlow - Dashboard");
 
             // Los mínimos nunca pueden superar el área útil de la pantalla
             Rectangle2D pantalla = Screen.getPrimary().getVisualBounds();
@@ -730,6 +732,15 @@ public class LoginController implements Initializable {
         panel.getStyleClass().add("auth-dialog");
         panel.setContent(contenido);
         panel.setPrefWidth(440);
+
+        // Tarjeta sin la barra de Windows: esquinas redondeadas y franja con el degradado de marca
+        alert.initStyle(StageStyle.TRANSPARENT);
+        panel.getScene().setFill(Color.TRANSPARENT);
+        panel.addEventHandler(KeyEvent.KEY_PRESSED, e -> {
+            if (e.getCode() == KeyCode.ESCAPE) {
+                alert.close();
+            }
+        });
 
         if (txtUsername.getScene() != null && txtUsername.getScene().getWindow() != null) {
             alert.initOwner(txtUsername.getScene().getWindow());

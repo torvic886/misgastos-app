@@ -96,7 +96,7 @@ class CopiaBaseDatosTest {
         Path copia = carpeta.resolve("copia.db");
 
         assertThatThrownBy(() -> CopiaBaseDatos.copiar(ajena, copia))
-                .hasMessageContaining("no es de MisGastos");
+                .hasMessageContaining("no es de ExpenseFlow");
         assertThat(Files.exists(copia)).isFalse();
     }
 
@@ -142,13 +142,13 @@ class CopiaBaseDatosTest {
     void restaurarMantieneLosMensajesDeLaValidacionBasica() throws Exception {
         Path texto = Files.writeString(carpeta.resolve("texto.db"), "no es una base");
         assertThat(CopiaBaseDatos.validarParaRestaurar(texto, 17))
-                .isEqualTo("El archivo no es una base de datos de MisGastos.");
+                .isEqualTo("El archivo no es una base de datos de ExpenseFlow.");
     }
 
     @Test
     void validarRechazaArchivosQueNoSonBases() throws Exception {
         Path texto = Files.writeString(carpeta.resolve("texto.db"), "esto no es una base de datos");
-        assertThat(CopiaBaseDatos.validar(texto)).isEqualTo("El archivo no es una base de datos de MisGastos.");
+        assertThat(CopiaBaseDatos.validar(texto)).isEqualTo("El archivo no es una base de datos de ExpenseFlow.");
         assertThat(CopiaBaseDatos.validar(carpeta.resolve("no-existe.db"))).startsWith("No se pudo leer el archivo");
     }
 }

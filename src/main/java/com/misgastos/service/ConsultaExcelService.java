@@ -77,7 +77,7 @@ public class ConsultaExcelService {
 
         int fila = 0;
 
-        celda(hoja, fila++, 0, "Consulta de totales — MisGastos", e.titulo);
+        celda(hoja, fila++, 0, "Consulta de totales — ExpenseFlow", e.titulo);
         celda(hoja, fila++, 0, descripcionFiltros == null ? "" : descripcionFiltros, e.texto);
         celda(hoja, fila++, 0, "Generado el " + LocalDateTime.now().format(GENERADO), e.nota);
         fila++;

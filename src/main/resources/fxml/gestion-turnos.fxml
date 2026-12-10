@@ -99,7 +99,7 @@
 									<TableColumn styleClass="tur-columna-centro" fx:id="colEmpEstado" text="Estado"
 										prefWidth="100" />
 									<TableColumn styleClass="tur-columna-centro" fx:id="colEmpAcciones" text="Acciones"
-										prefWidth="150" sortable="false" />
+										prefWidth="170" minWidth="150" sortable="false" />
 								</columns>
 								<placeholder>
 									<Label text="No hay empleados registrados"
@@ -154,7 +154,7 @@
 									<TableColumn styleClass="tur-columna-centro" fx:id="colTurEstado" text="Estado"
 										prefWidth="90" />
 									<TableColumn styleClass="tur-columna-centro" fx:id="colTurAcciones" text="Acciones"
-										prefWidth="150" sortable="false" />
+										prefWidth="170" minWidth="150" sortable="false" />
 								</columns>
 								<placeholder>
 									<Label text="No hay turnos registrados"
@@ -204,7 +204,7 @@
 									<TableColumn fx:id="colFesNombre" text="Nombre"
 										prefWidth="300" />
 									<TableColumn styleClass="tur-columna-centro" fx:id="colFesAcciones" text="Acciones"
-										prefWidth="150" sortable="false" />
+										prefWidth="170" minWidth="150" sortable="false" />
 								</columns>
 								<placeholder>
 									<Label text="No hay festivos cargados para este año"
@@ -260,23 +260,23 @@
 								</columnResizePolicy>
 								<columns>
 									<TableColumn fx:id="colNovEmpleado" text="Empleado"
-										prefWidth="140" />
+										prefWidth="200" minWidth="170" />
 									<TableColumn styleClass="tur-columna-centro" fx:id="colNovTipo" text="Tipo"
-										prefWidth="110" />
+										prefWidth="120" minWidth="110" />
 									<TableColumn styleClass="tur-columna-centro" fx:id="colNovDesde" text="Desde"
-										prefWidth="95" />
+										prefWidth="95" minWidth="90" />
 									<TableColumn styleClass="tur-columna-centro" fx:id="colNovHasta" text="Hasta"
-										prefWidth="95" />
+										prefWidth="95" minWidth="90" />
 									<TableColumn styleClass="tur-columna-centro" fx:id="colNovDias" text="Días"
-										prefWidth="55" />
+										prefWidth="55" minWidth="50" />
 									<TableColumn fx:id="colNovSegunda"
-										text="Segunda persona" prefWidth="130" />
+										text="Segunda persona" prefWidth="140" minWidth="120" />
 									<TableColumn fx:id="colNovMotivo" text="Motivo"
-										prefWidth="200" />
+										prefWidth="150" minWidth="80" />
 									<TableColumn fx:id="colNovRegistrado"
-										text="Registrado por" prefWidth="110" />
+										text="Registrado por" prefWidth="110" minWidth="100" />
 									<TableColumn styleClass="tur-columna-centro" fx:id="colNovAcciones" text="Acciones"
-										prefWidth="150" sortable="false" />
+										prefWidth="170" minWidth="150" sortable="false" />
 								</columns>
 								<placeholder>
 									<Label text="No hay novedades en este mes"

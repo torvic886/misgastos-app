@@ -23,6 +23,8 @@ public final class Iconos {
     public static Button boton(String nombre, String texto) {
         Button b = new Button(texto, de(nombre));
         b.setGraphicTextGap(6);
+        // Nunca más angosto que su texto: en columnas estrechas se veía "…" en vez de "Editar"
+        b.setMinWidth(Region.USE_PREF_SIZE);
         return b;
     }
 
@@ -31,6 +33,7 @@ public final class Iconos {
         Button b = new Button(null, de(nombre));
         b.setTooltip(new javafx.scene.control.Tooltip(ayuda));
         b.setAccessibleText(ayuda);
+        b.setMinWidth(Region.USE_PREF_SIZE);
         return b;
     }
 }
