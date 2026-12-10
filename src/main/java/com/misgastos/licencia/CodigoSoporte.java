@@ -40,7 +40,9 @@ public final class CodigoSoporte {
      * Llaves públicas de emergencia (DEC-027): la del par que el proveedor guarda fuera de uso por si
      * pierde o le roban la principal. Se agregan aquí al crearla con «GeneradorLicencias claves-emergencia».
      */
-    static final List<String> LLAVES_EMERGENCIA = List.of();
+    static final List<String> LLAVES_EMERGENCIA = List.of(
+            // Creada por el proveedor el 2026-12-10; su llave privada se guarda fuera de uso
+            "MCowBQYDK2VwAyEArHX9eF4GemiRzpBoOGQAxcysHX0I/fFJ2PSXc0YpkRs=");
 
     private final List<PublicKey> llaves;
     private Solicitud abierta;

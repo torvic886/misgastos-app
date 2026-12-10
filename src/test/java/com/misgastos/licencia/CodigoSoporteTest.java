@@ -91,6 +91,10 @@ public class CodigoSoporteTest {
     void lasLlavesRealesDelProgramaCargan() {
         // La de licencias es válida: con ella el código de soporte se puede verificar en producción
         CodigoSoporte real = CodigoSoporte.conLlavesDelPrograma();
+        // Principal (licencias) + emergencia: las dos son llaves públicas Ed25519 válidas
+        assertThat(CodigoSoporte.LLAVES_EMERGENCIA).hasSize(1);
+        assertThat(((java.util.List<?>) org.springframework.test.util.ReflectionTestUtils.getField(real, "llaves")))
+            .hasSize(2);
         real.nuevaSolicitud();
         assertThat(real.verificar(firmar(ajena, "S-0000-0000"))).isEmpty();
     }
