@@ -31,8 +31,10 @@ public class GeneradorLicencias {
         try {
             if (a.length == 1 && a[0].equals("claves")) {
                 claves();
-            } else if (a.length == 3 && a[0].equals("firmar")) {
-                firmar(a[1], a[2]);
+            } else if ((a.length == 3 || a.length == 4) && a[0].equals("firmar")) {
+                firmar(a[1], a[2], a.length == 4 ? a[3] : "");
+            } else if ((a.length == 1 || a.length == 2) && a[0].equals("pendientes")) {
+                pendientes(a.length == 2 ? leerDias(a[1]) : 30, LocalDate.now());
             } else if (a.length >= 2 && a[0].equals("soporte")) {
                 boolean emergencia = a.length >= 3 && a[a.length - 1].equals("--emergencia");
                 String nota = a.length >= 3 && !a[2].equals("--emergencia") ? a[2] : "";
@@ -57,7 +59,8 @@ public class GeneradorLicencias {
     static void uso() {
         System.out.println("Uso:");
         System.out.println("  java GeneradorLicencias.java claves");
-        System.out.println("  java GeneradorLicencias.java firmar <codigoEquipo> <AAAA-MM-DD>");
+        System.out.println("  java GeneradorLicencias.java firmar <codigoEquipo> <AAAA-MM-DD> [\"cliente\"]");
+        System.out.println("  java GeneradorLicencias.java pendientes [dias]   (por defecto 30)");
         System.out.println("  java GeneradorLicencias.java soporte <codigoSolicitud> [\"nota\"] [--emergencia]");
         System.out.println("  java GeneradorLicencias.java comprobar");
         System.out.println("  java GeneradorLicencias.java claves-emergencia");
@@ -79,7 +82,7 @@ public class GeneradorLicencias {
         System.out.println(pub);
     }
 
-    static void firmar(String equipo, String vence) throws Exception {
+    static void firmar(String equipo, String vence, String cliente) throws Exception {
         LocalDate.parse(vence); // valida el formato
         PrivateKey pk = leerPrivada(PRIVADA);
         String payload = equipo + "|" + vence;
@@ -90,9 +93,77 @@ public class GeneradorLicencias {
         String clave = enc.encodeToString(payload.getBytes(StandardCharsets.UTF_8)) + "." + enc.encodeToString(s.sign());
         System.out.println("CLAVE DE ACTIVACION:");
         System.out.println(clave);
+        // El cliente va al final (columna nueva): las filas antiguas, sin ella, se siguen leyendo
+        String nota = cliente == null ? "" : cliente.replace(';', ',').replace('\n', ' ').replace('\r', ' ').trim();
         Files.writeString(Paths.get("registro_licencias.csv"),
-            LocalDate.now() + ";" + equipo + ";" + vence + ";" + clave + System.lineSeparator(),
+            LocalDate.now() + ";" + equipo + ";" + vence + ";" + clave + (nota.isEmpty() ? "" : ";" + nota)
+                + System.lineSeparator(),
             StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+    }
+
+    // ==================== LICENCIAS POR VENCER ====================
+
+    /**
+     * Lista los equipos cuya clave más reciente vence en los próximos {@code dias} días o ya venció,
+     * según registro_licencias.csv. Solo lee el registro: no necesita la llave privada.
+     */
+    static void pendientes(int dias, LocalDate hoy) throws Exception {
+        Path registro = Paths.get("registro_licencias.csv");
+        if (!Files.exists(registro)) {
+            throw new Problema("No encuentro registro_licencias.csv en esta carpeta. Ejecútalo donde usas «firmar».");
+        }
+        // Por equipo: el vencimiento más lejano y el último nombre de cliente anotado
+        java.util.Map<String, LocalDate> vence = new java.util.LinkedHashMap<>();
+        java.util.Map<String, String> cliente = new java.util.HashMap<>();
+        for (String linea : Files.readAllLines(registro, StandardCharsets.UTF_8)) {
+            String[] c = linea.split(";", -1);
+            if (c.length < 3) {
+                continue;
+            }
+            LocalDate fecha;
+            try {
+                fecha = LocalDate.parse(c[2].trim());
+            } catch (Exception e) {
+                continue;   // fila dañada o encabezado
+            }
+            String equipo = c[1].trim();
+            vence.merge(equipo, fecha, (x, y) -> y.isAfter(x) ? y : x);
+            if (c.length >= 5 && !c[4].isBlank()) {
+                cliente.put(equipo, c[4].trim());
+            }
+        }
+        LocalDate limite = hoy.plusDays(dias);
+        java.util.List<java.util.Map.Entry<String, LocalDate>> lista = vence.entrySet().stream()
+            .filter(e -> !e.getValue().isAfter(limite))
+            .sorted(java.util.Map.Entry.comparingByValue())
+            .toList();
+        System.out.println("Licencias que vencen en los próximos " + dias + " días o ya vencieron (hoy " + hoy + "):");
+        System.out.println();
+        if (lista.isEmpty()) {
+            System.out.println("  Ninguna. Todos los equipos están al día.");
+            return;
+        }
+        for (var e : lista) {
+            long faltan = java.time.temporal.ChronoUnit.DAYS.between(hoy, e.getValue());
+            String estado = faltan < 0 ? "VENCIDA hace " + (-faltan) + " día(s)"
+                : faltan == 0 ? "vence HOY" : "vence en " + faltan + " día(s)";
+            System.out.printf("  %-14s  %-26s  %s  (%s)%n", e.getKey(),
+                cliente.getOrDefault(e.getKey(), "(sin nombre)"), e.getValue(), estado);
+        }
+        System.out.println();
+        System.out.println("Para renovar: java GeneradorLicencias.java firmar <codigoEquipo> <AAAA-MM-DD> \"cliente\"");
+    }
+
+    static int leerDias(String texto) throws Problema {
+        try {
+            int n = Integer.parseInt(texto.trim());
+            if (n >= 0) {
+                return n;
+            }
+        } catch (NumberFormatException e) {
+            // abajo
+        }
+        throw new Problema("Los días deben ser un número, por ejemplo: pendientes 45");
     }
 
     // ==================== CÓDIGO DE SOPORTE (DEC-027) ====================

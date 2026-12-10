@@ -43,6 +43,14 @@ Actual: se truncan fracciones antes de sumar billeteros y después de agregar ga
 
 La aprobación de DEC-001–008 y DEC-010 sigue pendiente. Las políticas operativas de autorización, revocación y límites de importación se precisan en los criterios de DT-015–019. Cualquier cambio de contrato se registra antes de implementarlo.
 
+### DEC-034 · Licencias por periodos de 4 meses y prueba con clave
+**Acordado con el propietario el 2026-12-10.** Forma de trabajo; el programa no cambia.
+- **Revisión de `SECRETO`** ([LicenciaService](../../src/main/java/com/misgastos/licencia/LicenciaService.java)): solo firma (HMAC) las copias de control del periodo de prueba automático. Va dentro del programa, así que quien lo extraiga puede alargar esa prueba; también se reinicia borrando las copias y cambiando `schema_migraciones.aplicada_en`. Las claves de licencia no dependen de él: son firmas Ed25519 que solo genera el proveedor. Riesgo aceptado, porque la prueba deja de usarse (abajo).
+- **Prueba:** el proveedor instala el programa y pone una clave que vence al terminar la prueba (1 a 3 meses, según el cliente), en lugar de depender de la prueba automática.
+- **Licencia:** cobro mensual acordado con el cliente; la clave se renueva cada 4 meses con fechas fijas para todos (vence el 10 de mayo, el 10 de septiembre y el 10 de enero; 10 días de gracia). Si un cliente deja de pagar, sigue hasta el vencimiento y luego pasa a solo consulta sin perder datos.
+- **Generador:** `firmar <codigoEquipo> <AAAA-MM-DD> ["cliente"]` anota el cliente como quinta columna de `registro_licencias.csv` (las filas antiguas se siguen leyendo), y `pendientes [días]` lista, por equipo, la clave más reciente que vence en esos días (30 por defecto) o ya venció ([GeneradorLicencias](../herramientas/GeneradorLicencias.java)).
+- Pendientes de decisión: acortar la prueba automática (hoy 3 meses) y avisar 30 días antes del vencimiento con un texto que invite a renovar.
+
 ### DEC-033 · Estilo común de los avisos y reglas de negocio visibles
 **Aprobada por el propietario el 2026-12-10.**
 - **Corrección de DEC-024:** [CodigoError](../../src/main/java/com/misgastos/diagnostico/CodigoError.java) ocultaba como «error inesperado» las reglas de negocio escritas como `new RuntimeException("texto")` (171 en los servicios), por ejemplo «El usuario tiene gastos o movimientos registrados…». Ahora se muestran tal cual si la excepción es exactamente `RuntimeException`, sin causa y lanzada desde `com.misgastos`; un error técnico envuelto (con causa) sigue saliendo con código.
