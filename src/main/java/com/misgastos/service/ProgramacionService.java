@@ -1620,6 +1620,128 @@ public class ProgramacionService {
 		return guardarSemana(lunes, semana, idsEncargadas(lunes));
 	}
 
+	// ====================== BALANCE DE TURNOS (aviso) ======================
+
+	/** Semanas hacia atrás que se miran para el balance de Turno 1 y Turno 2. */
+	static final int SEMANAS_BALANCE = 8;
+	/** Diferencia de semanas entre un turno y el otro a partir de la cual se avisa. */
+	static final int DIFERENCIA_AVISO = 3;
+	/** Con menos semanas contadas no se avisa (alguien nuevo todavía no tiene historia). */
+	static final int MINIMO_SEMANAS = 4;
+
+	/**
+	 * Cuántas semanas pasó cada persona en cada uno de los dos turnos principales (los que
+	 * tienen encargada), según lo guardado. semanas: id del empleado -> {semanas en turnoA,
+	 * semanas en turnoB}. Si no se saben los dos turnos principales, viene vacío.
+	 */
+	public record HistorialTurnos(Long turnoA, Long turnoB, Map<Long, int[]> semanas) {
+
+		static HistorialTurnos vacio() {
+			return new HistorialTurnos(null, null, Map.of());
+		}
+	}
+
+	/**
+	 * Historial de las {@value #SEMANAS_BALANCE} semanas anteriores a {@code lunes}. Se pide una
+	 * vez al abrir la semana: no cambia mientras se edita.
+	 */
+	@Transactional(readOnly = true)
+	public HistorialTurnos historialTurnos(LocalDate lunes) {
+		Map<Long, Long> encargadas = idsEncargadas(lunes.minusDays(7));
+		if (encargadas.size() != 2) {
+			encargadas = idsEncargadas(lunes);
+		}
+		if (encargadas.size() != 2) {
+			log.debug("Balance de turnos sin calcular: no hay dos turnos con encargada");
+			return HistorialTurnos.vacio();
+		}
+		List<Long> principales = new ArrayList<>(encargadas.keySet());
+		principales.sort(null);
+		LocalDate desde = lunes.minusWeeks(SEMANAS_BALANCE);
+		List<Asignacion> historia = aAsignaciones(leerRango(desde, lunes.minusDays(1)));
+		return contarSemanas(historia, principales.get(0), principales.get(1));
+	}
+
+	/** Por cada semana y persona, el turno principal en que estuvo más días; luego se cuentan las semanas. */
+	static HistorialTurnos contarSemanas(List<Asignacion> historia, Long turnoA, Long turnoB) {
+		Map<LocalDate, Map<Long, int[]>> porSemana = new HashMap<>();
+		for (Asignacion a : historia) {
+			if (a.turnoId() == null || (!a.turnoId().equals(turnoA) && !a.turnoId().equals(turnoB))) {
+				continue;
+			}
+			int[] dias = porSemana.computeIfAbsent(lunesDe(a.fecha()), k -> new HashMap<>())
+					.computeIfAbsent(a.empleadoId(), k -> new int[2]);
+			dias[a.turnoId().equals(turnoA) ? 0 : 1]++;
+		}
+		Map<Long, int[]> semanas = new HashMap<>();
+		for (Map<Long, int[]> semana : porSemana.values()) {
+			for (Map.Entry<Long, int[]> e : semana.entrySet()) {
+				int[] dias = e.getValue();
+				if (dias[0] == dias[1]) {
+					continue;   // semana partida: no cuenta para ningún lado
+				}
+				semanas.computeIfAbsent(e.getKey(), k -> new int[2])[dias[0] > dias[1] ? 0 : 1]++;
+			}
+		}
+		return new HistorialTurnos(turnoA, turnoB, semanas);
+	}
+
+	/**
+	 * Avisos de desbalance para la semana en pantalla: solo si alguien lleva claramente más
+	 * semanas en un turno y esta semana lo tienen otra vez en ese mismo turno. No cambia nada;
+	 * la encargada decide.
+	 */
+	public List<Aviso> avisosDesbalance(HistorialTurnos historial, List<Asignacion> celdas) {
+		if (historial == null || historial.turnoA() == null || celdas == null || celdas.isEmpty()) {
+			return List.of();
+		}
+		Map<Long, String> personas = empleadoService.listarTodos().stream()
+				.collect(Collectors.toMap(Empleado::getId, Empleado::getNombre));
+		Map<Long, String> turnos = turnoService.listarTodos().stream()
+				.collect(Collectors.toMap(Turno::getId, Turno::getNombre));
+		return desbalance(historial, celdas, personas, turnos);
+	}
+
+	static List<Aviso> desbalance(HistorialTurnos h, List<Asignacion> celdas, Map<Long, String> personas,
+			Map<Long, String> turnos) {
+		// Turno principal de cada persona esta semana y el primer día en que lo tiene
+		Map<Long, int[]> diasSemana = new HashMap<>();
+		Map<Long, LocalDate[]> primerDia = new HashMap<>();
+		for (Asignacion a : celdas) {
+			if (a.turnoId() == null || (!a.turnoId().equals(h.turnoA()) && !a.turnoId().equals(h.turnoB()))) {
+				continue;
+			}
+			int i = a.turnoId().equals(h.turnoA()) ? 0 : 1;
+			diasSemana.computeIfAbsent(a.empleadoId(), k -> new int[2])[i]++;
+			LocalDate[] primero = primerDia.computeIfAbsent(a.empleadoId(), k -> new LocalDate[2]);
+			if (primero[i] == null || a.fecha().isBefore(primero[i])) {
+				primero[i] = a.fecha();
+			}
+		}
+		List<Aviso> avisos = new ArrayList<>();
+		for (Map.Entry<Long, int[]> e : diasSemana.entrySet()) {
+			int[] dias = e.getValue();
+			if (dias[0] == dias[1]) {
+				continue;
+			}
+			int actual = dias[0] > dias[1] ? 0 : 1;
+			int[] semanas = h.semanas().get(e.getKey());
+			if (semanas == null || semanas[0] + semanas[1] < MINIMO_SEMANAS
+					|| semanas[actual] - semanas[1 - actual] < DIFERENCIA_AVISO) {
+				continue;
+			}
+			Long turno = actual == 0 ? h.turnoA() : h.turnoB();
+			String nombre = personas.getOrDefault(e.getKey(), "Empleado #" + e.getKey());
+			String nombreTurno = turnos.getOrDefault(turno, "el mismo turno");
+			avisos.add(new Aviso(primerDia.get(e.getKey())[actual],
+					nombre + " lleva " + semanas[actual] + " de las últimas " + (semanas[0] + semanas[1])
+							+ " semanas en " + nombreTurno + " y esta semana también está ahí. "
+							+ "Si quieres equilibrar, cámbiale el turno con la brocha."));
+		}
+		avisos.sort(java.util.Comparator.comparing(Aviso::fecha).thenComparing(Aviso::mensaje));
+		return avisos;
+	}
+
 	private Map<Long, Long> idsEncargadas(LocalDate lunes) {
 		Map<Long, Long> ids = new HashMap<>();
 		for (Map.Entry<Long, Empleado> e : encargadasDeSemana(lunes).entrySet()) {

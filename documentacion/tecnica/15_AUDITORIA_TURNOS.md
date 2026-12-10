@@ -29,7 +29,7 @@ No se ejecutó la aplicación con la base real, para no tocar los datos de produ
 | 9 | Calendario: crear, consultar, modificar y eliminar | 🟡 | Crear, consultar y modificar ✅. Para eliminar hay que dejar celdas vacías y guardar; no existe «borrar semana» explícito. |
 | 10 | Encargadas primero, luego rotativos | ✅ | La posición 1 es la encargada al guardar (TUR-004). El PDF y la tarjeta respetan el orden. |
 | 11 | Calendario igual a la base | ✅ | El calendario y el PDF leen `leerRango` directamente de las tablas. Las pruebas `CalendarioExportServiceTest` lo confirman con datos sintéticos. |
-| 12 | Recomendaciones según historial | 🟡 | Solo existen: copiar la semana anterior con rotación fija, sugerir el intercambio de domingo y proponer cobertura de novedades. No usan el historial de turnos mañana/tarde, las preferencias, la carga ni la equidad (H-04). Están en espera por decisión del usuario. |
+| 12 | Recomendaciones según historial | ✅ DEC-013 + DEC-029 (2026-12-10) | La copia alterna T1/T2 y rota el domingo con el historial (DEC-013); un aviso señala a quien lleva 3 o más semanas de más en un turno en las últimas 8 y repite esta semana (DEC-029). Las preferencias y la carga siguen solo como avisos. |
 | 13 | Aceptar o rechazar sugerencias antes de guardar | ✅ | Nada se guarda hasta pulsar «Guardar semana». La cobertura y el intercambio piden confirmación. |
 | 14 | Horas por quincena 1–15 / 16–fin | ✅ | NOM-001. 19 pruebas de `HorasQuincenaServiceTest` correctas. |
 | 15 | Clasificación HOD, RN, HED, HEN, HDF, HFN | 🟡 | Implementada (NOM-002/003). Sigue abierta la decisión sobre extras dominicales y festivas como clase aparte (DEC-003) y sobre RN+HEN (DEC-001). |
@@ -80,7 +80,7 @@ Las encargadas siempre intercambian turno (Ana→T2, Bea→T1).
 
 - **Resuelto 2026-12-09:** el usuario confirmó que las encargadas alternan Turno 1 y Turno 2 cada semana. El comportamiento actual (TUR-003) es correcto.
 
-### H-04 · Las recomendaciones no usan el historial 🟡
+### H-04 · Las recomendaciones no usan el historial ✅ resuelto el 2026-12-10 (DEC-013 + aviso de balance de DEC-029)
 
 - **Actual:** no se consideran el último turno de cada persona, el balance mañana/tarde, las preferencias guardadas (`preferencia_empleado` solo genera avisos, en [avisosDescanso:137](../../src/main/java/com/misgastos/service/ProgramacionService.java#L137)), la carga ni la equidad.
 - **Propuesta:** es la mejora que ya está en espera («Copiar repartiendo turnos parejo» sobre las últimas 8 semanas). Conviene hacerla **después** de H-01, que da la base correcta.

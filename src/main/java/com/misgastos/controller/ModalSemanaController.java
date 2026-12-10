@@ -112,6 +112,9 @@ public class ModalSemanaController {
 	private List<Empleado> filas = new ArrayList<>();
 	/** Celdas actuales: id del empleado -> 7 valores (lunes a domingo). */
 	private Map<Long, Long[]> celdas = new LinkedHashMap<>();
+	/** Historial de Turno 1 / Turno 2 de las semanas anteriores; se pide una vez por semana abierta. */
+	private ProgramacionService.HistorialTurnos historialTurnos;
+	private LocalDate lunesHistorial;
 	/** Cómo está guardada la semana hoy, para saber si hay cambios sin guardar. */
 	private Map<Long, Long[]> original = new HashMap<>();
 	private Map<LocalDate, String> festivos = new HashMap<>();
@@ -393,6 +396,22 @@ public class ModalSemanaController {
 	@FXML
 	private void handleCopiarAnterior() {
 		ocultarError();
+		// Si la semana ya tiene algo (guardado o pintado), se pregunta antes de reemplazarlo
+		if (hayCeldas()) {
+			ButtonType reemplazar = new ButtonType("Reemplazar", javafx.scene.control.ButtonBar.ButtonData.OK_DONE);
+			ButtonType cancelar = new ButtonType("Cancelar", javafx.scene.control.ButtonBar.ButtonData.CANCEL_CLOSE);
+			Alert confirmar = new Alert(Alert.AlertType.CONFIRMATION,
+					"Esta semana ya tiene turnos. ¿Quieres reemplazarlos por la copia de la semana anterior?\n\n"
+							+ "No se guarda nada hasta que pulses «Guardar semana».",
+					reemplazar, cancelar);
+			confirmar.setHeaderText(null);
+			confirmar.setTitle("Copiar semana anterior");
+			Optional<ButtonType> r = confirmar.showAndWait();
+			if (r.isEmpty() || r.get() != reemplazar) {
+				log.debug("Copia de la semana anterior cancelada: la semana ya tenía turnos");
+				return;
+			}
+		}
 		try {
 			PropuestaSemana copia = programacionService.copiarDeAnterior(lunes);
 			if (copia.asignaciones().isEmpty()) {
@@ -409,6 +428,18 @@ public class ModalSemanaController {
 		}
 	}
 
+	/** ¿Hay alguna celda con turno o descanso en la grilla? */
+	private boolean hayCeldas() {
+		for (Long[] fila : celdas.values()) {
+			for (Long valor : fila) {
+				if (valor != null) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
 	// ====================== AVISOS Y ENCARGADAS ======================
 
 	/** Actualiza el subtítulo y la fila de control de cada día. */
@@ -418,7 +449,16 @@ public class ModalSemanaController {
 
 		Map<LocalDate, List<String>> avisos = new HashMap<>();
 		try {
-			for (Aviso a : programacionService.avisos(lunes, aAsignaciones())) {
+			List<Asignacion> enPantalla = aAsignaciones();
+			for (Aviso a : programacionService.avisos(lunes, enPantalla)) {
+				avisos.computeIfAbsent(a.fecha(), k -> new ArrayList<>()).add(a.mensaje());
+			}
+			// Balance de Turno 1 y Turno 2 en las últimas semanas (solo avisa, no cambia nada)
+			if (historialTurnos == null || !lunes.equals(lunesHistorial)) {
+				historialTurnos = programacionService.historialTurnos(lunes);
+				lunesHistorial = lunes;
+			}
+			for (Aviso a : programacionService.avisosDesbalance(historialTurnos, enPantalla)) {
 				avisos.computeIfAbsent(a.fecha(), k -> new ArrayList<>()).add(a.mensaje());
 			}
 		} catch (Exception e) {

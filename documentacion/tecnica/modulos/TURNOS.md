@@ -24,7 +24,7 @@ Dependencias principales: Nómina, Seguridad. [Matriz de impacto](../07_DEPENDEN
 
 ProgramacionServiceEditarDiaTest, ProgramacionServiceIntercambioTest, ProgramacionServiceRecaudoTest, ProgramacionServiceRotacionTest, CalendarioPdfTest, CalendarioExportServiceTest, TurnosImportServiceTest, TurnosExportServiceTest. [Inventario de pruebas](../08_PRUEBAS.md).
 
-La rotación al copiar la semana tiene pruebas (DEC-013). Faltan pruebas de cobertura y de persistencia integrada. [Deuda](../09_DEUDA_TECNICA.md) · [Decisiones pendientes](../10_DECISIONES.md).
+La rotación al copiar la semana tiene pruebas (DEC-013). Copiar sobre una semana con celdas pide confirmación y la grilla avisa el desbalance de Turno 1 / Turno 2 de las últimas 8 semanas, con pruebas ([DEC-029](../10_DECISIONES.md)). Faltan pruebas de cobertura y de persistencia integrada. [Deuda](../09_DEUDA_TECNICA.md) · [Decisiones pendientes](../10_DECISIONES.md).
 
 DT-024 registra que un cambio recrea las filas de la semana, aunque se conserven horas reales de turnos intactos. DT-010 identifica la doble lectura de la semana y la recarga de catálogos para avisos. Caracterizar antes de cambiar persistencia o reutilizar resultados. [Registro consolidado](../09_DEUDA_TECNICA.md).
 

@@ -39,6 +39,11 @@ Actual: se truncan fracciones antes de sumar billeteros y después de agregar ga
 
 La aprobación de DEC-001–008 y DEC-010 sigue pendiente. Las políticas operativas de autorización, revocación y límites de importación se precisan en los criterios de DT-015–019. Cualquier cambio de contrato se registra antes de implementarlo.
 
+### DEC-029 · Confirmación al copiar y aviso de balance de turnos
+**Aprobada por el propietario el 2026-12-10** (pendientes de Turnos del 2026-12-09).
+- **Confirmación:** «Copiar semana anterior» pregunta antes de reemplazar una semana que ya tiene al menos una celda (turno o descanso, guardado o pintado): «Reemplazar» / «Cancelar». Si la semana está vacía copia directo, como antes. Sin botones nuevos.
+- **Recomendación según historial (H-04):** DEC-013 ya reparte mañana y tarde al copiar (alternancia T1/T2 y domingo rotativo con historial), así que no se agrega «Copiar repartiendo parejo». Se agrega un **aviso** en la fila de control: si una persona estuvo al menos 3 semanas más en un turno principal que en el otro, en las últimas 8 guardadas (con al menos 4 semanas contadas), y esta semana la tienen otra vez en ese turno, aparece «X lleva N de las últimas M semanas en Turno … y esta semana también está ahí». Cada semana cuenta por el turno principal donde estuvo más días; las semanas partidas, el medio turno y los descansos no cuentan. Los turnos principales son los dos con encargada. Solo avisa: no cambia celdas ni bloquea (regla confirmada: la encargada siempre puede editar).
+
 ### DEC-028 · Respaldos exportados cifrados con contraseña propuesta
 **Aprobada por el propietario el 2026-12-10** (opción A con contraseña propuesta por el programa).
 - **Exportar** (pantalla Respaldo) guarda siempre un `.mgbak` cifrado: la base se copia de forma consistente a un temporal en la carpeta de datos, se comprime y se cifra con AES-256-GCM; la clave sale de la contraseña con PBKDF2-HMAC-SHA256 (600 000 iteraciones, sal aleatoria). La cabecera (marca, versión, iteraciones, sal, IV) va autenticada. El temporal se borra siempre.
