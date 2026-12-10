@@ -70,6 +70,17 @@
 						</VBox>
 					</HBox>
 
+					<!-- Anterior · Este mes · Siguiente (mismo estilo que Registrar gasto) -->
+					<HBox styleClass="segmentado" spacing="0" maxWidth="Infinity">
+						<VBox.margin><Insets top="4" /></VBox.margin>
+						<Button fx:id="btnPeriodoAnterior" text="◀ Anterior" onAction="#handlePeriodoAnterior"
+							styleClass="seg, seg-primero" HBox.hgrow="ALWAYS" maxWidth="Infinity" minWidth="-Infinity" />
+						<Button fx:id="btnPeriodoActual" text="Este mes" onAction="#handlePeriodoActual"
+							styleClass="seg" HBox.hgrow="ALWAYS" maxWidth="Infinity" minWidth="-Infinity" />
+						<Button fx:id="btnPeriodoSiguiente" text="Siguiente ▶" onAction="#handlePeriodoSiguiente"
+							styleClass="seg, seg-ultimo" HBox.hgrow="ALWAYS" maxWidth="Infinity" minWidth="-Infinity" />
+					</HBox>
+
 					<Label fx:id="lblCategoria" text="Categoría:" styleClass="form-label, campo-sep">
 						<graphic>
 							<SVGPath styleClass="icon-field"

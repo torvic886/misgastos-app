@@ -43,6 +43,19 @@ Actual: se truncan fracciones antes de sumar billeteros y después de agregar ga
 
 La aprobación de DEC-001–008 y DEC-010 sigue pendiente. Las políticas operativas de autorización, revocación y límites de importación se precisan en los criterios de DT-015–019. Cualquier cambio de contrato se registra antes de implementarlo.
 
+### DEC-033 · Estilo común de los avisos y reglas de negocio visibles
+**Aprobada por el propietario el 2026-12-10.**
+- **Corrección de DEC-024:** [CodigoError](../../src/main/java/com/misgastos/diagnostico/CodigoError.java) ocultaba como «error inesperado» las reglas de negocio escritas como `new RuntimeException("texto")` (171 en los servicios), por ejemplo «El usuario tiene gastos o movimientos registrados…». Ahora se muestran tal cual si la excepción es exactamente `RuntimeException`, sin causa y lanzada desde `com.misgastos`; un error técnico envuelto (con causa) sigue saliendo con código.
+- Al eliminar un usuario que ya está inactivo y tiene registros a su nombre, el mensaje lo dice: «Este usuario ya está desactivado y no puede entrar al programa. No se puede eliminar…» ([UsuarioService.eliminarUsuario](../../src/main/java/com/misgastos/service/UsuarioService.java)).
+- **Estilo de avisos:** [AvisosConEstilo](../../src/main/java/com/misgastos/util/AvisosConEstilo.java), aplicado por [EstilosVentanas](../../src/main/java/com/misgastos/util/EstilosVentanas.java) a todo `Alert` al mostrarse: franja de color por tipo (rojo error, ámbar advertencia, índigo pregunta, verde información), ícono en círculo suave a la izquierda del título (el encabezado o, si no hay, el título de la ventana), texto completo sin «…» y botones con su texto completo. En las confirmaciones cuyo título, encabezado o texto habla de eliminar o borrar, el botón de aceptar dice «Eliminar» y va en rojo (devuelve el mismo `ButtonType`). Los diálogos con diseño propio (`aviso-instancia`, `auth-dialog`, `export-dialog`) no cambian.
+- No se resaltó el código de error dentro del texto (el contenido es un solo texto); queda como mejora posible.
+
+### DEC-032 · Anterior · Este mes · Siguiente en Informes
+**Aprobada por el propietario el 2026-12-10** (opción A del mockup).
+- Debajo de las fechas, la botonera `segmentado` de Registrar gasto, a todo el ancho del panel; queda dentro de la zona con desplazamiento, así que los filtros de cada informe no empujan los botones de abajo.
+- Cálculo en [PeriodoInforme](../../src/main/java/com/misgastos/util/PeriodoInforme.java): uno o varios meses completos se mueven por meses; cualquier otro rango, por su número de días; el informe anual, por años («Año anterior · Este año · Año siguiente»). Sin fechas o invertidas, parte del mes de la fecha que haya.
+- Si ya había una vista previa, se vuelve a generar con el nuevo periodo; si no, solo cambian las fechas. Informes y exportaciones sin cambios.
+
 ### DEC-031 · Copia antes de actualizar la base y bloqueo de bases más nuevas
 **Aprobada por el propietario el 2026-12-10.**
 - Al arrancar, si a la base le faltan migraciones de este programa ([MigracionesBase.pendiente](../../src/main/java/com/misgastos/MigracionesBase.java)), el lanzador guarda primero una copia verificada en `MisGastos\respaldos` con el nombre `antes-de-actualizar_<fecha>_V<desde>-a-V<hasta>.db` y después migra ([MisGastosLauncher.actualizarBase](../../src/main/java/com/misgastos/MisGastosLauncher.java)). Se conservan las 10 últimas; la limpieza de las copias diarias no las toca.

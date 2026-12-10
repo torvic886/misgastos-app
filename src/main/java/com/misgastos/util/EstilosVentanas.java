@@ -50,6 +50,19 @@ public final class EstilosVentanas {
         if (icono != null && stage.getIcons().isEmpty()) {
             stage.getIcons().add(icono);
         }
+        // Avisos (Alert): franja de color, ícono propio y título (DEC-033). La ventana se agrega a
+        // la lista justo al mostrarse: se aplica ahora y se reajusta su tamaño.
+        try {
+            if (AvisosConEstilo.preparar(stage)) {
+                // Que tome los estilos nuevos antes de medir, y medir otra vez al terminar de abrir
+                stage.getScene().getRoot().applyCss();
+                stage.getScene().getRoot().layout();
+                stage.sizeToScene();
+                javafx.application.Platform.runLater(stage::sizeToScene);
+            }
+        } catch (Exception ex) {
+            log.debug("No se pudo dar estilo al aviso; se muestra con el aspecto normal", ex);
+        }
     }
 
     static void aplicar(Scene escena, String css) {

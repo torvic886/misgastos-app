@@ -1439,6 +1439,51 @@
 	-icono-color: -primary;
 }
 
+/* Avisos de toda la app (AvisosConEstilo, DEC-033): franja de color por tipo,
+   icono en circulo suave a la izquierda del titulo y el texto debajo */
+.dialog-pane.aviso {
+	-fx-border-width: 4 0 0 0;
+	-fx-border-color: -primary transparent transparent transparent;
+	-fx-min-width: 420px;
+}
+.dialog-pane.aviso-error,
+.dialog-pane.aviso-eliminar { -fx-border-color: #dc2626 transparent transparent transparent; }
+.dialog-pane.aviso-advertencia { -fx-border-color: #d97706 transparent transparent transparent; }
+.dialog-pane.aviso-informacion { -fx-border-color: #16a34a transparent transparent transparent; }
+
+.dialog-pane.aviso .aviso-cabecera {
+	-fx-padding: 18 22 6 22;
+	-fx-background-color: -card-bg;
+}
+.dialog-pane.aviso .aviso-titulo {
+	-fx-font-size: 15px;
+	-fx-font-weight: bold;
+	-fx-text-fill: -text-main;
+}
+.dialog-pane.aviso>.content.label {
+	-fx-padding: 6 22 10 80;
+}
+.dialog-pane.aviso>.button-bar>.container {
+	-fx-padding: 8 22 18 22;
+}
+.aviso-icono-error, .aviso-icono-eliminar { -fx-background-color: #fee2e2; -icono-color: #dc2626; }
+.aviso-icono-advertencia { -fx-background-color: #fef3c7; -icono-color: #d97706; }
+.aviso-icono-pregunta { -fx-background-color: -primary-suave; -icono-color: -primary; }
+.aviso-icono-informacion { -fx-background-color: #dcfce7; -icono-color: #16a34a; }
+
+.dialog-pane.aviso .button.boton-peligro {
+	-fx-background-color: #dc2626;
+	-fx-border-color: #dc2626;
+	-fx-text-fill: white;
+}
+.dialog-pane.aviso .button.boton-peligro:hover {
+	-fx-background-color: #b91c1c;
+	-fx-border-color: #b91c1c;
+}
+
+.icono-alerta { -fx-shape: "M12 2 L23 21 H1 Z M11 9 V15 H13 V9 Z M11 17 V19 H13 V17 Z"; }
+.icono-pregunta { -fx-shape: "M7 4 H17 V13 H13 V16 H11 V11 H15 V6 H9 V9 H7 Z M11 18 H13 V21 H11 Z"; }
+
 .tooltip {
 	-fx-background-color: -text-main;
 	-fx-text-fill: white;

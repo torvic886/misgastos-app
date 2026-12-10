@@ -3,6 +3,7 @@ package com.misgastos.controller;
 import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.util.AvisoExportacion;
 import com.misgastos.util.NombreArchivo;
+import com.misgastos.util.PeriodoInforme;
 import com.misgastos.model.Categoria;
 import com.misgastos.model.Gasto;
 import com.misgastos.service.CategoriaService;
@@ -62,6 +63,12 @@ public class InformesController {
 	private DatePicker dpFechaInicio;
 	@FXML
 	private DatePicker dpFechaFin;
+	@FXML
+	private Button btnPeriodoAnterior;
+	@FXML
+	private Button btnPeriodoActual;
+	@FXML
+	private Button btnPeriodoSiguiente;
 	@FXML
 	private ComboBox<Categoria> cmbCategoria;
 	@FXML
@@ -179,6 +186,12 @@ public class InformesController {
 		mostrar(lblProducto, verProducto);
 		mostrar(txtProducto, verProducto);
 		mostrar(boxFiltrosClientes, verClientes);
+
+		// El informe anual se mueve por años; los demás, por meses o por su rango de días
+		boolean anual = esAnual();
+		btnPeriodoAnterior.setText(anual ? "◀ Año anterior" : "◀ Anterior");
+		btnPeriodoActual.setText(anual ? "Este año" : "Este mes");
+		btnPeriodoSiguiente.setText(anual ? "Año siguiente ▶" : "Siguiente ▶");
 
 		if (!verProducto && popupProductos != null) {
 			popupProductos.hide();
@@ -500,6 +513,40 @@ public class InformesController {
 		}
 		popupProductos.hide();
 		txtProducto.requestFocus();
+	}
+
+	// ==================== ANTERIOR · ESTE MES · SIGUIENTE ====================
+
+	@FXML
+	private void handlePeriodoAnterior() {
+		ponerPeriodo(PeriodoInforme.mover(dpFechaInicio.getValue(), dpFechaFin.getValue(), -1, esAnual(),
+				LocalDate.now()));
+	}
+
+	@FXML
+	private void handlePeriodoActual() {
+		ponerPeriodo(PeriodoInforme.actual(esAnual(), LocalDate.now()));
+	}
+
+	@FXML
+	private void handlePeriodoSiguiente() {
+		ponerPeriodo(PeriodoInforme.mover(dpFechaInicio.getValue(), dpFechaFin.getValue(), 1, esAnual(),
+				LocalDate.now()));
+	}
+
+	/** Pone las fechas y, si ya había una vista previa, la vuelve a generar con el nuevo periodo. */
+	private void ponerPeriodo(PeriodoInforme.Periodo periodo) {
+		dpFechaInicio.setValue(periodo.inicio());
+		dpFechaFin.setValue(periodo.fin());
+		log.debug("Periodo del informe: {} a {}", periodo.inicio(), periodo.fin());
+		if (informeActual != null && !informeActual.isEmpty()) {
+			handleGenerarVista();
+		}
+	}
+
+	private boolean esAnual() {
+		String tipo = cmbTipoInforme.getValue();
+		return tipo != null && tipo.contains("Anual");
 	}
 
 	@FXML

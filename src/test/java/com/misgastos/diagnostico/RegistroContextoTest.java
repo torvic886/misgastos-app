@@ -51,7 +51,9 @@ class RegistroContextoTest {
 
     @Test
     void elCodigoDelRegistroEsElMismoQueVeElUsuario() {
-        RuntimeException error = new RuntimeException("SQLITE_BUSY: database is locked");
+        // Un error técnico envuelto lleva su causa: sale con código, no con su texto
+        RuntimeException error = new RuntimeException("SQLITE_BUSY: database is locked",
+            new java.sql.SQLException("database is locked"));
         String enRegistro = new ConvertidorCodigo().convert(evento(Level.ERROR, error));
         String codigo = CodigoError.codigo(error);
 
@@ -83,6 +85,19 @@ class RegistroContextoTest {
             deJava = new IllegalArgumentException(e.getMessage());
             deJava.setStackTrace(e.getStackTrace());
         }
+        assertThat(CodigoError.texto(deJava)).contains("Código: E-");
+    }
+
+    @Test
+    void lasReglasDeNegocioEscritasComoRuntimeExceptionSeMuestranTalCual() {
+        RuntimeException regla = new RuntimeException(
+            "El usuario tiene gastos o movimientos registrados. Desactívalo en lugar de eliminarlo.");
+        assertThat(CodigoError.texto(regla)).isEqualTo(regla.getMessage());
+
+        // La misma clase lanzada por Java (no por la app) sigue siendo un error inesperado
+        RuntimeException deJava = new RuntimeException("Fallo interno");
+        deJava.setStackTrace(new StackTraceElement[] {
+            new StackTraceElement("java.util.concurrent.FutureTask", "run", "FutureTask.java", 1)});
         assertThat(CodigoError.texto(deJava)).contains("Código: E-");
     }
 

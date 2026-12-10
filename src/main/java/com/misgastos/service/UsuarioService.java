@@ -247,6 +247,11 @@ public class UsuarioService {
             usuarioRepository.delete(usuario);
             usuarioRepository.flush();
         } catch (org.springframework.dao.DataAccessException e) {
+            // Sus gastos, novedades o movimientos del Registro de cambios lo nombran: no se borra
+            if (Boolean.FALSE.equals(usuario.getActivo())) {
+                throw new RuntimeException("Este usuario ya está desactivado y no puede entrar al programa. "
+                        + "No se puede eliminar porque tiene gastos o movimientos registrados a su nombre.");
+            }
             throw new RuntimeException("El usuario tiene gastos o movimientos registrados. "
                     + "Desactívalo en lugar de eliminarlo.");
         }

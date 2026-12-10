@@ -61,7 +61,10 @@ public final class CodigoError {
 
     /**
      * Mensaje escrito para el usuario: lo lanzó nuestro código (paquete com.misgastos) como
-     * validación o regla de negocio, o es el aviso de solo consulta de la licencia.
+     * validación o regla de negocio, o es el aviso de solo consulta de la licencia. Las reglas de
+     * negocio escritas como {@code new RuntimeException("texto")} (sin otra excepción detrás) también
+     * cuentan: así están escritas casi todas las de los servicios. Un error técnico envuelto lleva su
+     * causa y sigue saliendo con código.
      */
     static boolean esParaElUsuario(Throwable error) {
         if (error instanceof ModoSoloConsulta.SoloConsultaException) {
@@ -72,7 +75,8 @@ public final class CodigoError {
             return false;
         }
         boolean validacion = error instanceof IllegalArgumentException || error instanceof IllegalStateException
-            || error.getClass().getName().startsWith("com.misgastos.");
+            || error.getClass().getName().startsWith("com.misgastos.")
+            || (error.getClass() == RuntimeException.class && error.getCause() == null);
         if (!validacion) {
             return false;
         }
