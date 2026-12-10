@@ -90,6 +90,8 @@ public class LoginController implements Initializable {
     private boolean eligiendoUsuario = false;
     private Label lblAvisoLicencia;
     
+    private boolean esperandoPantallaCarga;
+
     @Override
     public void initialize(URL location, ResourceBundle resources) {
     	dashboardAbierto = false;
@@ -98,12 +100,33 @@ public class LoginController implements Initializable {
             configurarNavegacionTab();
             configurarUsuariosRecientes();
             configurarVentanaLogin(); // 🔥 NUEVO: Configurar ventana de login
-            if (!verificarLicencia()) {
-                return;
+            if (!esperandoPantallaCarga) {
+                comprobacionesIniciales();
             }
-            verificarSesionGuardada();
-            txtUsername.requestFocus();
         });
+    }
+
+    /**
+     * Al arrancar el programa: la licencia y el inicio automático de «Recordarme» esperan a que
+     * la pantalla de carga se cierre (MisGastosApplication llama a {@link #continuarTrasCarga()}).
+     * Al volver al login tras cerrar sesión no hay pantalla de carga y corren enseguida.
+     */
+    public void esperarPantallaCarga() {
+        esperandoPantallaCarga = true;
+    }
+
+    public void continuarTrasCarga() {
+        esperandoPantallaCarga = false;
+        // Después de los runLater de initialize, para que la ventana ya esté configurada
+        Platform.runLater(this::comprobacionesIniciales);
+    }
+
+    private void comprobacionesIniciales() {
+        if (!verificarLicencia()) {
+            return;
+        }
+        verificarSesionGuardada();
+        txtUsername.requestFocus();
     }
     
     /**

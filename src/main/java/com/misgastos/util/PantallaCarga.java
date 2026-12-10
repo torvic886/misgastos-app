@@ -89,6 +89,16 @@ public final class PantallaCarga {
     // Lo escribe el hilo de Spring y lo lee el de JavaFX
     private static volatile double meta = 0.15;
     private static volatile String mensaje = "Iniciando...";
+    private static volatile long inicioEtapa = System.nanoTime();
+
+    /**
+     * Dentro de una etapa larga (la base de datos y los módulos) la barra no se detiene: sigue
+     * avanzando despacio hasta HOLGURA por encima del techo, sin llegar a la etapa siguiente.
+     */
+    private static final double HOLGURA = 0.10;
+    private static final double TECHO_MAXIMO = 0.97;
+    /** Si la animación final no termina (algo raro), se cierra igual y se abre el programa. */
+    private static final double MS_SEGURIDAD = 4000;
 
     private static PantallaCarga actual;
 
@@ -118,6 +128,8 @@ public final class PantallaCarga {
     private double desdeX;
     private double desdeY;
     private boolean terminar;
+    private Runnable alTerminar;
+    private boolean entregado;
 
     // ==================== API ====================
 
@@ -135,15 +147,44 @@ public final class PantallaCarga {
     public static void etapa(double nuevaMeta, String nuevoMensaje) {
         meta = nuevaMeta;
         mensaje = nuevoMensaje;
+        inicioEtapa = System.nanoTime();
     }
 
-    /** El programa ya está listo: último jalón, ✓ y cierre animado. */
-    public static void cerrar() {
+    /**
+     * El programa ya está listo: último jalón, ✓ y cierre animado. {@code alTerminar} se ejecuta
+     * en el hilo de JavaFX cuando la ventana de carga ya se cerró (o enseguida si no estaba abierta).
+     */
+    public static void cerrar(Runnable alTerminar) {
         Platform.runLater(() -> {
-            if (actual != null) {
-                actual.terminar = true;
+            if (actual == null) {
+                if (alTerminar != null) {
+                    alTerminar.run();
+                }
+                return;
             }
+            PantallaCarga p = actual;
+            p.alTerminar = alTerminar;
+            p.terminar = true;
+            PauseTransition seguridad = new PauseTransition(Duration.millis(MS_SEGURIDAD));
+            seguridad.setOnFinished(e -> p.finalizar());
+            seguridad.play();
         });
+    }
+
+    /** Cierra la ventana (una sola vez) y entrega el control a quien esperaba el fin de la carga. */
+    private void finalizar() {
+        if (entregado) {
+            return;
+        }
+        entregado = true;
+        detener();
+        ventana.close();
+        if (actual == this) {
+            actual = null;
+        }
+        if (alTerminar != null) {
+            alTerminar.run();
+        }
     }
 
     /** Cierra sin animación, para cuando el arranque falla. */
@@ -385,8 +426,10 @@ public final class PantallaCarga {
 
     /** Acerca la barra al techo de la etapa actual, medido por tiempo para no depender de los cuadros por segundo. */
     private void avanzarProgreso(double dtMs) {
+        double segundosEnEtapa = (System.nanoTime() - inicioEtapa) / 1e9;
+        double techo = Math.min(TECHO_MAXIMO, meta + HOLGURA * (1 - Math.exp(-segundosEnEtapa / 4)));
         double factor = 1 - Math.pow(0.90, dtMs / 100);
-        progreso += (meta - progreso) * factor;
+        progreso = Math.max(progreso, progreso + (techo - progreso) * factor);
         pintarProgreso();
         lblEstado.setText(mensaje);
     }
@@ -503,11 +546,7 @@ public final class PantallaCarga {
         FadeTransition desvanece = new FadeTransition(Duration.millis(200), contenido);
         desvanece.setToValue(0);
         ParallelTransition salida = new ParallelTransition(encoge, desvanece);
-        salida.setOnFinished(e -> {
-            detener();
-            ventana.close();
-            actual = null;
-        });
+        salida.setOnFinished(e -> finalizar());
 
         cambio.setOnFinished(e -> pausa.play());
         pausa.setOnFinished(e -> salida.play());

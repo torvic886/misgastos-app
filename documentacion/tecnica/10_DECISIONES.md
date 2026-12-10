@@ -118,6 +118,7 @@ Exportaciones PDF y Excel, aprobadas por el propietario el 2026-12-10 a partir d
 - Lema: el propietario pidió quitar «Gestión financiera empresarial» y poner algo propio de la app; se usa «Control de gastos y operación» (`Diseno.LEMA`).
 
 Sustituye como dirección visual la recomendación A «Libro mayor» de la [propuesta](14_PROPUESTA_DISENO_UI.md).
+- **Orden del arranque (2026-12-10, a pedido del propietario):** primero termina y se cierra la pantalla de carga, después aparece el login y recién entonces corren la licencia y el inicio automático de «Recordarme». Antes el login se mostraba y el inicio automático abría el programa con la pantalla de carga todavía encima. En la etapa larga (base de datos y módulos) la barra ya no se queda quieta en 80 %: sigue avanzando despacio hasta 10 puntos por encima, sin pasar de 97 %.
 
 ### DEC-022 · Copia de seguridad antes de cambiar una quincena terminada
 **Aprobada por el propietario el 2026-12-09** (opción 3 de las siguientes mejoras). Si quien tiene permiso confirma un cambio de turnos u horas en una quincena que ya terminó (DEC-016–018), antes de guardar se hace una copia verificada de la base en la carpeta de respaldos con el prefijo `antes-de-cambiar-quincena_`, aparte de las copias diarias. Se conservan las 10 últimas. El Registro de cambios (VALOR_NOMINA_CAMBIADO) dice qué copia quedó. Si la copia falla, se pregunta si guardar sin ella y eso queda anotado. Para deshacer un error se importa esa copia desde Respaldo. SEG-007.

@@ -1,5 +1,6 @@
 package com.misgastos;
 
+import com.misgastos.controller.LoginController;
 import com.misgastos.util.PantallaCarga;
 import com.misgastos.util.SceneManager;
 import java.io.InputStream;
@@ -78,11 +79,42 @@ public class MisGastosApplication extends Application {
 
     @Override
     public void start(Stage stage) throws Exception {
+        // El login se prepara oculto; se muestra solo cuando la pantalla de carga terminó y se cerró.
+        // Después corren la licencia y el inicio automático de «Recordarme» (LoginController).
+        PantallaCarga.etapa(0.95, "Abriendo inicio de sesión...");
+        LoginController login;
         try {
-            iniciar(stage);
-            registrarFicha();
-        } finally {
-            PantallaCarga.cerrar();
+            login = iniciar(stage);
+        } catch (Exception | Error e) {
+            PantallaCarga.cerrarYa();
+            throw e;
+        }
+        PantallaCarga.cerrar(() -> mostrarInicio(stage, login));
+    }
+
+    /** Ya sin la pantalla de carga: login visible, avisos pendientes, ficha y comprobaciones del login. */
+    private void mostrarInicio(Stage stage, LoginController login) {
+        stage.show();
+
+        // DEC-009 fase 3: el programa abrió, así que una restauración aplicada en este
+        // arranque queda confirmada. Si hubo algo que el usuario deba saber, se le muestra.
+        MisGastosLauncher.confirmarRestauracion();
+        String aviso = MisGastosLauncher.tomarAvisoUsuario();
+        if (aviso != null) {
+            javafx.scene.control.Alert alerta = new javafx.scene.control.Alert(
+                    javafx.scene.control.Alert.AlertType.WARNING);
+            alerta.initOwner(stage);
+            alerta.setTitle("Restauración de datos");
+            alerta.setHeaderText(null);
+            alerta.setContentText(aviso);
+            alerta.show();
+        }
+
+        log.info("ExpenseFlow iniciado correctamente ({}x{})", (int) stage.getWidth(), (int) stage.getHeight());
+        registrarFicha();
+
+        if (login != null) {
+            login.continuarTrasCarga();
         }
     }
 
@@ -97,7 +129,8 @@ public class MisGastosApplication extends Application {
         }
     }
 
-    private void iniciar(Stage stage) throws Exception {
+    /** Arma la ventana del login sin mostrarla. Devuelve su controlador. */
+    private LoginController iniciar(Stage stage) throws Exception {
 
         // Icono de la aplicación (ventana y barra de tareas)
         Image icono = cargarIcono();
@@ -115,6 +148,9 @@ public class MisGastosApplication extends Application {
         loader.setControllerFactory(springContext::getBean);
 
         Parent root = loader.load();
+        LoginController login = loader.getController();
+        // Licencia e inicio automático esperan a que se cierre la pantalla de carga
+        login.esperarPantallaCarga();
 
         // Login ocupa 75% del ancho y 90% del alto de la pantalla
         javafx.geometry.Rectangle2D screenBounds =
@@ -141,24 +177,7 @@ public class MisGastosApplication extends Application {
         stage.setHeight(loginHeight);
 
         stage.centerOnScreen();
-        stage.show();
-
-        // DEC-009 fase 3: el programa abrió, así que una restauración aplicada en este
-        // arranque queda confirmada. Si hubo algo que el usuario deba saber, se le muestra.
-        MisGastosLauncher.confirmarRestauracion();
-        String aviso = MisGastosLauncher.tomarAvisoUsuario();
-        if (aviso != null) {
-            javafx.scene.control.Alert alerta = new javafx.scene.control.Alert(
-                    javafx.scene.control.Alert.AlertType.WARNING);
-            alerta.initOwner(stage);
-            alerta.setTitle("Restauración de datos");
-            alerta.setHeaderText(null);
-            alerta.setContentText(aviso);
-            alerta.show();
-        }
-
-        log.info("ExpenseFlow iniciado correctamente ({}x{})",
-                (int) loginWidth, (int) loginHeight);
+        return login;
     }
 
     @Override
