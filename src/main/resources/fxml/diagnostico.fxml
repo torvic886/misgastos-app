@@ -130,6 +130,12 @@
             <Region HBox.hgrow="ALWAYS"/>
             <Button text="Abrir carpeta de logs" onAction="#handleAbrirCarpeta"
                     styleClass="search-button"/>
+            <Button fx:id="btnPaquete" text="Generar paquete de diagnóstico" onAction="#handleGenerarPaquete"
+                    styleClass="primary-button">
+                <tooltip>
+                    <Tooltip text="Crea un .zip con la ficha del equipo y los registros de los últimos 7 días, sin la base de datos, para enviarlo a soporte."/>
+                </tooltip>
+            </Button>
         </HBox>
         
                 <!-- Vista del archivo: últimas líneas, estilo consola -->

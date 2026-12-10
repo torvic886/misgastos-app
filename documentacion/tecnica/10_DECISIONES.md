@@ -39,6 +39,11 @@ Actual: se truncan fracciones antes de sumar billeteros y después de agregar ga
 
 La aprobación de DEC-001–008 y DEC-010 sigue pendiente. Las políticas operativas de autorización, revocación y límites de importación se precisan en los criterios de DT-015–019. Cualquier cambio de contrato se registra antes de implementarlo.
 
+### DEC-025 · Ficha de arranque y paquete de diagnóstico
+**Aprobada por el propietario el 2026-12-10.**
+- **Ficha de arranque:** al abrir el login se escribe una línea INFO «Ficha de arranque: …» con la versión del programa (la que jpackage pone en `jpackage.app-version`, «(desarrollo)» fuera del instalador), Java, Windows, pantalla con su escala, memoria máxima, procesadores, versión del esquema, tamaño de la base, espacio libre y tiempo de arranque (`FichaEquipo`, llamado desde `MisGastosApplication.start`). No lleva rutas completas, nombre del equipo ni usuario de Windows. Si falla, se registra un WARN y el arranque sigue.
+- **Paquete de diagnóstico:** el botón «Generar paquete de diagnóstico» de «Diagnóstico y registros» guarda un .zip (`PaqueteDiagnostico`) con `LEEME.txt`, `ficha-equipo.txt` y los archivos `.log` y `.log.gz` de la carpeta de registros modificados en los últimos 7 días. Nunca incluye la base de datos, respaldos ni la licencia: solo entran archivos de registro. Se escribe primero en un temporal y se mueve al final. Usa el nombre, la carpeta recordada y el aviso de las exportaciones (DEC-023).
+
 ### DEC-024 · Registro con contexto, códigos de error y datos enmascarados
 **Aprobada por el propietario el 2026-12-10** (las tres primeras mejoras de registro propuestas).
 - **Contexto:** cada línea de `misgastos.log` lleva «{usuario · pantalla}» después del hilo (`ContextoLog`, `%contexto` en `logback-spring.xml`). El usuario se toma al iniciar sesión y se borra al cerrarla; la pantalla, del botón del menú. Es estático, no por hilo, porque la aplicación tiene un solo usuario a la vez y así lo ven también los hilos de fondo. La pantalla «Diagnóstico y registros» lo muestra en la columna «Usuario · pantalla», lo incluye en la búsqueda y sigue leyendo las líneas viejas sin contexto.

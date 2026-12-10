@@ -95,6 +95,11 @@ public class DiagnosticoController {
     @Autowired
     private LectorLogs lector;
 
+    @Autowired
+    private javax.sql.DataSource datos;
+
+    @FXML private Button btnPaquete;
+
     private final Map<String, ArchivoLog> archivoPorEtiqueta = new LinkedHashMap<>();
     private Task<PaginaLogs> tareaActual;
     private static final int LINEAS_VISTA = 200;
@@ -427,6 +432,50 @@ public class DiagnosticoController {
             alerta(Alert.AlertType.ERROR, "No se pudo abrir la carpeta",
                     "Puedes abrirla a mano desde el Explorador de archivos:\n" + carpeta);
         }
+    }
+
+    // ==================== PAQUETE DE DIAGNÓSTICO ====================
+
+    /** Zip con la ficha del equipo y los registros de los últimos días, sin la base (DEC-025). */
+    @FXML
+    public void handleGenerarPaquete() {
+        javafx.stage.Window ventana = btnPaquete.getScene().getWindow();
+        java.io.File archivo = com.misgastos.util.NombreArchivo.elegir(ventana, "Guardar paquete de diagnóstico",
+                com.misgastos.util.NombreArchivo.armar("Diagnóstico ExpenseFlow", LocalDate.now().toString()), "zip");
+        if (archivo == null) {
+            return;
+        }
+        String pantalla = com.misgastos.diagnostico.FichaEquipo.pantalla();   // en el hilo de JavaFX
+        Task<com.misgastos.diagnostico.PaqueteDiagnostico.Resultado> tarea = new Task<>() {
+            @Override
+            protected com.misgastos.diagnostico.PaqueteDiagnostico.Resultado call() throws Exception {
+                String ficha = com.misgastos.diagnostico.FichaEquipo.texto(datos, pantalla);
+                return com.misgastos.diagnostico.PaqueteDiagnostico.generar(archivo.toPath(), lector.carpeta(), ficha);
+            }
+        };
+        btnPaquete.setDisable(true);
+        btnPaquete.setText("Generando…");
+        tarea.setOnSucceeded(e -> {
+            restaurarBotonPaquete();
+            var r = tarea.getValue();
+            log.info("Paquete de diagnóstico generado: {} registro(s)", r.archivos());
+            com.misgastos.util.AvisoExportacion.mostrar(ventana, "Paquete de diagnóstico listo",
+                    "Ficha del equipo y " + r.archivos() + " registro(s) de los últimos "
+                            + com.misgastos.diagnostico.PaqueteDiagnostico.DIAS + " días · sin la base de datos",
+                    archivo);
+        });
+        tarea.setOnFailed(e -> {
+            restaurarBotonPaquete();
+            log.error("No se pudo generar el paquete de diagnóstico", tarea.getException());
+            alerta(Alert.AlertType.ERROR, "No se pudo generar el paquete",
+                    com.misgastos.diagnostico.CodigoError.texto(tarea.getException()));
+        });
+        EJECUTOR.submit(tarea);
+    }
+
+    private void restaurarBotonPaquete() {
+        btnPaquete.setDisable(false);
+        btnPaquete.setText("Generar paquete de diagnóstico");
     }
 
     // ==================== AUXILIARES ====================

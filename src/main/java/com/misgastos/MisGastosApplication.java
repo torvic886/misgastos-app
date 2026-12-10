@@ -80,8 +80,20 @@ public class MisGastosApplication extends Application {
     public void start(Stage stage) throws Exception {
         try {
             iniciar(stage);
+            registrarFicha();
         } finally {
             PantallaCarga.cerrar();
+        }
+    }
+
+    /** Una línea en el registro con versión, Java, Windows, pantalla, esquema y tiempo de arranque (DEC-025). */
+    private static void registrarFicha() {
+        try {
+            com.misgastos.diagnostico.FichaEquipo.registrarArranque(
+                    springContext.getBean(javax.sql.DataSource.class),
+                    com.misgastos.diagnostico.FichaEquipo.pantalla());
+        } catch (Exception e) {
+            log.warn("No se pudo escribir la ficha de arranque", e);
         }
     }
 
