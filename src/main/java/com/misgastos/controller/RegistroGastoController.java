@@ -159,12 +159,9 @@ public class RegistroGastoController {
         configurarTabla();
         configurarMenuContextualTabla();
         configurarFiltros();
-//        configurarFiltros();
-//        cargarUltimosGastos();
         configurarFiltroFechas();
         configurarCopiaPegadoTabla();
         configurarDetalleGasto();
-        //cargarUltimosGastos();
         configurarValidacionCedula();
         configurarCampoCedula();
         configurarCedulaAutocomplete();
