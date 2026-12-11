@@ -143,7 +143,7 @@
 
 **Límites de capa y cohesión.** Clientes invoca repositorio; respaldo mezcla administración, UI y archivos; InformeService compone varios formatos. Coste de cambio y pruebas lentas o acopladas. [ClientesController:243](../../src/main/java/com/misgastos/controller/ClientesController.java#L243) · [RespaldoController:325](../../src/main/java/com/misgastos/controller/RespaldoController.java#L325) · [InformeService:683](../../src/main/java/com/misgastos/service/InformeService.java#L683) Clientes recarga todo el maestro después de editar. Informes vuelve a consultar para estadísticas y repite despacho por formato. Respaldo mezcla interacción y E/S. [ClientesController:849](../../src/main/java/com/misgastos/controller/ClientesController.java#L849) · [InformesController:619](../../src/main/java/com/misgastos/controller/InformesController.java#L619) · [InformeService:368](../../src/main/java/com/misgastos/service/InformeService.java#L368) · [RespaldoController:286](../../src/main/java/com/misgastos/controller/RespaldoController.java#L286)
 
-- **Verificación:** Mezcla de responsabilidades confirmada. Desde 2026-12-11 hay pruebas de caracterización para mover responsabilidades sin cambiar resultados: `ClienteEdicionBorradoTest` (listar, borrar y editar clientes) e `InformePorCategoriaTest` (informe de texto por categoría).
+- **Verificación:** Mezcla de responsabilidades confirmada. Desde 2026-12-11 hay pruebas de caracterización para mover responsabilidades sin cambiar resultados: `ClienteEdicionBorradoTest` (listar, borrar y editar clientes) e `InformePorCategoriaTest` (informe de texto por categoría). Avance 2026-12-11 (fase 5): `ClientesController` lista y elimina por `ClienteService.listarTodos`/`eliminar` y ya ningún controlador usa repositorios. Sin cambio funcional; el borrado sigue sin entrada en el registro de cambios ni comprobación de permisos en el servicio (DT-016), que requieren aprobación aparte. Siguen abiertos respaldo e informes.
 - **Impacto:** cambios que atraviesan UI, datos, archivo y pruebas.
 - **Propuesta:** Separar casos de uso concretos y consolidar un comparativo antes de generalizar.
 - **Aceptación:** Se preservan filtros, orden, totales, permisos y selección de pantalla.
@@ -305,8 +305,8 @@
 - **Aceptación:** Fallo en el segundo paso revierte ambos cambios y conserva coherencia de copia y auditoría.
 - **Pruebas sintéticas:** Fallo inyectado, edición con copia y valorización posterior.
 - **Dependencias:** DT-003/010/016, CON-003/004.
-- **Decisión pendiente:** Confirmar contrato de edición y auditoría.
-- **Implementación:** abierta, sin evidencia de corrección.
+- **Decisión pendiente:** resuelta por [DEC-039](10_DECISIONES.md) (2026-12-11).
+- **Implementación:** corregida 2026-12-11 ([TASK-017](11_PLAN_MEJORAS.md#task-017)). `LecturaServiceTransaccionTest` usa transacciones reales de Spring sobre SQLite temporal: un fallo en la denominación no deja guardados ni los contadores ni la copia, y otra prueba reproduce el fallo parcial con las dos llamadas de antes. La reversión del registro de cambios se verificó solo por revisión estática (`AuditoriaService` entra en la misma transacción). Pendiente: editar una lectura en el programa.
 
 ### DT-022
 

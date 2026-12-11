@@ -26,7 +26,7 @@ LecturaServiceUtilidadTest cubre utilidad normal y negativa. [LecturaServiceEqui
 
 Faltan ciclo cierre/copia, anulación, reinicio, importación parcial y precedencia de acumulados. [Deuda](../09_DEUDA_TECNICA.md) · [Decisiones pendientes](../10_DECISIONES.md).
 
-DT-021 identifica que editar contadores y denominación desde el diálogo usa dos transacciones. DT-010 amplía la evidencia de historiales completos y última lectura por máquina. Medir y conservar la lectura base anterior al rango. DT-017/018 cubren límites y dependencia de Excel; DT-023 se aplica a precisión de billeteros. [Registro consolidado](../09_DEUDA_TECNICA.md).
+DT-021 corregido el 2026-12-11 ([DEC-039](../10_DECISIONES.md)): el diálogo «Editar lectura» guarda con `LecturaService.editarConDenominacion` en una sola transacción ([LecturaServiceTransaccionTest](../../../src/test/java/com/misgastos/service/LecturaServiceTransaccionTest.java)). DT-010 amplía la evidencia de historiales completos y última lectura por máquina. Medir y conservar la lectura base anterior al rango. DT-017/018 cubren límites y dependencia de Excel; DT-023 se aplica a precisión de billeteros. [Registro consolidado](../09_DEUDA_TECNICA.md).
 
 ## Ruta para cambios frecuentes
 

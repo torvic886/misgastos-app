@@ -276,7 +276,7 @@ Hecho: [V18](../../src/main/resources/db/migraciones/V18.sql) con seis columnas 
 
 ### TASK-017
 
-**Hacer atómica la edición de lectura y denominación.** P1 · esfuerzo medio · riesgo medio · Pendiente de dependencias y aprobación aplicable.
+**Hacer atómica la edición de lectura y denominación.** P1 · esfuerzo medio · riesgo medio · **Implementada 2026-12-11 ([DEC-039](10_DECISIONES.md)); abierta hasta la verificación en el programa.** Evidencia: `LecturaServiceTransaccionTest` (4) y `LecturaServiceEdicionTest` (9). El registro de cambios coherente se verificó solo por revisión estática.
 
 - **Objetivo y cambio:** Unificar la edición compuesta en una transacción de servicio. Conservar criterios de sincronización de copia y validaciones de vecinas.
 - **Deuda y módulos:** [DT-021](09_DEUDA_TECNICA.md#dt-021). Contadores.

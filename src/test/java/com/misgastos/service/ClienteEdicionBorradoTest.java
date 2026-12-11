@@ -91,12 +91,12 @@ class ClienteEdicionBorradoTest {
         fabrica.close();
     }
 
-    // ---------- borrar (hoy lo hace ClientesController.handleEliminar con deleteAll) ----------
+    // ---------- borrar (ClientesController.handleEliminar, por ClienteService desde la fase 5) ----------
 
     @Test
     void borrarClientesNoTocaSusGastos() {
         List<Cliente> seleccion = List.of(clientes.findById(CEDULA).orElseThrow());
-        enTransaccion(() -> clientes.deleteAll(seleccion));
+        enTransaccion(() -> servicio.eliminar(seleccion));
         em.clear();
 
         assertThat(clientes.findById(CEDULA)).isEmpty();
@@ -108,7 +108,7 @@ class ClienteEdicionBorradoTest {
 
     @Test
     void cargarLaListaDevuelveTodosLosClientes() {
-        assertThat(clientes.findAll()).extracting(Cliente::getCedula).containsExactlyInAnyOrder(CEDULA, OTRA);
+        assertThat(servicio.listarTodos()).extracting(Cliente::getCedula).containsExactlyInAnyOrder(CEDULA, OTRA);
     }
 
     // ---------- editar nombre ----------

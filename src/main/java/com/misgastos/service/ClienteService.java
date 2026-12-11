@@ -45,6 +45,19 @@ public class ClienteService {
     public record ResultadoEdicion(Cliente cliente, int gastosCorregidos) {
     }
 
+    /** Todos los clientes, para la lista de la pantalla Clientes. */
+    public List<Cliente> listarTodos() {
+        return clienteRepository.findAll();
+    }
+
+    /**
+     * Elimina los clientes indicados de la lista. Los gastos ya registrados con esas cédulas no
+     * se tocan. Es lo mismo que hacía la pantalla llamando al repositorio directamente (DT-009).
+     */
+    public void eliminar(List<Cliente> clientes) {
+        clienteRepository.deleteAll(clientes);
+    }
+
     /** Crea un cliente nuevo. Falla si la cédula ya existe. */
     @Transactional
     public Cliente crear(String cedulaTexto, String nombreTexto) {

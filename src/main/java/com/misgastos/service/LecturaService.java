@@ -379,6 +379,21 @@ public class LecturaService {
 		return afectadas;
 	}
 
+	/**
+	 * Lo que guarda el diálogo «Editar lectura»: primero contadores, fecha y periodo con
+	 * {@link #editar}, y después, si {@code nuevaDenominacion} no es null, la denominación con
+	 * {@link #editarDenominacion}. Mismo orden y mismas reglas que llamarlos por separado, pero en
+	 * una sola transacción: si el segundo paso falla, el primero tampoco queda guardado (DT-021).
+	 */
+	public Lectura editarConDenominacion(Long id, LocalDate fecha, Long in, Long out, Long prem,
+			Integer nuevoPeriodo, BigDecimal nuevaDenominacion) {
+		Lectura l = editar(id, fecha, in, out, prem, nuevoPeriodo);
+		if (nuevaDenominacion != null) {
+			l = editarDenominacion(id, nuevaDenominacion);
+		}
+		return l;
+	}
+
 	/** Edita la denominación de una sola lectura del historial. */
 	public Lectura editarDenominacion(Long id, BigDecimal nueva) {
 		if (nueva == null || nueva.compareTo(BigDecimal.ZERO) <= 0) {

@@ -784,11 +784,12 @@ public class ContadoresController {
 				if (den == null || den <= 0) {
 					throw new RuntimeException("La denominación debe ser mayor que cero");
 				}
-				lecturaService.editar(l.getId(), dp.getValue(), leerEntero(tIn), leerEntero(tOut), leerEntero(tPrem),
-						cbPeriodo.getValue());
-				if (l.getDenominacion().compareTo(BigDecimal.valueOf(den)) != 0) {
-					lecturaService.editarDenominacion(l.getId(), BigDecimal.valueOf(den));
-				}
+				// Un solo guardado: si la denominación falla, los contadores tampoco quedan (DT-021)
+				BigDecimal nuevaDenominacion = l.getDenominacion().compareTo(BigDecimal.valueOf(den)) != 0
+						? BigDecimal.valueOf(den)
+						: null;
+				lecturaService.editarConDenominacion(l.getId(), dp.getValue(), leerEntero(tIn), leerEntero(tOut),
+						leerEntero(tPrem), cbPeriodo.getValue(), nuevaDenominacion);
 			} catch (Exception e) {
 				lblError.setText(CodigoError.texto(e));
 				ev.consume();

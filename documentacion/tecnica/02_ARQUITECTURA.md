@@ -7,7 +7,6 @@ flowchart LR
   FXML --> Controlador --> Servicio --> Repositorio --> Hibernate --> SQLite
   Spring --> Controlador
   Launcher --> Migraciones --> SQLite
-  Controlador -. Clientes .-> Repositorio
   Controlador -. Respaldo .-> SQLite
 ```
 

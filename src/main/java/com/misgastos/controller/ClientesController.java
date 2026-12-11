@@ -27,7 +27,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import com.misgastos.model.Cliente;
-import com.misgastos.repository.ClienteRepository;
 import com.misgastos.service.ClienteImportService;
 import com.misgastos.service.ClienteImportService.VistaPrevia;
 import com.misgastos.service.ClienteService;
@@ -104,7 +103,6 @@ public class ClientesController {
 	private Map<String, ClienteMovimientoService.Conteo> conteos = new HashMap<>();
 
 
-	@Autowired private ClienteRepository clienteRepository;
 	@Autowired private ClienteImportService importService;
 	@Autowired private ClienteService clienteService;
 
@@ -244,7 +242,7 @@ public class ClientesController {
 	}
 
 	private void cargar() {
-		maestro.setAll(clienteRepository.findAll());
+		maestro.setAll(clienteService.listarTodos());
 		actualizarResumen();
 	}
 
@@ -961,7 +959,7 @@ public class ClientesController {
 			return;
 		}
 		try {
-			clienteRepository.deleteAll(seleccion);
+			clienteService.eliminar(seleccion);
 			log.info("Clientes eliminados: {}", seleccion.size());
 			cargar();
 		} catch (Exception e) {
