@@ -309,10 +309,6 @@ public class ReportesBilleterosController {
         return dpMensualInicio.getScene() == null ? null : dpMensualInicio.getScene().getWindow();
     }
 
-    private void mostrarExito(String mensaje) {
-        Avisos.mostrar(Alert.AlertType.INFORMATION, "Éxito", mensaje);
-    }
-
     private void mostrarAdvertencia(String mensaje) {
         Avisos.mostrar(Alert.AlertType.WARNING, "Validación", mensaje);
     }

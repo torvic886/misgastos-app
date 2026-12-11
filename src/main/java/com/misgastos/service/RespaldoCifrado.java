@@ -51,7 +51,9 @@ public final class RespaldoCifrado {
 
     /** La contraseña no abre el respaldo (o el archivo fue modificado). */
     public static final class ClaveIncorrecta extends Exception {
-        ClaveIncorrecta() {
+        private static final long serialVersionUID = 1L;
+
+		ClaveIncorrecta() {
             super("La contraseña no corresponde a este respaldo.");
         }
     }

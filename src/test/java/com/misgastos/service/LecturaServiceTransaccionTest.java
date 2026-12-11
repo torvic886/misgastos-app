@@ -22,6 +22,7 @@ import org.springframework.orm.jpa.SharedEntityManagerCreator;
 import org.springframework.orm.jpa.persistenceunit.PersistenceManagedTypes;
 import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.transaction.TransactionManager;
 import org.springframework.transaction.annotation.AnnotationTransactionAttributeSource;
 import org.springframework.transaction.interceptor.TransactionInterceptor;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -99,7 +100,8 @@ class LecturaServiceTransaccionTest {
         ReflectionTestUtils.setField(destino, "auditoriaService", auditoria);
         ProxyFactory proxy = new ProxyFactory(destino);
         proxy.setProxyTargetClass(true);
-        proxy.addAdvice(new TransactionInterceptor(transacciones, new AnnotationTransactionAttributeSource()));
+        TransactionManager gestor = transacciones; // constructor vigente (el de PlatformTransactionManager está obsoleto)
+        proxy.addAdvice(new TransactionInterceptor(gestor, new AnnotationTransactionAttributeSource()));
         servicio = (LecturaService) proxy.getProxy();
 
         tx.executeWithoutResult(s -> {

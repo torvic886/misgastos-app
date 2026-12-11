@@ -36,7 +36,6 @@ class ProgramacionServiceHorarioTurnoTest {
 
     private final Turno t1 = turno(1L, "1");
     private final Turno t2 = turno(2L, "2");
-    private final Empleado ana = empleado(1L, "Ana Sintética");
 
     private ProgramacionRepository repo;
     private HorarioEspecialService horarios;

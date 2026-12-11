@@ -16,7 +16,12 @@ import org.slf4j.LoggerFactory;
  */
 public final class ModoSoloConsulta implements StatementInspector {
 
-    private static final Logger log = LoggerFactory.getLogger(ModoSoloConsulta.class);
+    /**
+	 * 
+	 */
+	private static final long serialVersionUID = 1L;
+
+	private static final Logger log = LoggerFactory.getLogger(ModoSoloConsulta.class);
 
     public static final String MENSAJE = "El periodo de prueba terminó: el programa está en modo solo consulta. "
             + "Puedes ver y exportar tus datos; para guardar cambios activa tu licencia en Respaldo → «Activar / renovar».";
