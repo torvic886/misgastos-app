@@ -21,6 +21,7 @@ import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.Test;
+import java.time.YearMonth;
 
 class TurnosImportServiceTest {
 
@@ -171,7 +172,7 @@ class TurnosImportServiceTest {
         var libre = new CeldaImport(MAR, 1L, "K", null, "T1", Estado.NUEVA, null, false);
         var igual = new CeldaImport(MAR, 5L, "C", "T1", "T1", Estado.IGUAL, null, false);
         var rechazada = new CeldaImport(MAR, 8L, "M", null, "?", Estado.RECHAZADA, "?", false);
-        var analisis = new Analisis(java.time.YearMonth.of(2026, 11), List.of(guardada, libre, igual, rechazada),
+        var analisis = new Analisis(YearMonth.of(2026, 11), List.of(guardada, libre, igual, rechazada),
                 List.of(), List.of());
 
         assertThat(TurnosImportService.aplicables(analisis, null, true)).containsExactly(libre);

@@ -289,7 +289,7 @@ public class GastoService {
     }
     
     /** Cambia solo la fecha de un gasto y lo deja anotado en el control de cambios. */
-    @org.springframework.transaction.annotation.Transactional
+    @Transactional
     public Gasto actualizarFecha(Long id, LocalDate nuevaFecha) {
         if (nuevaFecha == null) {
             throw new IllegalArgumentException("Escribe una fecha válida.");

@@ -68,6 +68,19 @@ import com.misgastos.service.UsuarioService;
 import com.misgastos.service.PresupuestoService;
 import com.misgastos.util.Formatos;
 import com.misgastos.util.Avisos;
+import com.misgastos.util.GastoDialogos;
+import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
+import javafx.animation.PauseTransition;
+import javafx.collections.ListChangeListener;
+import javafx.event.EventHandler;
+import javafx.scene.Scene;
+import javafx.scene.control.skin.ComboBoxListViewSkin;
+import javafx.scene.input.MouseEvent;
+import javafx.util.Duration;
 
 @Slf4j
 @Component
@@ -106,7 +119,7 @@ public class RegistroGastoController {
     @Autowired private CategoriaService categoriaService;
     @Autowired private GastoService gastoService;
     @Autowired private PresupuestoService presupuestoService;
-    @Autowired private com.misgastos.util.GastoDialogos gastoDialogos;
+    @Autowired private GastoDialogos gastoDialogos;
     private final BooleanProperty edicionPermitida = new SimpleBooleanProperty(false);
     
     private Long usuarioId = 1L;
@@ -121,8 +134,8 @@ public class RegistroGastoController {
     private boolean actualizandoLista = false;
     /** true mientras se recorre la lista de productos con las flechas (aún no se elige). */
     private boolean navegandoProductoConFlechas = false;
-    private final javafx.animation.PauseTransition pausaFiltroProducto =
-            new javafx.animation.PauseTransition(javafx.util.Duration.millis(180));
+    private final PauseTransition pausaFiltroProducto =
+            new PauseTransition(Duration.millis(180));
     private Set<String> productosYaUsados = new HashSet<>();
 
     private final ObservableList<Gasto> gastosMaestro = FXCollections.observableArrayList();
@@ -157,6 +170,10 @@ public class RegistroGastoController {
         configurarCedulaAutocomplete();
         configurarFormatoMoneda(); // ✅ NUEVO
 
+        enfocarProducto();
+    }
+
+    private void enfocarProducto() {
         Platform.runLater(() -> cmbProducto.requestFocus());
     }
 
@@ -196,7 +213,7 @@ public class RegistroGastoController {
         pausaFiltroProducto.setOnFinished(e -> filtrarProductos(editor));
 
         // EventFilter para capturar teclas ANTES que el ComboBox las procese
-        cmbProducto.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, event -> {
+        cmbProducto.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
             KeyCode codigo = event.getCode();
             if (codigo == KeyCode.UP || codigo == KeyCode.DOWN) {
                 // Recorrer la lista con las flechas no la vuelve a filtrar ni elige todavía
@@ -333,9 +350,9 @@ public class RegistroGastoController {
 
     /** Al hacer clic en la lista, deja de contar como recorrido con flechas para que el clic elija. */
     private void escucharClicEnLista(Skin<?> skin) {
-        if (skin instanceof javafx.scene.control.skin.ComboBoxListViewSkin<?> s
+        if (skin instanceof ComboBoxListViewSkin<?> s
                 && s.getPopupContent() != null) {
-            s.getPopupContent().addEventFilter(javafx.scene.input.MouseEvent.MOUSE_PRESSED,
+            s.getPopupContent().addEventFilter(MouseEvent.MOUSE_PRESSED,
                     e -> navegandoProductoConFlechas = false);
         }
     }
@@ -692,13 +709,13 @@ public class RegistroGastoController {
                 setGraphic(dp);
 
                 boolean[] terminado = {false};
-                javafx.scene.Scene escena = getScene();
-                java.util.concurrent.atomic.AtomicReference<javafx.event.EventHandler<javafx.scene.input.MouseEvent>> filtroClic =
-                        new java.util.concurrent.atomic.AtomicReference<>();
+                Scene escena = getScene();
+                AtomicReference<EventHandler<MouseEvent>> filtroClic =
+                        new AtomicReference<>();
 
                 Runnable cerrar = () -> {
                     if (escena != null && filtroClic.get() != null) {
-                        escena.removeEventFilter(javafx.scene.input.MouseEvent.MOUSE_PRESSED, filtroClic.get());
+                        escena.removeEventFilter(MouseEvent.MOUSE_PRESSED, filtroClic.get());
                     }
                     editando = false;
                     setGraphic(null);
@@ -720,7 +737,7 @@ public class RegistroGastoController {
                     if (nueva == null || nueva.equals(gasto.getFecha())) {
                         return;
                     }
-                    javafx.application.Platform.runLater(() -> {
+                    Platform.runLater(() -> {
                         try {
                             gastoService.actualizarFecha(gasto.getId(), nueva);
                         } catch (RuntimeException ex) {
@@ -738,11 +755,11 @@ public class RegistroGastoController {
                         n = n.getParent();
                     }
                     if (n == null && !dp.isShowing()) {
-                        javafx.application.Platform.runLater(guardar);
+                        Platform.runLater(guardar);
                     }
                 });
                 if (escena != null) {
-                    escena.addEventFilter(javafx.scene.input.MouseEvent.MOUSE_PRESSED, filtroClic.get());
+                    escena.addEventFilter(MouseEvent.MOUSE_PRESSED, filtroClic.get());
                 }
 
                 dp.getEditor().addEventFilter(KeyEvent.KEY_PRESSED, ke -> {
@@ -760,7 +777,7 @@ public class RegistroGastoController {
                         guardar.run();
                     }
                 });
-                javafx.application.Platform.runLater(() -> {
+                Platform.runLater(() -> {
                     dp.getEditor().requestFocus();
                     dp.getEditor().selectAll();
                 });
@@ -852,7 +869,7 @@ public class RegistroGastoController {
         LocalDate hasta = dpHasta.getValue();
         if (!fechasConfiguradas) {
             // Arranque: initialize() carga la tabla antes de poner las fechas del filtro
-            java.time.YearMonth mes = java.time.YearMonth.now();
+            YearMonth mes = YearMonth.now();
             desde = mes.atDay(1);
             hasta = mes.atEndOfMonth();
         }
@@ -905,7 +922,7 @@ public class RegistroGastoController {
         GridPane grid = new GridPane();
         grid.setHgap(10);
         grid.setVgap(15);
-        grid.setPadding(new javafx.geometry.Insets(20));
+        grid.setPadding(new Insets(20));
 
         Label lblCategoria = new Label("Categoría:");
         ComboBox<Categoria> cmbCat = new ComboBox<>();
@@ -1087,7 +1104,7 @@ public class RegistroGastoController {
 
     private void autocompletarNombre(String cedula) {
         if (cedula != null && !cedula.trim().isEmpty()) {
-            java.util.Optional<String> nombre = gastoService.buscarNombrePorCedula(cedula.trim());
+            Optional<String> nombre = gastoService.buscarNombrePorCedula(cedula.trim());
             if (nombre.isPresent()) {
                 txtNombre.setText(nombre.get());
                 txtNombre.setEditable(false);
@@ -1195,7 +1212,7 @@ public class RegistroGastoController {
                 menuCedulas.getItems().add(item);
             }
             if (!menuCedulas.isShowing()) {
-                menuCedulas.show(txtCedula, javafx.geometry.Side.BOTTOM, 0, 0);
+                menuCedulas.show(txtCedula, Side.BOTTOM, 0, 0);
             }
         });
 
@@ -1279,7 +1296,7 @@ public class RegistroGastoController {
     private void actualizarTotal() {
         BigDecimal suma = tblUltimosGastos.getItems().stream()
             .map(Gasto::getValorTotal)
-            .filter(java.util.Objects::nonNull)
+            .filter(Objects::nonNull)
             .reduce(BigDecimal.ZERO, BigDecimal::add);
         lblTotalGastos.setText(
             NumberFormat.getCurrencyInstance(new Locale("es", "CO")).format(suma));
@@ -1291,7 +1308,7 @@ public class RegistroGastoController {
     @SuppressWarnings("rawtypes")
     private void configurarDetalleGasto() {
         tblUltimosGastos.getSelectionModel().getSelectedCells()
-            .addListener((javafx.collections.ListChangeListener<TablePosition>) c -> actualizarDetalleGasto());
+            .addListener((ListChangeListener<TablePosition>) c -> actualizarDetalleGasto());
         actualizarDetalleGasto();
     }
 
@@ -1453,7 +1470,7 @@ public class RegistroGastoController {
     }
     
     // ==================== FILTRO DE FECHAS ====================
-    private static final java.time.format.DateTimeFormatter FMT_AVISO =
+    private static final DateTimeFormatter FMT_AVISO =
         Formatos.FECHA;
 
     /** Último día del mes anterior a hoy (hoy 01/11 -> 31/10). */
@@ -1469,7 +1486,7 @@ public class RegistroGastoController {
     private void configurarFiltroFechas() {
         SelectorFecha.configurar(dpDesde);
         SelectorFecha.configurar(dpHasta);
-        java.time.YearMonth actual = java.time.YearMonth.now();
+        YearMonth actual = YearMonth.now();
         dpDesde.setValue(actual.atDay(1));
         dpHasta.setValue(actual.atEndOfMonth());
         dpDesde.valueProperty().addListener((o, a, b) -> alCambiarRango());
@@ -1480,8 +1497,8 @@ public class RegistroGastoController {
         lblAvisoMesAnterior.setText("Se guardarán con fecha "
                 + fechaCierreMesAnterior().format(FMT_AVISO));
         chkMesAnterior.selectedProperty().addListener((o, a, marcada) -> {
-            java.time.YearMonth m = marcada ? java.time.YearMonth.now().minusMonths(1)
-                                            : java.time.YearMonth.now();
+            YearMonth m = marcada ? YearMonth.now().minusMonths(1)
+                                            : YearMonth.now();
             ponerRangoFechas(m.atDay(1), m.atEndOfMonth());
         });
         fechasConfiguradas = true;
@@ -1514,23 +1531,23 @@ public class RegistroGastoController {
         cargarUltimosGastos();
     }
 
-    private java.time.YearMonth mesFiltrado() {
+    private YearMonth mesFiltrado() {
         LocalDate d = dpDesde.getValue() != null ? dpDesde.getValue() : LocalDate.now();
-        return java.time.YearMonth.from(d);
+        return YearMonth.from(d);
     }
 
     @FXML private void handleFechasAnterior() {
-        java.time.YearMonth m = mesFiltrado().minusMonths(1);
+        YearMonth m = mesFiltrado().minusMonths(1);
         ponerRangoFechas(m.atDay(1), m.atEndOfMonth());
     }
 
     @FXML private void handleFechasEsteMes() {
-        java.time.YearMonth m = java.time.YearMonth.now();
+        YearMonth m = YearMonth.now();
         ponerRangoFechas(m.atDay(1), m.atEndOfMonth());
     }
 
     @FXML private void handleFechasSiguiente() {
-        java.time.YearMonth m = mesFiltrado().plusMonths(1);
+        YearMonth m = mesFiltrado().plusMonths(1);
         ponerRangoFechas(m.atDay(1), m.atEndOfMonth());
     }
 

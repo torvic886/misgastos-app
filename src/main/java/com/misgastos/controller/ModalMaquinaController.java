@@ -212,7 +212,7 @@ public class ModalMaquinaController {
             btnGuardar.disarm();
             // fire() se difiere: handleGuardar puede abrir un diálogo con showAndWait,
             // y JavaFX no lo permite mientras corre una animación.
-            javafx.application.Platform.runLater(btnGuardar::fire);
+            Platform.runLater(btnGuardar::fire);
         });
         pausa.play();
     } 

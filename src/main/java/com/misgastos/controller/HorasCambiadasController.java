@@ -55,6 +55,10 @@ public class HorasCambiadasController {
     public void initialize() {
         configurarSelectores();
         configurarTabla();
+        limpiarResultados();
+    }
+
+    private void limpiarResultados() {
         lblResumen.setText("");
         tabla.getItems().clear();
     }

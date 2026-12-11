@@ -46,6 +46,10 @@ import java.text.NumberFormat;
 import java.util.Locale;
 import lombok.extern.slf4j.Slf4j;
 import com.misgastos.util.Avisos;
+import java.math.BigInteger;
+import java.util.function.BiConsumer;
+import javafx.geometry.Pos;
+import javafx.stage.Window;
 
 @Slf4j
 @Component
@@ -201,7 +205,7 @@ public class InformesController {
 	
     /** Fin del rango de gastos: la Fecha fin, pero sin pasar del último día del mes de la Fecha inicio. */
     private LocalDate recortarFinAlMes(LocalDate inicio, LocalDate fin) {
-        LocalDate finMes = java.time.YearMonth.of(inicio.getYear(), inicio.getMonthValue()).atEndOfMonth();
+        LocalDate finMes = YearMonth.of(inicio.getYear(), inicio.getMonthValue()).atEndOfMonth();
         return fin.isAfter(finMes) ? finMes : fin;
     }
 
@@ -236,7 +240,7 @@ public class InformesController {
             subtitulo.getStyleClass().add("panel-subtitle");
             VBox textos = new VBox(2, titulo, subtitulo);
             HBox encabezado = new HBox(10, circulo, textos);
-            encabezado.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+            encabezado.setAlignment(Pos.CENTER_LEFT);
             encabezado.getStyleClass().add("panel-header");
 
             // ---------- Filas ----------
@@ -256,7 +260,7 @@ public class InformesController {
             List<ComboBox<String>> efectosBox = new ArrayList<>();
             int[] fila = {1};
 
-            java.util.function.BiConsumer<String, BigDecimal> agregarFila = (concepto, valorInicial) -> {
+            BiConsumer<String, BigDecimal> agregarFila = (concepto, valorInicial) -> {
                     TextField txtConcepto = new TextField(concepto == null ? "" : concepto);
                     txtConcepto.setPromptText("Otro extraordinario");
                     txtConcepto.getStyleClass().add("search-field");
@@ -342,7 +346,7 @@ public class InformesController {
             Region espacio = new Region();
             HBox.setHgrow(espacio, Priority.ALWAYS);
             HBox botones = new HBox(10, btnAgregar, espacio, btnCancelarModal, btnGenerarModal);
-            botones.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+            botones.setAlignment(Pos.CENTER_LEFT);
 
             VBox tarjeta = new VBox(10, encabezado, scroll, botones);
             tarjeta.getStyleClass().add("table-card");
@@ -394,7 +398,7 @@ public class InformesController {
 			String digitos = ahora == null ? "" : ahora.replaceAll("[^0-9]", "");
 			String nuevo = digitos.isEmpty() ? ""
 					: "$ " + NumberFormat.getIntegerInstance(new Locale("es", "CO"))
-							.format(new java.math.BigInteger(digitos));
+							.format(new BigInteger(digitos));
 			if (!nuevo.equals(ahora)) {
 				campo.setText(nuevo);
 				campo.positionCaret(nuevo.length());
@@ -978,7 +982,7 @@ public class InformesController {
 		return tipo + "  ·  " + formato + (periodo.isEmpty() ? "" : "  ·  " + periodo);
 	}
 
-	private javafx.stage.Window ventana() {
+	private Window ventana() {
 		return txtPreview.getScene() == null ? null : txtPreview.getScene().getWindow();
 	}
 

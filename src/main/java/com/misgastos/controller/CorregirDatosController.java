@@ -36,6 +36,8 @@ import java.text.NumberFormat;
 import java.util.Locale;
 import javafx.beans.property.SimpleDoubleProperty;
 import com.misgastos.util.Avisos;
+import java.util.Comparator;
+import javafx.collections.ListChangeListener;
 
 /**
  * Pantalla "Corregir datos": lista los valores distintos de un campo de los
@@ -147,7 +149,7 @@ public class CorregirDatosController {
 
     private void configurarListenersSeleccion() {
         tablaValores.getSelectionModel().getSelectedItems().addListener(
-            (javafx.collections.ListChangeListener<ValorConteo>) c -> alCambiarSeleccion());
+            (ListChangeListener<ValorConteo>) c -> alCambiarSeleccion());
         txtCorrecto.textProperty().addListener((obs, a, b) -> actualizarAviso());
     }
 
@@ -181,7 +183,7 @@ public class CorregirDatosController {
         String actual = txtCorrecto.getText() == null ? "" : txtCorrecto.getText();
         if (!sel.isEmpty() && (actual.isEmpty() || actual.equals(ultimoAutorelleno))) {
             String sugerido = sel.stream()
-                .max(java.util.Comparator.comparingLong(ValorConteo::cantidad))
+                .max(Comparator.comparingLong(ValorConteo::cantidad))
                 .get().valor().replaceAll("\\s+", " ").trim();
             ultimoAutorelleno = sugerido;
             txtCorrecto.setText(sugerido);

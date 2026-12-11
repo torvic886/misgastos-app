@@ -40,7 +40,15 @@ public class ModalParametroNominaController {
     @FXML
     public void initialize() {
         log.debug("Inicializando modal de parámetro de nómina");
+        configurarFecha();
+        configurarConceptos();
+    }
+
+    private void configurarFecha() {
         SelectorFecha.configurar(dpDesde);
+    }
+
+    private void configurarConceptos() {
         cmbConcepto.setItems(FXCollections.observableArrayList(ClaveParametro.values()));
         cmbConcepto.valueProperty().addListener((o, a, c) -> actualizarUnidad(c));
     }

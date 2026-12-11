@@ -22,6 +22,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import org.junit.jupiter.api.io.TempDir;
 
 /**
  * PDF del calendario con un mes sintético completo (todos los días con dos turnos,
@@ -64,7 +65,7 @@ class CalendarioPdfTest {
     }
 
     @Test
-    void sinCalendarioNoSeCreaElArchivo(@org.junit.jupiter.api.io.TempDir Path carpeta) {
+    void sinCalendarioNoSeCreaElArchivo(@TempDir Path carpeta) {
         File archivo = carpeta.resolve("vacio.pdf").toFile();
         assertThatThrownBy(() -> CalendarioPdf.generar(null, archivo))
                 .isInstanceOf(IllegalArgumentException.class);

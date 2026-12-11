@@ -56,11 +56,23 @@ public class ModalNovedadController {
     @FXML
     public void initialize() {
         log.debug("Inicializando modal de novedad");
+        configurarFechas();
+        configurarTipos();
+        configurarConversorEmpleados();
+        configurarSegundaPersona();
+        configurarHastaSigueADesde();
+    }
+
+    private void configurarFechas() {
         SelectorFecha.configurar(dpDesde);
         SelectorFecha.configurar(dpHasta);
+    }
 
+    private void configurarTipos() {
         cmbTipo.setItems(FXCollections.observableArrayList(TipoNovedad.values()));
+    }
 
+    private void configurarConversorEmpleados() {
         StringConverter<Empleado> conversor = new StringConverter<>() {
             @Override
             public String toString(Empleado e) {
@@ -74,7 +86,9 @@ public class ModalNovedadController {
         };
         cmbEmpleado.setConverter(conversor);
         cmbEmpleado2.setConverter(conversor);
+    }
 
+    private void configurarSegundaPersona() {
         // La segunda persona solo existe en los cambios de turno
         cmbTipo.valueProperty().addListener((o, a, b) -> {
             boolean cambio = b == TipoNovedad.CAMBIO_TURNO;
@@ -84,7 +98,9 @@ public class ModalNovedadController {
                 cmbEmpleado2.setValue(null);
             }
         });
+    }
 
+    private void configurarHastaSigueADesde() {
         // Hasta acompaña a Desde mientras no se haya separado a propósito
         dpDesde.valueProperty().addListener((o, anterior, nuevo) -> {
             LocalDate hasta = dpHasta.getValue();

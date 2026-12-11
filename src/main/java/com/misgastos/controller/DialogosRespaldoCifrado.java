@@ -21,6 +21,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.Window;
 import com.misgastos.util.Formatos;
+import javafx.scene.layout.Region;
 
 /**
  * Ventanas de la contraseña de los respaldos cifrados (DEC-028): al exportar se propone una fuerte y
@@ -169,8 +170,8 @@ final class DialogosRespaldoCifrado {
     private static void botonesCompletos(Dialog<?> d) {
         for (ButtonType t : d.getDialogPane().getButtonTypes()) {
             Node b = d.getDialogPane().lookupButton(t);
-            if (b instanceof javafx.scene.control.Button boton) {
-                boton.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+            if (b instanceof Button boton) {
+                boton.setMinWidth(Region.USE_PREF_SIZE);
             }
         }
     }

@@ -9,6 +9,8 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.TextArea;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Guarda un cambio de turnos u horas. Si toca una quincena que ya terminó (DEC-016), antes
@@ -18,7 +20,7 @@ import javafx.scene.control.TextArea;
  */
 final class AvisoQuincenaCerrada {
 
-    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(AvisoQuincenaCerrada.class);
+    private static final Logger log = LoggerFactory.getLogger(AvisoQuincenaCerrada.class);
 
     private AvisoQuincenaCerrada() {
     }

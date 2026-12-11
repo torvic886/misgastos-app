@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import java.util.LinkedHashMap;
 
 /**
  * "Copiar semana anterior": encargadas y rotativos pasan al turno contrario y
@@ -278,7 +279,7 @@ class ProgramacionServiceRotacionTest {
         List<Programacion> filas = new ArrayList<>();
         for (int i = 0; i < 7; i++) {
             LocalDate f = lunes.plusDays(i);
-            Map<Empleado, Turno> todosLosDelDia = new java.util.LinkedHashMap<>();
+            Map<Empleado, Turno> todosLosDelDia = new LinkedHashMap<>();
             todosLosDelDia.put(ana, t1);
             todosLosDelDia.put(bea, t2);
             todosLosDelDia.putAll(rotativos);

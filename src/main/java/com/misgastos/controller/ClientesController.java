@@ -65,6 +65,18 @@ import javafx.scene.control.TableCell;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import com.misgastos.util.Formatos;
+import java.text.Collator;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
+import java.time.format.DateTimeFormatter;
+import java.util.Comparator;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.function.Supplier;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.control.Control;
+import javafx.scene.layout.HBox;
 //import javafx.scene.input.MouseButton;
 
 /**
@@ -197,8 +209,8 @@ public class ClientesController {
 		if (cedula == null || !cedula.matches("\\d+")) {
 			return cedula == null ? "" : cedula;
 		}
-		return new java.text.DecimalFormat("#,##0",
-				new java.text.DecimalFormatSymbols(new java.util.Locale("es", "CO")))
+		return new DecimalFormat("#,##0",
+				new DecimalFormatSymbols(new Locale("es", "CO")))
 				.format(Long.parseLong(cedula));
 	}
 
@@ -225,10 +237,10 @@ public class ClientesController {
 		return p.length >= 4 ? p[p.length - 2] + " " + p[p.length - 1] : p[p.length - 1];
 	}
 
-	private java.util.Comparator<Cliente> comparadorPor(String criterio) {
-		java.text.Collator col = java.text.Collator.getInstance(new java.util.Locale("es", "CO"));
+	private Comparator<Cliente> comparadorPor(String criterio) {
+		Collator col = Collator.getInstance(new Locale("es", "CO"));
 		if ("Cédula".equals(criterio)) {
-			return java.util.Comparator
+			return Comparator
 					.comparingInt((Cliente c) -> c.getCedula().length())
 					.thenComparing(Cliente::getCedula);
 		}
@@ -376,10 +388,10 @@ public class ClientesController {
 		lblError.setWrapText(true);
 		lblError.setMaxWidth(380);
 
-		javafx.scene.layout.HBox filaFilas = new javafx.scene.layout.HBox(8, lblFilas, txtFilas);
-		filaFilas.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
-		javafx.scene.layout.HBox filaOrient = new javafx.scene.layout.HBox(8, new Label("Hoja:"), cmbOrientacion);
-		filaOrient.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+		HBox filaFilas = new HBox(8, lblFilas, txtFilas);
+		filaFilas.setAlignment(Pos.CENTER_LEFT);
+		HBox filaOrient = new HBox(8, new Label("Hoja:"), cmbOrientacion);
+		filaOrient.setAlignment(Pos.CENTER_LEFT);
 
 		VBox contenido = new VBox(10,
 				new Label("Título de la hoja"), txtTitulo,
@@ -454,7 +466,7 @@ public class ClientesController {
 		String subtitulo = "";
 		boolean usaConteos = indices.contains(6) || indices.contains(7) || indices.contains(8);
 		if (usaConteos && dpDesde.getValue() != null && dpHasta.getValue() != null) {
-			java.time.format.DateTimeFormatter fmt = Formatos.FECHA;
+			DateTimeFormatter fmt = Formatos.FECHA;
 			subtitulo = "Del " + dpDesde.getValue().format(fmt) + " al " + dpHasta.getValue().format(fmt);
 		}
 
@@ -721,8 +733,8 @@ public class ClientesController {
 			editando = true;
 			boolean[] terminado = {false};
 
-			javafx.scene.control.Control editor;
-			java.util.function.Supplier<Object> leer;
+			Control editor;
+			Supplier<Object> leer;
 			if (tipo == TipoCelda.ETIQUETA) {
 				ComboBox<String> cmb = new ComboBox<>();
 				cmb.getItems().addAll("Sin etiqueta", "Tipo 1", "Tipo 2", "Tipo 3");
@@ -774,7 +786,7 @@ public class ClientesController {
 				cb.setOnAction(e -> guardar.run());
 			}
 
-			javafx.scene.Node foco = editor instanceof DatePicker d ? d.getEditor() : editor;
+			Node foco = editor instanceof DatePicker d ? d.getEditor() : editor;
 			foco.focusedProperty().addListener((obs, antes, enfocado) -> {
 				if (enfocado) {
 					return;
@@ -833,13 +845,13 @@ public class ClientesController {
 			}
 		} else if (tipo == TipoCelda.ETIQUETA) {
 			String nueva = "Sin etiqueta".equals(valor) ? null : (String) valor;
-			if (!java.util.Objects.equals(nueva, c.getEtiqueta())) {
+			if (!Objects.equals(nueva, c.getEtiqueta())) {
 				clienteService.actualizar(cedula, c.getNombre(), c.getTelefono(),
 						nueva, c.getCumpleanos(), false);
 			}
 		} else {
 			LocalDate nueva = (LocalDate) valor;
-			if (!java.util.Objects.equals(nueva, c.getCumpleanos())) {
+			if (!Objects.equals(nueva, c.getCumpleanos())) {
 				clienteService.actualizar(cedula, c.getNombre(), c.getTelefono(),
 						c.getEtiqueta(), nueva, false);
 			}

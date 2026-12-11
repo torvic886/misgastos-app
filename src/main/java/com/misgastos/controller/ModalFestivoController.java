@@ -34,6 +34,10 @@ public class ModalFestivoController {
     @FXML
     public void initialize() {
         log.debug("Inicializando modal de festivo");
+        configurarFecha();
+    }
+
+    private void configurarFecha() {
         SelectorFecha.configurar(dpFecha);
     }
 

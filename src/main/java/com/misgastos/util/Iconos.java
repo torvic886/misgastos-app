@@ -2,6 +2,7 @@ package com.misgastos.util;
 
 import javafx.scene.control.Button;
 import javafx.scene.layout.Region;
+import javafx.scene.control.Tooltip;
 
 /**
  * Iconos dibujados con CSS (clases {@code icono-*} de styles.css) en lugar de emoji, que en Windows se
@@ -31,7 +32,7 @@ public final class Iconos {
     /** Botón solo con icono; {@code ayuda} se muestra al pasar el ratón. */
     public static Button botonSoloIcono(String nombre, String ayuda) {
         Button b = new Button(null, de(nombre));
-        b.setTooltip(new javafx.scene.control.Tooltip(ayuda));
+        b.setTooltip(new Tooltip(ayuda));
         b.setAccessibleText(ayuda);
         b.setMinWidth(Region.USE_PREF_SIZE);
         return b;

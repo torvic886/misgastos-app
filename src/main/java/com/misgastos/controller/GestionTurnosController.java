@@ -56,6 +56,8 @@ import java.time.format.DateTimeFormatter;
 import java.util.Optional;
 import com.misgastos.util.Formatos;
 import com.misgastos.util.Avisos;
+import javafx.scene.layout.Region;
+import javafx.stage.Screen;
 
 /** Pantalla Turnos. Por ahora solo la pestaña Empleados. */
 @Slf4j
@@ -144,9 +146,17 @@ public class GestionTurnosController {
         configurarFiltroAnio();
         configurarTablaNovedades();
         cargarNovedades();
+        configurarBotonesCalendario();
+        configurarCargaDeReparto();
+    }
+
+    private void configurarBotonesCalendario() {
         // Los botones del calendario solo se ven cuando la pestaña Calendario está activa
         boxBotonesCalendario.visibleProperty().bind(tabCalendario.selectedProperty());
         boxBotonesCalendario.managedProperty().bind(boxBotonesCalendario.visibleProperty());
+    }
+
+    private void configurarCargaDeReparto() {
         tabReparto.selectedProperty().addListener((o, antes, elegida) -> {
             if (elegida) {
                 repartoController.cargar();
@@ -290,8 +300,8 @@ public class GestionTurnosController {
 
             // En pantallas bajas (portátil 1366×768) la ventana no debe tapar Guardar: el formulario
             // tiene desplazamiento, así que se recorta al alto disponible
-            double altoDisponible = javafx.stage.Screen.getPrimary().getVisualBounds().getHeight() - 60;
-            if (root instanceof javafx.scene.layout.Region region && region.getPrefHeight() > altoDisponible) {
+            double altoDisponible = Screen.getPrimary().getVisualBounds().getHeight() - 60;
+            if (root instanceof Region region && region.getPrefHeight() > altoDisponible) {
                 region.setPrefHeight(altoDisponible);
             }
 

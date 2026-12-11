@@ -14,6 +14,7 @@ import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import java.sql.SQLException;
 
 /**
  * Migraciones de la base de datos. Se ejecutan en el arranque, ANTES de que Spring abra la base.
@@ -98,7 +99,7 @@ public final class MigracionesBase {
             for (String sentencia : sentencias) {
                 try {
                     st.execute(sentencia);
-                } catch (java.sql.SQLException e) {
+                } catch (SQLException e) {
                     String msg = e.getMessage() == null ? "" : e.getMessage();
                     if (msg.contains("duplicate column name")) {
                         log.warn("Migración V{}: la columna ya existía, se omite", version);

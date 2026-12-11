@@ -18,6 +18,8 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.text.Normalizer;
+import java.util.ArrayList;
+import java.util.Locale;
 
 /** Empleados del módulo de turnos (separados de los usuarios de la app). Nunca se borra a quien tenga historial. */
 @Service
@@ -158,7 +160,7 @@ public class EmpleadoService {
             throw new RuntimeException("El salario mensual no es valido");
         }
 
-        List<String> cambios = new java.util.ArrayList<>();
+        List<String> cambios = new ArrayList<>();
         if (!Objects.equals(e.getNombreCompleto(), completo)) {
             cambios.add("nombre completo");
             e.setNombreCompleto(completo);
@@ -325,6 +327,6 @@ public class EmpleadoService {
     private String normalizar(String texto) {
         return Normalizer.normalize(texto, Normalizer.Form.NFD)
                 .replaceAll("\\p{M}", "")
-                .toLowerCase(java.util.Locale.ROOT);
+                .toLowerCase(Locale.ROOT);
     }
 }

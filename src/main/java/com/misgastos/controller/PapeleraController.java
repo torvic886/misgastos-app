@@ -52,10 +52,18 @@ public class PapeleraController {
 
     @FXML
     public void initialize() {
-        tablaPapelera.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+        permitirSeleccionMultiple();
         configurarColumnas();
-        tablaPapelera.setPlaceholder(new Label("La papelera está vacía"));
+        mostrarMensajeVacio();
         cargar();
+    }
+
+    private void permitirSeleccionMultiple() {
+        tablaPapelera.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+    }
+
+    private void mostrarMensajeVacio() {
+        tablaPapelera.setPlaceholder(new Label("La papelera está vacía"));
     }
     
     private void configurarColumnas() {

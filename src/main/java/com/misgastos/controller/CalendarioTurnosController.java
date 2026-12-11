@@ -68,6 +68,12 @@ import java.io.File;
 import java.util.stream.Collectors;
 import com.misgastos.util.Formatos;
 import com.misgastos.util.Avisos;
+import javafx.scene.Cursor;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.ContextMenu;
+import javafx.scene.control.DatePicker;
+import javafx.scene.control.Dialog;
+import javafx.scene.control.MenuItem;
 
 /** Calendario mensual de turnos (solo lectura). Es la pestaña "Calendario" de la pantalla Turnos. */
 @Slf4j
@@ -129,6 +135,11 @@ public class CalendarioTurnosController {
     @FXML
     public void initialize() {
         log.debug("Inicializando calendario de turnos");
+        configurarColumnasDelMes();
+        irAlMesActual();
+    }
+
+    private void configurarColumnasDelMes() {
         gridMes.getColumnConstraints().clear();
         for (int i = 0; i < 7; i++) {
             ColumnConstraints columna = new ColumnConstraints();
@@ -136,6 +147,9 @@ public class CalendarioTurnosController {
             columna.setHgrow(Priority.ALWAYS);
             gridMes.getColumnConstraints().add(columna);
         }
+    }
+
+    private void irAlMesActual() {
         mes = YearMonth.now();
         cargar();
     }
@@ -308,7 +322,7 @@ public class CalendarioTurnosController {
                 turnosImportService.empleados().forEach(e -> porNombre.put(e.getNombre(), e.getId()));
                 final String OMITIR = "(Omitir esta columna)";
                 for (String enc : analisis.sinResolver()) {
-                    List<String> opciones = new java.util.ArrayList<>(porNombre.keySet());
+                    List<String> opciones = new ArrayList<>(porNombre.keySet());
                     opciones.add(OMITIR);
                     ChoiceDialog<String> d = new ChoiceDialog<>(opciones.get(0), opciones);
                     d.setTitle("Importar turnos");
@@ -368,8 +382,8 @@ public class CalendarioTurnosController {
     }
 
     private boolean confirmarMuchasCeldas(int n) {
-        ButtonType si = new ButtonType("Sí, aplicar", javafx.scene.control.ButtonBar.ButtonData.OK_DONE);
-        ButtonType no = new ButtonType("Cancelar", javafx.scene.control.ButtonBar.ButtonData.CANCEL_CLOSE);
+        ButtonType si = new ButtonType("Sí, aplicar", ButtonBar.ButtonData.OK_DONE);
+        ButtonType no = new ButtonType("Cancelar", ButtonBar.ButtonData.CANCEL_CLOSE);
         Alert alert = new Alert(Alert.AlertType.WARNING, "", si, no);
         alert.setTitle("Muchos cambios");
         alert.setHeaderText(null);
@@ -710,9 +724,9 @@ public class CalendarioTurnosController {
             Tooltip.install(tarjeta, new Tooltip(String.join("\n", lineas)));
         }
         // Clic derecho en el día: cambiar quién trabaja, descansa o queda sin asignar ese día
-        javafx.scene.control.MenuItem editarDia = new javafx.scene.control.MenuItem("Editar este día");
+        MenuItem editarDia = new MenuItem("Editar este día");
         editarDia.setOnAction(ev -> abrirEditarDia(dia.fecha()));
-        javafx.scene.control.ContextMenu menuTarjeta = new javafx.scene.control.ContextMenu(editarDia);
+        ContextMenu menuTarjeta = new ContextMenu(editarDia);
         tarjeta.setOnContextMenuRequested(ev -> {
             menuTarjeta.show(tarjeta, ev.getScreenX(), ev.getScreenY());
             ev.consume();
@@ -735,14 +749,14 @@ public class CalendarioTurnosController {
             Empleado empleado = grupo.get(i).getEmpleado();
             final Programacion fila = grupo.get(i);
             Text nombre = texto(primerNombre(empleado.getNombre()), color[1], empleado.isEsEncargada());
-            nombre.setCursor(javafx.scene.Cursor.HAND);
+            nombre.setCursor(Cursor.HAND);
             Tooltip.install(nombre, new Tooltip(fila.getHoraEntrada() + " - " + fila.getHoraSalida()
                     + "\nDoble clic: editar las horas. Clic derecho: más opciones"));
-            javafx.scene.control.MenuItem editarHoras = new javafx.scene.control.MenuItem("Editar horas");
+            MenuItem editarHoras = new MenuItem("Editar horas");
             editarHoras.setOnAction(ev -> abrirModalDia(fila));
-            javafx.scene.control.MenuItem editarDiaNombre = new javafx.scene.control.MenuItem("Editar este día");
+            MenuItem editarDiaNombre = new MenuItem("Editar este día");
             editarDiaNombre.setOnAction(ev -> abrirEditarDia(fila.getFecha()));
-            javafx.scene.control.ContextMenu menuDia = new javafx.scene.control.ContextMenu(editarHoras,
+            ContextMenu menuDia = new ContextMenu(editarHoras,
                     editarDiaNombre);
             nombre.setOnContextMenuRequested(ev -> {
                 menuDia.show(nombre, ev.getScreenX(), ev.getScreenY());
@@ -820,13 +834,13 @@ public class CalendarioTurnosController {
     @FXML
     public void handleBorrarRango() {
         try {
-            javafx.scene.control.DatePicker dpDesde = new javafx.scene.control.DatePicker(mes.atDay(1));
-            javafx.scene.control.DatePicker dpHasta = new javafx.scene.control.DatePicker(mes.atEndOfMonth());
+            DatePicker dpDesde = new DatePicker(mes.atDay(1));
+            DatePicker dpHasta = new DatePicker(mes.atEndOfMonth());
 
             Map<String, Long> opciones = new LinkedHashMap<>();
             opciones.put("Todos (incluye descansos)", null);
             turnoService.listarTodos().forEach(t -> opciones.put(t.getNombre(), t.getId()));
-            javafx.scene.control.ComboBox<String> cbTurno = new javafx.scene.control.ComboBox<>();
+            ComboBox<String> cbTurno = new ComboBox<>();
             cbTurno.getItems().addAll(opciones.keySet());
 
             GridPane form = new GridPane();
@@ -836,7 +850,7 @@ public class CalendarioTurnosController {
             form.addRow(1, new Label("Fecha fin:"), dpHasta);
             form.addRow(2, new Label("Turno:"), cbTurno);
 
-            javafx.scene.control.Dialog<ButtonType> dialogo = new javafx.scene.control.Dialog<>();
+            Dialog<ButtonType> dialogo = new Dialog<>();
             dialogo.setTitle("Borrar rango");
             dialogo.getDialogPane().setContent(form);
             dialogo.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);

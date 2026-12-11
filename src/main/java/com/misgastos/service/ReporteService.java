@@ -22,6 +22,8 @@ import com.misgastos.service.diseno.PdfEstilo;
 import com.misgastos.service.diseno.PdfEstilo.Fila;
 import com.misgastos.service.diseno.Resumen;
 import com.misgastos.util.Formatos;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Exportación de listados de gastos a Excel y PDF con el diseño común de la aplicación.
@@ -120,7 +122,7 @@ public class ReporteService {
         try (PdfEstilo pdf = new PdfEstilo(rutaArchivo, "Reporte de gastos", true)) {
             pdf.tamTabla(7.5f);
             pdf.titulo(titulo, periodo);
-            java.util.Map<String, BigDecimal> porCategoria = new java.util.HashMap<>();
+            Map<String, BigDecimal> porCategoria = new HashMap<>();
             for (Gasto g : gastos) {
                 if (g.getCategoria() != null && g.getValorTotal() != null) {
                     porCategoria.merge(g.getCategoria().getNombre(), g.getValorTotal(), BigDecimal::add);

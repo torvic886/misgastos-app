@@ -37,6 +37,7 @@ import com.misgastos.service.diseno.Resumen;
 import java.text.Normalizer;
 import java.util.Locale;
 import com.misgastos.util.Formatos;
+import java.time.LocalTime;
 
 @Slf4j
 @Service
@@ -476,7 +477,7 @@ public class InformeService {
             .map(Gasto::getValorTotal)
             .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        long dias = java.time.temporal.ChronoUnit.DAYS.between(inicio, fin) + 1;
+        long dias = ChronoUnit.DAYS.between(inicio, fin) + 1;
         BigDecimal promedioDiario = totalGastado.divide(BigDecimal.valueOf(dias), 2, RoundingMode.HALF_UP);
 
         BigDecimal mayorGasto = gastos.stream()
@@ -1004,7 +1005,7 @@ public class InformeService {
             BigDecimal totalGastado = gastos.stream()
                 .map(Gasto::getValorTotal)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-            long dias = java.time.temporal.ChronoUnit.DAYS.between(inicio, fin) + 1;
+            long dias = ChronoUnit.DAYS.between(inicio, fin) + 1;
             BigDecimal promedioDiario = totalGastado.divide(BigDecimal.valueOf(dias), 0, RoundingMode.HALF_UP);
             BigDecimal mayorGasto = gastos.stream()
                 .map(Gasto::getValorTotal)
@@ -1110,7 +1111,7 @@ public class InformeService {
 //=============================================================   
     
     public void exportarComparativoPDF(LocalDate inicio, LocalDate fin, String rutaArchivo) throws Exception {
-        long diasTotal = java.time.temporal.ChronoUnit.DAYS.between(inicio, fin);
+        long diasTotal = ChronoUnit.DAYS.between(inicio, fin);
         LocalDate puntoMedio = inicio.plusDays(diasTotal / 2);
         LocalDate inicio1 = inicio;
         LocalDate fin1 = puntoMedio;
@@ -1730,7 +1731,7 @@ public class InformeService {
     // ---------- COMPARATIVO ----------
 
     public void exportarComparativoExcel(LocalDate inicio, LocalDate fin, String rutaArchivo) throws Exception {
-        long diasTotal = java.time.temporal.ChronoUnit.DAYS.between(inicio, fin);
+        long diasTotal = ChronoUnit.DAYS.between(inicio, fin);
         LocalDate puntoMedio = inicio.plusDays(diasTotal / 2);
         LocalDate inicio2 = puntoMedio.plusDays(1);
 
@@ -1825,7 +1826,7 @@ public class InformeService {
         }
 
         BigDecimal totalGastado = sumarGastos(gastos);
-        long dias = java.time.temporal.ChronoUnit.DAYS.between(inicio, fin) + 1;
+        long dias = ChronoUnit.DAYS.between(inicio, fin) + 1;
         BigDecimal promedioDiario = totalGastado.divide(BigDecimal.valueOf(dias), 0, RoundingMode.HALF_UP);
         BigDecimal mayorGasto = gastos.stream()
             .map(Gasto::getValorTotal)
@@ -2231,8 +2232,8 @@ public class InformeService {
     private String formatearHora(Gasto gasto) {
         Object hora = gasto.getHora();
         if (hora == null) return "-";
-        if (hora instanceof java.time.LocalTime) {
-            return ((java.time.LocalTime) hora).format(java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss"));
+        if (hora instanceof LocalTime) {
+            return ((LocalTime) hora).format(DateTimeFormatter.ofPattern("HH:mm:ss"));
         }
         return hora.toString();
     }   

@@ -11,6 +11,7 @@ import java.sql.ResultSet;
 import java.sql.Statement;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import com.misgastos.service.CopiaBaseDatos;
 
 /**
  * DEC-009 fase 2 / TASK-004: aplicar una copia importada al arrancar. Solo bases sintéticas
@@ -103,7 +104,7 @@ class MisGastosLauncherImportacionTest {
             st.execute("INSERT INTO usuarios (username) VALUES ('cambio_reciente')");
 
             // Mientras esa conexión sigue abierta se consolida desde otra, como hace el arranque
-            com.misgastos.service.CopiaBaseDatos.consolidarWal(db);
+            CopiaBaseDatos.consolidarWal(db);
             Path wal = carpeta.resolve("misgastos.db-wal");
             assertThat(!Files.exists(wal) || Files.size(wal) == 0).isTrue();
         }

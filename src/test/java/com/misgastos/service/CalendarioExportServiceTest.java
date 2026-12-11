@@ -19,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import java.time.DayOfWeek;
 
 /** Armado del calendario para el PDF con datos sintéticos (sin base de datos). */
 class CalendarioExportServiceTest {
@@ -91,7 +92,7 @@ class CalendarioExportServiceTest {
         List<DiaProgramado> dias = new ArrayList<>();
         for (int d = 1; d <= MES.lengthOfMonth(); d++) {
             LocalDate f = MES.atDay(d);
-            dias.add(new DiaProgramado(f, f.getDayOfWeek() == java.time.DayOfWeek.SUNDAY, null, List.of(),
+            dias.add(new DiaProgramado(f, f.getDayOfWeek() == DayOfWeek.SUNDAY, null, List.of(),
                     List.of()));
         }
         return dias;

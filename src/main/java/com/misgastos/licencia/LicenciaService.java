@@ -23,6 +23,11 @@ import java.util.Set;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.Statement;
 
 /**
  * Prueba de 3 meses + activación con clave firmada (Ed25519) atada al equipo.
@@ -324,10 +329,10 @@ public final class LicenciaService {
 	private String leerDeBase() {
 		if (!Files.exists(baseDatos))
 			return null;
-		try (java.sql.Connection c = java.sql.DriverManager.getConnection(urlBase());
-				java.sql.PreparedStatement ps = c.prepareStatement("SELECT valor FROM control_licencia WHERE clave = ?")) {
+		try (Connection c = DriverManager.getConnection(urlBase());
+				PreparedStatement ps = c.prepareStatement("SELECT valor FROM control_licencia WHERE clave = ?")) {
 			ps.setString(1, K_BASE_DATOS);
-			try (java.sql.ResultSet rs = ps.executeQuery()) {
+			try (ResultSet rs = ps.executeQuery()) {
 				return rs.next() ? rs.getString(1) : null;
 			}
 		} catch (Exception e) {
@@ -339,11 +344,11 @@ public final class LicenciaService {
 	private void escribirEnBase(String valor) {
 		if (!Files.exists(baseDatos))
 			return;
-		try (java.sql.Connection c = java.sql.DriverManager.getConnection(urlBase())) {
-			try (java.sql.Statement st = c.createStatement()) {
+		try (Connection c = DriverManager.getConnection(urlBase())) {
+			try (Statement st = c.createStatement()) {
 				st.execute("PRAGMA busy_timeout = 3000");
 			}
-			try (java.sql.PreparedStatement ps = c.prepareStatement(
+			try (PreparedStatement ps = c.prepareStatement(
 					"INSERT OR REPLACE INTO control_licencia (clave, valor) VALUES (?, ?)")) {
 				ps.setString(1, K_BASE_DATOS);
 				ps.setString(2, valor);
@@ -359,9 +364,9 @@ public final class LicenciaService {
 	private Optional<LocalDate> primerUsoBase() {
 		if (!Files.exists(baseDatos))
 			return Optional.empty();
-		try (java.sql.Connection c = java.sql.DriverManager.getConnection(urlBase());
-				java.sql.Statement st = c.createStatement();
-				java.sql.ResultSet rs = st.executeQuery("SELECT MIN(aplicada_en) FROM schema_migraciones")) {
+		try (Connection c = DriverManager.getConnection(urlBase());
+				Statement st = c.createStatement();
+				ResultSet rs = st.executeQuery("SELECT MIN(aplicada_en) FROM schema_migraciones")) {
 			String texto = rs.next() ? rs.getString(1) : null;
 			return texto == null || texto.length() < 10 ? Optional.empty()
 					: Optional.of(LocalDate.parse(texto.substring(0, 10)));

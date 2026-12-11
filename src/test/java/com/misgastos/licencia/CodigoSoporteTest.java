@@ -12,6 +12,7 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
 /** Código de soporte (DEC-027) con llaves inventadas para la prueba; nunca la llave real del proveedor. */
 public class CodigoSoporteTest {
@@ -93,7 +94,7 @@ public class CodigoSoporteTest {
         CodigoSoporte real = CodigoSoporte.conLlavesDelPrograma();
         // Principal (licencias) + emergencia: las dos son llaves públicas Ed25519 válidas
         assertThat(CodigoSoporte.LLAVES_EMERGENCIA).hasSize(1);
-        assertThat(((java.util.List<?>) org.springframework.test.util.ReflectionTestUtils.getField(real, "llaves")))
+        assertThat(((List<?>) ReflectionTestUtils.getField(real, "llaves")))
             .hasSize(2);
         real.nuevaSolicitud();
         assertThat(real.verificar(firmar(ajena, "S-0000-0000"))).isEmpty();

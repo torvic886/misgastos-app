@@ -48,6 +48,12 @@ import java.util.Optional;
 import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 import com.misgastos.util.Formatos;
+import com.misgastos.licencia.ModoSoloConsulta;
+import com.misgastos.util.AvisoExportacion;
+import com.misgastos.util.NombreArchivo;
+import javafx.concurrent.Task;
+import javafx.scene.Cursor;
+import org.springframework.beans.factory.ObjectProvider;
 
 /**
  * Pantalla "Respaldo de datos": abrir la carpeta de datos, exportar una copia
@@ -95,7 +101,7 @@ private ContadoresExportService contadoresExportService;
 	private static final int DIAS_AVISO_LICENCIA = 30;
 
 	@Autowired
-	private org.springframework.beans.factory.ObjectProvider<DashboardController> dashboard;
+	private ObjectProvider<DashboardController> dashboard;
 	private final LicenciaService licenciaService = new LicenciaService();
 
 	// ==================== RUTAS ====================
@@ -141,7 +147,7 @@ private ContadoresExportService contadoresExportService;
 			} else if (r.estado() == LicenciaService.Estado.PRUEBA) {
 				texto = "Periodo de prueba: te quedan " + dias + " día(s)" + fin;
 			} else {
-				texto = com.misgastos.licencia.ModoSoloConsulta.activo()
+				texto = ModoSoloConsulta.activo()
 						? "Prueba terminada: modo solo consulta (no se guardan cambios)"
 						: "Licencia vencida";
 				color = "-danger";
@@ -204,7 +210,7 @@ private ContadoresExportService contadoresExportService;
 		Optional<ButtonType> res = dialogo.showAndWait();
 		if (res.isPresent() && res.get() == btnActivar) {
 			log.info("Licencia activada desde la pantalla de Respaldo");
-			com.misgastos.licencia.ModoSoloConsulta.desactivar();
+			ModoSoloConsulta.desactivar();
 			actualizarLicencia();
 			DashboardController d = dashboard.getIfAvailable();
 			if (d != null) {
@@ -306,8 +312,8 @@ private ContadoresExportService contadoresExportService;
 	@FXML
 	public void handleExportar() {
 		Window w = ventana();
-		File elegido = com.misgastos.util.NombreArchivo.elegir(w, "Exportar respaldo cifrado",
-				com.misgastos.util.NombreArchivo.armar("Respaldo ExpenseFlow", java.time.LocalDate.now().toString()),
+		File elegido = NombreArchivo.elegir(w, "Exportar respaldo cifrado",
+				NombreArchivo.armar("Respaldo ExpenseFlow", LocalDate.now().toString()),
 				RespaldoCifrado.EXTENSION);
 		if (elegido == null) {
 			return;
@@ -318,7 +324,7 @@ private ContadoresExportService contadoresExportService;
 			return;
 		}
 		Path temporal = carpetaDatos().resolve("exportando-respaldo.tmp");
-		javafx.concurrent.Task<Void> tarea = new javafx.concurrent.Task<>() {
+		Task<Void> tarea = new Task<>() {
 			@Override
 			protected Void call() throws Exception {
 				try {
@@ -335,7 +341,7 @@ private ContadoresExportService contadoresExportService;
 		tarea.setOnSucceeded(e -> {
 			esperando(false);
 			log.info("Respaldo cifrado exportado");
-			com.misgastos.util.AvisoExportacion.mostrar(w, "Respaldo exportado",
+			AvisoExportacion.mostrar(w, "Respaldo exportado",
 					"Cifrado · para importarlo necesitarás su contraseña", destino.toFile());
 		});
 		tarea.setOnFailed(e -> {
@@ -350,7 +356,7 @@ private ContadoresExportService contadoresExportService;
 
 	private void esperando(boolean si) {
 		if (lblCarpeta.getScene() != null) {
-			lblCarpeta.getScene().setCursor(si ? javafx.scene.Cursor.WAIT : javafx.scene.Cursor.DEFAULT);
+			lblCarpeta.getScene().setCursor(si ? Cursor.WAIT : Cursor.DEFAULT);
 		}
 	}
 
@@ -377,7 +383,7 @@ private ContadoresExportService contadoresExportService;
 				return true;
 			} catch (RespaldoCifrado.ClaveIncorrecta e) {
 				// La contraseña propuesta va en mayúsculas: si la escribieron en minúsculas, se prueba también así
-				String mayus = clave.get().toUpperCase(java.util.Locale.ROOT);
+				String mayus = clave.get().toUpperCase(Locale.ROOT);
 				if (!mayus.equals(clave.get())) {
 					try {
 						RespaldoCifrado.descifrar(origen, preparado, mayus.toCharArray());
@@ -460,8 +466,8 @@ private ContadoresExportService contadoresExportService;
 					+ "• Si registras gastos antes de cerrar, quedarán en esa copia, no en los datos nuevos.\n\n"
 					+ "¿Quieres continuar?");
 			aplicarEstilos(confirmar);
-			ButtonType si = new ButtonType("Sí, importar", javafx.scene.control.ButtonBar.ButtonData.OK_DONE);
-			ButtonType no = new ButtonType("Cancelar", javafx.scene.control.ButtonBar.ButtonData.CANCEL_CLOSE);
+			ButtonType si = new ButtonType("Sí, importar", ButtonBar.ButtonData.OK_DONE);
+			ButtonType no = new ButtonType("Cancelar", ButtonBar.ButtonData.CANCEL_CLOSE);
 			confirmar.getButtonTypes().setAll(si, no);
 
 			Optional<ButtonType> respuesta = confirmar.showAndWait();
@@ -947,7 +953,7 @@ private ContadoresExportService contadoresExportService;
 		a.showAndWait();
 	}
 
-	private void aplicarEstilos(javafx.scene.control.Dialog<?> a) {
+	private void aplicarEstilos(Dialog<?> a) {
 		try {
 			a.getDialogPane().getStylesheets().add(getClass().getResource("/css/styles.css").toExternalForm());
 		} catch (Exception ignorada) {

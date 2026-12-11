@@ -47,6 +47,10 @@ import java.util.Locale;
 import java.util.Optional;
 import com.misgastos.util.Formatos;
 import com.misgastos.util.Avisos;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Component
@@ -93,7 +97,7 @@ public class GestionMaquinasController {
     @Autowired
     private MaquinaExportService exportService;
     
-    private final java.util.Map<Long, Lectura> ultimasLecturas = new java.util.HashMap<>();
+    private final Map<Long, Lectura> ultimasLecturas = new HashMap<>();
 
     @Autowired
     private ApplicationContext springContext;
@@ -119,12 +123,16 @@ public class GestionMaquinasController {
 
         configurarListasFiltradas();
         configurarTablaActivas();
-        tablaActivas.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+        permitirSeleccionMultiple();
         configurarTablaBajas();
         configurarMenus();
         configurarBusqueda();
 
         cargarDatos();
+    }
+
+    private void permitirSeleccionMultiple() {
+        tablaActivas.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
     }
     
     private void configurarListasFiltradas() {
@@ -183,7 +191,7 @@ public class GestionMaquinasController {
             bajas.setAll(maquinaService.listarBajas());
 
             ultimasLecturas.clear();
-            List<Maquina> todas = new java.util.ArrayList<>(activas);
+            List<Maquina> todas = new ArrayList<>(activas);
             todas.addAll(bajas);
             for (Maquina m : todas) {
                 Lectura u = lecturaService.ultimaLectura(m.getId());
@@ -281,7 +289,7 @@ public class GestionMaquinasController {
             }
             detalle.append("Códigos que ya existen (se omiten): ")
                    .append(vista.yaExisten().stream().map(String::valueOf)
-                       .collect(java.util.stream.Collectors.joining(", ")));
+                       .collect(Collectors.joining(", ")));
         }
 
         String resumen = "Máquinas nuevas: " + vista.nuevas().size() + "\n"
@@ -362,7 +370,7 @@ public class GestionMaquinasController {
     
     @FXML
     private void handleCambiarFecha() {
-        List<Maquina> seleccion = new java.util.ArrayList<>(tablaActivas.getSelectionModel().getSelectedItems());
+        List<Maquina> seleccion = new ArrayList<>(tablaActivas.getSelectionModel().getSelectedItems());
 
         Dialog<ButtonType> dialogo = new Dialog<>();
         dialogo.setTitle("Cambiar fecha de alta");
@@ -399,7 +407,7 @@ public class GestionMaquinasController {
             return;
         }
 
-        List<Maquina> destino = rbTodas.isSelected() ? new java.util.ArrayList<>(activas) : seleccion;
+        List<Maquina> destino = rbTodas.isSelected() ? new ArrayList<>(activas) : seleccion;
         Alert confirmar = new Alert(Alert.AlertType.CONFIRMATION,
                 "Se cambiará la fecha de alta de " + destino.size() + " máquina(s) a "
                 + fecha.format(dateFormatter) + ".\n\nTambién se moverá su lectura inicial.\n¿Continuar?",
@@ -551,7 +559,7 @@ public class GestionMaquinasController {
             return;
         }
         try {
-            exportService.exportar(new java.util.ArrayList<>(activas), new java.util.ArrayList<>(bajas), archivo);
+            exportService.exportar(new ArrayList<>(activas), new ArrayList<>(bajas), archivo);
             AvisoExportacion.mostrar(tablaActivas.getScene().getWindow(), "Máquinas exportadas",
                     "Excel  ·  " + activas.size() + " activas y " + bajas.size() + " de baja", archivo);
         } catch (Exception e) {
@@ -593,7 +601,7 @@ public class GestionMaquinasController {
             MenuItem baja = new MenuItem("Dar de baja");
             baja.setOnAction(e -> {
                 List<Maquina> elegidas =
-                        new java.util.ArrayList<>(tablaActivas.getSelectionModel().getSelectedItems());
+                        new ArrayList<>(tablaActivas.getSelectionModel().getSelectedItems());
                 if (elegidas.isEmpty() && fila.getItem() != null) {
                     elegidas.add(fila.getItem());
                 }
@@ -623,7 +631,7 @@ public class GestionMaquinasController {
             MenuItem eliminar = new MenuItem("Eliminar");
             eliminar.setOnAction(e -> {
                 List<Maquina> elegidas =
-                        new java.util.ArrayList<>(tablaBajas.getSelectionModel().getSelectedItems());
+                        new ArrayList<>(tablaBajas.getSelectionModel().getSelectedItems());
                 if (elegidas.isEmpty() && fila.getItem() != null) {
                     elegidas.add(fila.getItem());
                 }
@@ -649,7 +657,7 @@ public class GestionMaquinasController {
 
     private String codigos(List<Maquina> lista) {
         return lista.stream().map(m -> String.valueOf(m.getCodigo()))
-                .collect(java.util.stream.Collectors.joining(", "));
+                .collect(Collectors.joining(", "));
     }
 
     /** Una sola fecha y un solo motivo para todas; cada máquina se da de baja por separado. */
@@ -701,7 +709,7 @@ public class GestionMaquinasController {
         LocalDate fecha = dpFecha.getValue();
         String motivo = txtMotivo.getText();
         int hechas = 0;
-        List<String> errores = new java.util.ArrayList<>();
+        List<String> errores = new ArrayList<>();
         for (Maquina m : elegidas) {
             try {
                 maquinaService.darDeBaja(m.getId(), fecha, motivo);
@@ -741,7 +749,7 @@ public class GestionMaquinasController {
         }
 
         int hechas = 0;
-        List<String> errores = new java.util.ArrayList<>();
+        List<String> errores = new ArrayList<>();
         for (Maquina m : elegidas) {
             try {
                 maquinaService.eliminarDefinitivamente(m.getId());

@@ -20,6 +20,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import org.mockito.ArgumentMatchers;
 
 /** V20: tipo de salario por empleado. Valores sintéticos, sin base de datos. */
 @ExtendWith(MockitoExtension.class)
@@ -84,8 +85,8 @@ class TipoSalarioTest {
                 100_000L);
         assertThat(empleada.getTipoSalario()).isEqualTo(TipoSalario.MINIMO_MAS_ADICIONAL);
         assertThat(empleada.getAdicionalSalario()).isEqualTo(100_000L);
-        verify(auditoriaService).registrarCambio(org.mockito.ArgumentMatchers.eq("EDITAR_DATOS_NOMINA"),
-                org.mockito.ArgumentMatchers.contains("tipo de salario Salario fijo -> Mínimo + adicional"));
+        verify(auditoriaService).registrarCambio(ArgumentMatchers.eq("EDITAR_DATOS_NOMINA"),
+                ArgumentMatchers.contains("tipo de salario Salario fijo -> Mínimo + adicional"));
     }
 
     @Test

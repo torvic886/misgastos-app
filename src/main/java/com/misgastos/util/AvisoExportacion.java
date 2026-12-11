@@ -22,6 +22,7 @@ import javafx.scene.shape.SVGPath;
 import javafx.stage.StageStyle;
 import javafx.stage.Window;
 import lombok.extern.slf4j.Slf4j;
+import java.util.Locale;
 
 /**
  * Aviso común al terminar una exportación (DEC-023): «Informe exportado», qué se exportó,
@@ -191,6 +192,6 @@ public final class AvisoExportacion {
         if (bytes < 1024 * 1024) {
             return Math.round(bytes / 1024.0) + " KB";
         }
-        return String.format(java.util.Locale.forLanguageTag("es-CO"), "%.1f MB", bytes / (1024.0 * 1024.0));
+        return String.format(Locale.forLanguageTag("es-CO"), "%.1f MB", bytes / (1024.0 * 1024.0));
     }
 }

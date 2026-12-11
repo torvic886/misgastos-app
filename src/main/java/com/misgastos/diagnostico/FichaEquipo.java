@@ -13,6 +13,7 @@ import java.util.Map;
 import javax.sql.DataSource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import javafx.stage.Screen;
 
 /**
  * Ficha del equipo: con qué versión, Java, Windows y pantalla está corriendo el programa.
@@ -60,7 +61,7 @@ public final class FichaEquipo {
     /** «1920 x 1080 al 150 %». Llamar en el hilo de JavaFX. */
     public static String pantalla() {
         try {
-            javafx.stage.Screen s = javafx.stage.Screen.getPrimary();
+            Screen s = Screen.getPrimary();
             return String.format(Locale.ROOT, "%.0f x %.0f al %.0f %%", s.getBounds().getWidth() * s.getOutputScaleX(),
                     s.getBounds().getHeight() * s.getOutputScaleY(), s.getOutputScaleX() * 100);
         } catch (Throwable e) {

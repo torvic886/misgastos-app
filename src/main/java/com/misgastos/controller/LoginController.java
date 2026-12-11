@@ -44,6 +44,9 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.shape.SVGPath;
 import lombok.extern.slf4j.Slf4j;
 import com.misgastos.util.Formatos;
+import java.time.format.DateTimeFormatter;
+import java.util.Set;
+import javafx.scene.text.TextAlignment;
 
 
 @Slf4j
@@ -95,7 +98,15 @@ public class LoginController implements Initializable {
 
     @Override
     public void initialize(URL location, ResourceBundle resources) {
+    	reiniciarEstado();
+    	programarConfiguracionInicial();
+    }
+
+    private void reiniciarEstado() {
     	dashboardAbierto = false;
+    }
+
+    private void programarConfiguracionInicial() {
     	Platform.runLater(() -> {
             configurarEventosEnter();
             configurarNavegacionTab();
@@ -447,8 +458,8 @@ public class LoginController implements Initializable {
     /** Días antes del fin de la prueba o de la licencia en que se muestra la franja del login. */
     private static final int DIAS_AVISO_PRUEBA = 15;
     /** Días en que, además, sale una ventana emergente. */
-    private static final java.util.Set<Long> DIAS_VENTANA_PRUEBA = java.util.Set.of(15L, 7L, 3L, 1L, 0L);
-    private static final java.time.format.DateTimeFormatter FECHA_AVISO =
+    private static final Set<Long> DIAS_VENTANA_PRUEBA = Set.of(15L, 7L, 3L, 1L, 0L);
+    private static final DateTimeFormatter FECHA_AVISO =
         Formatos.FECHA;
     
     
@@ -460,7 +471,7 @@ public class LoginController implements Initializable {
             lblAvisoLicencia.setMaxWidth(Double.MAX_VALUE);
             lblAvisoLicencia.setMinHeight(Region.USE_PREF_SIZE); // permite varias líneas sin cortar
             lblAvisoLicencia.setAlignment(Pos.CENTER);
-            lblAvisoLicencia.setTextAlignment(javafx.scene.text.TextAlignment.CENTER);
+            lblAvisoLicencia.setTextAlignment(TextAlignment.CENTER);
             lblAvisoLicencia.setStyle(
                 "-fx-background-color: #fffbeb; -fx-text-fill: #92400e; -fx-font-size: 12.5px; "
                 + "-fx-font-weight: bold; -fx-padding: 10 12; -fx-background-radius: 8; "

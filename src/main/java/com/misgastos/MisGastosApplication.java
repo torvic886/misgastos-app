@@ -20,6 +20,14 @@ import org.springframework.context.ApplicationEvent;
 import org.springframework.context.ApplicationListener;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.event.ContextRefreshedEvent;
+import com.misgastos.diagnostico.FichaEquipo;
+import com.misgastos.diagnostico.RevisionBase;
+import com.misgastos.licencia.AvisoSoloConsulta;
+import com.misgastos.util.EstilosVentanas;
+import javafx.geometry.Rectangle2D;
+import javafx.scene.control.Alert;
+import javafx.stage.Screen;
+import javax.sql.DataSource;
 
 @Slf4j
 @SpringBootApplication
@@ -101,8 +109,8 @@ public class MisGastosApplication extends Application {
         MisGastosLauncher.confirmarRestauracion();
         String aviso = MisGastosLauncher.tomarAvisoUsuario();
         if (aviso != null) {
-            javafx.scene.control.Alert alerta = new javafx.scene.control.Alert(
-                    javafx.scene.control.Alert.AlertType.WARNING);
+            Alert alerta = new Alert(
+                    Alert.AlertType.WARNING);
             alerta.initOwner(stage);
             alerta.setTitle("Restauración de datos");
             alerta.setHeaderText(null);
@@ -112,7 +120,7 @@ public class MisGastosApplication extends Application {
 
         log.info("ExpenseFlow iniciado correctamente ({}x{})", (int) stage.getWidth(), (int) stage.getHeight());
         registrarFicha();
-        com.misgastos.diagnostico.RevisionBase.revisarEnSegundoPlano();   // DEC-008 3a/4: solo informa
+        RevisionBase.revisarEnSegundoPlano();   // DEC-008 3a/4: solo informa
 
         if (login != null) {
             login.continuarTrasCarga();
@@ -122,9 +130,9 @@ public class MisGastosApplication extends Application {
     /** Una línea en el registro con versión, Java, Windows, pantalla, esquema y tiempo de arranque (DEC-025). */
     private static void registrarFicha() {
         try {
-            com.misgastos.diagnostico.FichaEquipo.registrarArranque(
-                    springContext.getBean(javax.sql.DataSource.class),
-                    com.misgastos.diagnostico.FichaEquipo.pantalla());
+            FichaEquipo.registrarArranque(
+                    springContext.getBean(DataSource.class),
+                    FichaEquipo.pantalla());
         } catch (Exception e) {
             log.warn("No se pudo escribir la ficha de arranque", e);
         }
@@ -139,9 +147,9 @@ public class MisGastosApplication extends Application {
             stage.getIcons().add(icono);
         }
         // Avisos, diálogos y modales con el estilo de la aplicación (no el de JavaFX)
-        com.misgastos.util.EstilosVentanas.instalar(icono);
+        EstilosVentanas.instalar(icono);
         // Si una pantalla intenta guardar en modo solo consulta y no atrapa el error, se avisa igual
-        com.misgastos.licencia.AvisoSoloConsulta.instalarEnHiloActual();
+        AvisoSoloConsulta.instalarEnHiloActual();
 
         FXMLLoader loader = new FXMLLoader(
                 getClass().getResource("/fxml/login.fxml")
@@ -154,8 +162,8 @@ public class MisGastosApplication extends Application {
         login.esperarPantallaCarga();
 
         // Login ocupa 75% del ancho y 90% del alto de la pantalla
-        javafx.geometry.Rectangle2D screenBounds =
-            javafx.stage.Screen.getPrimary().getVisualBounds();
+        Rectangle2D screenBounds =
+            Screen.getPrimary().getVisualBounds();
         double loginWidth = screenBounds.getWidth() * 0.75;
         double loginHeight = screenBounds.getHeight() * 0.90;
 

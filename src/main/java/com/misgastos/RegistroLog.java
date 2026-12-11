@@ -16,6 +16,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import org.slf4j.LoggerFactory;
 
 /**
  * Red de seguridad del registro: guarda en un archivo lo que Logback todavía no puede ver.
@@ -79,7 +80,7 @@ public final class RegistroLog {
             Thread.setDefaultUncaughtExceptionHandler((hilo, error) -> {
                 try {
                     // Va al registro principal (misgastos.log), el que lee la pantalla de diagnóstico
-                    org.slf4j.LoggerFactory.getLogger("com.misgastos.ErrorNoControlado")
+                    LoggerFactory.getLogger("com.misgastos.ErrorNoControlado")
                             .error("Error no controlado en el hilo '{}'", hilo.getName(), error);
                 } catch (Throwable t) {
                     System.err.println("ERROR NO CONTROLADO en el hilo '" + hilo.getName() + "':");

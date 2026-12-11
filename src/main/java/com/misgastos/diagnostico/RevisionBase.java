@@ -25,6 +25,8 @@ import org.hibernate.mapping.Table;
 import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider;
 import org.springframework.core.type.filter.AnnotationTypeFilter;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Revisión de la base al arrancar (DEC-008, pasos 3a y 4). Solo lee y solo informa: nunca cambia
@@ -54,7 +56,7 @@ public final class RevisionBase {
         }
     }
 
-    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(RevisionBase.class);
+    private static final Logger log = LoggerFactory.getLogger(RevisionBase.class);
     private static volatile Path foto;
 
     /** Copia la base recién migrada para revisarla después sin frenar el arranque. */

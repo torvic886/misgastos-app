@@ -20,6 +20,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.mockito.ArgumentCaptor;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.transaction.PlatformTransactionManager;
+import java.time.LocalDate;
 
 /**
  * DEC-022: copia de seguridad antes de guardar en una quincena terminada. Base SQLite temporal con
@@ -109,7 +110,7 @@ class CopiaAntesDeCambioServiceTest {
         assertThat(respaldos.resolve(nombre)).exists();
 
         ImpactoNominaService.Impacto i = new ImpactoNominaService.Impacto(
-                List.of(java.time.LocalDate.of(2026, 11, 30)), List.of(), null);
+                List.of(LocalDate.of(2026, 11, 30)), List.of(), null);
         impacto.registrar(i, "semana sintética", nombre);
         ArgumentCaptor<String> detalle = ArgumentCaptor.forClass(String.class);
         verify(auditoria).registrarCambio(eq("VALOR_NOMINA_CAMBIADO"), detalle.capture());

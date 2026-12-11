@@ -85,12 +85,24 @@ public class ModalExportarRecibosController {
 	@FXML
 	public void initialize() {
 		log.debug("Inicializando modal de exportar recibos");
+		olvidarCarpetaAnterior();
+		configurarFechas();
+		cargarOpcionesEmpleado();
+		escucharCambiosDeFecha();
+	}
+
+	private void olvidarCarpetaAnterior() {
 		// El controlador es único en Spring: se limpia la carpeta de la apertura
 		// anterior
 		carpeta = null;
+	}
+
+	private void configurarFechas() {
 		SelectorFecha.configurar(dpDesde);
 		SelectorFecha.configurar(dpHasta);
+	}
 
+	private void cargarOpcionesEmpleado() {
 		List<Opcion> opciones = new ArrayList<>();
 		opciones.add(new Opcion(null, "Todos los empleados"));
 		for (Empleado e : empleadoService.listarTodos()) {
@@ -98,7 +110,9 @@ public class ModalExportarRecibosController {
 		}
 		cmbEmpleado.setItems(FXCollections.observableArrayList(opciones));
 		cmbEmpleado.getSelectionModel().selectFirst();
+	}
 
+	private void escucharCambiosDeFecha() {
 		dpDesde.valueProperty().addListener((o, a, b) -> mostrarPeriodos());
 		dpHasta.valueProperty().addListener((o, a, b) -> mostrarPeriodos());
 	}

@@ -6,6 +6,7 @@ import javafx.scene.image.Image;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import lombok.extern.slf4j.Slf4j;
+import javafx.application.Platform;
 
 /**
  * Da a cada ventana nueva (avisos, confirmaciones, diálogos y modales) la hoja de estilos de la
@@ -58,7 +59,7 @@ public final class EstilosVentanas {
                 stage.getScene().getRoot().applyCss();
                 stage.getScene().getRoot().layout();
                 stage.sizeToScene();
-                javafx.application.Platform.runLater(stage::sizeToScene);
+                Platform.runLater(stage::sizeToScene);
             }
         } catch (Exception ex) {
             log.debug("No se pudo dar estilo al aviso; se muestra con el aspecto normal", ex);

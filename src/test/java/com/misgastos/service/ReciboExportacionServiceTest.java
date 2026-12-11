@@ -19,6 +19,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import org.mockito.ArgumentMatchers;
 
 /** Pruebas de los periodos y de los datos de los recibos a exportar. Todo con mocks: no usa la base real. */
 class ReciboExportacionServiceTest {
@@ -163,7 +164,7 @@ class ReciboExportacionServiceTest {
     void siNoHayRecibosFallaYNoCreaComprobantes() {
         assertThatThrownBy(() -> servicio.prepararRecibos(List.of(new Periodo(DIC, 1)), null))
                 .isInstanceOf(RuntimeException.class).hasMessageContaining("No hay recibos");
-        verify(comprobanteService, never()).obtenerOCrear(any(), any(), org.mockito.ArgumentMatchers.anyInt());
+        verify(comprobanteService, never()).obtenerOCrear(any(), any(), ArgumentMatchers.anyInt());
     }
 
     @Test
@@ -175,7 +176,7 @@ class ReciboExportacionServiceTest {
 
         assertThatThrownBy(() -> servicio.prepararRecibos(List.of(new Periodo(DIC, 1), new Periodo(DIC, 2)), null))
                 .isInstanceOf(RuntimeException.class).hasMessageContaining("Falta el salario");
-        verify(comprobanteService, never()).obtenerOCrear(any(), any(), org.mockito.ArgumentMatchers.anyInt());
+        verify(comprobanteService, never()).obtenerOCrear(any(), any(), ArgumentMatchers.anyInt());
     }
 
     @Test

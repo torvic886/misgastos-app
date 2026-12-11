@@ -26,6 +26,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import java.util.function.Supplier;
 
 /**
  * Caracterización de la edición y el borrado de clientes (fase 1 del plan de calidad), antes de
@@ -163,7 +164,7 @@ class ClienteEdicionBorradoTest {
         });
     }
 
-    private <T> T enTransaccion(java.util.function.Supplier<T> accion) {
+    private <T> T enTransaccion(Supplier<T> accion) {
         em.getTransaction().begin();
         try {
             T r = accion.get();

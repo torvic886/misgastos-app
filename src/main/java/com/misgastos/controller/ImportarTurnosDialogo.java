@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import com.misgastos.util.Formatos;
+import java.util.function.Function;
 
 /** Vista previa de la importación: una fila por celda nueva, que cambia o rechazada; nada se guarda aquí. */
 public final class ImportarTurnosDialogo {
@@ -169,7 +170,7 @@ public final class ImportarTurnosDialogo {
     }
 
     private static TableColumn<Fila, String> texto(String titulo, int ancho,
-            java.util.function.Function<Fila, String> valor) {
+            Function<Fila, String> valor) {
         TableColumn<Fila, String> c = new TableColumn<>(titulo);
         c.setCellValueFactory(d -> new SimpleStringProperty(valor.apply(d.getValue())));
         c.setPrefWidth(ancho);

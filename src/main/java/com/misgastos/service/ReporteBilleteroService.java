@@ -47,6 +47,8 @@ import com.misgastos.repository.GastoRepository;
 
 import lombok.extern.slf4j.Slf4j;
 import com.misgastos.util.Formatos;
+import com.itextpdf.kernel.geom.PageSize;
+import com.misgastos.service.diseno.HojaExcel;
 
 @Slf4j
 @Service
@@ -433,7 +435,7 @@ public class ReporteBilleteroService {
                 sheet.autoSizeColumn(i);
                 sheet.setColumnWidth(i, sheet.getColumnWidth(i) + 1000);
             }
-            com.misgastos.service.diseno.HojaExcel.configurarImpresion(sheet, true);
+            HojaExcel.configurarImpresion(sheet, true);
         
             try (FileOutputStream outputStream = new FileOutputStream(rutaArchivo)) {
                 workbook.write(outputStream);
@@ -459,7 +461,7 @@ public class ReporteBilleteroService {
         try (PdfDocument pdf = new PdfDocument(new PdfWriter(rutaArchivo))) {
         
             // 🆕 CAMBIAR A ORIENTACIÓN HORIZONTAL (Landscape)
-            pdf.setDefaultPageSize(com.itextpdf.kernel.geom.PageSize.LETTER.rotate());
+            pdf.setDefaultPageSize(PageSize.LETTER.rotate());
         
             Document document = new Document(pdf);
         

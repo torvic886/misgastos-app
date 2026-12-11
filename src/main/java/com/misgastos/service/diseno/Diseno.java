@@ -11,6 +11,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.TextStyle;
 import java.util.Locale;
 import com.misgastos.util.Formatos;
+import java.time.Month;
 
 /**
  * Sistema de diseño común de los informes PDF y Excel:
@@ -133,7 +134,7 @@ public final class Diseno {
 
     /** "Enero", "Febrero"... */
     public static String nombreMes(int mes) {
-        return capitalizar(java.time.Month.of(mes).getDisplayName(TextStyle.FULL, ES));
+        return capitalizar(Month.of(mes).getDisplayName(TextStyle.FULL, ES));
     }
 
     private static String capitalizar(String texto) {

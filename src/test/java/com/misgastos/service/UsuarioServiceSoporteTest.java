@@ -24,6 +24,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import java.util.Optional;
 
 /** DEC-027: lo que permite un código de soporte, con mocks y cuentas ficticias. */
 @ExtendWith(MockitoExtension.class)
@@ -51,7 +52,7 @@ class UsuarioServiceSoporteTest {
         cajero.setRol(Rol.USUARIO.name());
         cajero.setActivo(true);
         when(usuarioRepository.findAll()).thenReturn(List.of(cajero, general));
-        when(usuarioRepository.findById(1L)).thenReturn(java.util.Optional.of(general));
+        when(usuarioRepository.findById(1L)).thenReturn(Optional.of(general));
         when(usuarioRepository.save(any(Usuario.class))).thenAnswer(i -> i.getArgument(0));
     }
 

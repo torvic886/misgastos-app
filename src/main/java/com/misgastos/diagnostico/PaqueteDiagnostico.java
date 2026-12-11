@@ -14,6 +14,9 @@ import java.util.List;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
+import java.nio.file.StandardCopyOption;
+import java.time.LocalDateTime;
+import java.util.Locale;
 
 /**
  * Un .zip para enviar a soporte (DEC-025): la ficha del equipo y los registros de los últimos días.
@@ -47,7 +50,7 @@ public final class PaqueteDiagnostico {
                     zip.closeEntry();
                 }
             }
-            Files.move(temporal, destino, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            Files.move(temporal, destino, StandardCopyOption.REPLACE_EXISTING);
         } finally {
             Files.deleteIfExists(temporal);
         }
@@ -72,7 +75,7 @@ public final class PaqueteDiagnostico {
     }
 
     static boolean esRegistro(String nombre) {
-        String n = nombre.toLowerCase(java.util.Locale.ROOT);
+        String n = nombre.toLowerCase(Locale.ROOT);
         return n.endsWith(".log") || n.endsWith(".log.gz");
     }
 
@@ -92,7 +95,7 @@ public final class PaqueteDiagnostico {
 
     private static String leeme(int archivos) {
         return "Paquete de diagnóstico de ExpenseFlow\r\n"
-                + "Generado: " + java.time.LocalDateTime.now().withNano(0).toString().replace('T', ' ') + "\r\n\r\n"
+                + "Generado: " + LocalDateTime.now().withNano(0).toString().replace('T', ' ') + "\r\n\r\n"
                 + "ficha-equipo.txt  Versión del programa, Java, Windows, pantalla y base de datos (solo tamaño).\r\n"
                 + "logs/             " + archivos + " archivo(s) de registro de los últimos " + DIAS + " días.\r\n\r\n"
                 + "No incluye la base de datos, respaldos ni la licencia.\r\n"

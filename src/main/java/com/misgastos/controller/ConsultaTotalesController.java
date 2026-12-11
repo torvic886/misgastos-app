@@ -49,6 +49,7 @@ import java.nio.file.Path;
 import lombok.extern.slf4j.Slf4j;
 import com.misgastos.util.Formatos;
 import com.misgastos.util.Avisos;
+import javafx.application.Platform;
 
 /**
  * Pantalla "Consulta de totales": el usuario elige filtros (periodo, categoría,
@@ -157,7 +158,7 @@ public class ConsultaTotalesController {
     private void configurarEspera() {
         // Espera corta para no consultar en cada tecla mientras se escribe
         espera = new PauseTransition(Duration.millis(250));
-        espera.setOnFinished(e -> javafx.application.Platform.runLater(this::consultar));
+        espera.setOnFinished(e -> Platform.runLater(this::consultar));
     }
 
     private void configurarCombosPeriodoYAgrupar() {

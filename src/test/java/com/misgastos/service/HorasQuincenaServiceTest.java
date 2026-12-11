@@ -21,6 +21,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import com.misgastos.repository.NovedadRepository;
 
 /** Horas por quincena, clasificadas por día calendario. Todo en memoria: no toca misgastos.db. */
 class HorasQuincenaServiceTest {
@@ -51,7 +52,7 @@ class HorasQuincenaServiceTest {
         empleadoService = mock(EmpleadoService.class);
         parametros = mock(ParametroNominaService.class);
         servicio = new HorasQuincenaService(progRepo, descRepo, festivoService, empleadoService, parametros,
-                mock(com.misgastos.repository.NovedadRepository.class));
+                mock(NovedadRepository.class));
 
         katherine = empleado(1L, "Katherine López", LocalDate.of(2026, 1, 1), null);
         cristian = empleado(3L, "Cristian Angarita", LocalDate.of(2026, 1, 1), null);

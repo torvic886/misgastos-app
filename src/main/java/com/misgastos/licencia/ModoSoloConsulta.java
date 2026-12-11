@@ -7,6 +7,7 @@ import java.util.regex.Pattern;
 import org.hibernate.resource.jdbc.spi.StatementInspector;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import jakarta.persistence.PersistenceException;
 
 /**
  * Modo solo consulta: cuando la prueba terminó y el cliente elige «Solo consultar», el programa deja ver y
@@ -80,7 +81,7 @@ public final class ModoSoloConsulta implements StatementInspector {
      * Es PersistenceException para que Spring la traduzca conservando el mensaje, también cuando el
      * rechazo ocurre al confirmar la transacción.
      */
-    public static final class SoloConsultaException extends jakarta.persistence.PersistenceException {
+    public static final class SoloConsultaException extends PersistenceException {
         private static final long serialVersionUID = 1L;
 
         public SoloConsultaException() {

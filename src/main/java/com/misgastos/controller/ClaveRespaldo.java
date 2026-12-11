@@ -25,6 +25,7 @@ import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import javafx.scene.control.DialogPane;
 
 /**
  * Clave propia de la pantalla "Respaldo de datos". No depende de ningún usuario del
@@ -211,7 +212,7 @@ public final class ClaveRespaldo {
         a.showAndWait();
     }
 
-    private static void estilos(javafx.scene.control.DialogPane panel) {
+    private static void estilos(DialogPane panel) {
         try {
             panel.getStylesheets().add(ClaveRespaldo.class.getResource("/css/styles.css").toExternalForm());
         } catch (Exception ignorada) {

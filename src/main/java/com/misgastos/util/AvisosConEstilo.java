@@ -14,6 +14,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
+import javafx.geometry.Pos;
 
 /**
  * Aspecto común de los avisos (Alert) de toda la aplicación: franja de color según el tipo, ícono
@@ -76,7 +77,7 @@ public final class AvisosConEstilo {
         HBox.setHgrow(etiqueta, Priority.ALWAYS);
         HBox cabecera = new HBox(14, circulo, etiqueta);
         cabecera.getStyleClass().add("aviso-cabecera");
-        cabecera.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        cabecera.setAlignment(Pos.CENTER_LEFT);
         panel.setGraphic(null);
         panel.setHeader(cabecera);
         // El texto completo, sin cortarse con «…»

@@ -41,6 +41,14 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import javafx.application.Platform;
 import java.util.List;
+import com.misgastos.diagnostico.CodigoError;
+import com.misgastos.diagnostico.FichaEquipo;
+import com.misgastos.diagnostico.PaqueteDiagnostico;
+import com.misgastos.util.AvisoExportacion;
+import com.misgastos.util.NombreArchivo;
+import java.io.File;
+import javafx.stage.Window;
+import javax.sql.DataSource;
 
 /**
  * Pantalla "Diagnóstico y registros": muestra los archivos de log reales (misgastos.log y
@@ -96,7 +104,7 @@ public class DiagnosticoController {
     private LectorLogs lector;
 
     @Autowired
-    private javax.sql.DataSource datos;
+    private DataSource datos;
 
     @FXML private Button btnPaquete;
 
@@ -439,18 +447,18 @@ public class DiagnosticoController {
     /** Zip con la ficha del equipo y los registros de los últimos días, sin la base (DEC-025). */
     @FXML
     public void handleGenerarPaquete() {
-        javafx.stage.Window ventana = btnPaquete.getScene().getWindow();
-        java.io.File archivo = com.misgastos.util.NombreArchivo.elegir(ventana, "Guardar paquete de diagnóstico",
-                com.misgastos.util.NombreArchivo.armar("Diagnóstico ExpenseFlow", LocalDate.now().toString()), "zip");
+        Window ventana = btnPaquete.getScene().getWindow();
+        File archivo = NombreArchivo.elegir(ventana, "Guardar paquete de diagnóstico",
+                NombreArchivo.armar("Diagnóstico ExpenseFlow", LocalDate.now().toString()), "zip");
         if (archivo == null) {
             return;
         }
-        String pantalla = com.misgastos.diagnostico.FichaEquipo.pantalla();   // en el hilo de JavaFX
-        Task<com.misgastos.diagnostico.PaqueteDiagnostico.Resultado> tarea = new Task<>() {
+        String pantalla = FichaEquipo.pantalla();   // en el hilo de JavaFX
+        Task<PaqueteDiagnostico.Resultado> tarea = new Task<>() {
             @Override
-            protected com.misgastos.diagnostico.PaqueteDiagnostico.Resultado call() throws Exception {
-                String ficha = com.misgastos.diagnostico.FichaEquipo.texto(datos, pantalla);
-                return com.misgastos.diagnostico.PaqueteDiagnostico.generar(archivo.toPath(), lector.carpeta(), ficha);
+            protected PaqueteDiagnostico.Resultado call() throws Exception {
+                String ficha = FichaEquipo.texto(datos, pantalla);
+                return PaqueteDiagnostico.generar(archivo.toPath(), lector.carpeta(), ficha);
             }
         };
         btnPaquete.setDisable(true);
@@ -459,16 +467,16 @@ public class DiagnosticoController {
             restaurarBotonPaquete();
             var r = tarea.getValue();
             log.info("Paquete de diagnóstico generado: {} registro(s)", r.archivos());
-            com.misgastos.util.AvisoExportacion.mostrar(ventana, "Paquete de diagnóstico listo",
+            AvisoExportacion.mostrar(ventana, "Paquete de diagnóstico listo",
                     "Ficha del equipo y " + r.archivos() + " registro(s) de los últimos "
-                            + com.misgastos.diagnostico.PaqueteDiagnostico.DIAS + " días · sin la base de datos",
+                            + PaqueteDiagnostico.DIAS + " días · sin la base de datos",
                     archivo);
         });
         tarea.setOnFailed(e -> {
             restaurarBotonPaquete();
             log.error("No se pudo generar el paquete de diagnóstico", tarea.getException());
             alerta(Alert.AlertType.ERROR, "No se pudo generar el paquete",
-                    com.misgastos.diagnostico.CodigoError.texto(tarea.getException()));
+                    CodigoError.texto(tarea.getException()));
         });
         EJECUTOR.submit(tarea);
     }

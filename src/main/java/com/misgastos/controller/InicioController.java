@@ -38,6 +38,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
+import java.time.DayOfWeek;
+import javafx.geometry.Insets;
+import javafx.scene.paint.Color;
 
 @Slf4j
 @Component
@@ -160,8 +163,8 @@ public class InicioController {
         actualizarCambio(lblCambioHoy, hboxCambioHoy, totalHoy,
                 total(ayer, ayer));
 
-        LocalDate inicioSemana = hoy.with(TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY));
-        LocalDate finSemana = hoy.with(TemporalAdjusters.nextOrSame(java.time.DayOfWeek.SUNDAY));
+        LocalDate inicioSemana = hoy.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate finSemana = hoy.with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY));
         BigDecimal totalSemana = total(inicioSemana, finSemana);
         lblTotalSemana.setText(formatearMonto(totalSemana));
         actualizarCambio(lblCambioSemana, hboxCambioSemana, totalSemana,
@@ -393,7 +396,7 @@ public class InicioController {
                         label.setMouseTransparent(true);
                         label.setMinWidth(Region.USE_PREF_SIZE);
                         StackPane.setAlignment(label, Pos.TOP_CENTER);
-                        StackPane.setMargin(label, new javafx.geometry.Insets(-22, 0, 0, 0));
+                        StackPane.setMargin(label, new Insets(-22, 0, 0, 0));
                         bar.getChildren().add(label);
 
                         Tooltip.install(bar, new Tooltip(
@@ -434,7 +437,7 @@ public class InicioController {
             }
 
             Rectangle cuadro = new Rectangle(10, 10);
-            cuadro.setFill(javafx.scene.paint.Color.web(color));
+            cuadro.setFill(Color.web(color));
             cuadro.setArcWidth(3);
             cuadro.setArcHeight(3);
 

@@ -33,6 +33,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import com.misgastos.util.Formatos;
+import com.misgastos.service.ImpactoNominaService;
 
 /**
  * Modal para crear o editar un turno. Pide solo el tipo, el nombre, las horas y las personas;
@@ -80,7 +81,7 @@ public class ModalTurnoController {
     private ProgramacionService programacionService;
 
     @Autowired
-    private com.misgastos.service.ImpactoNominaService impactoNominaService;
+    private ImpactoNominaService impactoNominaService;
 
     private Turno turno;
     private Runnable onGuardarCallback;
@@ -91,6 +92,16 @@ public class ModalTurnoController {
     @FXML
     public void initialize() {
         log.debug("Inicializando modal de turno");
+        cargarHorasEnCombos();
+        escucharCambiosDeHora();
+        configurarEspecial(chkSabado, cmbSabadoInicio, cmbSabadoFin, lblResumenSabado, TipoDiaHorario.SABADO);
+        configurarEspecial(chkDomingo, cmbDomingoInicio, cmbDomingoFin, lblResumenDomingo,
+                TipoDiaHorario.DOMINGO_FESTIVO);
+
+        configurarCambioDeTipo();
+    }
+
+    private void cargarHorasEnCombos() {
         List<String> horas = new ArrayList<>();
         for (int minutos = 0; minutos < 24 * 60; minutos += 30) {
             horas.add(String.format("%02d:%02d", minutos / 60, minutos % 60));
@@ -100,14 +111,14 @@ public class ModalTurnoController {
         for (ComboBox<String> combo : List.of(cmbSabadoInicio, cmbSabadoFin, cmbDomingoInicio, cmbDomingoFin)) {
             combo.setItems(FXCollections.observableArrayList(horas));
         }
+    }
 
+    private void escucharCambiosDeHora() {
         cmbHoraInicio.getEditor().textProperty().addListener((o, a, b) -> actualizarResumen());
         cmbHoraFin.getEditor().textProperty().addListener((o, a, b) -> actualizarResumen());
+    }
 
-        configurarEspecial(chkSabado, cmbSabadoInicio, cmbSabadoFin, lblResumenSabado, TipoDiaHorario.SABADO);
-        configurarEspecial(chkDomingo, cmbDomingoInicio, cmbDomingoFin, lblResumenDomingo,
-                TipoDiaHorario.DOMINGO_FESTIVO);
-
+    private void configurarCambioDeTipo() {
         // Al cambiar el tipo en un turno nuevo, se rellenan nombre, horas y personas.
         // El medio turno no tiene horarios especiales: queda igual todos los días
         rbMedio.selectedProperty().addListener((o, a, medio) -> {

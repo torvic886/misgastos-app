@@ -19,6 +19,8 @@ import java.util.EnumSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.StringJoiner;
+import com.misgastos.licencia.CodigoSoporte;
+import org.springframework.dao.DataAccessException;
 
 @Service
 @Transactional
@@ -199,7 +201,7 @@ public class UsuarioService {
 
     /** Entrada única como Administrador general, sin cambiar contraseñas. Queda en la auditoría. */
     @Transactional
-    public Usuario entrarConSoporte(com.misgastos.licencia.CodigoSoporte.Autorizacion autorizacion) {
+    public Usuario entrarConSoporte(CodigoSoporte.Autorizacion autorizacion) {
         Usuario general = buscarAdministradorGeneral()
             .orElseThrow(() -> new IllegalStateException("No hay un Administrador general activo"));
         autorizacion.gastar();
@@ -211,7 +213,7 @@ public class UsuarioService {
 
     /** Nueva contraseña para el Administrador general con un código de soporte. Cierra sus sesiones recordadas. */
     @Transactional
-    public Usuario restablecerConSoporte(com.misgastos.licencia.CodigoSoporte.Autorizacion autorizacion,
+    public Usuario restablecerConSoporte(CodigoSoporte.Autorizacion autorizacion,
                                          String nuevaPassword) {
         if (nuevaPassword == null || nuevaPassword.length() < LARGO_MINIMO_SOPORTE) {
             throw new IllegalArgumentException("La contraseña debe tener al menos " + LARGO_MINIMO_SOPORTE + " caracteres");
@@ -246,7 +248,7 @@ public class UsuarioService {
             sesionRecordadaService.revocarSesiones(id);
             usuarioRepository.delete(usuario);
             usuarioRepository.flush();
-        } catch (org.springframework.dao.DataAccessException e) {
+        } catch (DataAccessException e) {
             // Sus gastos, novedades o movimientos del Registro de cambios lo nombran: no se borra
             if (Boolean.FALSE.equals(usuario.getActivo())) {
                 throw new RuntimeException("Este usuario ya está desactivado y no puede entrar al programa. "

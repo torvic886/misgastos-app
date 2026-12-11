@@ -30,6 +30,8 @@ import javafx.stage.Stage;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+import com.misgastos.service.ImpactoNominaService;
+import javafx.scene.control.Tooltip;
 
 /**
  * "Editar este día" del calendario: cambia el turno, descanso o vacío de cada
@@ -64,7 +66,7 @@ public class ModalEditarDiaController {
     @Autowired
     private TurnoService turnoService;
     @Autowired
-    private com.misgastos.service.ImpactoNominaService impactoNominaService;
+    private ImpactoNominaService impactoNominaService;
 
     private LocalDate fecha;
     private Runnable onGuardarCallback;
@@ -171,7 +173,7 @@ public class ModalEditarDiaController {
         b.setUserData(valor);
         b.setToggleGroup(grupo);
         b.setMinWidth(42);
-        b.setTooltip(new javafx.scene.control.Tooltip(ayuda));
+        b.setTooltip(new Tooltip(ayuda));
         return b;
     }
 

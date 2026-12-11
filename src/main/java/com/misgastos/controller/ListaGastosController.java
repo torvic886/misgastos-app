@@ -42,6 +42,8 @@ import com.misgastos.util.SelectorFecha;
 
 import javafx.scene.control.SelectionMode;
 import java.util.ArrayList;
+import com.misgastos.service.diseno.HojaExcel;
+import org.apache.poi.ss.util.CellRangeAddress;
 
 @Slf4j
 @Component
@@ -120,6 +122,10 @@ public class ListaGastosController {
         configurarTabla();
         configurarFechasPorDefecto();
         cargarGastos();
+        escucharCambiosDePeriodo();
+    }
+
+    private void escucharCambiosDePeriodo() {
         // La tabla muestra solo el periodo Desde–Hasta: al cambiar una fecha se recarga (DEC-037)
         dpFechaInicio.valueProperty().addListener((obs, antes, ahora) -> alCambiarPeriodo());
         dpFechaFin.valueProperty().addListener((obs, antes, ahora) -> alCambiarPeriodo());
@@ -483,7 +489,7 @@ public class ListaGastosController {
             titleCell.setCellStyle(titleStyle);
 
             // Fusionar celdas del título (8 columnas)
-            sheet.addMergedRegion(new org.apache.poi.ss.util.CellRangeAddress(0, 0, 0, 9));
+            sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 9));
 
             // Crear encabezados (fila 1, justo debajo del título)
             Row headerRow = sheet.createRow(1);
@@ -551,7 +557,7 @@ public class ListaGastosController {
                 sheet.autoSizeColumn(i);
             }
             // Carta, todo el ancho en una página (DEC-023)
-            com.misgastos.service.diseno.HojaExcel.configurarImpresion(sheet, columnas.length > 6);
+            HojaExcel.configurarImpresion(sheet, columnas.length > 6);
 
             // Escribir archivo
             try (FileOutputStream fos = new FileOutputStream(archivo)) {

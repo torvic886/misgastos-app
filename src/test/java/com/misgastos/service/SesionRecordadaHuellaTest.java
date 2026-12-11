@@ -22,6 +22,8 @@ import org.springframework.orm.jpa.SharedEntityManagerCreator;
 import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.support.TransactionTemplate;
+import java.util.Optional;
+import org.springframework.orm.jpa.persistenceunit.PersistenceManagedTypes;
 
 /**
  * DT-008: «Recordarme» guarda en la base solo la huella de la llave. Base SQLite temporal, usuarios
@@ -44,7 +46,7 @@ class SesionRecordadaHuellaTest {
         fabrica = new LocalContainerEntityManagerFactoryBean();
         fabrica.setDataSource(ds);
         fabrica.setJpaVendorAdapter(new HibernateJpaVendorAdapter());
-        fabrica.setManagedTypes(org.springframework.orm.jpa.persistenceunit.PersistenceManagedTypes
+        fabrica.setManagedTypes(PersistenceManagedTypes
                 .of(SesionRecordada.class.getName()));
         fabrica.setJpaPropertyMap(Map.of("hibernate.dialect", "org.hibernate.community.dialect.SQLiteDialect",
                 "hibernate.hbm2ddl.auto", "create"));
@@ -63,7 +65,7 @@ class SesionRecordadaHuellaTest {
         });
     }
 
-    private java.util.Optional<Long> validar() {
+    private Optional<Long> validar() {
         return tx.execute(s -> service.validarSesionLocal());
     }
 

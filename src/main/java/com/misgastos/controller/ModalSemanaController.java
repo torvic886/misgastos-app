@@ -49,6 +49,11 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 import com.misgastos.model.Novedad;
 import com.misgastos.service.NovedadService;
+import com.misgastos.service.ImpactoNominaService;
+import java.util.HashSet;
+import java.util.Objects;
+import java.util.Set;
+import javafx.scene.Node;
 
 /**
  * Ingreso rápido de una semana: una fila por empleado y una columna por día.
@@ -94,7 +99,7 @@ public class ModalSemanaController {
 	@Autowired
 	private ProgramacionService programacionService;
 	@Autowired
-	private com.misgastos.service.ImpactoNominaService impactoNominaService;
+	private ImpactoNominaService impactoNominaService;
 
 	@Autowired
 	private EmpleadoService empleadoService;
@@ -398,8 +403,8 @@ public class ModalSemanaController {
 		ocultarError();
 		// Si la semana ya tiene algo (guardado o pintado), se pregunta antes de reemplazarlo
 		if (hayCeldas()) {
-			ButtonType reemplazar = new ButtonType("Reemplazar", javafx.scene.control.ButtonBar.ButtonData.OK_DONE);
-			ButtonType cancelar = new ButtonType("Cancelar", javafx.scene.control.ButtonBar.ButtonData.CANCEL_CLOSE);
+			ButtonType reemplazar = new ButtonType("Reemplazar", ButtonBar.ButtonData.OK_DONE);
+			ButtonType cancelar = new ButtonType("Cancelar", ButtonBar.ButtonData.CANCEL_CLOSE);
 			Alert confirmar = new Alert(Alert.AlertType.CONFIRMATION,
 					"Esta semana ya tiene turnos. ¿Quieres reemplazarlos por la copia de la semana anterior?\n\n"
 							+ "No se guarda nada hasta que pulses «Guardar semana».",
@@ -505,7 +510,7 @@ public class ModalSemanaController {
 		mostrarNodo(boxAcciones, ausencias > 0 || domingo);
 	}
 
-	private static void mostrarNodo(javafx.scene.Node nodo, boolean visible) {
+	private static void mostrarNodo(Node nodo, boolean visible) {
 		nodo.setVisible(visible);
 		nodo.setManaged(visible);
 	}
@@ -600,14 +605,14 @@ public class ModalSemanaController {
 
 	/** Días de la semana con alguna celda distinta a lo que había al abrir. */
 	private List<LocalDate> diasCambiados() {
-		java.util.Set<Long> personas = new java.util.HashSet<>(celdas.keySet());
+		Set<Long> personas = new HashSet<>(celdas.keySet());
 		personas.addAll(original.keySet());
 		List<LocalDate> dias = new ArrayList<>();
 		for (int d = 0; d < 7; d++) {
 			for (Long id : personas) {
 				Long[] ahora = celdas.get(id);
 				Long[] antes = original.get(id);
-				if (!java.util.Objects.equals(ahora == null ? null : ahora[d], antes == null ? null : antes[d])) {
+				if (!Objects.equals(ahora == null ? null : ahora[d], antes == null ? null : antes[d])) {
 					dias.add(lunes.plusDays(d));
 					break;
 				}

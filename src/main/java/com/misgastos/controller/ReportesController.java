@@ -31,6 +31,10 @@ public class ReportesController {
 
     @FXML
     public void initialize() {
+        configurarFechasPorDefecto();
+    }
+
+    private void configurarFechasPorDefecto() {
         // Configurar fechas por defecto (mes actual)
         LocalDate hoy = LocalDate.now();
         SelectorFecha.configurar(dpFechaInicio);

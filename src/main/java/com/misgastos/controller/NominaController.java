@@ -43,6 +43,7 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 import com.misgastos.util.Formatos;
 import com.misgastos.util.Avisos;
+import java.util.Locale;
 
 /**
  * Pantalla Nómina (solo Administrador general). Por ahora solo la pestaña
@@ -106,6 +107,13 @@ public class NominaController {
 	@FXML
 	public void initialize() {
 		log.debug("Inicializando pantalla de nómina");
+		configurarRecargaDePestanas();
+		configurarFiltro();
+		configurarTabla();
+		cargar();
+	}
+
+	private void configurarRecargaDePestanas() {
 		tabHoras.setOnSelectionChanged(e -> {
 			if (tabHoras.isSelected()) {
 				horasQuincenaController.recargar();
@@ -121,9 +129,6 @@ public class NominaController {
                     recibosQuincenaController.recargar();
             }
     });
-		configurarFiltro();
-		configurarTabla();
-		cargar();
 	}
 
 	private void configurarFiltro() {
@@ -270,11 +275,11 @@ public class NominaController {
 		return switch (c) {
 		case INICIO_JORNADA_NOCTURNA, FIN_JORNADA_NOCTURNA -> String.format("%02d:00", v);
 		case SALARIO_MINIMO, AUXILIO_TRANSPORTE ->
-			"$ " + String.format(java.util.Locale.forLanguageTag("es-CO"), "%,d", v);
+			"$ " + String.format(Locale.forLanguageTag("es-CO"), "%,d", v);
 		case DIVISOR_HORA -> v + " h/mes";
 		case JORNADA_SEMANAL_HORAS -> v + " h";
 		// Centésimas de %: 6667 se muestra 66,67 % (DEC-019)
-		case PCT_INCAPACIDAD_COMUN -> String.format(java.util.Locale.forLanguageTag("es-CO"), "%.2f %%", v / 100.0);
+		case PCT_INCAPACIDAD_COMUN -> String.format(Locale.forLanguageTag("es-CO"), "%.2f %%", v / 100.0);
 		default -> v + " %";
 		};
 	}

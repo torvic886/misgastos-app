@@ -17,6 +17,7 @@ import java.time.LocalTime;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
+import com.misgastos.repository.NovedadRepository;
 
 class HorasPapelReglaTest {
 
@@ -55,7 +56,7 @@ class HorasPapelReglaTest {
 
         HorasQuincenaService servicio = new HorasQuincenaService(programacionRepo, descansoRepo, festivoService,
                 empleadoService, parametros,
-                mock(com.misgastos.repository.NovedadRepository.class));
+                mock(NovedadRepository.class));
         servicio.setReglaPapel(papel);
         List<FilaHoras> resultado = servicio.calcular(desde, hasta);
         assertThat(resultado).hasSize(1);

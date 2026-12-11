@@ -25,6 +25,7 @@ import java.util.Locale;
 import lombok.extern.slf4j.Slf4j;
 import com.misgastos.util.Formatos;
 import com.misgastos.util.Avisos;
+import javafx.stage.Window;
 
 @Slf4j
 @Component
@@ -305,7 +306,7 @@ public class ReportesBilleterosController {
                 NombreArchivo.armar(nombre, NombreArchivo.periodo(inicio, fin)), extension);
     }
 
-    private javafx.stage.Window ventana() {
+    private Window ventana() {
         return dpMensualInicio.getScene() == null ? null : dpMensualInicio.getScene().getWindow();
     }
 

@@ -27,6 +27,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import com.misgastos.util.Formatos;
+import javafx.beans.property.SimpleObjectProperty;
 
 /**
  * Pestaña «Reparto» de Turnos (mejora 8): cuántos turnos, domingos, festivos y horas lleva cada
@@ -62,9 +63,17 @@ public class RepartoTurnosController {
 
     @FXML
     public void initialize() {
+        configurarPeriodo();
+        limpiarResultados();
+    }
+
+    private void configurarPeriodo() {
         cmbPeriodo.setItems(FXCollections.observableArrayList(PERIODOS.keySet()));
         cmbPeriodo.setValue("Últimas 8 semanas");
         cmbPeriodo.valueProperty().addListener((o, a, b) -> cargar());
+    }
+
+    private void limpiarResultados() {
         // Se calcula cuando se elige la pestaña (GestionTurnosController), no al abrir Turnos
         lblDestacado.setText("");
         tablaReparto.getItems().clear();
@@ -124,7 +133,7 @@ public class RepartoTurnosController {
         tablaReparto.getColumns().add(horas);
 
         TableColumn<FilaReparto, LocalDate> ultimo = new TableColumn<>("Último domingo libre");
-        ultimo.setCellValueFactory(c -> new javafx.beans.property.SimpleObjectProperty<>(c.getValue().ultimoDomingoLibre()));
+        ultimo.setCellValueFactory(c -> new SimpleObjectProperty<>(c.getValue().ultimoDomingoLibre()));
         ultimo.setPrefWidth(150);
         ultimo.setCellFactory(col -> new TableCell<>() {
             @Override

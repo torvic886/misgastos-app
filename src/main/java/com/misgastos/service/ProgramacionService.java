@@ -33,6 +33,11 @@ import java.util.stream.Collectors;
 import com.misgastos.model.Novedad;
 import com.misgastos.model.TipoNovedad;
 import com.misgastos.util.Formatos;
+import java.time.format.TextStyle;
+import java.util.Collection;
+import java.util.Locale;
+import java.util.SortedSet;
+import java.util.TreeSet;
 
 /**
  * Programación de turnos. Lo que hay en programacion y descanso es lo realmente
@@ -292,7 +297,7 @@ public class ProgramacionService {
 		boolean ella = prioridadDomingo(hist).compare(e.getId(), otraId) < 0;
 		HistorialDomingo hMia = hist.getOrDefault(e.getId(), SIN_HISTORIAL);
 		HistorialDomingo hOtra = hist.getOrDefault(otraId, SIN_HISTORIAL);
-		boolean empate = java.util.Objects.equals(hMia.ultimo(), hOtra.ultimo()) && hMia.total() == hOtra.total();
+		boolean empate = Objects.equals(hMia.ultimo(), hOtra.ultimo()) && hMia.total() == hOtra.total();
 		String motivo = "(último domingo descansado: " + e.getNombre() + " " + textoUltimoDomingo(hMia) + "; "
 				+ otra.getNombre() + " " + textoUltimoDomingo(hOtra) + (empate ? "; empate: se sugiere por orden" : "")
 				+ ")";
@@ -1411,8 +1416,8 @@ public class ProgramacionService {
      * terminó antes de {@code hoy} (la 1 termina el 15; la 2, el último día del mes). Devuelve null
      * si ninguna. No mira la base ni la nómina: es solo por fecha y no bloquea.
      */
-    public static String avisoQuincenasCerradas(java.util.Collection<LocalDate> fechas, LocalDate hoy) {
-        java.util.SortedSet<LocalDate> finesCerrados = finesQuincenasCerradas(fechas, hoy);
+    public static String avisoQuincenasCerradas(Collection<LocalDate> fechas, LocalDate hoy) {
+        SortedSet<LocalDate> finesCerrados = finesQuincenasCerradas(fechas, hoy);
         if (finesCerrados.isEmpty()) {
             return null;
         }
@@ -1425,9 +1430,9 @@ public class ProgramacionService {
     }
 
     /** Último día de cada quincena tocada por esas fechas que ya terminó antes de hoy, en orden. */
-    public static java.util.SortedSet<LocalDate> finesQuincenasCerradas(java.util.Collection<LocalDate> fechas,
+    public static SortedSet<LocalDate> finesQuincenasCerradas(Collection<LocalDate> fechas,
             LocalDate hoy) {
-        java.util.TreeSet<LocalDate> fines = new java.util.TreeSet<>();
+        TreeSet<LocalDate> fines = new TreeSet<>();
         if (fechas == null || hoy == null) {
             return fines;
         }
@@ -1446,7 +1451,7 @@ public class ProgramacionService {
     /** "Quincena del 1 al 15 de diciembre de 2026", a partir del último día de la quincena. */
     public static String nombreQuincena(LocalDate fin) {
         String desde = fin.getDayOfMonth() == 15 ? "1" : "16";
-        String mes = fin.getMonth().getDisplayName(java.time.format.TextStyle.FULL, new java.util.Locale("es", "CO"));
+        String mes = fin.getMonth().getDisplayName(TextStyle.FULL, new Locale("es", "CO"));
         return "Quincena del " + desde + " al " + fin.getDayOfMonth() + " de " + mes + " de " + fin.getYear();
     }
 
@@ -1739,7 +1744,7 @@ public class ProgramacionService {
 							+ " semanas en " + nombreTurno + " y esta semana también está ahí. "
 							+ "Si quieres equilibrar, cámbiale el turno con la brocha."));
 		}
-		avisos.sort(java.util.Comparator.comparing(Aviso::fecha).thenComparing(Aviso::mensaje));
+		avisos.sort(Comparator.comparing(Aviso::fecha).thenComparing(Aviso::mensaje));
 		return avisos;
 	}
 

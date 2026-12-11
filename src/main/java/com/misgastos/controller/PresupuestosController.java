@@ -42,15 +42,22 @@ public class PresupuestosController {
 
     @FXML
     public void initialize() {
+        configurarColumnas();
+        mostrarMes();
+        recargar();
+    }
+
+    private void configurarColumnas() {
         colCategoria.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().categoria()));
         colTope.setCellValueFactory(c -> new SimpleStringProperty(
                 c.getValue().tieneTope() ? dinero(c.getValue().tope()) : "Sin tope"));
         colGastado.setCellValueFactory(c -> new SimpleStringProperty(dinero(c.getValue().gastado())));
         colPorcentaje.setCellValueFactory(c -> new SimpleStringProperty(
                 c.getValue().tieneTope() ? Math.round(c.getValue().porcentaje()) + " %" : "—"));
+    }
 
+    private void mostrarMes() {
         lblMes.setText("Mes en curso: " + LocalDate.now().format(DateTimeFormatter.ofPattern("MMMM yyyy", CO)));
-        recargar();
     }
 
     private void recargar() {

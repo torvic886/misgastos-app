@@ -30,6 +30,12 @@ import lombok.extern.slf4j.Slf4j;
 import javafx.beans.property.SimpleStringProperty;
 import com.misgastos.util.Formatos;
 import com.misgastos.util.Avisos;
+import javafx.beans.binding.Bindings;
+import javafx.beans.binding.BooleanBinding;
+import javafx.scene.input.Clipboard;
+import javafx.scene.input.ClipboardContent;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.MouseButton;
 
 @Slf4j
 @Component
@@ -107,7 +113,7 @@ public class BuscarEditarGastosController {
 
     private void habilitarCopiaDeCeldas() {
         tableGastos.setOnKeyPressed(event -> {
-            if (event.isControlDown() && event.getCode() == javafx.scene.input.KeyCode.C) {
+            if (event.isControlDown() && event.getCode() == KeyCode.C) {
                 copiarCeldaSeleccionada();
             }
         });
@@ -135,7 +141,7 @@ public class BuscarEditarGastosController {
 
     private void configurarAcciones() {
         // Botones activos solo si hay una fila seleccionada
-        javafx.beans.binding.BooleanBinding sinSeleccion = javafx.beans.binding.Bindings.createBooleanBinding(
+        BooleanBinding sinSeleccion = Bindings.createBooleanBinding(
                 () -> gastoSeleccionado() == null,
                 tableGastos.getSelectionModel().getSelectedCells());
         btnEditar.disableProperty().bind(sinSeleccion);
@@ -177,12 +183,12 @@ public class BuscarEditarGastosController {
 
             ContextMenu menu = new ContextMenu(miEditar, miEliminar, new SeparatorMenuItem(), miCopiar);
             fila.contextMenuProperty().bind(
-                    javafx.beans.binding.Bindings.when(fila.emptyProperty())
+                    Bindings.when(fila.emptyProperty())
                             .then((ContextMenu) null)
                             .otherwise(menu));
 
             fila.setOnMouseClicked(e -> {
-                if (e.getButton() == javafx.scene.input.MouseButton.PRIMARY
+                if (e.getButton() == MouseButton.PRIMARY
                         && e.getClickCount() == 2 && !fila.isEmpty()) {
                     log.debug("Editar gasto con doble clic, id={}", fila.getItem().getId());
                     abrirDialogoEditar(fila.getItem());
@@ -205,8 +211,8 @@ public class BuscarEditarGastosController {
                     texto = formatoCOP.format((BigDecimal) cell);
                 }
 
-                javafx.scene.input.Clipboard clipboard = javafx.scene.input.Clipboard.getSystemClipboard();
-                javafx.scene.input.ClipboardContent content = new javafx.scene.input.ClipboardContent();
+                Clipboard clipboard = Clipboard.getSystemClipboard();
+                ClipboardContent content = new ClipboardContent();
                 content.putString(texto);
                 clipboard.setContent(content);
 
@@ -238,13 +244,13 @@ public class BuscarEditarGastosController {
         });
 
         colCategoria.setCellValueFactory(cellData ->
-            new javafx.beans.property.SimpleStringProperty(
+            new SimpleStringProperty(
                 cellData.getValue().getCategoria().getNombre()
             )
         );
 
         colSubcategoria.setCellValueFactory(cellData ->
-            new javafx.beans.property.SimpleStringProperty(
+            new SimpleStringProperty(
                 cellData.getValue().getSubcategoria().getNombre()
             )
         );

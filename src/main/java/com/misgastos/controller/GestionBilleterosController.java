@@ -41,6 +41,7 @@ import java.util.Map;
 import java.util.Optional;
 import com.misgastos.util.Formatos;
 import com.misgastos.util.Avisos;
+import java.util.HashMap;
 
 @Slf4j
 @Component
@@ -97,7 +98,7 @@ public class GestionBilleterosController {
 
 	private ObservableList<Billetero> listaBilleteros;
 	private ObservableList<Billetero> listaFiltrada;
-	private Map<Long, Acumulado> acumulados = new java.util.HashMap<>();
+	private Map<Long, Acumulado> acumulados = new HashMap<>();
 	private final DateTimeFormatter dateFormatter = Formatos.FECHA;
 	private final NumberFormat currencyFormat;
 
@@ -112,14 +113,22 @@ public class GestionBilleterosController {
 
 	@FXML
 	public void initialize() {
-		SelectorFecha.configurar(dpFechaDesde);
-		SelectorFecha.configurar(dpFechaHasta);
+		configurarSelectoresFecha();
 		log.debug("Inicializando gestión de billeteros");
 		configurarTabla();
 		configurarBusqueda();
 		cargarDatos();
 		actualizarResumen();
 		irAMes(YearMonth.now()); // la pantalla abre en el mes actual
+		escucharRangoDeFechas();
+	}
+
+	private void configurarSelectoresFecha() {
+		SelectorFecha.configurar(dpFechaDesde);
+		SelectorFecha.configurar(dpFechaHasta);
+	}
+
+	private void escucharRangoDeFechas() {
 		dpFechaDesde.valueProperty().addListener((obs, anterior, nuevo) -> buscarSiRangoCompleto());
 		dpFechaHasta.valueProperty().addListener((obs, anterior, nuevo) -> buscarSiRangoCompleto());
 	}

@@ -17,6 +17,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.beans.factory.annotation.Autowired;
 
 /**
  * Valor de los recibos antes y después de un cambio de turnos u horas en una quincena que ya
@@ -93,7 +94,7 @@ public class ImpactoNominaService {
     /** Copia antes de guardar (DEC-022); opcional para que las pruebas no la necesiten. */
     private CopiaAntesDeCambioService copiaAntesDeCambio;
 
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @Autowired(required = false)
     void setCopiaAntesDeCambio(CopiaAntesDeCambioService copiaAntesDeCambio) {
         this.copiaAntesDeCambio = copiaAntesDeCambio;
     }

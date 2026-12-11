@@ -14,6 +14,7 @@ import java.util.HashSet;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import java.io.IOException;
 
 /** Respaldo cifrado (DEC-028) con una base SQLite sintética en una carpeta temporal. */
 class RespaldoCifradoTest {
@@ -61,13 +62,13 @@ class RespaldoCifradoTest {
         Path cabecera = tmp.resolve("cabecera.mgbak");
         Files.write(cabecera, c);
         assertThatThrownBy(() -> RespaldoCifrado.descifrar(cabecera, tmp.resolve("z.db"), "clave-correcta".toCharArray()))
-            .isInstanceOfAny(RespaldoCifrado.ClaveIncorrecta.class, java.io.IOException.class);
+            .isInstanceOfAny(RespaldoCifrado.ClaveIncorrecta.class, IOException.class);
     }
 
     @Test
     void unaBaseNormalNoSeTomaPorRespaldoCifrado() throws Exception {
         assertThatThrownBy(() -> RespaldoCifrado.descifrar(baseSintetica(), tmp.resolve("w.db"), "cualquier-clave".toCharArray()))
-            .isInstanceOf(java.io.IOException.class).hasMessageContaining("no es un respaldo cifrado");
+            .isInstanceOf(IOException.class).hasMessageContaining("no es un respaldo cifrado");
     }
 
     @Test

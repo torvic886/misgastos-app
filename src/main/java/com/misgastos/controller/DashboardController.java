@@ -42,6 +42,36 @@ import org.springframework.stereotype.Component;
 import java.io.InputStream;
 import java.util.Optional;
 import com.misgastos.util.Formatos;
+import com.misgastos.diagnostico.ContextoLog;
+import com.misgastos.diagnostico.ErroresHoy;
+import com.misgastos.licencia.LicenciaService;
+import com.misgastos.licencia.ModoSoloConsulta;
+import java.text.Normalizer;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.stream.Stream;
+import javafx.animation.Animation;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
+import javafx.geometry.Rectangle2D;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.ListView;
+import javafx.scene.control.TextField;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyCodeCombination;
+import javafx.scene.input.KeyCombination;
+import javafx.scene.input.KeyEvent;
+import javafx.stage.Popup;
+import javafx.stage.Screen;
+import javafx.stage.Window;
+import javafx.stage.WindowEvent;
+import javafx.util.Duration;
 
 @Slf4j
 @Component
@@ -81,7 +111,7 @@ public class DashboardController {
     @FXML private Label lblGrupoSistema;
     private boolean menuColapsado = false;
     /** Grupos del menú plegados (SISTEMA empieza plegado). Se reinicia en cada inicio de sesión. */
-    private final java.util.Set<Label> gruposCerrados = new java.util.HashSet<>();
+    private final Set<Label> gruposCerrados = new HashSet<>();
     /** Marca de los botones que el rol oculta: plegar o desplegar su grupo no los vuelve a mostrar. */
     private static final String OCULTO_POR_ROL = "oculto-por-rol";
 
@@ -91,16 +121,16 @@ public class DashboardController {
     @FXML private HBox boxSesionActiva;
 
     /** Reloj de la barra superior: uno solo; se detiene al cerrar sesión o la ventana. */
-    private javafx.animation.Timeline relojBarra;
+    private Timeline relojBarra;
     /** Revisa cada minuto los errores de hoy para el número sobre el botón de Diagnóstico. */
-    private javafx.animation.Timeline revisionErrores;
+    private Timeline revisionErrores;
     private Label avisoErrores;
-    private static final java.time.format.DateTimeFormatter FORMATO_FECHA_BARRA =
-            java.time.format.DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM 'de' yyyy",
-                    java.util.Locale.forLanguageTag("es-CO"));
-    private static final javafx.scene.input.KeyCombination ATAJO_BUSCAR =
-            new javafx.scene.input.KeyCodeCombination(javafx.scene.input.KeyCode.K,
-                    javafx.scene.input.KeyCombination.SHORTCUT_DOWN);
+    private static final DateTimeFormatter FORMATO_FECHA_BARRA =
+            DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM 'de' yyyy",
+                    Locale.forLanguageTag("es-CO"));
+    private static final KeyCombination ATAJO_BUSCAR =
+            new KeyCodeCombination(KeyCode.K,
+                    KeyCombination.SHORTCUT_DOWN);
 
     @Autowired
     private ApplicationContext springContext;
@@ -138,6 +168,10 @@ public class DashboardController {
         configurarModoCompacto();
         actualizarAvisoLicencia();
 
+        marcarInicioActivo();
+    }
+
+    private void marcarInicioActivo() {
         if (btnInicio != null) {
             establecerBotonActivo(btnInicio);
         }
@@ -154,16 +188,16 @@ public class DashboardController {
         String texto = null;
         boolean fuerte = false;
         try {
-            com.misgastos.licencia.LicenciaService.Resultado r = new com.misgastos.licencia.LicenciaService().evaluar();
-            java.time.format.DateTimeFormatter f = Formatos.FECHA;
-            if (com.misgastos.licencia.ModoSoloConsulta.activo()) {
+            LicenciaService.Resultado r = new LicenciaService().evaluar();
+            DateTimeFormatter f = Formatos.FECHA;
+            if (ModoSoloConsulta.activo()) {
                 texto = "Modo solo consulta: activa tu licencia en Respaldo para guardar cambios";
                 fuerte = true;
-            } else if (r.estado() == com.misgastos.licencia.LicenciaService.Estado.PRUEBA
+            } else if (r.estado() == LicenciaService.Estado.PRUEBA
                     && r.diasRestantes() <= 15 && r.vence() != null) {
                 texto = "Prueba: termina el " + r.vence().format(f) + " (" + r.diasRestantes() + " día(s))";
                 fuerte = r.diasRestantes() <= 3;
-            } else if (r.estado() == com.misgastos.licencia.LicenciaService.Estado.LICENCIADA
+            } else if (r.estado() == LicenciaService.Estado.LICENCIADA
                     && r.diasRestantes() <= 15 && r.vence() != null) {
                 texto = "Licencia: vence el " + r.vence().format(f) + " (" + r.diasRestantes() + " día(s))";
                 fuerte = r.diasRestantes() <= 3;
@@ -474,7 +508,7 @@ public class DashboardController {
 
         botonActivo = nuevoBotonActivo;
         // Pantalla actual en cada línea del registro (DEC-023, ContextoLog)
-        com.misgastos.diagnostico.ContextoLog.pantalla(
+        ContextoLog.pantalla(
                 nuevoBotonActivo == null ? null : nuevoBotonActivo.getText());
     }
 
@@ -560,8 +594,8 @@ public class DashboardController {
     }
 
     private List<Label> titulosDeGrupo() {
-        return java.util.stream.Stream.of(lblGrupoGastos, lblGrupoPersonas, lblGrupoMaquinas, lblGrupoSistema)
-                .filter(java.util.Objects::nonNull).toList();
+        return Stream.of(lblGrupoGastos, lblGrupoPersonas, lblGrupoMaquinas, lblGrupoSistema)
+                .filter(Objects::nonNull).toList();
     }
 
     /** Título del grupo al que pertenece un botón, según su posición en el menú. */
@@ -607,7 +641,7 @@ public class DashboardController {
 
     /** Opciones del menú que este usuario puede abrir (las que siguen en el menú). */
     private List<Button> opcionesDelMenu() {
-        List<Button> opciones = new java.util.ArrayList<>();
+        List<Button> opciones = new ArrayList<>();
         for (Node n : sidebar.getChildren()) {
             if (n instanceof Button b && b != btnToggleMenu && b != btnBuscarMenu
                     && !Boolean.TRUE.equals(b.getProperties().get(OCULTO_POR_ROL))) {
@@ -618,8 +652,8 @@ public class DashboardController {
     }
 
     private static String sinTildes(String s) {
-        return java.text.Normalizer.normalize(s == null ? "" : s, java.text.Normalizer.Form.NFD)
-                .replaceAll("\\p{M}", "").toLowerCase(java.util.Locale.ROOT);
+        return Normalizer.normalize(s == null ? "" : s, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
     }
 
     /** Cajita para escribir parte del nombre de una pantalla y abrirla con Enter (como un clic en el menú). */
@@ -630,10 +664,10 @@ public class DashboardController {
         }
         List<Button> opciones = opcionesDelMenu();
 
-        javafx.scene.control.TextField campo = new javafx.scene.control.TextField();
+        TextField campo = new TextField();
         campo.setPromptText("Escribe el nombre de una pantalla…");
-        javafx.scene.control.ListView<Button> lista = new javafx.scene.control.ListView<>();
-        lista.setCellFactory(lv -> new javafx.scene.control.ListCell<>() {
+        ListView<Button> lista = new ListView<>();
+        lista.setCellFactory(lv -> new ListCell<>() {
             @Override
             protected void updateItem(Button b, boolean vacio) {
                 super.updateItem(b, vacio);
@@ -653,7 +687,7 @@ public class DashboardController {
         caja.getStylesheets().addAll(escena.getStylesheets());
         caja.setPrefWidth(420);
 
-        javafx.stage.Popup popup = new javafx.stage.Popup();
+        Popup popup = new Popup();
         popup.setAutoHide(true);
         popup.setHideOnEscape(true);
         popup.getContent().add(caja);
@@ -672,7 +706,7 @@ public class DashboardController {
                     .filter(b -> sinTildes(b.getText()).contains(buscado)).toList());
             lista.getSelectionModel().selectFirst();
         });
-        campo.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, e -> {
+        campo.addEventFilter(KeyEvent.KEY_PRESSED, e -> {
             switch (e.getCode()) {
                 case DOWN -> { lista.getSelectionModel().selectNext(); lista.scrollTo(lista.getSelectionModel().getSelectedIndex()); e.consume(); }
                 case UP -> { lista.getSelectionModel().selectPrevious(); lista.scrollTo(lista.getSelectionModel().getSelectedIndex()); e.consume(); }
@@ -686,7 +720,7 @@ public class DashboardController {
             }
         });
 
-        javafx.stage.Window ventana = escena.getWindow();
+        Window ventana = escena.getWindow();
         popup.show(ventana, ventana.getX() + (ventana.getWidth() - 420) / 2, ventana.getY() + 110);
         Platform.runLater(campo::requestFocus);
     }
@@ -714,8 +748,8 @@ public class DashboardController {
             avisoErrores.setVisible(false);
             // El número flota sobre la esquina del ícono sin ocupar espacio (el texto del botón no se mueve)
             avisoErrores.setManaged(false);
-            javafx.scene.Node icono = btnDiagnostico.getGraphic();
-            javafx.scene.layout.StackPane conAviso = new javafx.scene.layout.StackPane(icono, avisoErrores) {
+            Node icono = btnDiagnostico.getGraphic();
+            StackPane conAviso = new StackPane(icono, avisoErrores) {
                 @Override
                 protected void layoutChildren() {
                     super.layoutChildren();
@@ -727,16 +761,16 @@ public class DashboardController {
             btnDiagnostico.setGraphic(conAviso);
         }
         revisarErrores();
-        revisionErrores = new javafx.animation.Timeline(
-                new javafx.animation.KeyFrame(javafx.util.Duration.minutes(1), e -> revisarErrores()));
-        revisionErrores.setCycleCount(javafx.animation.Animation.INDEFINITE);
+        revisionErrores = new Timeline(
+                new KeyFrame(Duration.minutes(1), e -> revisarErrores()));
+        revisionErrores.setCycleCount(Animation.INDEFINITE);
         revisionErrores.play();
     }
 
     private void revisarErrores() {
         Thread hilo = new Thread(() -> {
-            int n = com.misgastos.diagnostico.ErroresHoy.instancia().sinVer(java.time.LocalDate.now());
-            javafx.application.Platform.runLater(() -> mostrarAvisoErrores(n));
+            int n = ErroresHoy.instancia().sinVer(LocalDate.now());
+            Platform.runLater(() -> mostrarAvisoErrores(n));
         }, "errores-hoy");
         hilo.setDaemon(true);
         hilo.start();
@@ -750,7 +784,7 @@ public class DashboardController {
         avisoErrores.setVisible(hay);
         avisoErrores.setText(n > 99 ? "99+" : String.valueOf(n));
         btnDiagnostico.setTooltip(hay
-                ? new javafx.scene.control.Tooltip(n == 1
+                ? new Tooltip(n == 1
                         ? "Hay 1 error de hoy sin revisar. Abre Diagnóstico para ver el detalle."
                         : "Hay " + n + " errores de hoy sin revisar. Abre Diagnóstico para ver el detalle.")
                 : null);
@@ -770,7 +804,7 @@ public class DashboardController {
                 if (ventana == null) {
                     detenerReloj();
                 } else {
-                    ventana.addEventHandler(javafx.stage.WindowEvent.WINDOW_HIDDEN, e -> detenerReloj());
+                    ventana.addEventHandler(WindowEvent.WINDOW_HIDDEN, e -> detenerReloj());
                 }
             });
         });
@@ -783,11 +817,11 @@ public class DashboardController {
             return;
         }
         actualizarReloj();
-        relojBarra = new javafx.animation.Timeline(
-                new javafx.animation.KeyFrame(javafx.util.Duration.seconds(1), e -> actualizarReloj()));
-        relojBarra.setCycleCount(javafx.animation.Animation.INDEFINITE);
+        relojBarra = new Timeline(
+                new KeyFrame(Duration.seconds(1), e -> actualizarReloj()));
+        relojBarra.setCycleCount(Animation.INDEFINITE);
         // Arranca al cambiar de segundo para que el reloj no vaya atrasado
-        relojBarra.setDelay(javafx.util.Duration.millis(1000 - java.time.LocalTime.now().getNano() / 1_000_000.0));
+        relojBarra.setDelay(Duration.millis(1000 - LocalTime.now().getNano() / 1_000_000.0));
         relojBarra.play();
     }
 
@@ -803,7 +837,7 @@ public class DashboardController {
     }
 
     private void actualizarReloj() {
-        java.time.LocalDateTime ahora = java.time.LocalDateTime.now();
+        LocalDateTime ahora = LocalDateTime.now();
         int hora12 = ahora.getHour() % 12 == 0 ? 12 : ahora.getHour() % 12;
         lblHora.setText(String.format("%02d:%02d:%02d %s", hora12, ahora.getMinute(), ahora.getSecond(),
                 ahora.getHour() < 12 ? "a. m." : "p. m."));
@@ -998,8 +1032,8 @@ public class DashboardController {
         cargarVista("/fxml/diagnostico.fxml");
         // Al abrir Diagnóstico, los errores de hoy quedan como vistos
         mostrarAvisoErrores(0);
-        Thread hilo = new Thread(() -> com.misgastos.diagnostico.ErroresHoy.instancia()
-                .marcarVistos(java.time.LocalDate.now()), "errores-vistos");
+        Thread hilo = new Thread(() -> ErroresHoy.instancia()
+                .marcarVistos(LocalDate.now()), "errores-vistos");
         hilo.setDaemon(true);
         hilo.start();
     }
@@ -1134,7 +1168,7 @@ public class DashboardController {
             }
 
             // Desde aquí el registro ya no lleva usuario ni pantalla
-            com.misgastos.diagnostico.ContextoLog.cerrarSesion();
+            ContextoLog.cerrarSesion();
 
             // Cargar vista de Login
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/login.fxml"));
@@ -1144,8 +1178,8 @@ public class DashboardController {
             LoginController loginController = loader.getController();
 
             // Calcular tamaño del login (55% ancho, 80% alto)
-            javafx.geometry.Rectangle2D screenBounds =
-                javafx.stage.Screen.getPrimary().getVisualBounds();
+            Rectangle2D screenBounds =
+                Screen.getPrimary().getVisualBounds();
             double loginWidth = screenBounds.getWidth() * 0.55;
             double loginHeight = screenBounds.getHeight() * 0.80;
 

@@ -18,6 +18,8 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.Optional;
 import com.misgastos.util.Formatos;
+import com.misgastos.service.ImpactoNominaService;
+import java.util.List;
 
 /** Modal "Editar un día": cambia las horas reales de una persona en un día (no cambia el turno). */
 @Slf4j
@@ -37,7 +39,7 @@ public class ModalDiaController {
     @Autowired
     private ProgramacionService programacionService;
     @Autowired
-    private com.misgastos.service.ImpactoNominaService impactoNominaService;
+    private ImpactoNominaService impactoNominaService;
 
     private Programacion programacion;
     private Runnable onGuardarCallback;
@@ -45,6 +47,10 @@ public class ModalDiaController {
     @FXML
     public void initialize() {
         log.debug("Inicializando modal de editar un día");
+        escucharCambiosDeHora();
+    }
+
+    private void escucharCambiosDeHora() {
         txtEntrada.textProperty().addListener((o, a, b) -> actualizarDuracion());
         txtSalida.textProperty().addListener((o, a, b) -> actualizarDuracion());
     }
@@ -118,7 +124,7 @@ public class ModalDiaController {
             String motivo = txtMotivo.getText();
             boolean[] cambios = { false };
             if (!AvisoQuincenaCerrada.guardar(impactoNominaService,
-                    distintas ? java.util.List.of(programacion.getFecha()) : java.util.List.of(),
+                    distintas ? List.of(programacion.getFecha()) : List.of(),
                     "editar horas de " + programacion.getEmpleado().getNombre() + " el " + programacion.getFecha(),
                     () -> cambios[0] = programacionService.editarHorasDia(programacion.getId(), entrada, salida,
                             motivo))) {
@@ -138,7 +144,7 @@ public class ModalDiaController {
         ocultarError();
         try {
             boolean[] cambios = { false };
-            if (!AvisoQuincenaCerrada.guardar(impactoNominaService, java.util.List.of(programacion.getFecha()),
+            if (!AvisoQuincenaCerrada.guardar(impactoNominaService, List.of(programacion.getFecha()),
                     "restablecer horas de " + programacion.getEmpleado().getNombre() + " el "
                             + programacion.getFecha(),
                     () -> cambios[0] = programacionService.restablecerHorasDia(programacion.getId()))) {

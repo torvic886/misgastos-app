@@ -30,6 +30,9 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
+import com.misgastos.diagnostico.RevisionBase;
+import java.io.IOException;
+import org.slf4j.Logger;
 
 /**
  * Punto de entrada real de la aplicación.
@@ -274,7 +277,7 @@ public class MisGastosLauncher {
      * Se llama una sola vez, cuando Spring y Logback ya arrancaron.
      * La hora real del hecho va dentro del mensaje.
      */
-    public static synchronized void volcarAvisos(org.slf4j.Logger log) {
+    public static synchronized void volcarAvisos(Logger log) {
         try {
             for (String[] a : AVISOS) {
                 switch (a[0]) {
@@ -355,7 +358,7 @@ public class MisGastosLauncher {
                 actualizarBase(carpeta, db);
             }
             // DEC-008 3a/4: copia de la base recién migrada, antes de que Hibernate la complete
-            com.misgastos.diagnostico.RevisionBase.tomarFoto(db);
+            RevisionBase.tomarFoto(db);
 
             String dbPath = db.toString().replace('\\', '/');
             System.setProperty("spring.datasource.url", "jdbc:sqlite:" + dbPath + "?foreign_keys=on");
@@ -458,7 +461,7 @@ public class MisGastosLauncher {
     }
 
     /** true si en la carpeta de respaldos ya hay una copia diaria con la fecha de hoy. */
-    private static boolean yaHayCopiaDeHoy(Path carpetaRespaldos) throws java.io.IOException {
+    private static boolean yaHayCopiaDeHoy(Path carpetaRespaldos) throws IOException {
         String prefijoHoy = PREFIJO_DIARIO + LocalDate.now() + "_";
         try (Stream<Path> archivos = Files.list(carpetaRespaldos)) {
             return archivos.anyMatch(p -> {
@@ -499,7 +502,7 @@ public class MisGastosLauncher {
 
     /** Borra los respaldos más viejos con ese prefijo; el nombre lleva la fecha, así que ordenar por nombre basta. */
     private static void limpiarRespaldosAntiguos(Path carpetaRespaldos, String prefijo, int conservar)
-            throws java.io.IOException {
+            throws IOException {
         List<Path> respaldos;
         try (Stream<Path> archivos = Files.list(carpetaRespaldos)) {
             respaldos = archivos

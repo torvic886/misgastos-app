@@ -15,6 +15,9 @@ import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import java.sql.SQLException;
+import java.time.DateTimeException;
+import java.time.LocalDate;
 
 /** Contexto (usuario · pantalla), códigos de error y datos enmascarados del registro. Datos sintéticos. */
 class RegistroContextoTest {
@@ -53,7 +56,7 @@ class RegistroContextoTest {
     void elCodigoDelRegistroEsElMismoQueVeElUsuario() {
         // Un error técnico envuelto lleva su causa: sale con código, no con su texto
         RuntimeException error = new RuntimeException("SQLITE_BUSY: database is locked",
-            new java.sql.SQLException("database is locked"));
+            new SQLException("database is locked"));
         String enRegistro = new ConvertidorCodigo().convert(evento(Level.ERROR, error));
         String codigo = CodigoError.codigo(error);
 
@@ -79,9 +82,9 @@ class RegistroContextoTest {
         // La misma clase lanzada por Java (no por la app) es un error inesperado
         IllegalArgumentException deJava;
         try {
-            java.time.LocalDate.of(2026, 13, 1);
+            LocalDate.of(2026, 13, 1);
             throw new AssertionError("no lanzó");
-        } catch (java.time.DateTimeException e) {
+        } catch (DateTimeException e) {
             deJava = new IllegalArgumentException(e.getMessage());
             deJava.setStackTrace(e.getStackTrace());
         }

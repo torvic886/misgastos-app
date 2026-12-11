@@ -27,6 +27,8 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.text.NumberFormat;
+import java.util.Locale;
 
 /** Modal para crear o editar un empleado. El retiro se pone o se quita aquí. */
 @Slf4j
@@ -88,9 +90,20 @@ public class ModalEmpleadoController {
 	@FXML
 	public void initialize() {
 		log.debug("Inicializando modal de empleado");
+		configurarFechas();
+		crearChecksDias();
+		configurarSalario();
+		actualizarTipoSalario();
+
+	}
+
+	private void configurarFechas() {
 		SelectorFecha.configurar(dpIngreso);
 		SelectorFecha.configurar(dpRetiro);
 		dpIngreso.setValue(LocalDate.now());
+	}
+
+	private void crearChecksDias() {
 		checksDias.clear();
 		for (int i = 0; i < NOMBRES_DIA.length; i++) {
 			CheckBox c = new CheckBox(NOMBRES_DIA[i]);
@@ -98,14 +111,15 @@ public class ModalEmpleadoController {
 			checksDias.add(c);
 			panelDias.getChildren().add(c);
 		}
+	}
+
+	private void configurarSalario() {
 		CampoPesos.aplicar(txtSalario);
 		CampoPesos.aplicar(txtAdicional);
 		cmbTipoSalario.getItems().setAll(TipoSalario.values());
 		cmbTipoSalario.setValue(TipoSalario.FIJO);
 		cmbTipoSalario.valueProperty().addListener((o, a, b) -> actualizarTipoSalario());
 		txtAdicional.textProperty().addListener((o, a, b) -> actualizarTipoSalario());
-		actualizarTipoSalario();
-
 	}
 
 	public void setEmpleado(Empleado empleado) {
@@ -246,7 +260,7 @@ public class ModalEmpleadoController {
 	}
 
 	private static String pesos(long valor) {
-		return "$" + java.text.NumberFormat.getIntegerInstance(new java.util.Locale("es", "CO")).format(valor);
+		return "$" + NumberFormat.getIntegerInstance(new Locale("es", "CO")).format(valor);
 	}
 
 	private Long leerAdicional() {

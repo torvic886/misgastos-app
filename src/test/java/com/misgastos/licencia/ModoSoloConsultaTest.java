@@ -18,6 +18,8 @@ import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter;
 import org.springframework.transaction.support.TransactionTemplate;
 import sinteticos.EntidadesSinteticas.Log;
 import sinteticos.EntidadesSinteticas.Nota;
+import org.springframework.orm.jpa.EntityManagerFactoryUtils;
+import org.springframework.orm.jpa.persistenceunit.PersistenceManagedTypes;
 
 /**
  * Modo solo consulta con Hibernate y el gestor de transacciones de Spring sobre una base SQLite temporal y
@@ -38,7 +40,7 @@ class ModoSoloConsultaTest {
         fabrica = new LocalContainerEntityManagerFactoryBean();
         fabrica.setDataSource(ds);
         fabrica.setJpaVendorAdapter(new HibernateJpaVendorAdapter());
-        fabrica.setManagedTypes(org.springframework.orm.jpa.persistenceunit.PersistenceManagedTypes
+        fabrica.setManagedTypes(PersistenceManagedTypes
                 .of(Nota.class.getName(), Log.class.getName()));
         fabrica.setJpaPropertyMap(Map.of("hibernate.dialect", "org.hibernate.community.dialect.SQLiteDialect",
                 "hibernate.hbm2ddl.auto", "create", "hibernate.session_factory.statement_inspector",
@@ -55,7 +57,7 @@ class ModoSoloConsultaTest {
     }
 
     private EntityManager em() {
-        return org.springframework.orm.jpa.EntityManagerFactoryUtils.getTransactionalEntityManager(emf);
+        return EntityManagerFactoryUtils.getTransactionalEntityManager(emf);
     }
 
     private Long crearNota(String texto) {
