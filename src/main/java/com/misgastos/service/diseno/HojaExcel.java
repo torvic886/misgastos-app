@@ -74,7 +74,7 @@ public class HojaExcel {
 
     public HojaExcel titulo(String titulo, String subtitulo) {
         cerrarFila();
-        franjaMarca();
+        franjaMarca(titulo);
         Row r = hoja.createRow(fila++);
         r.setHeightInPoints(26);
         Cell c = r.createCell(0);
@@ -91,15 +91,16 @@ public class HojaExcel {
         return this;
     }
 
-    /** Franja oscura "ExpenseFlow  Lema" a todo el ancho de la tabla y línea azul debajo (DEC-023). */
-    private void franjaMarca() {
+    /** Franja azul noche «ExpenseFlow · informe» a todo el ancho de la tabla y línea índigo debajo (DEC-023, DEC-035). */
+    private void franjaMarca(String informe) {
         int filaBanda = fila++;
         Row banda = hoja.createRow(filaBanda);
         banda.setHeightInPoints(28);
         for (int i = 0; i < columnas; i++) {
             banda.createCell(i).setCellStyle(estilos.banda());
         }
-        String texto = Diseno.APP + "     " + Diseno.LEMA;
+        String cola = informe == null || informe.isBlank() ? "     " + Diseno.LEMA : "  \u00b7  " + informe;
+        String texto = Diseno.APP + cola;
         XSSFRichTextString rico = new XSSFRichTextString(texto);
         rico.applyFont(Diseno.APP.length(), texto.length(), estilos.fuenteLema());
         banda.getCell(0).setCellValue(rico);

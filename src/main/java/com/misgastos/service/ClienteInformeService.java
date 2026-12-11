@@ -23,6 +23,7 @@ import com.misgastos.service.diseno.ExcelEstilo.Rol;
 import com.misgastos.service.diseno.HojaExcel;
 import com.misgastos.service.diseno.PdfEstilo;
 import com.misgastos.service.diseno.PdfEstilo.Fila;
+import com.misgastos.service.diseno.Resumen;
 
 /**
  * Informe "Total gastos (parqueaderos y bonos)": por cada cliente (cédula) suma sus
@@ -196,6 +197,9 @@ public class ClienteInformeService {
         try (PdfEstilo pdf = new PdfEstilo(rutaArchivo, TITULO, true)) {
             pdf.tamTabla(8.5f);
             pdf.titulo(TITULO, periodo + (filtros == null || filtros.isBlank() ? "" : "  |  " + filtros));
+            pdf.resumen(Resumen.cantidad(r.filas().size(), "cliente recibió ", "clientes recibieron ")
+                + Diseno.moneda(r.total()) + ": " + Diseno.moneda(r.totalBonos()) + " en bonos y "
+                + Diseno.moneda(r.totalParqueaderos()) + " en parqueaderos.");
             pdf.indicadores(
                 new String[] {"Clientes", Diseno.entero(r.filas().size())},
                 new String[] {"Bonos + parqueaderos", Diseno.moneda(r.total())});

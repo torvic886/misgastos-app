@@ -42,11 +42,11 @@ public class PdfEstilo implements AutoCloseable {
     private static final Logger log = LoggerFactory.getLogger(PdfEstilo.class);
 
     /** Tipos de fila de una tabla. */
-    public enum Fila { DATO, ZEBRA, GRUPO, TOTAL }
+    public enum Fila { DATO, ZEBRA, GRUPO, SUBTOTAL, TOTAL }
 
     private static final float MARGEN = 40f;
-    /** Alto de la franja oscura del encabezado (más la línea azul de 3 pt debajo). */
-    private static final float ALTO_FRANJA = 50f;
+    /** Alto de la barra superior (nombre del informe y «Página N de T»), DEC-035. */
+    private static final float ALTO_FRANJA = 24f;
     private static final Locale ES = new Locale("es");
 
     private final PdfDocument pdf;
@@ -84,7 +84,7 @@ public class PdfEstilo implements AutoCloseable {
         // Sin volcado inmediato: el encabezado y el pie se dibujan al cerrar,
         // cuando ya se sabe el total de páginas ("Página 1 de 5").
         doc = new Document(pdf, tamano, false);
-        doc.setMargins(ALTO_FRANJA + 22 + extra, margen, 46 + extra, margen);
+        doc.setMargins(ALTO_FRANJA + 24 + extra, margen, 44 + extra, margen);
         doc.setFont(normal);
         doc.setFontSize(9);
         doc.setFontColor(c(Diseno.TINTA));
@@ -113,24 +113,41 @@ public class PdfEstilo implements AutoCloseable {
 
     // ==================== BLOQUES DE CONTENIDO ====================
 
+    /** Título grande, periodo debajo y una línea índigo a todo el ancho (DEC-035). */
     public void titulo(String titulo, String subtitulo) {
         doc.add(new Paragraph(titulo)
-            .setFont(negrita).setFontSize(17).setFontColor(c(Diseno.MEDIANOCHE))
-            .setMarginTop(0).setMarginBottom(2));
-        if (subtitulo != null && !subtitulo.isEmpty()) {
-            // Raya azul a la izquierda del período (Helvetica no trae íconos)
-            doc.add(new Paragraph(subtitulo)
-                .setFontSize(9.5f).setFontColor(c(Diseno.TEXTO_SUAVE))
-                .setBorderLeft(new SolidBorder(c(Diseno.MARCA), 2.5f)).setPaddingLeft(6)
-                .setMarginTop(0).setMarginBottom(10));
-        }
+            .setFont(negrita).setFontSize(18).setFontColor(c(Diseno.MEDIANOCHE))
+            .setMarginTop(0).setMarginBottom(subtitulo == null || subtitulo.isEmpty() ? 4 : 1));
+        Paragraph debajo = new Paragraph(subtitulo == null ? "" : subtitulo)
+            .setFontSize(9).setFontColor(c(Diseno.TEXTO_SUAVE))
+            .setMarginTop(0).setMarginBottom(10).setPaddingBottom(7)
+            .setBorderBottom(new SolidBorder(c(Diseno.MARCA), 1.5f));
+        doc.add(debajo);
     }
 
+    /** Frase destacada con lo más importante del informe, en un recuadro suave con borde índigo. */
+    public void resumen(String texto) {
+        if (texto == null || texto.isBlank()) {
+            return;
+        }
+        doc.add(new Paragraph(texto)
+            .setFontSize(9).setFontColor(c(Diseno.MEDIANOCHE))
+            .setBackgroundColor(c(Diseno.FONDO_SUAVE))
+            .setBorderLeft(new SolidBorder(c(Diseno.MARCA), 3f))
+            .setPaddingTop(6).setPaddingBottom(6).setPaddingLeft(9).setPaddingRight(8)
+            .setMarginTop(0).setMarginBottom(10));
+    }
+
+    /** Título de sección en mayúsculas, subrayado en índigo solo bajo el texto. */
     public void seccion(String texto) {
-        doc.add(new Paragraph(texto.toUpperCase(ES))
-            .setFont(negrita).setFontSize(8).setFontColor(c(Diseno.AZUL_PROFUNDO))
-            .setMarginTop(14).setMarginBottom(4).setPaddingBottom(2)
-            .setBorderBottom(new SolidBorder(c(Diseno.MARCA), 0.8f))
+        String mayus = texto.toUpperCase(ES);
+        float ancho = negrita.getWidth(mayus, 8.5f) + 2;
+        doc.add(new Paragraph(mayus)
+            .setFont(negrita).setFontSize(8.5f).setFontColor(c(Diseno.MEDIANOCHE))
+            .setCharacterSpacing(0.3f)
+            .setWidth(UnitValue.createPointValue(ancho + mayus.length() * 0.3f))
+            .setMarginTop(14).setMarginBottom(5).setPaddingBottom(2)
+            .setBorderBottom(new SolidBorder(c(Diseno.MARCA), 1.5f))
             .setKeepWithNext(true));
     }
 
@@ -159,47 +176,30 @@ public class PdfEstilo implements AutoCloseable {
             .setFontColor(c(esValor ? Diseno.TINTA : Diseno.TEXTO_SUAVE)).setMargin(0);
     }
 
-    /** Fila de indicadores compactos. Cada elemento es {etiqueta, valor}. */
+    /**
+     * Fila de indicadores en tarjetas planas: borde fino y una raya índigo a la izquierda,
+     * etiqueta gris arriba y el valor grande debajo (DEC-035). Cada elemento es {etiqueta, valor}.
+     */
     public void indicadores(String[]... items) {
         Table t = new Table(UnitValue.createPercentArray(items.length)).useAllAvailableWidth();
-        t.setMarginTop(4).setMarginBottom(6);
+        t.setMarginTop(2).setMarginBottom(8);
         for (int i = 0; i < items.length; i++) {
-            String valor = items[i][1];
-            boolean dinero = Diseno.esDinero(valor);
-            String simbolo = dinero ? "$" : (valor != null && valor.trim().endsWith("%") ? "%" : "#");
-
-            // Tarjeta de color suave: azul para cantidades, verde para dinero
-            Table tarjeta = new Table(new UnitValue[]{UnitValue.createPointValue(34), UnitValue.createPercentValue(100)})
-                .useAllAvailableWidth()
-                .setBackgroundColor(c(dinero ? Diseno.FONDO_DINERO : Diseno.FONDO_INDICADOR))
-                .setBorderRadius(new BorderRadius(6))
-                .setBorder(Border.NO_BORDER);
-            Paragraph icono = new Paragraph(simbolo)
-                .setFont(negrita).setFontSize(10).setFontColor(c(Diseno.BLANCO))
-                .setTextAlignment(TextAlignment.CENTER)
-                .setWidth(20).setHeight(20).setPaddingTop(3.5f)
-                .setBorderRadius(new BorderRadius(10))
-                .setBackgroundColor(c(dinero ? Diseno.VERDE_DINERO : Diseno.MARCA))
-                .setMargin(0);
-            tarjeta.addCell(new Cell().add(icono).setBorder(Border.NO_BORDER)
-                .setVerticalAlignment(VerticalAlignment.MIDDLE)
-                .setPaddingLeft(7).setPaddingRight(0).setPaddingTop(6).setPaddingBottom(6));
-            Cell textos = new Cell().setBorder(Border.NO_BORDER)
-                .setVerticalAlignment(VerticalAlignment.MIDDLE)
-                .setPaddingLeft(7).setPaddingRight(6).setPaddingTop(5).setPaddingBottom(5);
-            textos.add(new Paragraph(items[i][0])
-                .setFont(normal).setFontSize(7.5f)
-                .setFontColor(c(dinero ? Diseno.TEXTO_DINERO : Diseno.TEXTO_INDICADOR)).setMargin(0));
-            textos.add(new Paragraph(valor)
-                .setFont(negrita).setFontSize(11.5f)
-                .setFontColor(c(dinero ? Diseno.VALOR_DINERO : Diseno.VALOR_INDICADOR))
-                .setMargin(0).setMarginTop(1));
-            tarjeta.addCell(textos);
-
-            Cell cell = new Cell().add(tarjeta).setBorder(Border.NO_BORDER)
-                .setPadding(0).setPaddingRight(i < items.length - 1 ? 4 : 0)
-                .setPaddingLeft(i > 0 ? 4 : 0).setKeepTogether(true);
-            t.addCell(cell);
+            Cell tarjeta = new Cell()
+                .setBackgroundColor(c(Diseno.FONDO_INDICADOR))
+                .setBorder(new SolidBorder(c(Diseno.BORDE), 0.6f))
+                .setBorderLeft(new SolidBorder(c(Diseno.MARCA), 3f))
+                .setPaddingTop(6).setPaddingBottom(6).setPaddingLeft(8).setPaddingRight(6)
+                .setKeepTogether(true);
+            tarjeta.add(new Paragraph(items[i][0])
+                .setFont(normal).setFontSize(7.5f).setFontColor(c(Diseno.TEXTO_INDICADOR)).setMargin(0));
+            tarjeta.add(new Paragraph(items[i][1])
+                .setFont(negrita).setFontSize(12.5f).setFontColor(c(Diseno.VALOR_INDICADOR))
+                .setMargin(0).setMarginTop(2));
+            Table envoltura = new Table(1).useAllAvailableWidth().setBorder(Border.NO_BORDER);
+            envoltura.addCell(tarjeta);
+            t.addCell(new Cell().add(envoltura).setBorder(Border.NO_BORDER).setPadding(0)
+                .setPaddingRight(i < items.length - 1 ? 4 : 0).setPaddingLeft(i > 0 ? 4 : 0)
+                .setKeepTogether(true));
         }
         doc.add(t);
     }
@@ -337,11 +337,11 @@ public class PdfEstilo implements AutoCloseable {
      * @param sangria    sangría izquierda adicional, en puntos
      */
     public Cell celda(String texto, TextAlignment alineacion, Fila tipo, int[] colorTexto, float sangria) {
-        boolean fuerte = tipo == Fila.GRUPO || tipo == Fila.TOTAL;
+        boolean fuerte = tipo == Fila.GRUPO || tipo == Fila.SUBTOTAL || tipo == Fila.TOTAL;
         int[] color;
         if (colorTexto != null) {
             color = colorTexto;
-        } else if (tipo == Fila.GRUPO || tipo == Fila.TOTAL) {
+        } else if (fuerte) {
             color = Diseno.AZUL_PROFUNDO;
         } else if ("$0".equals(texto)) {
             color = Diseno.CERO;   // los ceros no distraen
@@ -378,12 +378,16 @@ public class PdfEstilo implements AutoCloseable {
                 cell.setBorderBottom(new SolidBorder(c(Diseno.LINEA), 0.4f));
                 break;
             case GRUPO:
-                cell.setBackgroundColor(c(Diseno.ACENTO_SUAVE));
+                cell.setBackgroundColor(c(Diseno.FONDO_SUAVE));
+                cell.setBorderBottom(new SolidBorder(c(Diseno.BORDE), 0.4f));
+                break;
+            case SUBTOTAL:
+                cell.setBorderTop(new SolidBorder(c(Diseno.MARCA), 0.8f));
                 cell.setBorderBottom(new SolidBorder(c(Diseno.LINEA), 0.4f));
                 break;
             case TOTAL:
                 cell.setBackgroundColor(c(Diseno.FONDO_TOTAL));
-                cell.setBorderTop(new SolidBorder(c(Diseno.AZUL_PROFUNDO), 1.2f));
+                cell.setBorderTop(new SolidBorder(c(Diseno.MEDIANOCHE), 1.2f));
                 break;
             default:
                 cell.setBorderBottom(new SolidBorder(c(Diseno.LINEA), 0.4f));
@@ -425,77 +429,39 @@ public class PdfEstilo implements AutoCloseable {
             Rectangle tam = pagina.getPageSize();
             PdfCanvas canvas = new PdfCanvas(pagina.newContentStreamAfter(), pagina.getResources(), pdf);
             if (conEncabezado) {
-                encabezado(canvas, tam);
+                encabezado(canvas, tam, numero, total);
             }
             pie(canvas, tam, numero, total);
             canvas.release();
         }
     }
 
-    /** Franja medianoche con logo, nombre, lema, curva azul y cian, y el nombre del informe. */
-    private void encabezado(PdfCanvas canvas, Rectangle tam) {
+    /** Barra azul noche a todo el ancho: nombre del informe a la izquierda y «Página N de T» a la derecha. */
+    private void encabezado(PdfCanvas canvas, Rectangle tam, int numero, int total) {
         float an = tam.getWidth();
-        float arriba = tam.getHeight();
-        float abajo = arriba - ALTO_FRANJA;
-
+        float abajo = tam.getHeight() - ALTO_FRANJA;
         canvas.saveState();
         canvas.setFillColor(c(Diseno.MEDIANOCHE)).rectangle(0, abajo, an, ALTO_FRANJA).fill();
-
-        // Curvas de la derecha, recortadas a la franja
-        canvas.rectangle(0, abajo, an, ALTO_FRANJA).clip().endPath();
-        canvas.setFillColor(c(Diseno.MARCA))
-            .moveTo(an * 0.50, arriba)
-            .curveTo(an * 0.60, arriba - 22, an * 0.64, abajo, an * 0.74, abajo)
-            .lineTo(an, abajo).lineTo(an, arriba).closePath().fill();
-        canvas.setFillColor(c(Diseno.CIAN))
-            .moveTo(an * 0.68, arriba)
-            .curveTo(an * 0.76, arriba - 24, an * 0.80, abajo, an * 0.90, abajo)
-            .lineTo(an, abajo).lineTo(an, arriba).closePath().fill();
         canvas.restoreState();
-
-        // Línea azul bajo la franja
-        canvas.saveState();
-        canvas.setFillColor(c(Diseno.MARCA)).rectangle(0, abajo - 3, an, 3).fill();
-
-        // Logo: cuadro azul con tres barras blancas
-        float x = margen;
-        float yLogo = abajo + 9;
-        canvas.setFillColor(c(Diseno.MARCA)).roundRectangle(x, yLogo, 32, 32, 6).fill();
-        canvas.setFillColor(c(Diseno.BLANCO));
-        canvas.roundRectangle(x + 7.5, yLogo + 7, 4.5, 8, 1).fill();
-        canvas.roundRectangle(x + 13.75, yLogo + 7, 4.5, 13, 1).fill();
-        canvas.roundRectangle(x + 20, yLogo + 7, 4.5, 18, 1).fill();
-        canvas.restoreState();
-
-        texto(canvas, negrita, 15, Diseno.BLANCO, Diseno.APP, x + 42, abajo + 26, false);
-        texto(canvas, normal, 8.5f, Diseno.TEXTO_LEMA, Diseno.LEMA, x + 42, abajo + 13, false);
-
-        // Píldora con el nombre del informe
-        float anchoTexto = negrita.getWidth(nombreInforme, 9);
-        float anchoPildora = anchoTexto + 24;
-        float xPildora = an - margen - anchoPildora;
-        float yPildora = abajo + 15;
-        canvas.saveState();
-        canvas.setFillColor(c(Diseno.MEDIANOCHE)).setStrokeColor(c(Diseno.BLANCO)).setLineWidth(0.8f)
-            .roundRectangle(xPildora, yPildora, anchoPildora, 20, 6).fillStroke();
-        canvas.restoreState();
-        texto(canvas, negrita, 9, Diseno.BLANCO, nombreInforme, xPildora + 12, yPildora + 6.5f, false);
+        float yTexto = abajo + 8.5f;
+        texto(canvas, negrita, 8.5f, Diseno.BLANCO, Diseno.APP + "  \u00b7  " + nombreInforme, margen, yTexto, false);
+        texto(canvas, negrita, 8.5f, Diseno.BLANCO, "P\u00e1gina " + numero + " de " + total,
+            an - margen, yTexto, true);
     }
 
+    /** Pie discreto: marca y lema a la izquierda, fecha de generación a la derecha (sin encabezado, también la página). */
     private void pie(PdfCanvas canvas, Rectangle tam, int numero, int total) {
         float izq = margen;
         float der = tam.getWidth() - margen;
-        float yPie = 24 + extra;
+        float yPie = 22 + extra;
         canvas.saveState();
         canvas.setStrokeColor(c(Diseno.LINEA)).setLineWidth(0.6f)
-            .moveTo(izq, yPie + 12).lineTo(der, yPie + 12).stroke();
-        // Circulito de información
-        canvas.setFillColor(c(Diseno.MARCA)).circle(izq + 4.5, yPie + 2.6, 4.5).fill();
+            .moveTo(izq, yPie + 11).lineTo(der, yPie + 11).stroke();
         canvas.restoreState();
-        texto(canvas, negrita, 6.5f, Diseno.BLANCO, "i", izq + 3.4f, yPie + 0.4f, false);
-        texto(canvas, normal, 7.5f, Diseno.TEXTO_SUAVE, "Generado el " + Diseno.fechaHoraActual(),
-            izq + 13, yPie, false);
-        texto(canvas, normal, 7.5f, Diseno.TEXTO_SUAVE, "P\u00e1gina " + numero + " de " + total, der, yPie, true);
+        texto(canvas, normal, 7.5f, Diseno.TEXTO_SUAVE, Diseno.APP + " \u00b7 " + Diseno.LEMA, izq, yPie, false);
+        String derecha = "Generado el " + Diseno.fechaHoraActual()
+            + (conEncabezado ? "" : "   \u00b7   P\u00e1gina " + numero + " de " + total);
+        texto(canvas, normal, 7.5f, Diseno.TEXTO_SUAVE, derecha, der, yPie, true);
     }
 
     private void texto(PdfCanvas canvas, PdfFont fuente, float tamano, int[] color, String texto,

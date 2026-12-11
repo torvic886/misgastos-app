@@ -141,30 +141,31 @@ public class ExcelEstilo {
 
         switch (rol) {
             case GRUPO:
-                rellenar(s, Diseno.ACENTO_SUAVE);
-                bordes(s, Diseno.LINEA_FUERTE);
+                rellenar(s, Diseno.FONDO_SUAVE);
+                bordes(s, Diseno.BORDE);
                 break;
             case TOTAL:
                 rellenar(s, Diseno.FONDO_TOTAL);
-                bordes(s, Diseno.LINEA_FUERTE);
+                bordes(s, Diseno.BORDE);
                 s.setBorderTop(BorderStyle.MEDIUM);
-                s.setTopBorderColor(color(Diseno.AZUL_PROFUNDO));
+                s.setTopBorderColor(color(Diseno.MEDIANOCHE));
                 break;
             case INDICADOR:
+            case INDICADOR_DINERO:
+                // Tarjeta plana: fondo suave, borde fino y raya índigo a la izquierda de la etiqueta (DEC-035)
                 s.setWrapText(fmt == Fmt.TEXTO);   // etiqueta larga en dos líneas
                 rellenar(s, Diseno.FONDO_INDICADOR);
-                bordes(s, Diseno.BLANCO);
-                break;
-            case INDICADOR_DINERO:
-                s.setWrapText(fmt == Fmt.TEXTO);
-                rellenar(s, Diseno.FONDO_DINERO);
-                bordes(s, Diseno.BLANCO);
+                bordes(s, Diseno.BORDE);
+                if (fmt == Fmt.TEXTO) {
+                    s.setBorderLeft(BorderStyle.THICK);
+                    s.setLeftBorderColor(color(Diseno.MARCA));
+                }
                 break;
             default:
                 if (zebra) {
                     rellenar(s, Diseno.FONDO_ALTERNO);
                 }
-                bordes(s, Diseno.LINEA_FUERTE);
+                bordes(s, Diseno.BORDE);
                 break;
         }
         estilos.put(clave, s);

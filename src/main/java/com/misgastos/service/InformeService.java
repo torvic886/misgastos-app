@@ -32,6 +32,7 @@ import com.itextpdf.layout.properties.TextAlignment;
 import com.misgastos.service.diseno.Diseno;
 import com.misgastos.service.diseno.PdfEstilo;
 import com.misgastos.service.diseno.PdfEstilo.Fila;
+import com.misgastos.service.diseno.Resumen;
 
 
 import java.text.Normalizer;
@@ -710,6 +711,7 @@ public class InformeService {
             }
 
             BigDecimal promedio = totalGeneral.divide(BigDecimal.valueOf(meses.size()), 0, RoundingMode.HALF_UP);
+            pdf.resumen(Resumen.gastos(gastos.size(), totalGeneral, porCategoria(gastos), "categoría"));
             pdf.indicadores(
                 new String[] {"Total gastado", Diseno.moneda(totalGeneral)},
                 new String[] {"Promedio mensual", Diseno.moneda(promedio)},
@@ -805,6 +807,7 @@ public class InformeService {
                 comprasPorSubcat.merge(sub, 1L, Long::sum);
             }
 
+            pdf.resumen(Resumen.gastos(compras, totalGastado, montoPorSubcat, "subcategoría"));
             pdf.indicadores(
                 new String[] {"Total gastado", Diseno.moneda(totalGastado)},
                 new String[] {"Número de compras", Diseno.entero(compras)},
@@ -915,6 +918,10 @@ public class InformeService {
             BigDecimal precioMaximo = gastos.stream().map(Gasto::getValorUnitario)
                 .max(BigDecimal::compareTo).orElse(BigDecimal.ZERO);
 
+            pdf.resumen("Se compraron " + Resumen.cantidad(unidades, "unidad", "unidades") + " en "
+                + Resumen.cantidad(gastos.size(), "compra", "compras") + " por " + Diseno.moneda(totalGastado)
+                + ". El precio por unidad estuvo entre " + Diseno.moneda(precioMinimo) + " y "
+                + Diseno.moneda(precioMaximo) + "; el último fue " + Diseno.moneda(ultimo.getValorUnitario()) + ".");
             pdf.indicadores(
                 new String[] {"Total gastado", Diseno.moneda(totalGastado)},
                 new String[] {"Unidades", Diseno.entero(unidades)},
@@ -1002,6 +1009,8 @@ public class InformeService {
                 .orElse(BigDecimal.ZERO);
             BigDecimal promedioTransaccion = totalGastado.divide(BigDecimal.valueOf(gastos.size()), 0, RoundingMode.HALF_UP);
 
+            pdf.resumen(Resumen.gastos(gastos.size(), totalGastado, porCategoria(gastos), "categoría")
+                + " El promedio diario fue " + Diseno.moneda(promedioDiario) + ".");
             pdf.indicadores(
                 new String[] {"Total gastado", Diseno.moneda(totalGastado)},
                 new String[] {"Promedio diario", Diseno.moneda(promedioDiario)},
@@ -1140,6 +1149,11 @@ public class InformeService {
                 return;
             }
 
+            pdf.resumen(diferenciaTotal.signum() == 0
+                ? "El gasto se mantuvo en " + Diseno.moneda(total1) + " en los dos períodos."
+                : "El gasto " + (diferenciaTotal.signum() > 0 ? "subió" : "bajó") + " de " + Diseno.moneda(total1)
+                    + " en el período 1 a " + Diseno.moneda(total2) + " en el período 2 ("
+                    + textoCambio(total1, total2) + ").");
             pdf.indicadores(
                 new String[] {"Total período 1", Diseno.moneda(total1)},
                 new String[] {"Total período 2", Diseno.moneda(total2)},
@@ -1233,6 +1247,7 @@ public class InformeService {
                 .collect(Collectors.toList());
             int totalSubcategorias = datos.values().stream().mapToInt(Map::size).sum();
 
+            pdf.resumen(Resumen.gastos(gastos.size(), totalGeneral, porCategoria(gastos), "categoría"));
             pdf.indicadores(
                 new String[] {"Total gastado", Diseno.moneda(totalGeneral)},
                 new String[] {"Categorías", Diseno.entero(datos.size())},
@@ -1248,12 +1263,11 @@ public class InformeService {
             for (Map.Entry<String, Map<String, BigDecimal>> categoriaEntry : categorias) {
                 BigDecimal totalCategoria = sumarMontos(categoriaEntry.getValue());
 
-                // Fila de la categoría
+                // Fila de la categoría (el monto va en su subtotal, al final del grupo)
                 tabla.addCell(pdf.celda(categoriaEntry.getKey(), TextAlignment.LEFT, Fila.GRUPO));
-                tabla.addCell(pdf.celda(Diseno.moneda(totalCategoria), TextAlignment.RIGHT, Fila.GRUPO));
                 tabla.addCell(pdf.celda("", TextAlignment.RIGHT, Fila.GRUPO));
-                tabla.addCell(pdf.celda(Diseno.porcentaje(pctDeTotal(totalCategoria, totalGeneral)),
-                    TextAlignment.RIGHT, Fila.GRUPO));
+                tabla.addCell(pdf.celda("", TextAlignment.RIGHT, Fila.GRUPO));
+                tabla.addCell(pdf.celda("", TextAlignment.RIGHT, Fila.GRUPO));
 
                 // Subcategorías de mayor a menor
                 List<Map.Entry<String, BigDecimal>> subcategorias = categoriaEntry.getValue().entrySet().stream()
@@ -1271,6 +1285,11 @@ public class InformeService {
                         TextAlignment.RIGHT, tipo));
                     zebra = !zebra;
                 }
+                tabla.addCell(pdf.celda("Subtotal " + categoriaEntry.getKey(), TextAlignment.LEFT, Fila.SUBTOTAL));
+                tabla.addCell(pdf.celda(Diseno.moneda(totalCategoria), TextAlignment.RIGHT, Fila.SUBTOTAL));
+                tabla.addCell(pdf.celda(Diseno.porcentaje(100), TextAlignment.RIGHT, Fila.SUBTOTAL));
+                tabla.addCell(pdf.celda(Diseno.porcentaje(pctDeTotal(totalCategoria, totalGeneral)),
+                    TextAlignment.RIGHT, Fila.SUBTOTAL));
             }
 
             tabla.addCell(pdf.celda("Total general", TextAlignment.LEFT, Fila.TOTAL));
@@ -1283,6 +1302,17 @@ public class InformeService {
     }
 
     /** Suma los montos de un mapa de subcategorías. */
+    /** Monto por categoría, para la frase de resumen de los PDF (DEC-035). */
+    private static Map<String, BigDecimal> porCategoria(List<Gasto> gastos) {
+        Map<String, BigDecimal> montos = new HashMap<>();
+        for (Gasto g : gastos) {
+            if (g.getCategoria() != null && g.getValorTotal() != null) {
+                montos.merge(g.getCategoria().getNombre(), g.getValorTotal(), BigDecimal::add);
+            }
+        }
+        return montos;
+    }
+
     private BigDecimal sumarMontos(Map<String, BigDecimal> montos) {
         return montos.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);
     }
@@ -1320,6 +1350,10 @@ public class InformeService {
                 ? totalAnual.divide(BigDecimal.valueOf(mesesConGastos), 0, RoundingMode.HALF_UP)
                 : BigDecimal.ZERO;
 
+            pdf.resumen("En " + anio + (gastos.size() == 1 ? " se registró " : " se registraron ")
+                + Resumen.cantidad(gastos.size(), "gasto", "gastos") + " por " + Diseno.moneda(totalAnual)
+                + ". El mes de mayor gasto fue " + Diseno.nombreMes(mesMayor).toLowerCase()
+                + ", con " + Diseno.moneda(maxGasto) + ".");
             pdf.indicadores(
                 new String[] {"Total del año", Diseno.moneda(totalAnual)},
                 new String[] {"Promedio mensual", Diseno.moneda(promedioMensual)},
@@ -2290,6 +2324,7 @@ public class InformeService {
             BigDecimal totalGeneral = sumarGastos(gastos);
             int totalProductos = datos.values().stream().mapToInt(Map::size).sum();
 
+            pdf.resumen(Resumen.gastos(gastos.size(), totalGeneral, porCategoria(gastos), "categoría"));
             pdf.indicadores(
                 new String[] {"Total gastado", Diseno.moneda(totalGeneral)},
                 new String[] {"Categorías", Diseno.entero(datos.size())},
@@ -2306,7 +2341,7 @@ public class InformeService {
                 tabla.addCell(pdf.celda(cat.getKey(), TextAlignment.LEFT, Fila.GRUPO));
                 tabla.addCell(pdf.celda("", TextAlignment.LEFT, Fila.GRUPO));
                 tabla.addCell(pdf.celda("", TextAlignment.RIGHT, Fila.GRUPO));
-                tabla.addCell(pdf.celda(Diseno.moneda(sumarMontos(cat.getValue())), TextAlignment.RIGHT, Fila.GRUPO));
+                tabla.addCell(pdf.celda("", TextAlignment.RIGHT, Fila.GRUPO));
 
                 boolean zebra = false;
                 for (Map.Entry<String, BigDecimal> prod : cat.getValue().entrySet()) {
@@ -2317,6 +2352,10 @@ public class InformeService {
                     tabla.addCell(pdf.celda("", TextAlignment.RIGHT, tipo));
                     zebra = !zebra;
                 }
+                tabla.addCell(pdf.celda("Subtotal " + cat.getKey(), TextAlignment.LEFT, Fila.SUBTOTAL));
+                tabla.addCell(pdf.celda("", TextAlignment.LEFT, Fila.SUBTOTAL));
+                tabla.addCell(pdf.celda("", TextAlignment.RIGHT, Fila.SUBTOTAL));
+                tabla.addCell(pdf.celda(Diseno.moneda(sumarMontos(cat.getValue())), TextAlignment.RIGHT, Fila.SUBTOTAL));
             }
 
             tabla.addCell(pdf.celda("Total general", TextAlignment.LEFT, Fila.TOTAL));

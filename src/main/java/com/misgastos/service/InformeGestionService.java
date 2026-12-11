@@ -127,25 +127,89 @@ public class InformeGestionService {
         return textoVistaPrevia(anio, mes, r, ym.atDay(1), ym.atEndOfMonth());
     }
 
-    /** Igual, pero muestra el rango de los gastos (la venta y los contadores siguen siendo del mes). */
+    /** Categorías que se muestran en la vista previa, de mayor a menor gasto. */
+    private static final int CATEGORIAS_VISTA_PREVIA = 5;
+
+    /**
+     * Vista previa con el mismo desglose que la hoja Utilidad del Excel (DEC-036): utilidad de las
+     * máquinas, gastos del rango (y cuánto son inversiones), resultado antes de extraordinarios,
+     * categorías con más gasto y Coljuegos. Avisa si los gastos no cubren el mismo mes que la venta.
+     * Líneas de hasta 64 caracteres para que no se corten en la pantalla.
+     */
     public String textoVistaPrevia(int anio, int mes, Resumen r, LocalDate gastosDesde, LocalDate gastosHasta) {
         YearMonth ym = YearMonth.of(anio, mes);
+        List<Gasto> gastos = gastoService.listarPorPeriodo(gastosDesde, gastosHasta);
+        Map<String, BigDecimal> porCategoria = new HashMap<>();
+        BigDecimal inversiones = BigDecimal.ZERO;
+        BigDecimal coljuegos = BigDecimal.ZERO;
+        for (Gasto g : gastos) {
+            if (g.getValorTotal() == null || g.getCategoria() == null) {
+                continue;
+            }
+            String categoria = g.getCategoria().getNombre();
+            porCategoria.merge(categoria, g.getValorTotal(), BigDecimal::add);
+            if (norm(categoria).contains("inversion")) {
+                inversiones = inversiones.add(g.getValorTotal());
+            }
+            if (norm(g.getProducto()).equals("coljuegos")) {
+                coljuegos = coljuegos.add(g.getValorTotal());
+            }
+        }
+        BigDecimal resultado = r.venta().subtract(r.gastos());
+
         StringBuilder sb = new StringBuilder();
-        sb.append("INFORME MENSUAL DE GESTIÓN\n");
-        sb.append(MESES[mes - 1]).append(" ").append(anio).append("  (del ").append(Diseno.fecha(ym.atDay(1)))
-            .append(" al ").append(Diseno.fecha(ym.atEndOfMonth())).append(")\n");
-        sb.append("=".repeat(70)).append("\n\n");
-        sb.append("Hojas del Excel: Contadores, Categoría y producto, Utilidad y Promedio.\n\n");
-        sb.append("Venta y contadores: mes completo. Gastos: del ").append(Diseno.fecha(gastosDesde))
-            .append(" al ").append(Diseno.fecha(gastosHasta)).append(".\n\n");
-        sb.append(String.format("%-28s %20s%n", "VENTA (contadores)", Diseno.moneda(r.venta())));
-        sb.append(String.format("%-28s %20s%n", "GASTOS del rango", Diseno.moneda(r.gastos())));
-        sb.append(String.format("%-28s %20s%n", "Venta - Gastos", Diseno.moneda(r.venta().subtract(r.gastos()))));
-        sb.append("\nAl exportar, el programa te preguntará si hay ingresos o gastos extraordinarios\n");
-        sb.append("(retenciones, datáfonos, Nequi u otros) antes de calcular la utilidad.\n");
-        sb.append("Venta, contadores y promedio: mes completo de la Fecha inicio. Gastos: rango elegido. ");
-        sb.append("Solo se exporta a Excel.\n");
+        sb.append("INFORME MENSUAL DE GESTIÓN · ").append(MESES[mes - 1].toUpperCase(Locale.ROOT))
+            .append(" ").append(anio).append("\n");
+        sb.append("Venta y contadores: ").append(Diseno.fecha(ym.atDay(1))).append(" al ")
+            .append(Diseno.fecha(ym.atEndOfMonth())).append("\n");
+        sb.append("Gastos:             ").append(Diseno.fecha(gastosDesde)).append(" al ")
+            .append(Diseno.fecha(gastosHasta)).append("\n");
+        if (!gastosDesde.equals(ym.atDay(1)) || !gastosHasta.equals(ym.atEndOfMonth())) {
+            sb.append("\n¡Ojo! Los gastos no cubren el mes completo de la venta:\n")
+                .append("el resultado compara periodos distintos.\n");
+        }
+        sb.append("-".repeat(64)).append("\n");
+        sb.append(linea("Utilidad de las máquinas (contadores)", Diseno.moneda(r.venta())));
+        sb.append(linea("Gastos del periodo", "- " + Diseno.moneda(r.gastos())));
+        if (inversiones.signum() != 0) {
+            sb.append(linea("   de los cuales, inversiones", Diseno.moneda(inversiones)));
+        }
+        sb.append("-".repeat(64)).append("\n");
+        sb.append(linea("Resultado antes de extraordinarios", Diseno.monedaConSigno(resultado)));
+        sb.append("\nAl exportar se suman o restan los extraordinarios que\n")
+            .append("indiques (retenciones, datáfonos, Nequi u otros) y el Excel\n")
+            .append("calcula la Utilidad del local.\n");
+
+        if (!porCategoria.isEmpty()) {
+            sb.append("\nCATEGORÍAS CON MÁS GASTO\n");
+            List<Map.Entry<String, BigDecimal>> orden = new ArrayList<>(porCategoria.entrySet());
+            orden.sort(Map.Entry.<String, BigDecimal>comparingByValue().reversed());
+            for (int i = 0; i < Math.min(CATEGORIAS_VISTA_PREVIA, orden.size()); i++) {
+                Map.Entry<String, BigDecimal> e = orden.get(i);
+                double pct = r.gastos().signum() == 0 ? 0
+                    : e.getValue().doubleValue() / r.gastos().doubleValue() * 100;
+                sb.append(String.format("   %-30s %18s %7s\n", recortar(e.getKey(), 30),
+                    Diseno.moneda(e.getValue()), Diseno.porcentaje(pct)));
+            }
+            if (orden.size() > CATEGORIAS_VISTA_PREVIA) {
+                sb.append("   y ").append(orden.size() - CATEGORIAS_VISTA_PREVIA).append(" categoría(s) más\n");
+            }
+        }
+        if (coljuegos.signum() != 0) {
+            sb.append("\n").append(linea("Coljuegos (informativo)", Diseno.moneda(coljuegos)));
+        }
+        sb.append("\nSolo se exporta a Excel: Contadores, Categoría y producto,\n")
+            .append("Utilidad y Promedio.\n");
         return sb.toString();
+    }
+
+    /** "Concepto ............ valor" en 64 caracteres. */
+    private static String linea(String concepto, String valor) {
+        return String.format("%-44s %19s", concepto, valor) + "\n";
+    }
+
+    private static String recortar(String texto, int largo) {
+        return texto.length() <= largo ? texto : texto.substring(0, largo - 1) + "…";
     }
 
     // ==================== EXCEL ====================

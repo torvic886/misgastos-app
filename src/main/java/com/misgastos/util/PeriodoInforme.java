@@ -42,7 +42,7 @@ public final class PeriodoInforme {
             int anio = inicio.getYear() + paso;
             return new Periodo(LocalDate.of(anio, 1, 1), LocalDate.of(anio, 12, 31));
         }
-        if (esMesesCompletos(inicio, fin)) {
+        if (empiezaElDiaUno(inicio)) {
             long meses = ChronoUnit.MONTHS.between(YearMonth.from(inicio), YearMonth.from(fin)) + 1;
             YearMonth desde = YearMonth.from(inicio).plusMonths(paso * meses);
             return new Periodo(desde.atDay(1), desde.plusMonths(meses - 1).atEndOfMonth());
@@ -51,8 +51,12 @@ public final class PeriodoInforme {
         return new Periodo(inicio.plusDays(paso * dias), fin.plusDays(paso * dias));
     }
 
-    /** Empieza el día 1 y termina el último día de un mes (uno o varios meses completos). */
-    static boolean esMesesCompletos(LocalDate inicio, LocalDate fin) {
-        return inicio.getDayOfMonth() == 1 && fin.getDayOfMonth() == fin.lengthOfMonth();
+    /**
+     * Un periodo que empieza el día 1 se mueve por meses completos, aunque termine antes del fin de
+     * mes: «del 1 al 10 de diciembre» (el mes en curso hasta hoy) pasa a noviembre completo, no a los
+     * 10 días anteriores.
+     */
+    static boolean empiezaElDiaUno(LocalDate inicio) {
+        return inicio.getDayOfMonth() == 1;
     }
 }

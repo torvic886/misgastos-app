@@ -31,10 +31,16 @@ class PeriodoInformeTest {
     }
 
     @Test
+    void unRangoQueEmpiezaElDiaUnoPasaAlMesCompleto() {
+        // Mes en curso hasta hoy (como abre la pantalla): Anterior da noviembre completo
+        assertThat(mover("2026-12-01", "2026-12-10", -1)).isEqualTo(p("2026-11-01", "2026-11-30"));
+        assertThat(mover("2026-11-01", "2026-11-15", 1)).isEqualTo(p("2026-12-01", "2026-12-31"));
+    }
+
+    @Test
     void unRangoCualquieraSaltaSuMismoNumeroDeDias() {
-        // Mes en curso hasta hoy (10 días): pasa a los 10 días anteriores
-        assertThat(mover("2026-12-01", "2026-12-10", -1)).isEqualTo(p("2026-11-21", "2026-11-30"));
-        assertThat(mover("2026-11-01", "2026-11-15", 1)).isEqualTo(p("2026-11-16", "2026-11-30"));
+        assertThat(mover("2026-12-05", "2026-12-14", -1)).isEqualTo(p("2026-11-25", "2026-12-04"));
+        assertThat(mover("2026-11-16", "2026-11-30", 1)).isEqualTo(p("2026-12-01", "2026-12-15"));
     }
 
     @Test

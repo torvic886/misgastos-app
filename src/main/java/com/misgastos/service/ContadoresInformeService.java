@@ -25,6 +25,7 @@ import com.misgastos.service.diseno.ExcelEstilo.Rol;
 import com.misgastos.service.diseno.HojaExcel;
 import com.misgastos.service.diseno.PdfEstilo;
 import com.misgastos.service.diseno.PdfEstilo.Fila;
+import com.misgastos.service.diseno.Resumen;
 
 /**
  * Informes de máquinas: "Contadores por rango" y "Casino Victory Armenia". Solo
@@ -179,6 +180,9 @@ public class ContadoresInformeService {
 				return;
 			}
 
+			pdf.resumen("Se revisaron " + Resumen.cantidad(r.lecturas(), "lectura", "lecturas") + " de "
+					+ Resumen.cantidad(r.grupos().size(), "máquina", "máquinas") + ". La utilidad total fue "
+					+ peso(r.total()) + ".");
 			pdf.indicadores(new String[] { "Máquinas", Diseno.entero(r.grupos().size()) },
 					new String[] { "Lecturas", Diseno.entero(r.lecturas()) },
 					new String[] { "Utilidad total", peso(r.total()) });
@@ -211,17 +215,23 @@ public class ContadoresInformeService {
 					tabla.addCell(pdf.celda(textoTotal(f), der, tipo, colorSigno(f.total())));
 					zebra = !zebra;
 				}
-				// Total de la máquina, bajo la columna Total
+				// Subtotal de la máquina, bajo la columna Total
 				for (int i = 0; i < 7; i++) {
-					tabla.addCell(pdf.celda("", izq, Fila.TOTAL));
+					tabla.addCell(pdf.celda("", izq, Fila.SUBTOTAL));
 				}
-				tabla.addCell(pdf.celda("Total", der, Fila.TOTAL));
-				tabla.addCell(pdf.celda(peso(g.utilidad()), der, Fila.TOTAL, colorSigno(g.utilidad())));
+				tabla.addCell(pdf.celda("Subtotal", der, Fila.SUBTOTAL));
+				tabla.addCell(pdf.celda(peso(g.utilidad()), der, Fila.SUBTOTAL, colorSigno(g.utilidad())));
 
 				if (n < r.grupos().size()) {
 					separador(pdf, tabla);
 				}
 			}
+			// Total de todas las máquinas
+			for (int i = 0; i < 7; i++) {
+				tabla.addCell(pdf.celda("", izq, Fila.TOTAL));
+			}
+			tabla.addCell(pdf.celda("Total", der, Fila.TOTAL));
+			tabla.addCell(pdf.celda(peso(r.total()), der, Fila.TOTAL, colorSigno(r.total())));
 
 			pdf.agregar(tabla);
 		}
@@ -301,6 +311,8 @@ public class ContadoresInformeService {
 				return;
 			}
 
+			pdf.resumen(Resumen.cantidad(r.filas().size(), "máquina", "máquinas") + " con una utilidad neta de "
+					+ Diseno.moneda(r.total()) + ".");
 			pdf.indicadores(new String[] { "Máquinas", Diseno.entero(r.filas().size()) },
 					new String[] { "Total neto", Diseno.moneda(r.total()) });
 

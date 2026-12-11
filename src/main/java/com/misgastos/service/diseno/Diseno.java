@@ -30,29 +30,29 @@ public final class Diseno {
     public static final int[] FONDO_ENCABEZADO = {243, 244, 246}; // encabezados de tabla
     public static final int[] FONDO_ZEBRA = {249, 250, 251};      // filas alternas
     public static final int[] ACENTO = {55, 48, 163};             // color de acento
-    public static final int[] ACENTO_SUAVE = {238, 242, 255};     // grupos y destacados
     public static final int[] POSITIVO = {4, 120, 87};            // disminución del gasto
     public static final int[] NEGATIVO = {185, 28, 28};           // aumento del gasto
     public static final int[] BLANCO = {255, 255, 255};
 
-    // ---------- Marca de los informes exportados (DEC-023) ----------
+    // ---------- Marca de los informes exportados (DEC-023, paleta azul noche DEC-035) ----------
     // Solo los usan PdfEstilo, ExcelEstilo y HojaExcel; el recibo y el calendario
-    // siguen con la paleta de arriba.
+    // siguen con la paleta de arriba. Azul noche del menú lateral del programa e índigo de sus botones.
     public static final String LEMA = "Control de gastos y operación";
-    public static final int[] MEDIANOCHE = {15, 23, 42};          // franja del encabezado
-    public static final int[] MARCA = {73, 90, 255};              // azul de marca
-    public static final int[] CIAN = {10, 207, 254};              // curva del encabezado
-    public static final int[] AZUL_PROFUNDO = {30, 58, 138};      // encabezado de tabla y totales
-    public static final int[] TEXTO_LEMA = {203, 213, 225};       // lema sobre la franja
-    public static final int[] FONDO_ALTERNO = {241, 245, 255};    // filas alternas
-    public static final int[] FONDO_TOTAL = {224, 231, 255};      // filas de total
-    public static final int[] FONDO_INDICADOR = {238, 242, 255};  // tarjeta de cantidades
-    public static final int[] TEXTO_INDICADOR = {55, 48, 163};
-    public static final int[] VALOR_INDICADOR = {30, 27, 75};
-    public static final int[] FONDO_DINERO = {236, 253, 245};     // tarjeta de dinero
-    public static final int[] VERDE_DINERO = {5, 150, 105};
-    public static final int[] TEXTO_DINERO = {4, 120, 87};
-    public static final int[] VALOR_DINERO = {6, 78, 59};
+    public static final int[] MEDIANOCHE = {26, 34, 54};          // #1A2236: barra superior, títulos
+    public static final int[] MARCA = {79, 70, 229};              // #4F46E5: líneas, bordes y barras
+    public static final int[] AZUL_PROFUNDO = {26, 34, 54};       // encabezado de tabla y textos fuertes
+    public static final int[] TEXTO_LEMA = {203, 213, 225};       // texto claro sobre la barra
+    public static final int[] FONDO_SUAVE = {241, 245, 249};      // #F1F5F9: grupos y resumen
+    public static final int[] FONDO_ALTERNO = {248, 250, 252};    // filas alternas
+    public static final int[] FONDO_TOTAL = {226, 232, 240};      // filas de total
+    public static final int[] BORDE = {203, 213, 225};            // bordes de tarjetas y celdas
+    public static final int[] FONDO_INDICADOR = {248, 250, 252};  // tarjetas de indicadores
+    public static final int[] TEXTO_INDICADOR = {100, 116, 139};  // etiqueta del indicador
+    public static final int[] VALOR_INDICADOR = {26, 34, 54};     // valor del indicador
+    public static final int[] FONDO_DINERO = FONDO_INDICADOR;     // mismas tarjetas para dinero
+    public static final int[] TEXTO_DINERO = TEXTO_INDICADOR;
+    public static final int[] VALOR_DINERO = VALOR_INDICADOR;
+    public static final int[] ACENTO_SUAVE = FONDO_SUAVE;
     public static final int[] CERO = {148, 163, 184};             // "$0" en gris claro
 
     /** Un indicador es de dinero si su valor empieza con "$", "-$" o "+$". */
