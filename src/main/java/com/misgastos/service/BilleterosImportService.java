@@ -33,6 +33,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.misgastos.model.Billetero;
 import com.misgastos.repository.BilleteroRepository;
 import com.misgastos.service.diseno.Diseno;
+import com.misgastos.util.Formatos;
 
 /**
  * Importa el historial de billeteros desde un Excel de un mes (Fecha, Billeteros, Premios).
@@ -44,7 +45,7 @@ public class BilleterosImportService {
 
     private static final Logger log = LoggerFactory.getLogger(BilleterosImportService.class);
     private static final DateTimeFormatter DM = DateTimeFormatter.ofPattern("dd/MM");
-    private static final DateTimeFormatter DMY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final DateTimeFormatter DMY = Formatos.FECHA;
     private static final DateTimeFormatter[] FORMATOS = {
         DateTimeFormatter.ofPattern("d/M/yyyy"), DateTimeFormatter.ofPattern("yyyy-MM-dd")};
 

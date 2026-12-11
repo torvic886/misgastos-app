@@ -45,6 +45,7 @@ import java.util.List;
 import java.text.NumberFormat;
 import java.util.Locale;
 import lombok.extern.slf4j.Slf4j;
+import com.misgastos.util.Avisos;
 
 @Slf4j
 @Component
@@ -982,10 +983,6 @@ public class InformesController {
 	}
 
 	private void mostrarAlerta(String titulo, String mensaje, Alert.AlertType tipo) {
-		Alert alert = new Alert(tipo);
-		alert.setTitle(titulo);
-		alert.setHeaderText(null);
-		alert.setContentText(mensaje);
-		alert.showAndWait();
+		Avisos.mostrar(tipo, titulo, mensaje);
 	}
 }

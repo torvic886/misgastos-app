@@ -26,6 +26,7 @@ import javafx.scene.control.TableView;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+import com.misgastos.util.Formatos;
 
 /**
  * Pestaña «Reparto» de Turnos (mejora 8): cuántos turnos, domingos, festivos y horas lleva cada
@@ -35,7 +36,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class RepartoTurnosController {
 
-    private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final DateTimeFormatter FECHA = Formatos.FECHA;
     /** Más de 4 semanas sin domingo libre se marca en naranja. */
     private static final int SEMANAS_ALERTA = 4;
 

@@ -17,6 +17,7 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.Optional;
+import com.misgastos.util.Formatos;
 
 /** Modal "Editar un día": cambia las horas reales de una persona en un día (no cambia el turno). */
 @Slf4j
@@ -24,7 +25,7 @@ import java.util.Optional;
 public class ModalDiaController {
 
     private static final DateTimeFormatter FORMATO_HORA = DateTimeFormatter.ofPattern("H:mm");
-    private static final DateTimeFormatter FORMATO_FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final DateTimeFormatter FORMATO_FECHA = Formatos.FECHA;
 
     @FXML private Label lblDetalle;
     @FXML private TextField txtEntrada;

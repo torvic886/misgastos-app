@@ -28,6 +28,8 @@ import com.misgastos.util.SelectorFecha;
 
 import lombok.extern.slf4j.Slf4j;
 import javafx.beans.property.SimpleStringProperty;
+import com.misgastos.util.Formatos;
+import com.misgastos.util.Avisos;
 
 @Slf4j
 @Component
@@ -401,7 +403,7 @@ public class BuscarEditarGastosController {
         DatePicker dpFecha = new DatePicker();
         SelectorFecha.configurar(dpFecha);
         dpFecha.setValue(gasto.getFecha());
-        TextField txtHora = new TextField(gasto.getHora().format(DateTimeFormatter.ofPattern("HH:mm")));
+        TextField txtHora = new TextField(gasto.getHora().format(Formatos.HORA));
 
         ComboBox<Categoria> cmbCategoria = new ComboBox<>();
         cmbCategoria.getItems().setAll(categoriaService.listarCategorias());
@@ -480,7 +482,7 @@ public class BuscarEditarGastosController {
         dialog.setResultConverter(dialogButton -> {
             if (dialogButton == btnGuardar) {
                 try {
-                    LocalTime hora = LocalTime.parse(txtHora.getText(), DateTimeFormatter.ofPattern("HH:mm"));
+                    LocalTime hora = LocalTime.parse(txtHora.getText(), Formatos.HORA);
 
                     gastoService.actualizarGasto(
                         gasto.getId(),
@@ -532,10 +534,6 @@ public class BuscarEditarGastosController {
     }
 
     private void mostrarAlerta(String titulo, String mensaje, Alert.AlertType tipo) {
-        Alert alert = new Alert(tipo);
-        alert.setTitle(titulo);
-        alert.setHeaderText(null);
-        alert.setContentText(mensaje);
-        alert.showAndWait();
+        Avisos.mostrar(tipo, titulo, mensaje);
     }
 }

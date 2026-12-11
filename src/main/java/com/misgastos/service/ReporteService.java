@@ -21,6 +21,7 @@ import com.misgastos.service.diseno.HojaExcel;
 import com.misgastos.service.diseno.PdfEstilo;
 import com.misgastos.service.diseno.PdfEstilo.Fila;
 import com.misgastos.service.diseno.Resumen;
+import com.misgastos.util.Formatos;
 
 /**
  * Exportación de listados de gastos a Excel y PDF con el diseño común de la aplicación.
@@ -29,7 +30,7 @@ import com.misgastos.service.diseno.Resumen;
 @Service
 public class ReporteService {
 
-    private static final DateTimeFormatter HORA_MIN = DateTimeFormatter.ofPattern("HH:mm");
+    private static final DateTimeFormatter HORA_MIN = Formatos.HORA;
 
     @Autowired
     private GastoService gastoService;

@@ -22,7 +22,7 @@ Dependencias principales: Presupuestos, Clientes, Reportes, Seguridad. [Matriz d
 
 ## Pruebas y hallazgos
 
-Sin pruebas directas localizadas. [Inventario de pruebas](../08_PRUEBAS.md).
+Prueba directa: [ListaGastosPeriodoTest](../../../src/test/java/com/misgastos/controller/ListaGastosPeriodoTest.java) (periodo del historial, DEC-037). [Inventario de pruebas](../08_PRUEBAS.md).
 
 DT-011, DT-012. Confirmar clasificación entre catálogo y UI, importe ingresado y alcance de papelera. [Deuda](../09_DEUDA_TECNICA.md) · [Decisiones pendientes](../10_DECISIONES.md).
 

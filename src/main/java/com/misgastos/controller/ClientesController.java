@@ -65,6 +65,7 @@ import javafx.scene.control.TableCell;
 //import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import com.misgastos.util.Formatos;
 //import javafx.scene.input.MouseButton;
 
 /**
@@ -136,7 +137,7 @@ public class ClientesController {
 				c.getValue().getEtiqueta() == null ? "" : c.getValue().getEtiqueta()));
 		colCumple.setCellValueFactory(c -> new SimpleStringProperty(
 				c.getValue().getCumpleanos() == null ? ""
-						: c.getValue().getCumpleanos().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))));
+						: c.getValue().getCumpleanos().format(Formatos.FECHA)));
 	}
 
 	private void configurarOrdenYItems() {
@@ -273,7 +274,7 @@ public class ClientesController {
 		case 3: return c.getTelefono() == null ? "" : c.getTelefono();
 		case 4: return c.getEtiqueta() == null ? "" : c.getEtiqueta();
 		case 5: return c.getCumpleanos() == null ? ""
-				: c.getCumpleanos().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+				: c.getCumpleanos().format(Formatos.FECHA);
 		case 6: return n.bonos();
 		case 7: return n.parqueaderos();
 		default: return n.bingos();
@@ -455,7 +456,7 @@ public class ClientesController {
 		String subtitulo = "";
 		boolean usaConteos = indices.contains(6) || indices.contains(7) || indices.contains(8);
 		if (usaConteos && dpDesde.getValue() != null && dpHasta.getValue() != null) {
-			java.time.format.DateTimeFormatter fmt = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
+			java.time.format.DateTimeFormatter fmt = Formatos.FECHA;
 			subtitulo = "Del " + dpDesde.getValue().format(fmt) + " al " + dpHasta.getValue().format(fmt);
 		}
 

@@ -31,6 +31,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import com.misgastos.util.Formatos;
 
 /**
  * Importa lecturas de contadores desde un Excel con los títulos:
@@ -46,7 +47,7 @@ import java.util.regex.Pattern;
 public class ContadoresImportService {
 
     private static final Logger log = LoggerFactory.getLogger(ContadoresImportService.class);
-    private static final DateTimeFormatter DMY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final DateTimeFormatter DMY = Formatos.FECHA;
 
     @Autowired
     private MaquinaRepository maquinaRepository;

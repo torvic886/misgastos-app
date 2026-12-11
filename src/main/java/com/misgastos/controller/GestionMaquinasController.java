@@ -45,6 +45,8 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import com.misgastos.util.Formatos;
+import com.misgastos.util.Avisos;
 
 @Slf4j
 @Component
@@ -101,7 +103,7 @@ public class GestionMaquinasController {
     private FilteredList<Maquina> activasFiltradas;
     private FilteredList<Maquina> bajasFiltradas;
 
-    private final DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private final DateTimeFormatter dateFormatter = Formatos.FECHA;
     private final NumberFormat currencyFormat;
 
     public GestionMaquinasController() {
@@ -571,11 +573,7 @@ public class GestionMaquinasController {
     }
 
     private void mostrarError(String titulo, String mensaje) {
-        Alert alert = new Alert(Alert.AlertType.ERROR);
-        alert.setTitle(titulo);
-        alert.setHeaderText(null);
-        alert.setContentText(mensaje);
-        alert.showAndWait();
+        Avisos.mostrar(Alert.AlertType.ERROR, titulo, mensaje);
     }
     
     /** Clic derecho: actúa sobre todas las filas seleccionadas (Ctrl+clic, Shift+clic o Ctrl+A). */

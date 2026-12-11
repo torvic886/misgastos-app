@@ -143,7 +143,7 @@
 
 **Límites de capa y cohesión.** Clientes invoca repositorio; respaldo mezcla administración, UI y archivos; InformeService compone varios formatos. Coste de cambio y pruebas lentas o acopladas. [ClientesController:243](../../src/main/java/com/misgastos/controller/ClientesController.java#L243) · [RespaldoController:325](../../src/main/java/com/misgastos/controller/RespaldoController.java#L325) · [InformeService:683](../../src/main/java/com/misgastos/service/InformeService.java#L683) Clientes recarga todo el maestro después de editar. Informes vuelve a consultar para estadísticas y repite despacho por formato. Respaldo mezcla interacción y E/S. [ClientesController:849](../../src/main/java/com/misgastos/controller/ClientesController.java#L849) · [InformesController:619](../../src/main/java/com/misgastos/controller/InformesController.java#L619) · [InformeService:368](../../src/main/java/com/misgastos/service/InformeService.java#L368) · [RespaldoController:286](../../src/main/java/com/misgastos/controller/RespaldoController.java#L286)
 
-- **Verificación:** Mezcla de responsabilidades confirmada.
+- **Verificación:** Mezcla de responsabilidades confirmada. Desde 2026-12-11 hay pruebas de caracterización para mover responsabilidades sin cambiar resultados: `ClienteEdicionBorradoTest` (listar, borrar y editar clientes) e `InformePorCategoriaTest` (informe de texto por categoría).
 - **Impacto:** cambios que atraviesan UI, datos, archivo y pruebas.
 - **Propuesta:** Separar casos de uso concretos y consolidar un comparativo antes de generalizar.
 - **Aceptación:** Se preservan filtros, orden, totales, permisos y selección de pantalla.
@@ -163,7 +163,7 @@
 - **Pruebas sintéticas:** Conteo SQL, tiempo de UI y memoria; tildes, misma fecha, primer delta, reinicios y avisos.
 - **Dependencias:** DT-003/009/021/023/024.
 - **Decisión pendiente:** Sin decisión nueva; DEC-008 si cambia el esquema.
-- **Implementación:** abierta, sin evidencia de corrección.
+- **Implementación:** abierta, sin evidencia de corrección. Avance 2026-12-10: el historial de gastos ya no carga toda la historia, solo el periodo Desde–Hasta ([DEC-037](10_DECISIONES.md)); sin medición de tiempos todavía. Avance 2026-12-10: las lecturas de todas las máquinas salen de una sola consulta ([DEC-038](10_DECISIONES.md)); N+1 confirmado y corregido en ese recorrido (14 → 2 consultas con 7 máquinas sintéticas), con prueba de equivalencia.
 
 ### DT-011
 
@@ -195,7 +195,7 @@
 
 **Ciclo de vida JavaFX y arranque alterno.** Controladores singleton con estado y segundo main que omite launcher. Reutilización de estado o ruta de arranque incompleta, por verificar en ejecución. [MisGastosApplication:54](../../src/main/java/com/misgastos/MisGastosApplication.java#L54) · [MisGastosApplication:209](../../src/main/java/com/misgastos/MisGastosApplication.java#L209) · [RegistroGastoController:69](../../src/main/java/com/misgastos/controller/RegistroGastoController.java#L69) Login y dashboard cargan escenas recíprocamente con beans Spring; modal semanal también es componente con estado. No se constató un ciclo de inyección entre servicios revisados. [LoginController:526](../../src/main/java/com/misgastos/controller/LoginController.java#L526) · [DashboardController:786](../../src/main/java/com/misgastos/controller/DashboardController.java#L786) · [ModalSemanaController:57](../../src/main/java/com/misgastos/controller/ModalSemanaController.java#L57)
 
-- **Verificación:** Acoplamiento confirmado; efectos de estado pendientes.
+- **Verificación:** Acoplamiento confirmado; efectos de estado pendientes. Revisión 2026-12-11: el empaquetado usa `MisGastosLauncher` (pom). El `main` de `MisGastosApplication` abre la `misgastos.db` de la carpeta del proyecto, mientras que el launcher siempre usa `~/MisGastos/misgastos.db`, también en modo dev. Redirigirlo haría que un arranque desde el IDE abriera y migrara la base real, así que no se cambió; requiere decidir qué base usa el desarrollo.
 - **Impacto:** estado reutilizado o arranque sin preparación.
 - **Propuesta:** Reutilizar carga FXML y verificar estado reiniciado al abrir; documentar launcher oficial.
 - **Aceptación:** Al reabrir no quedan datos o permisos de una instancia anterior.
@@ -299,7 +299,7 @@
 
 **Atomicidad de la edición de lecturas.** El diálogo llama editar y editarDenominacion consecutivamente; una puede confirmar antes de que falle la otra. [ContadoresController:785](../../src/main/java/com/misgastos/controller/ContadoresController.java#L785) · [LecturaService:21](../../src/main/java/com/misgastos/service/LecturaService.java#L21) · [LecturaService:343](../../src/main/java/com/misgastos/service/LecturaService.java#L343)
 
-- **Verificación:** Límite transaccional confirmado; fallo parcial no reproducido.
+- **Verificación:** Límite transaccional confirmado; fallo parcial no reproducido. Desde 2026-12-11, `LecturaServiceEdicionTest` fija lo que cada método hace por separado (validaciones, copia del periodo 3 y auditoría), como red antes de unirlos.
 - **Impacto:** edición parcial y diferencias de valorización.
 - **Propuesta:** Para una edición indivisible, exponer un caso de uso con una transacción.
 - **Aceptación:** Fallo en el segundo paso revierte ambos cambios y conserva coherencia de copia y auditoría.
@@ -319,7 +319,7 @@
 - **Pruebas sintéticas:** Destino bloqueado, escritura fallida, reintento y salida válida.
 - **Dependencias:** DT-009/012.
 - **Decisión pendiente:** Sin decisión funcional.
-- **Implementación:** abierta, corrección parcial 2026-12-08 ([TASK-026](11_PLAN_MEJORAS.md#task-026)). Las cinco rutas cierran ante fallo; falta prueba de fallo en servicios y cierre de `ExcelEstilo` antes de `guardar`.
+- **Implementación:** abierta, corrección parcial 2026-12-08 ([TASK-026](11_PLAN_MEJORAS.md#task-026)). Las cinco rutas cierran ante fallo; falta prueba de fallo en servicios y cierre de `ExcelEstilo` antes de `guardar`. Revisión 2026-12-11: `guardar` ya cierra el libro aunque falle la escritura (`ExcelEstiloTest`). Si el error ocurre antes de `guardar`, el libro solo ocupa memoria, sin archivo abierto, y lo libera el recolector. Cerrarlo dos veces con POI no está comprobado, así que no se cambió; se propone cerrar este punto sin cambio de código, pendiente de aprobación.
 
 ### DT-023
 

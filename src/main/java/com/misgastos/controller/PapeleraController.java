@@ -22,6 +22,8 @@ import javafx.scene.control.Label;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import com.misgastos.util.Formatos;
+import com.misgastos.util.Avisos;
 
 /**
  * Papelera de gastos: lista los gastos eliminados y permite restaurarlos
@@ -31,8 +33,8 @@ import javafx.scene.control.TableView;
 @Component
 public class PapeleraController {
 
-    private static final DateTimeFormatter FECHA_HORA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
-    private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm");
+    private static final DateTimeFormatter FECHA_HORA = Formatos.FECHA_HORA;
+    private static final DateTimeFormatter HORA = Formatos.HORA;
 
     @FXML private TableView<Gasto> tablaPapelera;
     @FXML private TableColumn<Gasto, String> colEliminado;
@@ -148,11 +150,6 @@ public class PapeleraController {
     }
 
     private boolean confirmar(String titulo, String mensaje) {
-        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
-        alert.setTitle(titulo);
-        alert.setHeaderText(null);
-        alert.setContentText(mensaje);
-        Optional<ButtonType> respuesta = alert.showAndWait();
-        return respuesta.isPresent() && respuesta.get() == ButtonType.OK;
+        return Avisos.confirmar(titulo, mensaje);
     }
 }

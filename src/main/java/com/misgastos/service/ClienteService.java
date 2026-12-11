@@ -9,7 +9,6 @@ import org.slf4j.Logger;
 import java.time.LocalDate;
 import java.util.List;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,14 +29,17 @@ public class ClienteService {
 
     private static final Logger log = LoggerFactory.getLogger(ClienteService.class);
 
-    @Autowired
-    private ClienteRepository clienteRepository;
+    private final ClienteRepository clienteRepository;
 
-    @Autowired
-    private AuditoriaService auditoriaService;
+    private final AuditoriaService auditoriaService;
 
     @PersistenceContext
     private EntityManager entityManager;
+
+    public ClienteService(ClienteRepository clienteRepository, AuditoriaService auditoriaService) {
+        this.clienteRepository = clienteRepository;
+        this.auditoriaService = auditoriaService;
+    }
 
     /** Resultado de editar: el cliente guardado y cuántos gastos se corrigieron. */
     public record ResultadoEdicion(Cliente cliente, int gastosCorregidos) {

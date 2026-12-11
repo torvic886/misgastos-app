@@ -44,6 +44,7 @@ import java.util.Optional;
 import javafx.scene.control.SelectionMode;
 import java.util.function.Function;
 import com.misgastos.util.CopiarTabla;
+import com.misgastos.util.Formatos;
 
 @Slf4j
 @Component
@@ -129,7 +130,7 @@ public class ContadoresController {
 
 	private final DecimalFormat miles;
 	private final DecimalFormat pesos;
-	private final DateTimeFormatter formatoFecha = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+	private final DateTimeFormatter formatoFecha = Formatos.FECHA;
 
 	/** Títulos de la fila de encabezado entre máquinas (todas las columnas). */
 	private static final Set<String> TITULOS = Set.of("Fecha", "Den", "Máquina", "Periodo", "Contador_In",

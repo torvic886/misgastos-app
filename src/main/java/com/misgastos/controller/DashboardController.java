@@ -41,6 +41,7 @@ import org.springframework.stereotype.Component;
 
 import java.io.InputStream;
 import java.util.Optional;
+import com.misgastos.util.Formatos;
 
 @Slf4j
 @Component
@@ -154,7 +155,7 @@ public class DashboardController {
         boolean fuerte = false;
         try {
             com.misgastos.licencia.LicenciaService.Resultado r = new com.misgastos.licencia.LicenciaService().evaluar();
-            java.time.format.DateTimeFormatter f = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
+            java.time.format.DateTimeFormatter f = Formatos.FECHA;
             if (com.misgastos.licencia.ModoSoloConsulta.activo()) {
                 texto = "Modo solo consulta: activa tu licencia en Respaldo para guardar cambios";
                 fuerte = true;

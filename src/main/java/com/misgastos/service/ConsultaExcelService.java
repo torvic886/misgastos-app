@@ -29,6 +29,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Date;
 import java.util.List;
+import com.misgastos.util.Formatos;
 
 /**
  * Exporta a Excel el resultado de la pantalla "Consulta de totales".
@@ -47,7 +48,7 @@ public class ConsultaExcelService {
     private static final String FORMATO_MONEDA = "\"$\" #,##0.00";
     private static final String FORMATO_PORCENTAJE = "0.0%";
     private static final String FORMATO_FECHA = "dd/mm/yyyy";
-    private static final DateTimeFormatter GENERADO = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+    private static final DateTimeFormatter GENERADO = Formatos.FECHA_HORA;
 
     public void exportar(Resultado r, String descripcionFiltros, String tituloDesglose, Path destino)
             throws IOException {

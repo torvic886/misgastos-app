@@ -26,11 +26,12 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import com.misgastos.util.Formatos;
 
 /** Vista previa de la importación: una fila por celda nueva, que cambia o rechazada; nada se guarda aquí. */
 public final class ImportarTurnosDialogo {
 
-    private static final DateTimeFormatter DIA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final DateTimeFormatter DIA = Formatos.FECHA;
 
     public record Seleccion(Set<String> marcadas, boolean proteger) {
     }

@@ -19,11 +19,12 @@ import org.springframework.stereotype.Component;
 import java.io.File;
 import java.text.NumberFormat;
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import javafx.scene.control.SelectionMode;
 import java.util.List;
 import java.util.Locale;
 import lombok.extern.slf4j.Slf4j;
+import com.misgastos.util.Formatos;
+import com.misgastos.util.Avisos;
 
 @Slf4j
 @Component
@@ -123,8 +124,8 @@ public class ReportesBilleterosController {
         actualizarTotales(datos, false);
 
         lblRangoFechas.setText(String.format("Reporte Mensual: %s - %s",
-            inicio.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")),
-            fin.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))));
+            inicio.format(Formatos.FECHA),
+            fin.format(Formatos.FECHA)));
     }
 
     @FXML
@@ -141,8 +142,8 @@ public class ReportesBilleterosController {
         actualizarTotales(datos, true);
 
         lblRangoFechas.setText(String.format("Reporte Diario: %s - %s",
-            inicio.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")),
-            fin.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))));
+            inicio.format(Formatos.FECHA),
+            fin.format(Formatos.FECHA)));
     }
 
     @FXML
@@ -309,19 +310,11 @@ public class ReportesBilleterosController {
     }
 
     private void mostrarExito(String mensaje) {
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle("Éxito");
-        alert.setHeaderText(null);
-        alert.setContentText(mensaje);
-        alert.showAndWait();
+        Avisos.mostrar(Alert.AlertType.INFORMATION, "Éxito", mensaje);
     }
 
     private void mostrarAdvertencia(String mensaje) {
-        Alert alert = new Alert(Alert.AlertType.WARNING);
-        alert.setTitle("Validación");
-        alert.setHeaderText(null);
-        alert.setContentText(mensaje);
-        alert.showAndWait();
+        Avisos.mostrar(Alert.AlertType.WARNING, "Validación", mensaje);
     }
 
     private void mostrarError(String mensaje, Exception e) {

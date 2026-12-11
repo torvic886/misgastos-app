@@ -46,6 +46,7 @@ import com.misgastos.repository.BilleteroRepository;
 import com.misgastos.repository.GastoRepository;
 
 import lombok.extern.slf4j.Slf4j;
+import com.misgastos.util.Formatos;
 
 @Slf4j
 @Service
@@ -58,7 +59,7 @@ public class ReporteBilleteroService {
     private GastoRepository gastoRepository;
     
     private final DecimalFormat moneyFormat;
-    private final DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private final DateTimeFormatter dateFormatter = Formatos.FECHA;
     
     public ReporteBilleteroService() {
         DecimalFormatSymbols symbols = new DecimalFormatSymbols(new Locale("es", "CO"));

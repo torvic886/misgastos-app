@@ -442,6 +442,8 @@ Hecho: [V18](../../src/main/resources/db/migraciones/V18.sql) con seis columnas 
 
 **Acotar rangos y agrupar consultas de reportes.** P2 · esfuerzo alto · riesgo medio · Pendiente de dependencias y aprobación aplicable.
 
+- **Avance 2026-12-10:** agrupada la carga de lecturas de todas las máquinas y del informe Casino en una consulta, con equivalencia probada ([DEC-038](10_DECISIONES.md)). Sigue abierta: falta acotar el rango (hoy se leen todas las lecturas válidas para conservar la lectura previa) y revisar ReporteBilleteroService y ConsultaTotalesService.
+
 - **Objetivo y cambio:** Medir SQL y planes; cargar rango y lectura válida previa, agrupar importes por fecha y preservar semántica activa y orden de acumulación.
 - **Deuda y módulos:** [DT-010](09_DEUDA_TECNICA.md#dt-010). Contadores y reportes.
 - **Archivos y métodos:** [LecturaService:235](../../src/main/java/com/misgastos/service/LecturaService.java#L235) · [LecturaService:272](../../src/main/java/com/misgastos/service/LecturaService.java#L272) · [ReporteBilleteroService:195](../../src/main/java/com/misgastos/service/ReporteBilleteroService.java#L195) · [ConsultaTotalesService:113](../../src/main/java/com/misgastos/service/ConsultaTotalesService.java#L113).

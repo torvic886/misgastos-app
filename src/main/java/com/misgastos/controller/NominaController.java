@@ -41,6 +41,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import com.misgastos.util.Formatos;
+import com.misgastos.util.Avisos;
 
 /**
  * Pantalla Nómina (solo Administrador general). Por ahora solo la pestaña
@@ -99,7 +101,7 @@ public class NominaController {
 	 */
 	private final Map<String, LocalDate> vigenteDesde = new HashMap<>();
 	private LocalDate hoy = LocalDate.now();
-	private final DateTimeFormatter formatoFecha = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+	private final DateTimeFormatter formatoFecha = Formatos.FECHA;
 
 	@FXML
 	public void initialize() {
@@ -329,9 +331,6 @@ public class NominaController {
 	}
 
 	private void mostrarError(String titulo, String mensaje) {
-		Alert alert = new Alert(Alert.AlertType.ERROR, mensaje == null ? "Error inesperado" : mensaje);
-		alert.setTitle(titulo);
-		alert.setHeaderText(null);
-		alert.showAndWait();
+		Avisos.mostrar(Alert.AlertType.ERROR, titulo, mensaje == null ? "Error inesperado" : mensaje);
 	}
 }

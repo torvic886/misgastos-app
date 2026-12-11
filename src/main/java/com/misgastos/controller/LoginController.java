@@ -43,6 +43,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.shape.SVGPath;
 import lombok.extern.slf4j.Slf4j;
+import com.misgastos.util.Formatos;
 
 
 @Slf4j
@@ -448,7 +449,7 @@ public class LoginController implements Initializable {
     /** Días en que, además, sale una ventana emergente. */
     private static final java.util.Set<Long> DIAS_VENTANA_PRUEBA = java.util.Set.of(15L, 7L, 3L, 1L, 0L);
     private static final java.time.format.DateTimeFormatter FECHA_AVISO =
-        java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
+        Formatos.FECHA;
     
     
 

@@ -35,6 +35,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.ToIntFunction;
+import com.misgastos.util.Formatos;
 
 /** Pestaña "Horas por quincena" de Nómina: la tabla del papel (RN, HED, HEN, HDF, HFN y Observaciones). */
 @Slf4j
@@ -76,7 +77,7 @@ public class HorasQuincenaController {
     private final ObservableList<FilaHoras> filas = FXCollections.observableArrayList();
     private Map<Long, Resumen> resumenes = new HashMap<>();
     private final DecimalFormat formatoHoras = new DecimalFormat("0.##", DecimalFormatSymbols.getInstance(ES));
-    private final DateTimeFormatter formatoFecha = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private final DateTimeFormatter formatoFecha = Formatos.FECHA;
 
     {
         formatoHoras.setRoundingMode(RoundingMode.HALF_UP);

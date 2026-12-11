@@ -15,7 +15,9 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @Transactional
@@ -233,9 +235,14 @@ public class LecturaService {
 	 */
 	@Transactional(readOnly = true)
 	public List<FilaContador> filas(Long maquinaId, LocalDate desde, LocalDate hasta) {
+		// Todas las máquinas: las lecturas válidas salen de una sola consulta en vez de
+		// una por máquina; el cálculo de cada máquina es el mismo (DEC-038)
+		Map<Long, List<Lectura>> porMaquina = maquinaId == null ? validasPorMaquina() : null;
 		List<FilaContador> resultado = new ArrayList<>();
 		for (Maquina m : maquinas(maquinaId)) {
-			for (FilaContador f : calcular(m)) {
+			List<Lectura> validas = porMaquina == null ? validas(m.getId())
+					: porMaquina.getOrDefault(m.getId(), List.of());
+			for (FilaContador f : calcular(validas)) {
 				if (dentro(f.lectura().getFecha(), desde, hasta)) {
 					resultado.add(f);
 				}
@@ -249,8 +256,42 @@ public class LecturaService {
 	 */
 	@Transactional(readOnly = true)
 	public BigDecimal utilidad(Maquina m, LocalDate desde, LocalDate hasta) {
+		return utilidad(validas(m.getId()), desde, hasta);
+	}
+
+	/** true si la máquina tiene al menos una lectura válida en el rango. */
+	@Transactional(readOnly = true)
+	public boolean tieneLecturas(Maquina m, LocalDate desde, LocalDate hasta) {
+		return tieneLecturas(validas(m.getId()), desde, hasta);
+	}
+
+	/** Lo que el informe Casino necesita de cada máquina en el rango. */
+	public record UtilidadMaquina(boolean tieneLecturas, BigDecimal utilidad) {
+	}
+
+	private static final UtilidadMaquina SIN_LECTURAS = new UtilidadMaquina(false, BigDecimal.ZERO);
+
+	/**
+	 * Igual que {@link #tieneLecturas} y {@link #utilidad} para cada máquina, pero con
+	 * una sola consulta para todas (DEC-038). Una máquina sin lecturas válidas no tiene
+	 * entrada: usar {@link #utilidadDe}.
+	 */
+	@Transactional(readOnly = true)
+	public Map<Long, UtilidadMaquina> utilidadesPorMaquina(LocalDate desde, LocalDate hasta) {
+		Map<Long, UtilidadMaquina> resultado = new HashMap<>();
+		validasPorMaquina().forEach((id, validas) -> resultado.put(id,
+				new UtilidadMaquina(tieneLecturas(validas, desde, hasta), utilidad(validas, desde, hasta))));
+		return resultado;
+	}
+
+	/** La utilidad de la máquina en el mapa de {@link #utilidadesPorMaquina}; sin lecturas: cero. */
+	public static UtilidadMaquina utilidadDe(Map<Long, UtilidadMaquina> utilidades, Maquina m) {
+		return utilidades.getOrDefault(m.getId(), SIN_LECTURAS);
+	}
+
+	private BigDecimal utilidad(List<Lectura> validas, LocalDate desde, LocalDate hasta) {
 		BigDecimal suma = BigDecimal.ZERO;
-		for (FilaContador f : calcular(m)) {
+		for (FilaContador f : calcular(validas)) {
 			if (f.total() != null && dentro(f.lectura().getFecha(), desde, hasta)) {
 				suma = suma.add(f.total());
 			}
@@ -258,10 +299,8 @@ public class LecturaService {
 		return suma;
 	}
 
-	/** true si la máquina tiene al menos una lectura válida en el rango. */
-	@Transactional(readOnly = true)
-	public boolean tieneLecturas(Maquina m, LocalDate desde, LocalDate hasta) {
-		return validas(m.getId()).stream().anyMatch(l -> dentro(l.getFecha(), desde, hasta));
+	private boolean tieneLecturas(List<Lectura> validas, LocalDate desde, LocalDate hasta) {
+		return validas.stream().anyMatch(l -> dentro(l.getFecha(), desde, hasta));
 	}
 
 	@Transactional(readOnly = true)
@@ -269,10 +308,11 @@ public class LecturaService {
 		return lecturaRepository.findByMaquinaIdOrderByFechaAscIdAsc(maquinaId);
 	}
 
-	private List<FilaContador> calcular(Maquina m) {
+	/** validas: las lecturas válidas de una máquina, por fecha y luego por ID. */
+	private List<FilaContador> calcular(List<Lectura> validas) {
 		List<FilaContador> filas = new ArrayList<>();
 		Lectura ant = null;
-		for (Lectura l : validas(m.getId())) {
+		for (Lectura l : validas) {
 			BigDecimal dif = pesos(l.getContadorIn() - l.getContadorOut() - l.getContadorPrem(), l);
 			BigDecimal total = null;
 			// La primera lectura es solo el punto de partida: no lleva Total.
@@ -379,6 +419,19 @@ public class LecturaService {
 
 	private List<Lectura> validas(Long maquinaId) {
 		return lecturaRepository.findByMaquinaIdAndAnuladaFalseOrderByFechaAscIdAsc(maquinaId);
+	}
+
+	/**
+	 * Las mismas listas que {@link #validas} para cada máquina, con una sola consulta:
+	 * la consulta viene ordenada por máquina, fecha e ID, así que cada lista conserva
+	 * el orden por fecha y luego por ID.
+	 */
+	private Map<Long, List<Lectura>> validasPorMaquina() {
+		Map<Long, List<Lectura>> porMaquina = new HashMap<>();
+		for (Lectura l : lecturaRepository.validasDeTodasLasMaquinas()) {
+			porMaquina.computeIfAbsent(l.getMaquina().getId(), id -> new ArrayList<>()).add(l);
+		}
+		return porMaquina;
 	}
 
 	private Lectura ultimaValida(Long maquinaId) {

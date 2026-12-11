@@ -31,6 +31,7 @@ import java.io.FileOutputStream;
 import java.math.BigDecimal;
 import java.text.NumberFormat;
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -119,6 +120,9 @@ public class ListaGastosController {
         configurarTabla();
         configurarFechasPorDefecto();
         cargarGastos();
+        // La tabla muestra solo el periodo Desde–Hasta: al cambiar una fecha se recarga (DEC-037)
+        dpFechaInicio.valueProperty().addListener((obs, antes, ahora) -> alCambiarPeriodo());
+        dpFechaFin.valueProperty().addListener((obs, antes, ahora) -> alCambiarPeriodo());
     }
 
     private void configurarFechasPorDefecto() {
@@ -127,6 +131,45 @@ public class ListaGastosController {
         SelectorFecha.configurar(dpFechaFin);
         dpFechaInicio.setValue(hoy.withDayOfMonth(1)); // Primer día del mes actual
         dpFechaFin.setValue(hoy);
+    }
+
+    /**
+     * Revisa el periodo elegido. Devuelve null si es válido o el mensaje que se muestra
+     * al usuario si falta una fecha o Desde es posterior a Hasta.
+     */
+    static String errorPeriodo(LocalDate inicio, LocalDate fin) {
+        if (inicio == null || fin == null) {
+            return "Por favor seleccione ambas fechas";
+        }
+        if (inicio.isAfter(fin)) {
+            return "La fecha de inicio debe ser anterior a la fecha fin";
+        }
+        return null;
+    }
+
+    private void alCambiarPeriodo() {
+        String error = errorPeriodo(dpFechaInicio.getValue(), dpFechaFin.getValue());
+        if (error != null) {
+            log.debug("Periodo del historial no válido; la tabla se deja como estaba");
+            mostrarAlerta("Validación", error, Alert.AlertType.WARNING);
+            return;
+        }
+        recargarConservandoFiltros();
+    }
+
+    /**
+     * Gastos del periodo Desde–Hasta, en el mismo orden que antes (por ID).
+     * Con un periodo no válido devuelve los que ya se muestran.
+     */
+    private List<Gasto> gastosDelPeriodo() {
+        LocalDate inicio = dpFechaInicio.getValue();
+        LocalDate fin = dpFechaFin.getValue();
+        if (errorPeriodo(inicio, fin) != null) {
+            return listaGastos == null ? List.of() : new ArrayList<>(listaGastos);
+        }
+        List<Gasto> gastos = new ArrayList<>(gastoService.listarPorPeriodo(inicio, fin));
+        gastos.sort(Comparator.comparing(Gasto::getId));
+        return gastos;
     }
 
     /**
@@ -253,7 +296,7 @@ public class ListaGastosController {
     }
 
     private void cargarGastos() {
-        List<Gasto> gastos = gastoService.listarTodos();
+        List<Gasto> gastos = gastosDelPeriodo();
         listaGastos = FXCollections.observableArrayList(gastos);
         filtro.setDatos(gastos);
 
@@ -265,7 +308,7 @@ public class ListaGastosController {
      * y los filtros de columna que estén activos.
      */
     private void recargarConservandoFiltros() {
-        List<Gasto> gastos = gastoService.listarTodos();
+        List<Gasto> gastos = gastosDelPeriodo();
         listaGastos = FXCollections.observableArrayList(gastos);
 
         String busqueda = txtBuscar.getText() == null ? "" : txtBuscar.getText().toLowerCase();
@@ -365,13 +408,9 @@ public class ListaGastosController {
         LocalDate fechaInicio = dpFechaInicio.getValue();
         LocalDate fechaFin = dpFechaFin.getValue();
 
-        if (fechaInicio == null || fechaFin == null) {
-            mostrarAlerta("Validación", "Por favor seleccione ambas fechas", Alert.AlertType.WARNING);
-            return;
-        }
-
-        if (fechaInicio.isAfter(fechaFin)) {
-            mostrarAlerta("Validación", "La fecha de inicio debe ser anterior a la fecha fin", Alert.AlertType.WARNING);
+        String error = errorPeriodo(fechaInicio, fechaFin);
+        if (error != null) {
+            mostrarAlerta("Validación", error, Alert.AlertType.WARNING);
             return;
         }
 

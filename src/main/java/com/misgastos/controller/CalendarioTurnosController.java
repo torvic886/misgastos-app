@@ -66,6 +66,8 @@ import com.misgastos.service.TurnosExportService;
 import javafx.stage.FileChooser;
 import java.io.File;
 import java.util.stream.Collectors;
+import com.misgastos.util.Formatos;
+import com.misgastos.util.Avisos;
 
 /** Calendario mensual de turnos (solo lectura). Es la pestaña "Calendario" de la pantalla Turnos. */
 @Slf4j
@@ -275,10 +277,7 @@ public class CalendarioTurnosController {
     }
 
     private void avisoExportacion(Alert.AlertType tipo, String titulo, String mensaje) {
-        Alert alert = new Alert(tipo, mensaje);
-        alert.setTitle(titulo);
-        alert.setHeaderText(null);
-        alert.showAndWait();
+        Avisos.mostrar(tipo, titulo, mensaje);
     }
     
     /**
@@ -861,7 +860,7 @@ public class CalendarioTurnosController {
                 return;
             }
 
-            var formato = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
+            var formato = Formatos.FECHA;
             Alert confirmar = new Alert(Alert.AlertType.CONFIRMATION,
                     "Del " + desde.format(formato) + " al " + hasta.format(formato) + " (" + turno + ")\n\n"
                             + "Se borrarán " + conteo.turnos() + " turno(s) y " + conteo.descansos()

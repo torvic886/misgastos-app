@@ -47,6 +47,8 @@ import com.misgastos.service.ConsultaExcelService;
 import java.io.File;
 import java.nio.file.Path;
 import lombok.extern.slf4j.Slf4j;
+import com.misgastos.util.Formatos;
+import com.misgastos.util.Avisos;
 
 /**
  * Pantalla "Consulta de totales": el usuario elige filtros (periodo, categoría,
@@ -59,7 +61,7 @@ import lombok.extern.slf4j.Slf4j;
 public class ConsultaTotalesController {
 
     private static final Locale CO = Locale.forLanguageTag("es-CO");
-    private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final DateTimeFormatter FECHA = Formatos.FECHA;
 
     private static final String PERIODO_HOY = "Hoy";
     private static final String PERIODO_SEMANA = "Esta semana";
@@ -602,10 +604,6 @@ public class ConsultaTotalesController {
     }
 
     private void mostrarAlerta(String titulo, String mensaje) {
-        Alert alert = new Alert(Alert.AlertType.ERROR);
-        alert.setTitle(titulo);
-        alert.setHeaderText(null);
-        alert.setContentText(mensaje);
-        alert.showAndWait();
+        Avisos.mostrar(Alert.AlertType.ERROR, titulo, mensaje);
     }
 }

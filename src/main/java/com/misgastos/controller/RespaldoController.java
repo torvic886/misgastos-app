@@ -47,6 +47,7 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
+import com.misgastos.util.Formatos;
 
 /**
  * Pantalla "Respaldo de datos": abrir la carpeta de datos, exportar una copia
@@ -63,7 +64,7 @@ public class RespaldoController {
 
 	private static final Locale CO = Locale.forLanguageTag("es-CO");
 	private static final DateTimeFormatter FECHA_ARCHIVO = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss");
-	private static final DateTimeFormatter FECHA_PANTALLA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+	private static final DateTimeFormatter FECHA_PANTALLA = Formatos.FECHA_HORA;
 
 	@FXML
 	private Label lblCarpeta;
@@ -134,7 +135,7 @@ private ContadoresExportService contadoresExportService;
 			String texto;
 			String color = "-text-label";
 			String fin = r.vence() == null ? ""
-					: " (hasta el " + r.vence().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ")";
+					: " (hasta el " + r.vence().format(Formatos.FECHA) + ")";
 			if (r.estado() == LicenciaService.Estado.LICENCIADA) {
 				texto = (dias == 0 ? "Licencia: vence hoy" : "Licencia: vence en " + dias + " día(s)") + fin;
 			} else if (r.estado() == LicenciaService.Estado.PRUEBA) {
@@ -638,7 +639,7 @@ private ContadoresExportService contadoresExportService;
     }
 
     private String textoVista(ContadoresImportService.VistaPrevia v, int anio, int mes) {
-            DateTimeFormatter f = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+            DateTimeFormatter f = Formatos.FECHA;
             StringBuilder sb = new StringBuilder();
             sb.append(MESES[mes - 1]).append(" ").append(anio).append(":\n");
             for (int p = 1; p <= 3; p++) {

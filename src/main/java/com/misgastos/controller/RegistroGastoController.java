@@ -66,6 +66,8 @@ import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import com.misgastos.service.UsuarioService;
 import com.misgastos.service.PresupuestoService;
+import com.misgastos.util.Formatos;
+import com.misgastos.util.Avisos;
 
 @Slf4j
 @Component
@@ -1046,11 +1048,7 @@ public class RegistroGastoController {
     }
 
     private void mostrarAlerta(String titulo, String mensaje, Alert.AlertType tipo) {
-        Alert alert = new Alert(tipo);
-        alert.setTitle(titulo);
-        alert.setHeaderText(null);
-        alert.setContentText(mensaje);
-        alert.showAndWait();
+        Avisos.mostrar(tipo, titulo, mensaje);
     }
 
     private String obtenerProductoSeleccionado() {
@@ -1456,7 +1454,7 @@ public class RegistroGastoController {
     
     // ==================== FILTRO DE FECHAS ====================
     private static final java.time.format.DateTimeFormatter FMT_AVISO =
-        java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
+        Formatos.FECHA;
 
     /** Último día del mes anterior a hoy (hoy 01/11 -> 31/10). */
     private LocalDate fechaCierreMesAnterior() {

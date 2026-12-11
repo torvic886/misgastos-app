@@ -5,12 +5,13 @@ import jakarta.persistence.Converter;
 
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import com.misgastos.util.Formatos;
 
 /** Horas de turnos como texto HH:mm (08:30), igual que la migración V12. No es autoApply: solo donde se pida. */
 @Converter
 public class HoraCortaConverter implements AttributeConverter<LocalTime, String> {
 
-    private static final DateTimeFormatter FORMATO = DateTimeFormatter.ofPattern("HH:mm");
+    private static final DateTimeFormatter FORMATO = Formatos.HORA;
 
     @Override
     public String convertToDatabaseColumn(LocalTime hora) {

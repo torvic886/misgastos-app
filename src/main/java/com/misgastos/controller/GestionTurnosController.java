@@ -54,6 +54,8 @@ import org.springframework.stereotype.Component;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Optional;
+import com.misgastos.util.Formatos;
+import com.misgastos.util.Avisos;
 
 /** Pantalla Turnos. Por ahora solo la pestaña Empleados. */
 @Slf4j
@@ -128,8 +130,8 @@ public class GestionTurnosController {
     private final ObservableList<Festivo> festivos = FXCollections.observableArrayList();
     private final ObservableList<Novedad> novedades = FXCollections.observableArrayList();
     private YearMonth mesNovedades = YearMonth.now();
-    private final DateTimeFormatter formatoFecha = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-    private final DateTimeFormatter formatoHora = DateTimeFormatter.ofPattern("HH:mm");
+    private final DateTimeFormatter formatoFecha = Formatos.FECHA;
+    private final DateTimeFormatter formatoHora = Formatos.HORA;
     
     @FXML
     public void initialize() {
@@ -694,10 +696,7 @@ colTurDomingo.setCellValueFactory(c ->
     }
 
     private void mostrarError(String titulo, String mensaje) {
-        Alert alert = new Alert(Alert.AlertType.ERROR, mensaje == null ? "Error inesperado" : mensaje);
-        alert.setTitle(titulo);
-        alert.setHeaderText(null);
-        alert.showAndWait();
+        Avisos.mostrar(Alert.AlertType.ERROR, titulo, mensaje == null ? "Error inesperado" : mensaje);
     }
     
 

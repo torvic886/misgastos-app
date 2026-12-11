@@ -18,6 +18,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
+import com.misgastos.util.Formatos;
 
 /**
  * Incapacidades, permisos, vacaciones, faltas, cambios de turno y notas.
@@ -29,7 +30,7 @@ public class NovedadService {
 
     private static final Logger log = LoggerFactory.getLogger(NovedadService.class);
     private static final int MAX_MOTIVO = 300;
-    private static final DateTimeFormatter FORMATO = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final DateTimeFormatter FORMATO = Formatos.FECHA;
 
     @Autowired
     private NovedadRepository novedadRepository;

@@ -35,6 +35,7 @@ import javafx.scene.control.TextField;
 import java.text.NumberFormat;
 import java.util.Locale;
 import javafx.beans.property.SimpleDoubleProperty;
+import com.misgastos.util.Avisos;
 
 /**
  * Pantalla "Corregir datos": lista los valores distintos de un campo de los
@@ -262,10 +263,6 @@ public class CorregirDatosController {
     }
 
     private Optional<ButtonType> mostrar(Alert.AlertType tipo, String titulo, String mensaje) {
-        Alert alerta = new Alert(tipo);
-        alerta.setTitle(titulo);
-        alerta.setHeaderText(null);
-        alerta.setContentText(mensaje);
-        return alerta.showAndWait();
+        return Avisos.mostrar(tipo, titulo, mensaje);
     }
 }

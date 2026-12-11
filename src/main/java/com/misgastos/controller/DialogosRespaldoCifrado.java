@@ -2,7 +2,6 @@ package com.misgastos.controller;
 
 import com.misgastos.service.RespaldoCifrado;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.Optional;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -21,6 +20,7 @@ import javafx.scene.input.ClipboardContent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.Window;
+import com.misgastos.util.Formatos;
 
 /**
  * Ventanas de la contraseña de los respaldos cifrados (DEC-028): al exportar se propone una fuerte y
@@ -104,7 +104,7 @@ final class DialogosRespaldoCifrado {
         Label t = new Label("ExpenseFlow · Contraseña de respaldo");
         t.setStyle("-fx-font-size: 18px; -fx-font-weight: bold;");
         Label archivo = new Label("Archivo: " + nombreArchivo);
-        Label fecha = new Label("Fecha: " + LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")));
+        Label fecha = new Label("Fecha: " + LocalDateTime.now().format(Formatos.FECHA_HORA));
         Label c = new Label(clave);
         c.setStyle("-fx-font-family: 'Consolas', monospace; -fx-font-size: 22px; -fx-font-weight: bold;");
         Label nota = new Label("Guarda esta hoja aparte del respaldo. Sin esta contraseña el respaldo no se puede abrir.");

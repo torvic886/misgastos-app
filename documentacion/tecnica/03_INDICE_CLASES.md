@@ -42,7 +42,7 @@
 | [ImportarTurnosDialogo](../../src/main/java/com/misgastos/controller/ImportarTurnosDialogo.java) | Turnos | Previsualiza y confirma importación de turnos | TurnosImportService |
 | [InformesController](../../src/main/java/com/misgastos/controller/InformesController.java) | Reportes | Previsualiza y exporta informes | Categoria, Gasto, CategoriaService, ClienteInformeService, GastoService, InformeService, Diseno, SelectorFecha; botonera Anterior · Este mes · Siguiente que regenera la vista previa (`handlePeriodoAnterior`, `handlePeriodoActual`, `handlePeriodoSiguiente`, DEC-032) |
 | [InicioController](../../src/main/java/com/misgastos/controller/InicioController.java) | Infra | Muestra resumen inicial | GastoService, PresupuestoService |
-| [ListaGastosController](../../src/main/java/com/misgastos/controller/ListaGastosController.java) | Gastos | Lista, filtra y exporta gastos | Gasto, GastoService, FiltroExcel, GastoDialogos, SelectorFecha |
+| [ListaGastosController](../../src/main/java/com/misgastos/controller/ListaGastosController.java) | Gastos | Lista, filtra y exporta los gastos del periodo Desde–Hasta; `errorPeriodo` valida el periodo (DEC-037) | Gasto, GastoService, FiltroExcel, GastoDialogos, SelectorFecha |
 | [DialogoSoporte](../../src/main/java/com/misgastos/controller/DialogoSoporte.java) | Seguridad | Ventana «¿Olvidaste tu contraseña o necesitas soporte?»: solicitud, verificación y entrar o restablecer (DEC-027) | CodigoSoporte, UsuarioService |
 | [LoginController](../../src/main/java/com/misgastos/controller/LoginController.java) | Seguridad | Autentica y abre la sesión; enlace de soporte (`handleSoporte`); al arrancar, la licencia y el inicio automático esperan el fin de la carga (`esperarPantallaCarga`, `continuarTrasCarga`) | Usuario, SesionRecordadaService, UsuarioService, SesionActual, LicenciaService |
 | [ModalBilleteroController](../../src/main/java/com/misgastos/controller/ModalBilleteroController.java) | Maquinas | Edita un billetero | Billetero, BilleteroService, SelectorFecha |
@@ -155,7 +155,7 @@
 | [FestivoRepository](../../src/main/java/com/misgastos/repository/FestivoRepository.java) · interfaz | Turnos | Consulta y persiste Festivo | Festivo |
 | [GastoRepository](../../src/main/java/com/misgastos/repository/GastoRepository.java) · interfaz | Gastos | Consulta y persiste Gasto | Gasto |
 | [HorarioEspecialRepository](../../src/main/java/com/misgastos/repository/HorarioEspecialRepository.java) · interfaz | Turnos | Consulta y persiste HorarioEspecial | HorarioEspecial |
-| [LecturaRepository](../../src/main/java/com/misgastos/repository/LecturaRepository.java) · interfaz | Lecturas | Consulta y persiste Lectura | Lectura |
+| [LecturaRepository](../../src/main/java/com/misgastos/repository/LecturaRepository.java) · interfaz | Lecturas | Consulta y persiste Lectura; `validasDeTodasLasMaquinas` trae las válidas de todas las máquinas en una consulta (DEC-038) | Lectura |
 | [MaquinaRepository](../../src/main/java/com/misgastos/repository/MaquinaRepository.java) · interfaz | Maquinas | Consulta y persiste Maquina | Maquina |
 | [NovedadRepository](../../src/main/java/com/misgastos/repository/NovedadRepository.java) · interfaz | Nomina | Consulta y persiste Novedad | Novedad |
 | [ParametroNominaRepository](../../src/main/java/com/misgastos/repository/ParametroNominaRepository.java) · interfaz | Nomina | Consulta y persiste ParametroNomina | ParametroNomina |
@@ -180,7 +180,7 @@
 | [ClienteImportService](../../src/main/java/com/misgastos/service/ClienteImportService.java) | Clientes | Previsualiza y aplica importación de clientes | Cliente, ClienteRepository |
 | [ClienteInformeService](../../src/main/java/com/misgastos/service/ClienteInformeService.java) | Clientes | Agrega importes de beneficios por cliente | Cliente, Gasto, ClienteRepository, Diseno, ExcelEstilo, HojaExcel, PdfEstilo, GastoService |
 | [ClienteMovimientoService](../../src/main/java/com/misgastos/service/ClienteMovimientoService.java) | Clientes | Cuenta movimientos por cliente | Gasto, GastoService |
-| [ClienteService](../../src/main/java/com/misgastos/service/ClienteService.java) | Clientes | Mantiene fichas y propaga correcciones | Cliente, ClienteRepository, AuditoriaService |
+| [ClienteService](../../src/main/java/com/misgastos/service/ClienteService.java) | Clientes | Mantiene fichas y propaga correcciones; dependencias por constructor desde 2026-12-11 (`EntityManager` sigue por `@PersistenceContext`) | Cliente, ClienteRepository, AuditoriaService |
 | [ComprobanteNominaService](../../src/main/java/com/misgastos/service/ComprobanteNominaService.java) | Nomina | Asigna consecutivos y audita exportaciones | ComprobanteNomina, Empleado, ExportacionRecibo, ComprobanteNominaRepository, ExportacionReciboRepository, AuditoriaService |
 | [ImpactoNominaService](../../src/main/java/com/misgastos/service/ImpactoNominaService.java) | Nomina | Valor neto de los recibos antes y después de un cambio en una quincena terminada: ensaya el cambio en una transacción que siempre se deshace (`simular`) y anota el resultado (`registrar`, acción VALOR_NOMINA_CAMBIADO); consulta el permiso (`puedeGuardar`) y anota los intentos sin permiso (`registrarBloqueo`, QUINCENA_TERMINADA_SIN_PERMISO); `copiarAntesDeGuardar` y `registrar(…, copia)` anotan la copia previa (DEC-022) | ReciboService, AuditoriaService, PlatformTransactionManager, EntityManager |
 | [CopiaBaseDatos](../../src/main/java/com/misgastos/service/CopiaBaseDatos.java) | Respaldos | Copia la base con SQLite y la verifica; valida copias a importar, incluida su versión de esquema; consolida el `-wal` antes de reemplazar (DEC-009) | — |
@@ -189,7 +189,7 @@
 | [ConsultaTotalesService](../../src/main/java/com/misgastos/service/ConsultaTotalesService.java) | Reportes | Calcula totales y desgloses sobre el mismo detalle | Categoria, Gasto, Subcategoria, Usuario, ProductoNormalizador |
 | [ContadoresExportService](../../src/main/java/com/misgastos/service/ContadoresExportService.java) | Lecturas | Exporta lecturas a Excel | Lectura, Maquina, ExcelEstilo, MaquinaService, LecturaService |
 | [ContadoresImportService](../../src/main/java/com/misgastos/service/ContadoresImportService.java) | Lecturas | Valida secuencias y aplica lecturas | Lectura, Maquina, MaquinaRepository, LecturaService, AuditoriaService |
-| [ContadoresInformeService](../../src/main/java/com/misgastos/service/ContadoresInformeService.java) | Lecturas | Agrega lecturas y utilidad por máquina | FilaContador, Lectura, Maquina, Diseno, ExcelEstilo, HojaExcel, PdfEstilo, LecturaService |
+| [ContadoresInformeService](../../src/main/java/com/misgastos/service/ContadoresInformeService.java) | Lecturas | Agrega lecturas y utilidad por máquina; Casino usa `utilidadesPorMaquina` (DEC-038) | FilaContador, Lectura, Maquina, Diseno, ExcelEstilo, HojaExcel, PdfEstilo, LecturaService |
 | [CorreccionDatosService](../../src/main/java/com/misgastos/service/CorreccionDatosService.java) | Clientes | Corrige datos históricos por lotes | AuditoriaService |
 | [EmpleadoService](../../src/main/java/com/misgastos/service/EmpleadoService.java) | Empleados | Gestiona fichas, vigencias e historial; `actualizarDatosNomina` guarda y valida tipo de salario y adicional (la firma anterior no los cambia) | Empleado, DescansoRepository, EmpleadoRepository, EncargadaSemanaRepository, NovedadRepository, ProgramacionRepository, AuditoriaService |
 | [EmpresaDatos](../../src/main/java/com/misgastos/service/EmpresaDatos.java) | Reportes | Proporciona cabecera documental | — |
@@ -199,8 +199,8 @@
 | [HorasQuincenaService](../../src/main/java/com/misgastos/service/HorasQuincenaService.java) | Nomina | Clasifica minutos y extras por empleado; no cuenta los turnos de días con incapacidad, permiso, vacaciones o falta (`sinDiasConNovedad`, DEC-004 A) | ClaveParametro, Descanso, Empleado, Programacion, DescansoRepository, ProgramacionRepository, FestivoService, EmpleadoService |
 | [HorasCambiadasService](../../src/main/java/com/misgastos/service/HorasCambiadasService.java) | Nomina | Reporte de horas cambiadas (solo lectura): compara cada fila con `horarioDelDia` y toma quién, cuándo y el motivo de la última edición EDITAR_HORAS_DIA que dejó esas horas; los días con novedad que impide trabajar no salen | ProgramacionRepository, NovedadRepository, HorarioEspecialService, FestivoService, AuditoriaService |
 | [InformeGestionService](../../src/main/java/com/misgastos/service/InformeGestionService.java) | Reportes | Concilia operación y gastos | Gasto, Maquina, ContadoresInformeService, PromedioService, Diseno, ExcelEstilo, HojaExcel, GastoService |
-| [InformeService](../../src/main/java/com/misgastos/service/InformeService.java) | Reportes | Agrega gastos y genera informes | Gasto, ExcelEstilo, HojaExcel, Diseno, PdfEstilo, GastoService |
-| [LecturaService](../../src/main/java/com/misgastos/service/LecturaService.java) | Lecturas | Valida lecturas, ciclos y deltas | FilaContador, Lectura, Maquina, LecturaRepository, MaquinaRepository, AuditoriaService |
+| [InformeService](../../src/main/java/com/misgastos/service/InformeService.java) | Reportes | Agrega gastos y genera informes; `GastoService` por constructor desde 2026-12-11 | Gasto, ExcelEstilo, HojaExcel, Diseno, PdfEstilo, GastoService |
+| [LecturaService](../../src/main/java/com/misgastos/service/LecturaService.java) | Lecturas | Valida lecturas, ciclos y deltas; `filas(null, …)` y `utilidadesPorMaquina` leen todas las máquinas con una consulta (DEC-038) | FilaContador, Lectura, Maquina, LecturaRepository, MaquinaRepository, AuditoriaService |
 | [LecturasBorradoService](../../src/main/java/com/misgastos/service/LecturasBorradoService.java) | Lecturas | Elimina lecturas seleccionadas por lotes | Lectura, LecturaRepository, AuditoriaService |
 | [MaquinaExportService](../../src/main/java/com/misgastos/service/MaquinaExportService.java) | Maquinas | Exporta máquinas y lecturas | Lectura, Maquina, ExcelEstilo, LecturaService |
 | [MaquinaImportService](../../src/main/java/com/misgastos/service/MaquinaImportService.java) | Maquinas | Analiza y aplica importación de máquinas | MaquinaRepository, MaquinaService |
@@ -246,9 +246,11 @@
 
 | Componente | Módulo | Responsabilidad | Referencias internas |
 |---|---|---|---|
+| [Avisos](../../src/main/java/com/misgastos/util/Avisos.java) | Infra | Aviso simple (tipo, título, sin cabecera, mensaje) y confirmación Aceptar/Cancelar; lo usan 16 helpers de 14 controladores que antes repetían ese código | — |
 | [CopiarTabla](../../src/main/java/com/misgastos/util/CopiarTabla.java) | Infra | Copia tablas al portapapeles | — |
 | [FestivosColombia](../../src/main/java/com/misgastos/util/FestivosColombia.java) | Turnos | Calcula festivos utilizados por turnos | — |
 | [FiltroExcel](../../src/main/java/com/misgastos/util/FiltroExcel.java) | Infra | Filtra tablas al estilo Excel | — |
+| [Formatos](../../src/main/java/com/misgastos/util/Formatos.java) | Infra | Formatos comunes de fecha y hora (`FECHA` dd/MM/yyyy, `HORA` HH:mm, `FECHA_HORA`) que antes se repetían en 35 clases; mismo resultado | — |
 | [GastoDialogos](../../src/main/java/com/misgastos/util/GastoDialogos.java) | Gastos | Comparte diálogos de edición | Categoria, Gasto, Subcategoria, CategoriaService, GastoService |
 | [ProductoNormalizador](../../src/main/java/com/misgastos/util/ProductoNormalizador.java) | Gastos | Construye claves equivalentes de producto | — |
 | [ProductoNuevoResult](../../src/main/java/com/misgastos/util/ProductoNuevoResult.java) | Gastos | Transporta un resultado de alta | Categoria, Subcategoria |

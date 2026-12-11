@@ -22,7 +22,7 @@ Dependencias principales: Reportes, Gastos, Seguridad. [Matriz de impacto](../07
 
 ## Pruebas y hallazgos
 
-LecturaServiceUtilidadTest cubre utilidad normal y negativa. [Inventario de pruebas](../08_PRUEBAS.md).
+LecturaServiceUtilidadTest cubre utilidad normal y negativa. [LecturaServiceEquivalenciaTest](../../../src/test/java/com/misgastos/service/LecturaServiceEquivalenciaTest.java) comprueba que leer todas las máquinas con una consulta da las mismas filas, totales y utilidades que máquina por máquina (DEC-038). [Inventario de pruebas](../08_PRUEBAS.md).
 
 Faltan ciclo cierre/copia, anulación, reinicio, importación parcial y precedencia de acumulados. [Deuda](../09_DEUDA_TECNICA.md) · [Decisiones pendientes](../10_DECISIONES.md).
 

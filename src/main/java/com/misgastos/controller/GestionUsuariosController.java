@@ -16,11 +16,12 @@ import org.springframework.stereotype.Component;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.Map;
 import java.util.Set;
+import com.misgastos.util.Formatos;
+import com.misgastos.util.Avisos;
 
 @Slf4j
 @Component
@@ -133,7 +134,7 @@ public class GestionUsuariosController {
 				if (empty || item == null) {
 					setText(null);
 				} else {
-					setText(item.format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")));
+					setText(item.format(Formatos.FECHA_HORA));
 				}
 			}
 		});
@@ -457,10 +458,6 @@ public class GestionUsuariosController {
 	}
 
 	private void mostrarAlerta(String titulo, String mensaje, Alert.AlertType tipo) {
-		Alert alert = new Alert(tipo);
-		alert.setTitle(titulo);
-		alert.setHeaderText(null);
-		alert.setContentText(mensaje);
-		alert.showAndWait();
+		Avisos.mostrar(tipo, titulo, mensaje);
 	}
 }

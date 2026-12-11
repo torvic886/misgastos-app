@@ -32,6 +32,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import com.misgastos.util.Formatos;
 
 /**
  * Modal para crear o editar un turno. Pide solo el tipo, el nombre, las horas y las personas;
@@ -42,7 +43,7 @@ import java.util.Set;
 @Component
 public class ModalTurnoController {
 
-    private static final DateTimeFormatter FORMATO_HORA = DateTimeFormatter.ofPattern("HH:mm");
+    private static final DateTimeFormatter FORMATO_HORA = Formatos.HORA;
     /** Etiqueta del medio turno (½). Así se reconoce si un turno guardado es medio turno. */
     private static final String ETIQUETA_MEDIO = "\u00BD";
     private static final int CUPOS_MIN = 1;

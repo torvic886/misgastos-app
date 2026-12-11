@@ -7,7 +7,6 @@ import java.time.Month;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.usermodel.Font;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.apache.poi.ss.usermodel.BorderStyle;
 import org.apache.poi.ss.usermodel.VerticalAlignment;
@@ -37,13 +36,17 @@ import com.misgastos.service.diseno.Resumen;
 
 import java.text.Normalizer;
 import java.util.Locale;
+import com.misgastos.util.Formatos;
 
 @Slf4j
 @Service
 public class InformeService {
 
-    @Autowired
-    private GastoService gastoService;
+    private final GastoService gastoService;
+
+    public InformeService(GastoService gastoService) {
+        this.gastoService = gastoService;
+    }
 
     // ==================== 1. INFORME GENERAL MENSUAL ====================
     
@@ -962,7 +965,7 @@ public class InformeService {
             Table tabla = pdf.tabla(anchosArray);
             pdf.encabezado(tabla, cols.toArray(new String[0]), als.toArray(new TextAlignment[0]));
 
-            DateTimeFormatter horaMin = DateTimeFormatter.ofPattern("HH:mm");
+            DateTimeFormatter horaMin = Formatos.HORA;
             boolean zebra = false;
             for (Gasto g : recientes) {
                 Fila tipo = zebra ? Fila.ZEBRA : Fila.DATO;
@@ -2222,7 +2225,7 @@ public class InformeService {
     }
 
     private String formatearFecha(LocalDate fecha) {
-        return fecha.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+        return fecha.format(Formatos.FECHA);
     }
     
     private String formatearHora(Gasto gasto) {

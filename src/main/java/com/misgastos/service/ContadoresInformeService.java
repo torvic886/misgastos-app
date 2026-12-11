@@ -97,15 +97,19 @@ public class ContadoresInformeService {
 		todas.addAll(maquinaService.listarBajas());
 		todas.sort((a, b) -> a.getCodigo().compareTo(b.getCodigo()));
 
+		// Una sola consulta de lecturas para todas las máquinas (DEC-038)
+		Map<Long, LecturaService.UtilidadMaquina> utilidades = lecturaService.utilidadesPorMaquina(desde, hasta);
+
 		List<FilaCasino> filas = new ArrayList<>();
 		BigDecimal total = BigDecimal.ZERO;
 		for (Maquina m : todas) {
+			LecturaService.UtilidadMaquina u = LecturaService.utilidadDe(utilidades, m);
 			boolean baja = !m.isActiva();
 			// Las máquinas de baja solo salen si tuvieron lecturas en el rango
-			if (baja && !lecturaService.tieneLecturas(m, desde, hasta)) {
+			if (baja && !u.tieneLecturas()) {
 				continue;
 			}
-			BigDecimal utilidad = lecturaService.utilidad(m, desde, hasta);
+			BigDecimal utilidad = u.utilidad();
 			filas.add(new FilaCasino(m, utilidad, baja));
 			total = total.add(utilidad);
 		}

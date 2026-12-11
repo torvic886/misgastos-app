@@ -32,6 +32,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import com.misgastos.model.Novedad;
 import com.misgastos.model.TipoNovedad;
+import com.misgastos.util.Formatos;
 
 /**
  * Programación de turnos. Lo que hay en programacion y descanso es lo realmente
@@ -1273,7 +1274,7 @@ public class ProgramacionService {
 		}
 
 		int cambios = detalles.size();
-		String resumen = "Semana del " + lunes.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ": " + cambios
+		String resumen = "Semana del " + lunes.format(Formatos.FECHA) + ": " + cambios
 				+ (cambios == 1 ? " cambio. " : " cambios. ") + String.join("; ", detalles);
 		if (resumen.length() > 500) {
 			resumen = resumen.substring(0, 497) + "...";
@@ -1338,7 +1339,7 @@ public class ProgramacionService {
 			p.setHoraSalida(c.salidaNueva());
 			programacionRepository.save(p);
 		}
-		DateTimeFormatter f = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+		DateTimeFormatter f = Formatos.FECHA;
 		String resumen = cambios.get(0).turno() + " desde el " + desde.format(f) + ": " + cambios.size()
 				+ (cambios.size() == 1 ? " horario actualizado. " : " horarios actualizados. ")
 				+ cambios.stream().map(CambioHora::texto).collect(Collectors.joining("; "));
@@ -1390,7 +1391,7 @@ public class ProgramacionService {
 			p.setHoraSalida(c.salidaNueva());
 			programacionRepository.save(p);
 		}
-		String resumen = "Semana del " + lunes.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ": " + cambios.size()
+		String resumen = "Semana del " + lunes.format(Formatos.FECHA) + ": " + cambios.size()
 				+ (cambios.size() == 1 ? " horario recalculado. " : " horarios recalculados. ")
 				+ cambios.stream().map(CambioHora::texto).collect(Collectors.joining("; "));
 		if (resumen.length() > 500) {
@@ -1528,7 +1529,7 @@ public class ProgramacionService {
     }
 
     private String textoDia(Programacion p) {
-        return p.getFecha().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) + " " + p.getEmpleado().getNombre()
+        return p.getFecha().format(Formatos.FECHA) + " " + p.getEmpleado().getNombre()
                 + " (" + p.getTurno().getNombre() + ")";
     }
 

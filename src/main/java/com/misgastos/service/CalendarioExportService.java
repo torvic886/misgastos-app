@@ -20,6 +20,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import com.misgastos.util.Formatos;
 
 /**
  * Arma el calendario del mes para el PDF (lo mismo que muestra la pantalla) y lo guarda.
@@ -32,7 +33,7 @@ public class CalendarioExportService {
 
     private static final String ETIQUETA_MEDIO = "½";
     private static final Locale ES = new Locale("es", "CO");
-    private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm");
+    private static final DateTimeFormatter HORA = Formatos.HORA;
 
     private final ProgramacionService programacionService;
     private final TurnoService turnoService;

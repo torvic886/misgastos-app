@@ -10,6 +10,7 @@ import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.time.format.TextStyle;
 import java.util.Locale;
+import com.misgastos.util.Formatos;
 
 /**
  * Sistema de diseño común de los informes PDF y Excel:
@@ -66,9 +67,9 @@ public final class Diseno {
 
     private static final Locale CO = new Locale("es", "CO");
     private static final Locale ES = new Locale("es");
-    private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final DateTimeFormatter FECHA = Formatos.FECHA;
     private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm:ss");
-    private static final DateTimeFormatter FECHA_HORA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+    private static final DateTimeFormatter FECHA_HORA = Formatos.FECHA_HORA;
 
     // ---------- Formatos ----------
 

@@ -9,7 +9,6 @@ import com.misgastos.model.Subcategoria;
 import com.misgastos.service.diseno.Resumen;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
 import java.nio.file.Path;
@@ -76,9 +75,7 @@ class InformeResumenTest {
     private InformeService servicioCon(List<Gasto> gastos) {
         GastoService gastoService = mock(GastoService.class);
         when(gastoService.listarPorPeriodo(INICIO, FIN)).thenReturn(gastos);
-        InformeService servicio = new InformeService();
-        ReflectionTestUtils.setField(servicio, "gastoService", gastoService);
-        return servicio;
+        return new InformeService(gastoService);
     }
 
     private static List<Gasto> gastosDePrueba() {

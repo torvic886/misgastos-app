@@ -39,6 +39,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import com.misgastos.util.Formatos;
+import com.misgastos.util.Avisos;
 
 @Slf4j
 @Component
@@ -96,7 +98,7 @@ public class GestionBilleterosController {
 	private ObservableList<Billetero> listaBilleteros;
 	private ObservableList<Billetero> listaFiltrada;
 	private Map<Long, Acumulado> acumulados = new java.util.HashMap<>();
-	private final DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+	private final DateTimeFormatter dateFormatter = Formatos.FECHA;
 	private final NumberFormat currencyFormat;
 
 	public GestionBilleterosController() {
@@ -546,18 +548,10 @@ public class GestionBilleterosController {
 	}
 
 	private void mostrarError(String titulo, String mensaje) {
-		Alert alert = new Alert(Alert.AlertType.ERROR);
-		alert.setTitle(titulo);
-		alert.setHeaderText(null);
-		alert.setContentText(mensaje);
-		alert.showAndWait();
+		Avisos.mostrar(Alert.AlertType.ERROR, titulo, mensaje);
 	}
 
 	private void mostrarInfo(String titulo, String mensaje) {
-		Alert alert = new Alert(Alert.AlertType.INFORMATION);
-		alert.setTitle(titulo);
-		alert.setHeaderText(null);
-		alert.setContentText(mensaje);
-		alert.showAndWait();
+		Avisos.mostrar(Alert.AlertType.INFORMATION, titulo, mensaje);
 	}
 }

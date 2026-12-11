@@ -18,6 +18,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.misgastos.util.Formatos;
 
 /**
  * Reporte de horas cambiadas (mejora 7): los días de una quincena en que las horas guardadas no son
@@ -30,7 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class HorasCambiadasService {
 
     private static final Logger log = LoggerFactory.getLogger(HorasCambiadasService.class);
-    private static final DateTimeFormatter DIA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final DateTimeFormatter DIA = Formatos.FECHA;
     private static final String MARCA_MOTIVO = ". Motivo: ";
 
     /**

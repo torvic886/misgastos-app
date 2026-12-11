@@ -15,6 +15,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
+import com.misgastos.util.Formatos;
 
 /** Borra la programación de un rango de fechas (ambas incluidas). No toca las novedades. */
 @Slf4j
@@ -22,7 +23,7 @@ import java.util.List;
 @Transactional
 public class TurnosBorradoService {
 
-    private static final DateTimeFormatter FORMATO = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final DateTimeFormatter FORMATO = Formatos.FECHA;
 
     private final ProgramacionRepository programacionRepository;
     private final DescansoRepository descansoRepository;
