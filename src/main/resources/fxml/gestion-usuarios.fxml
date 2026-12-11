@@ -104,7 +104,7 @@
                         maxWidth="Infinity"
                         prefHeight="32">
                 	<graphic>
-                		<Region styleClass="icono, icono-llave" />
+                		<Region styleClass="icono, icono-contrasena" />
                 	</graphic>
                 </Button>
 
@@ -114,7 +114,7 @@
                         maxWidth="Infinity"
                         prefHeight="32">
                 	<graphic>
-                		<Region styleClass="icono, icono-cerrar" />
+                		<Region styleClass="icono, icono-quitar-usuario" />
                 	</graphic>
                 </Button>
 
