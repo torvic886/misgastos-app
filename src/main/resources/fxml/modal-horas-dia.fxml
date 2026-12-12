@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.SVGPath?>
+
+<VBox xmlns="http://javafx.com/javafx/17"
+        xmlns:fx="http://javafx.com/fxml/1"
+        fx:controller="com.misgastos.controller.ModalHorasDiaController"
+        styleClass="content, gasto-screen" prefWidth="980" prefHeight="680">
+
+        <VBox spacing="10" styleClass="form-card" VBox.vgrow="ALWAYS">
+
+                <HBox spacing="10" alignment="CENTER_LEFT">
+                        <VBox spacing="2" styleClass="panel-header" HBox.hgrow="ALWAYS">
+                                <Label fx:id="lblTitulo" text="Horas día por día" styleClass="panel-title" />
+                                <Label fx:id="lblSubtitulo" text="" styleClass="panel-subtitle" />
+                        </VBox>
+                        <Label text="Empleado:" styleClass="field-caption" />
+                        <ComboBox fx:id="cmbEmpleado" prefWidth="230" />
+                </HBox>
+
+                <HBox fx:id="boxIndicadores" spacing="8" alignment="CENTER_LEFT" />
+
+                <TableView fx:id="tablaDias" VBox.vgrow="ALWAYS">
+                        <columnResizePolicy>
+                                <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
+                        </columnResizePolicy>
+                        <columns>
+                                <TableColumn fx:id="colDia" text="Día" prefWidth="110" />
+                                <TableColumn fx:id="colTurno" text="Turno" prefWidth="80" style="-fx-alignment: CENTER;" />
+                                <TableColumn fx:id="colEntrada" text="Entrada" prefWidth="80" style="-fx-alignment: CENTER;" />
+                                <TableColumn fx:id="colSalida" text="Salida" prefWidth="80" style="-fx-alignment: CENTER;" />
+                                <TableColumn styleClass="col-numero" fx:id="colHoras" text="Horas" prefWidth="60" style="-fx-alignment: CENTER;" />
+                                <TableColumn styleClass="col-numero" fx:id="colRN" text="RN" prefWidth="60" style="-fx-alignment: CENTER;" />
+                                <TableColumn styleClass="col-numero" fx:id="colHED" text="HED" prefWidth="60" style="-fx-alignment: CENTER;" />
+                                <TableColumn styleClass="col-numero" fx:id="colHEN" text="HEN" prefWidth="60" style="-fx-alignment: CENTER;" />
+                                <TableColumn styleClass="col-numero" fx:id="colHDF" text="HDF 175%" prefWidth="75" style="-fx-alignment: CENTER;" />
+                                <TableColumn styleClass="col-numero" fx:id="colHFN" text="HFN 210%" prefWidth="75" style="-fx-alignment: CENTER;" />
+                                <TableColumn fx:id="colNota" text="Nota" prefWidth="150" />
+                        </columns>
+                </TableView>
+
+                <Label fx:id="lblTotales" text="" wrapText="true"
+                        style="-fx-font-weight: bold; -fx-font-size: 13px;" />
+                <Label wrapText="true" styleClass="card-hint"
+                        text="Rosado = domingo o festivo. RN incluye la noche de las horas extra (HEN), como la tabla de la quincena. Horas en decimales (0,5 = 30 min)." />
+
+                <Label fx:id="lblError" text="" styleClass="error-message"
+                        managed="false" visible="false" wrapText="true" />
+
+                <HBox spacing="10" alignment="CENTER_RIGHT">
+                        <Button text="Exportar PDF" styleClass="btn-limpiar" onAction="#handleExportarPdf" minWidth="150">
+                                <graphic>
+                                        <SVGPath styleClass="toolbar-icon"
+                                                content="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm-1 7V3.5L18.5 9H13zM8 13h8v2H8v-2zm0 4h8v2H8v-2z" />
+                                </graphic>
+                        </Button>
+                        <Button text="Cerrar" cancelButton="true" defaultButton="true" styleClass="btn-guardar"
+                                onAction="#handleCerrar" minWidth="130" />
+                </HBox>
+        </VBox>
+</VBox>

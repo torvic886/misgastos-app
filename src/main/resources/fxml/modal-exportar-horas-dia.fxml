@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<StackPane xmlns="http://javafx.com/javafx/17"
+        xmlns:fx="http://javafx.com/fxml/1"
+        fx:controller="com.misgastos.controller.ModalExportarHorasDiaController"
+        styleClass="content, gasto-screen" prefWidth="480" prefHeight="580">
+
+        <!-- Paso 1: elegir a quiénes exportar -->
+        <VBox fx:id="panelElegir" spacing="10" styleClass="form-card">
+
+                <VBox spacing="2" styleClass="panel-header">
+                        <Label text="Exportar horas día por día" styleClass="panel-title" />
+                        <Label fx:id="lblQuincena" text="" styleClass="panel-subtitle" wrapText="true" />
+                </VBox>
+
+                <Label text="Periodo:" styleClass="form-label" />
+                <VBox spacing="6">
+                        <RadioButton fx:id="rbQuincena" selected="true" wrapText="true" />
+                        <RadioButton fx:id="rbMes" wrapText="true" />
+                </VBox>
+
+                <HBox spacing="8" alignment="CENTER_LEFT">
+                        <Label text="Empleados (dos por hoja):" styleClass="form-label" HBox.hgrow="ALWAYS"
+                                maxWidth="Infinity" />
+                        <Hyperlink text="Todos" onAction="#handleTodos" />
+                        <Hyperlink text="Ninguno" onAction="#handleNinguno" />
+                </HBox>
+
+                <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS"
+                        style="-fx-background-color: transparent; -fx-background: transparent;">
+                        <VBox fx:id="boxEmpleados" spacing="8" style="-fx-padding: 4 2;" />
+                </ScrollPane>
+
+                <Label fx:id="lblElegidos" text="" styleClass="card-hint" />
+
+                <Label fx:id="lblError" text="" styleClass="error-message"
+                        managed="false" visible="false" wrapText="true" />
+
+                <HBox spacing="10" alignment="CENTER">
+                        <Button text="Cancelar" cancelButton="true" styleClass="btn-limpiar"
+                                onAction="#handleCancelar" HBox.hgrow="ALWAYS" maxWidth="Infinity" />
+                        <Button fx:id="btnExportar" text="Exportar PDF" defaultButton="true" styleClass="btn-guardar"
+                                onAction="#handleExportar" HBox.hgrow="ALWAYS" maxWidth="Infinity" />
+                </HBox>
+        </VBox>
+
+        <!-- Paso 2: el aviso de exportado, en la misma ventana (no se abre otra encima) -->
+        <VBox fx:id="panelListo" spacing="18" styleClass="export-dialog" visible="false" managed="false"
+                style="-fx-background-color: white; -fx-padding: 26 24 22 24;">
+                <VBox fx:id="boxAviso" VBox.vgrow="ALWAYS" />
+                <HBox spacing="12" alignment="CENTER">
+                        <Button text="Abrir carpeta" styleClass="btn-limpiar" onAction="#handleAbrirCarpeta"
+                                HBox.hgrow="ALWAYS" maxWidth="Infinity" />
+                        <Button fx:id="btnAbrirArchivo" text="Abrir archivo" styleClass="btn-guardar"
+                                onAction="#handleAbrirArchivo" HBox.hgrow="ALWAYS" maxWidth="Infinity" />
+                        <Button text="Cerrar" styleClass="btn-limpiar" onAction="#handleCancelar"
+                                HBox.hgrow="ALWAYS" maxWidth="Infinity" />
+                </HBox>
+        </VBox>
+</StackPane>

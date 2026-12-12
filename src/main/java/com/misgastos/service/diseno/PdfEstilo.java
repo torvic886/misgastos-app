@@ -353,6 +353,36 @@ public class PdfEstilo implements AutoCloseable {
         return formatear(new Cell().add(p), alineacion, tipo, sangria);
     }
 
+    /**
+     * Celda que ocupa varias columnas (por ejemplo «Descanso» a lo ancho de la fila), con el mismo
+     * formato que {@link #celda(String, TextAlignment, Fila, int[], float)}.
+     */
+    public Cell celdaUnida(String texto, TextAlignment alineacion, Fila tipo, int[] colorTexto, int columnas) {
+        boolean fuerte = tipo == Fila.GRUPO || tipo == Fila.SUBTOTAL || tipo == Fila.TOTAL;
+        int[] color = colorTexto != null ? colorTexto : fuerte ? Diseno.AZUL_PROFUNDO : Diseno.TINTA;
+        Paragraph p = new Paragraph(texto == null ? "" : texto)
+            .setFont(fuerte ? negrita : normal).setFontSize(tamTabla)
+            .setFontColor(c(color)).setMargin(0).setMultipliedLeading(1.1f);
+        return formatear(new Cell(1, columnas).add(p), alineacion, tipo, 0);
+    }
+
+    /** Encabezado de tabla con el relleno de las filas: para tablas compactas que no pasan por {@link #agregar}. */
+    public Cell celdaEncabezadoCompacta(String texto, TextAlignment alineacion) {
+        return celdaEncabezado(texto, alineacion)
+            .setPaddingTop(rellenoFila + 0.5f).setPaddingBottom(rellenoFila + 0.5f)
+            .setPaddingLeft(3).setPaddingRight(3);
+    }
+
+    /** Párrafo en negrita (títulos dentro de columnas). */
+    public Paragraph parrafoNegrita(String texto, float tamano, int[] color) {
+        return new Paragraph(texto).setFont(negrita).setFontSize(tamano).setFontColor(c(color)).setMargin(0);
+    }
+
+    /** Párrafo normal (subtítulos y notas dentro de columnas). */
+    public Paragraph parrafoNormal(String texto, float tamano, int[] color) {
+        return new Paragraph(texto).setFont(normal).setFontSize(tamano).setFontColor(c(color)).setMargin(0);
+    }
+
     /** Celda con una barra horizontal proporcional (0 a 1). */
     public Cell celdaBarra(double proporcion, PdfFont fuenteBloques, Fila tipo) {
         int n = (int) Math.round(Math.max(0, Math.min(1, proporcion)) * 24);

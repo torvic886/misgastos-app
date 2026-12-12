@@ -140,11 +140,25 @@ public class HorasQuincenaService {
 		}
 	}
 
+	/**
+	 * Un turno con sus minutos por clase, tal como entran en la fila de la quincena (la suma de los
+	 * días es la fila). {@code turno} es el nombre del turno; {@code etiqueta}, su marca corta.
+	 */
+	public record DiaHoras(LocalDate fecha, String turno, String etiqueta, java.time.LocalTime entrada,
+			java.time.LocalTime salida, int minTotal, int minOrdinariaDiurna, int minRN, int minHED, int minHEN,
+			int minHDF, int minHFN) {
+	}
+
+	/** La fila de la quincena de una persona y los turnos que la forman, día por día. */
+	public record Detalle(FilaHoras fila, List<DiaHoras> dias) {
+	}
+
 	private static final class Acumulado {
 		private final Empleado empleado;
 		private final int[] minutos = new int[ClaseHora.values().length];
 		private final Set<LocalDate> dias = new TreeSet<>();
 		private final Set<LocalDate> descansos = new TreeSet<>();
+		private final List<DiaHoras> detalle = new ArrayList<>();
 
 		private Acumulado(Empleado empleado) {
 			this.empleado = empleado;
@@ -203,6 +217,14 @@ public class HorasQuincenaService {
 	 * turnos: salen en cero).
 	 */
 	public List<FilaHoras> calcular(LocalDate desde, LocalDate hasta) {
+		return detalle(desde, hasta).stream().map(Detalle::fila).toList();
+	}
+
+	/**
+	 * Lo mismo que {@link #calcular}, con los turnos de cada persona día por día (ventana «Horas día
+	 * por día» y su PDF). Las sumas de los días son exactamente la fila.
+	 */
+	public List<Detalle> detalle(LocalDate desde, LocalDate hasta) {
 		validarRango(desde, hasta);
 		log.debug("Calculando horas del {} al {}", desde, hasta);
 
@@ -246,13 +268,14 @@ public class HorasQuincenaService {
 			}
 		}
 
-		List<FilaHoras> resultado = new ArrayList<>();
+		List<Detalle> resultado = new ArrayList<>();
 		porEmpleado.values().stream()
 				.sorted(Comparator.comparing((Acumulado a) -> a.empleado, Empleado.ORDEN_NOMINA))
-				.forEach(a -> resultado.add(new FilaHoras(a.empleado, a.minutos[ClaseHora.ORDINARIA_DIURNA.ordinal()],
-						a.minutos[ClaseHora.RN.ordinal()], a.minutos[ClaseHora.HDF.ordinal()],
-						a.minutos[ClaseHora.HFN.ordinal()], a.dias.size(), new ArrayList<>(a.descansos),
-						a.minutos[ClaseHora.HED.ordinal()], a.minutos[ClaseHora.HEN.ordinal()])));
+				.forEach(a -> resultado.add(new Detalle(new FilaHoras(a.empleado,
+						a.minutos[ClaseHora.ORDINARIA_DIURNA.ordinal()], a.minutos[ClaseHora.RN.ordinal()],
+						a.minutos[ClaseHora.HDF.ordinal()], a.minutos[ClaseHora.HFN.ordinal()], a.dias.size(),
+						new ArrayList<>(a.descansos), a.minutos[ClaseHora.HED.ordinal()],
+						a.minutos[ClaseHora.HEN.ordinal()]), List.copyOf(a.detalle))));
 
 		log.info("Horas de la quincena calculadas");
 		log.debug("Horas calculadas del {} al {}: {} empleados, {} filas de programación", desde, hasta,
@@ -294,6 +317,7 @@ a.dias.add(p.getFecha());
 }
 int inicio = p.getHoraEntrada().toSecondOfDay() / 60;
 int total = ProgramacionService.minutosTrabajados(p.getHoraEntrada(), p.getHoraSalida());
+int[] delTurno = new int[ClaseHora.values().length];
 for (int k = 0; k < total; k++) {
 int minuto = inicio + k;
 // Papel: todo el turno cuenta en el día en que empieza. Ley: cada minuto en su día calendario
@@ -307,7 +331,17 @@ int inicioNoche = reglaPapel && domingoOFestivo
       ? Math.max(jornada[0], INICIO_NOCHE_DOMINICAL_PAPEL_MIN)
       : jornada[0];
 boolean nocturna = esNocturna(minuto % MINUTOS_DIA, inicioNoche, jornada[1]);
-a.minutos[ClaseHora.de(domingoOFestivo, nocturna, k >= minutosOrdinarios).ordinal()]++;
+int clase = ClaseHora.de(domingoOFestivo, nocturna, k >= minutosOrdinarios).ordinal();
+a.minutos[clase]++;
+delTurno[clase]++;
+}
+int contados = java.util.Arrays.stream(delTurno).sum();
+if (contados > 0) {
+a.detalle.add(new DiaHoras(p.getFecha(), p.getTurno() == null ? "" : p.getTurno().getNombre(),
+        p.getTurno() == null ? "" : p.getTurno().getEtiqueta(), p.getHoraEntrada(), p.getHoraSalida(), contados,
+        delTurno[ClaseHora.ORDINARIA_DIURNA.ordinal()], delTurno[ClaseHora.RN.ordinal()],
+        delTurno[ClaseHora.HED.ordinal()], delTurno[ClaseHora.HEN.ordinal()], delTurno[ClaseHora.HDF.ordinal()],
+        delTurno[ClaseHora.HFN.ordinal()]));
 }
 }
 

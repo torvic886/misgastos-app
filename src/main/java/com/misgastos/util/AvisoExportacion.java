@@ -53,7 +53,15 @@ public final class AvisoExportacion {
         aviso.setTitle(titulo);
         aviso.setHeaderText(null);
         aviso.setGraphic(null);
+        VBox contenido = contenido(titulo, detalle, archivo);
+        mostrarEn(aviso, ventana, contenido, archivo);
+    }
 
+    /**
+     * Check verde, título, detalle y la ficha del archivo, sin botones: para mostrar el mismo aviso
+     * dentro de una ventana que ya está abierta (sin abrir otra encima).
+     */
+    public static VBox contenido(String titulo, String detalle, File archivo) {
         // Encabezado: círculo verde con el check, título y detalle
         SVGPath check = new SVGPath();
         check.setContent(ICONO_CHECK);
@@ -99,6 +107,10 @@ public final class AvisoExportacion {
 
         VBox contenido = new VBox(14, cabecera, ficha);
         contenido.setPadding(new Insets(6, 10, 2, 6));
+        return contenido;
+    }
+
+    private static void mostrarEn(Alert aviso, Window ventana, VBox contenido, File archivo) {
 
         ButtonType abrir = new ButtonType("Abrir archivo", ButtonBar.ButtonData.OK_DONE);
         ButtonType abrirCarpeta = new ButtonType("Abrir carpeta", ButtonBar.ButtonData.OTHER);
@@ -133,7 +145,7 @@ public final class AvisoExportacion {
     }
 
     /** Abre el archivo con el programa predeterminado (Excel, lector de PDF), sin congelar la pantalla. */
-    private static void abrirArchivo(File archivo, Window ventana) {
+    public static void abrirArchivo(File archivo, Window ventana) {
         Thread hilo = new Thread(() -> {
             try {
                 if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.OPEN)) {
@@ -151,7 +163,7 @@ public final class AvisoExportacion {
     }
 
     /** Abre el Explorador de Windows con el archivo ya seleccionado. */
-    private static void abrirCarpeta(File archivo, Window ventana) {
+    public static void abrirCarpeta(File archivo, Window ventana) {
         try {
             new ProcessBuilder("explorer.exe", "/select,", archivo.getAbsolutePath()).start();
         } catch (Exception e) {

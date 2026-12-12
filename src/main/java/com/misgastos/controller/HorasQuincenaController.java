@@ -36,6 +36,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.ToIntFunction;
 import com.misgastos.util.Formatos;
 
@@ -77,6 +78,11 @@ public class HorasQuincenaController {
     private NovedadService novedadService;
     @Autowired
     private com.misgastos.service.ProgramacionService programacionService;
+    @Autowired
+    private org.springframework.context.ApplicationContext springContext;
+    /** Quita el resaltado del periodo un momento después de cambiarlo. */
+    private final javafx.animation.PauseTransition finResaltado =
+            new javafx.animation.PauseTransition(javafx.util.Duration.millis(1600));
 
     private final ObservableList<FilaHoras> filas = FXCollections.observableArrayList();
     /** Resumen de la fila elegida, para el encabezado de Nómina; vacío si no hay fila elegida. */
@@ -137,6 +143,7 @@ public class HorasQuincenaController {
     }
 
     private void configurarTabla() {
+        configurarMenuDeFila();
         colEmpleado.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().empleado().getNombre()));
         colDiasTrabajados.setCellValueFactory(c -> new SimpleStringProperty(String.valueOf(diasTrabajados(c.getValue()))));
         colRN.setCellValueFactory(c -> new SimpleStringProperty(horas(minRN(c.getValue()))));
@@ -202,6 +209,88 @@ public class HorasQuincenaController {
         return doble.isEmpty() ? novedades : novedades + "; " + doble;
     }
 
+    /** Clic derecho «Ver horas día por día» o doble clic en la fila (DEC-043). */
+    private void configurarMenuDeFila() {
+        tablaHoras.setRowFactory(t -> {
+            javafx.scene.control.TableRow<FilaHoras> fila = new javafx.scene.control.TableRow<>();
+            javafx.scene.control.MenuItem ver = new javafx.scene.control.MenuItem("Ver horas día por día");
+            ver.setOnAction(ev -> abrirHorasDia(fila.getItem()));
+            javafx.scene.control.MenuItem exportar = new javafx.scene.control.MenuItem("Exportar horas a PDF…");
+            exportar.setOnAction(ev -> abrirExportar(Set.of(fila.getItem().empleado().getId())));
+            ver.setGraphic(iconoMenu("M3 5h2v2H3V5zm4 0h14v2H7V5zM3 11h2v2H3v-2zm4 0h14v2H7v-2zm-4 6h2v2H3v-2zm4 0h14v2H7v-2z"));
+            ver.setStyle("-fx-font-weight: bold;");
+            exportar.setGraphic(iconoMenu("M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm-1 7V3.5L18.5 9H13zM8 13h8v2H8v-2zm0 4h8v2H8v-2z"));
+            javafx.scene.control.MenuItem ayuda = new javafx.scene.control.MenuItem("También: doble clic en la fila");
+            ayuda.setDisable(true);
+            javafx.scene.control.ContextMenu menu = new javafx.scene.control.ContextMenu(ver, exportar,
+                    new javafx.scene.control.SeparatorMenuItem(), ayuda);
+            fila.contextMenuProperty().bind(javafx.beans.binding.Bindings
+                    .when(fila.emptyProperty()).then((javafx.scene.control.ContextMenu) null).otherwise(menu));
+            fila.setOnMouseClicked(ev -> {
+                if (ev.getClickCount() == 2 && !fila.isEmpty()) {
+                    abrirHorasDia(fila.getItem());
+                }
+            });
+            return fila;
+        });
+    }
+
+    private static javafx.scene.shape.SVGPath iconoMenu(String contenido) {
+        javafx.scene.shape.SVGPath icono = new javafx.scene.shape.SVGPath();
+        icono.setContent(contenido);
+        icono.setScaleX(0.7);
+        icono.setScaleY(0.7);
+        icono.setStyle("-fx-fill: #4F46E5;");
+        return icono;
+    }
+
+    private void abrirHorasDia(FilaHoras fila) {
+        HorasQuincenaService.Quincena q = quincenaElegida();
+        if (fila == null || q == null) {
+            return;
+        }
+        try {
+            javafx.fxml.FXMLLoader loader = new javafx.fxml.FXMLLoader(getClass().getResource("/fxml/modal-horas-dia.fxml"));
+            loader.setControllerFactory(springContext::getBean);
+            javafx.scene.Parent root = loader.load();
+            ModalHorasDiaController controller = loader.getController();
+            controller.mostrar(q.desde(), q.hasta(), fila.empleado().getId());
+            javafx.stage.Stage stage = new javafx.stage.Stage();
+            stage.setTitle("Horas día por día");
+            stage.initOwner(tablaHoras.getScene().getWindow());
+            stage.initModality(javafx.stage.Modality.APPLICATION_MODAL);
+            stage.setScene(new javafx.scene.Scene(root));
+            stage.getScene().getStylesheets().add(getClass().getResource("/css/styles.css").toExternalForm());
+            stage.showAndWait();
+        } catch (Exception e) {
+            log.error("No se pudo abrir la ventana de horas día por día", e);
+            mostrarAviso("No se pudo abrir la ventana: " + CodigoError.texto(e));
+        }
+    }
+
+    @FXML
+    private void handleExportarPdf() {
+        FilaHoras elegida = tablaHoras.getSelectionModel().getSelectedItem();
+        abrirExportar(elegida == null
+                ? filas.stream().map(f -> f.empleado().getId()).collect(java.util.stream.Collectors.toSet())
+                : Set.of(elegida.empleado().getId()));
+    }
+
+    private void abrirExportar(Set<Long> marcados) {
+        HorasQuincenaService.Quincena q = quincenaElegida();
+        if (q == null || filas.isEmpty()) {
+            return;
+        }
+        ModalExportarHorasDiaController.abrir(springContext, tablaHoras.getScene().getWindow(), q.desde(), q.hasta(),
+                filas.stream().map(FilaHoras::empleado).toList(), marcados);
+    }
+
+    private HorasQuincenaService.Quincena quincenaElegida() {
+        YearMonth mes = cmbMes.getValue();
+        int indice = cmbQuincena.getSelectionModel().getSelectedIndex();
+        return mes == null || indice < 0 ? null : HorasQuincenaService.quincena(mes, indice + 1);
+    }
+
     private Resumen resumenDe(FilaHoras fila) {
         Empleado e = fila.empleado();
         return resumenes.getOrDefault(e.getId(), Resumen.VACIO);
@@ -225,7 +314,10 @@ public class HorasQuincenaController {
             return;
         }
         HorasQuincenaService.Quincena q = HorasQuincenaService.quincena(mes, indice + 1);
-        lblPeriodo.setText("Periodo: del " + formatoFecha.format(q.desde()) + " al " + formatoFecha.format(q.hasta()));
+        lblPeriodo.setText("Mostrando: " + (indice == 0 ? "primera" : "segunda") + " quincena de "
+                + cmbMes.getConverter().toString(mes).toLowerCase(ES) + "  ·  del " + formatoFecha.format(q.desde())
+                + " al " + formatoFecha.format(q.hasta()) + "  ·  actualizado a las "
+                + java.time.LocalTime.now().format(DateTimeFormatter.ofPattern("h:mm:ss a", Locale.US)).toLowerCase(ES));
         try {
             List<FilaHoras> resultado = horasService.calcular(q.desde(), q.hasta());
             resumenes = NovedadesQuincena.resumir(novedadService.listarEntre(q.desde(), q.hasta()), q.desde(),
@@ -235,6 +327,7 @@ public class HorasQuincenaController {
             tablaHoras.refresh();
             mostrarTotales(resultado);
             ocultarAviso();
+            resaltarCambio();
             log.debug("Horas por quincena mostradas: {} empleados, {} con novedades", resultado.size(),
                     resumenes.size());
         } catch (Exception e) {
@@ -244,6 +337,25 @@ public class HorasQuincenaController {
             mostrarAviso(CodigoError.texto(e));
         }
     }
+
+    /**
+     * Al cambiar de mes o quincena (o al actualizar) la tabla aparece de nuevo con un desvanecido y el
+     * periodo se resalta un momento, para que se note que los datos cambiaron.
+     */
+    private void resaltarCambio() {
+        javafx.animation.FadeTransition aparecer = new javafx.animation.FadeTransition(javafx.util.Duration.millis(450),
+                tablaHoras);
+        aparecer.setFromValue(0.15);
+        aparecer.setToValue(1);
+        aparecer.play();
+        lblPeriodo.setStyle(ESTILO_PERIODO + " -fx-background-color: #C7D2FE; -fx-border-color: #4F46E5;");
+        finResaltado.setOnFinished(ev -> lblPeriodo.setStyle(ESTILO_PERIODO));
+        finResaltado.playFromStart();
+    }
+
+    private static final String ESTILO_PERIODO = "-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #3730A3; "
+            + "-fx-background-color: #EEF2FF; -fx-border-color: #C7D2FE; -fx-border-radius: 8; "
+            + "-fx-background-radius: 8; -fx-padding: 5 12;";
 
     private void mostrarTotales(List<FilaHoras> resultado) {
         lblTotales.setText("Total del equipo: RN " + horas(suma(resultado, this::minRN))
