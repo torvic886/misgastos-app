@@ -39,6 +39,9 @@ public final class AvisoExportacion {
     private static final String ICONO_PDF =
         "M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z";
 
+    private static final String ICONO_CARPETA =
+        "M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z";
+
     private AvisoExportacion() {
     }
 
@@ -62,25 +65,7 @@ public final class AvisoExportacion {
      * dentro de una ventana que ya está abierta (sin abrir otra encima).
      */
     public static VBox contenido(String titulo, String detalle, File archivo) {
-        // Encabezado: círculo verde con el check, título y detalle
-        SVGPath check = new SVGPath();
-        check.setContent(ICONO_CHECK);
-        check.getStyleClass().add("export-ok-icono");
-        StackPane circulo = new StackPane(check);
-        circulo.getStyleClass().add("export-ok-circulo");
-        circulo.setMinSize(48, 48);
-        circulo.setMaxSize(48, 48);
-
-        Label lblTitulo = new Label(titulo);
-        lblTitulo.getStyleClass().add("export-titulo");
-        Label lblDetalle = new Label(detalle == null ? "" : detalle);
-        lblDetalle.getStyleClass().add("export-detalle");
-        lblDetalle.setWrapText(true);
-        VBox textos = new VBox(2, lblTitulo, lblDetalle);
-        textos.setAlignment(Pos.CENTER_LEFT);
-        HBox cabecera = new HBox(14, circulo, textos);
-        cabecera.setAlignment(Pos.CENTER_LEFT);
-
+        HBox cabecera = cabecera(titulo, detalle);
         // Ficha del archivo: ícono, nombre y "carpeta · tamaño"
         boolean excel = archivo.getName().toLowerCase().endsWith(".xlsx");
         SVGPath icono = new SVGPath();
@@ -110,12 +95,103 @@ public final class AvisoExportacion {
         return contenido;
     }
 
+    /** Círculo verde con el check, título y detalle. */
+    private static HBox cabecera(String titulo, String detalle) {
+        SVGPath check = new SVGPath();
+        check.setContent(ICONO_CHECK);
+        check.getStyleClass().add("export-ok-icono");
+        StackPane circulo = new StackPane(check);
+        circulo.getStyleClass().add("export-ok-circulo");
+        circulo.setMinSize(48, 48);
+        circulo.setMaxSize(48, 48);
+
+        Label lblTitulo = new Label(titulo);
+        lblTitulo.getStyleClass().add("export-titulo");
+        Label lblDetalle = new Label(detalle == null ? "" : detalle);
+        lblDetalle.getStyleClass().add("export-detalle");
+        lblDetalle.setWrapText(true);
+        VBox textos = new VBox(2, lblTitulo, lblDetalle);
+        textos.setAlignment(Pos.CENTER_LEFT);
+        HBox cabecera = new HBox(14, circulo, textos);
+        cabecera.setAlignment(Pos.CENTER_LEFT);
+        return cabecera;
+    }
+
+    /**
+     * Aviso al guardar varios archivos en una carpeta (por ejemplo los recibos): la ficha es la carpeta,
+     * con «Abrir carpeta» y «Cerrar». Usar una ventana principal como dueña: dentro de otra ventana modal
+     * el aviso puede quedar detrás.
+     */
+    public static void mostrarCarpeta(Window ventana, String titulo, String detalle, File carpeta, int archivos) {
+        Alert aviso = new Alert(Alert.AlertType.NONE);
+        aviso.setTitle(titulo);
+        aviso.setHeaderText(null);
+        aviso.setGraphic(null);
+        VBox contenido = contenidoCarpeta(titulo, detalle, carpeta, archivos);
+
+        ButtonType abrirCarpeta = new ButtonType("Abrir carpeta", ButtonBar.ButtonData.OK_DONE);
+        ButtonType cerrar = new ButtonType("Cerrar", ButtonBar.ButtonData.CANCEL_CLOSE);
+        aviso.getButtonTypes().setAll(cerrar, abrirCarpeta);
+        preparar(aviso, ventana, contenido, cerrar);
+        Optional<ButtonType> respuesta = aviso.showAndWait();
+        if (respuesta.isPresent() && respuesta.get() == abrirCarpeta) {
+            abrirLaCarpeta(carpeta, ventana);
+        }
+    }
+
+    /** Check, título, detalle y la ficha de la carpeta, sin botones: para mostrarlo dentro de otra ventana. */
+    public static VBox contenidoCarpeta(String titulo, String detalle, File carpeta, int archivos) {
+        SVGPath icono = new SVGPath();
+        icono.setContent(ICONO_CARPETA);
+        icono.getStyleClass().add("export-icono-pdf");
+        StackPane cuadro = new StackPane(icono);
+        cuadro.getStyleClass().add("export-cuadro-pdf");
+        cuadro.setMinSize(36, 36);
+        cuadro.setMaxSize(36, 36);
+        Label lblNombre = new Label(nombreCarpeta(carpeta));
+        lblNombre.getStyleClass().add("export-nombre");
+        lblNombre.setMaxWidth(330);
+        Label lblCantidad = new Label(archivos + (archivos == 1 ? " archivo PDF" : " archivos PDF"));
+        lblCantidad.getStyleClass().add("export-carpeta");
+        VBox datos = new VBox(1, lblNombre, lblCantidad);
+        Tooltip.install(datos, new Tooltip(carpeta.getAbsolutePath()));
+        datos.setAlignment(Pos.CENTER_LEFT);
+        HBox ficha = new HBox(10, cuadro, datos);
+        ficha.setAlignment(Pos.CENTER_LEFT);
+        ficha.getStyleClass().add("export-ficha");
+        VBox contenido = new VBox(14, cabecera(titulo, detalle), ficha);
+        contenido.setPadding(new Insets(6, 10, 2, 6));
+        return contenido;
+    }
+
+    /** Abre el Explorador en la carpeta (no en un archivo). */
+    public static void abrirLaCarpeta(File carpeta, Window ventana) {
+        try {
+            new ProcessBuilder("explorer.exe", carpeta.getAbsolutePath()).start();
+        } catch (Exception e) {
+            log.warn("No se pudo abrir la carpeta exportada", e);
+            noSePudo(ventana, "No se pudo abrir la carpeta.");
+        }
+    }
+
     private static void mostrarEn(Alert aviso, Window ventana, VBox contenido, File archivo) {
 
         ButtonType abrir = new ButtonType("Abrir archivo", ButtonBar.ButtonData.OK_DONE);
         ButtonType abrirCarpeta = new ButtonType("Abrir carpeta", ButtonBar.ButtonData.OTHER);
         ButtonType cerrar = new ButtonType("Cerrar", ButtonBar.ButtonData.CANCEL_CLOSE);
         aviso.getButtonTypes().setAll(abrirCarpeta, cerrar, abrir);
+        preparar(aviso, ventana, contenido, cerrar);
+
+        Optional<ButtonType> respuesta = aviso.showAndWait();
+        if (respuesta.isPresent() && respuesta.get() == abrir) {
+            abrirArchivo(archivo, ventana);
+        } else if (respuesta.isPresent() && respuesta.get() == abrirCarpeta) {
+            abrirCarpeta(archivo, ventana);
+        }
+    }
+
+    /** Estilo de tarjeta sin barra de Windows, Esc cierra y la ventana dueña. */
+    private static void preparar(Alert aviso, Window ventana, VBox contenido, ButtonType cerrar) {
 
         DialogPane panel = aviso.getDialogPane();
         panel.getStylesheets().add(AvisoExportacion.class.getResource("/css/styles.css").toExternalForm());
@@ -134,13 +210,6 @@ public final class AvisoExportacion {
         });
         if (ventana != null) {
             aviso.initOwner(ventana);
-        }
-
-        Optional<ButtonType> respuesta = aviso.showAndWait();
-        if (respuesta.isPresent() && respuesta.get() == abrir) {
-            abrirArchivo(archivo, ventana);
-        } else if (respuesta.isPresent() && respuesta.get() == abrirCarpeta) {
-            abrirCarpeta(archivo, ventana);
         }
     }
 

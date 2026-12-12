@@ -174,6 +174,50 @@ public final class NombreArchivo {
         return casa.isDirectory() ? casa : null;
     }
 
+    /**
+     * Carpeta recordada para un uso concreto (por ejemplo los recibos); si no hay o ya no existe, la
+     * última carpeta de exportación o el Escritorio.
+     */
+    public static File carpetaRecordada(String clave) {
+        try {
+            String guardada = Preferences.userNodeForPackage(NombreArchivo.class).get(clave, null);
+            if (guardada != null && new File(guardada).isDirectory()) {
+                return new File(guardada);
+            }
+        } catch (Exception e) {
+            log.debug("No se pudo leer la carpeta recordada {}", clave, e);
+        }
+        return carpetaInicial();
+    }
+
+    /** Recuerda la carpeta para ese uso (y como última carpeta de exportación). */
+    public static void recordarCarpeta(String clave, File carpeta) {
+        if (carpeta == null) {
+            return;
+        }
+        try {
+            Preferences.userNodeForPackage(NombreArchivo.class).put(clave, carpeta.getAbsolutePath());
+        } catch (Exception e) {
+            log.debug("No se pudo recordar la carpeta {}", clave, e);
+        }
+        recordarCarpeta(carpeta);
+    }
+
+    /** «Escritorio», «Documentos», «Descargas» o el nombre de la carpeta. */
+    public static String nombreCarpeta(File carpeta) {
+        String nombre = carpeta.getName();
+        if ("Desktop".equalsIgnoreCase(nombre) || "Escritorio".equalsIgnoreCase(nombre)) {
+            return "Escritorio";
+        }
+        if ("Documents".equalsIgnoreCase(nombre)) {
+            return "Documentos";
+        }
+        if ("Downloads".equalsIgnoreCase(nombre)) {
+            return "Descargas";
+        }
+        return nombre.isEmpty() ? carpeta.getAbsolutePath() : nombre;
+    }
+
     private static void recordarCarpeta(File carpeta) {
         try {
             Preferences.userNodeForPackage(NombreArchivo.class).put(CLAVE_CARPETA, carpeta.getAbsolutePath());

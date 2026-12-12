@@ -2,13 +2,15 @@
 
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.SVGPath?>
 
 <VBox xmlns="http://javafx.com/javafx/17"
         xmlns:fx="http://javafx.com/fxml/1"
         fx:controller="com.misgastos.controller.ModalExportarRecibosController"
-        styleClass="content, gasto-screen" prefWidth="480" prefHeight="540">
+        styleClass="content, gasto-screen" prefWidth="500">
 
-        <VBox spacing="10" styleClass="form-card" VBox.vgrow="ALWAYS">
+        <!-- Paso 1: periodo, empleado y carpeta -->
+        <VBox fx:id="panelElegir" spacing="10" styleClass="form-card">
 
                 <VBox spacing="2" styleClass="panel-header">
                         <Label text="Exportar recibos" styleClass="panel-title" />
@@ -27,26 +29,47 @@
                         <Label text="Empleado:" styleClass="form-label, campo-sep" />
                         <ComboBox fx:id="cmbEmpleado" maxWidth="Infinity" />
 
-                        <Label text="Carpeta:" styleClass="form-label, campo-sep" />
-                        <HBox spacing="8" alignment="CENTER_LEFT">
-                                <TextField fx:id="txtCarpeta" editable="false"
-                                        promptText="Elija dónde guardar" styleClass="search-field"
-                                        HBox.hgrow="ALWAYS" />
-                                <Button text="Elegir..." styleClass="btn-limpiar"
-                                        onAction="#handleElegirCarpeta" minWidth="90" />
+                        <Label text="Se guardarán en:" styleClass="form-label, campo-sep" />
+                        <HBox fx:id="fichaCarpeta" spacing="10" alignment="CENTER_LEFT" styleClass="export-ficha">
+                                <StackPane styleClass="export-cuadro-pdf" minWidth="36" minHeight="36"
+                                        maxWidth="36" maxHeight="36">
+                                        <SVGPath styleClass="export-icono-pdf"
+                                                content="M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z" />
+                                </StackPane>
+                                <VBox spacing="1" alignment="CENTER_LEFT" HBox.hgrow="ALWAYS">
+                                        <Label fx:id="lblCarpetaNombre" text="" styleClass="export-nombre" />
+                                        <Label fx:id="lblCarpetaRuta" text="" styleClass="export-carpeta"
+                                                maxWidth="280" />
+                                </VBox>
+                                <Button text="Cambiar…" styleClass="btn-limpiar"
+                                        onAction="#handleElegirCarpeta" minWidth="100" />
                         </HBox>
                 </VBox>
 
                 <Label fx:id="lblError" text="" styleClass="error-message"
                         managed="false" visible="false" wrapText="true" />
 
-                <Region VBox.vgrow="ALWAYS" />
 
                 <HBox spacing="10" alignment="CENTER">
                         <Button text="Cancelar" cancelButton="true" styleClass="btn-limpiar"
                                 onAction="#handleCancelar" HBox.hgrow="ALWAYS" maxWidth="Infinity" />
-                        <Button text="Exportar" defaultButton="true" styleClass="btn-guardar"
+                        <Button fx:id="btnExportar" text="Exportar" defaultButton="true" styleClass="btn-guardar"
                                 onAction="#handleExportar" HBox.hgrow="ALWAYS" maxWidth="Infinity" />
+                </HBox>
+        </VBox>
+
+        <!-- Paso 2: el aviso de exportado en la misma ventana (otra ventana encima quedaba escondida) -->
+        <VBox fx:id="panelListo" spacing="18" styleClass="export-dialog" visible="false" managed="false"
+                style="-fx-background-color: white; -fx-padding: 26 24 22 24;">
+                <VBox fx:id="boxAviso" />
+                <HBox spacing="12" alignment="CENTER">
+                        <Button fx:id="btnAbrirCarpeta" text="Abrir carpeta" styleClass="btn-guardar"
+                                onAction="#handleAbrirCarpeta" HBox.hgrow="ALWAYS" maxWidth="Infinity" />
+                        <Button fx:id="btnAbrirArchivo" text="Abrir archivo" styleClass="btn-guardar"
+                                onAction="#handleAbrirArchivo" HBox.hgrow="ALWAYS" maxWidth="Infinity"
+                                visible="false" managed="false" />
+                        <Button text="Cerrar" styleClass="btn-limpiar" onAction="#handleCancelar"
+                                HBox.hgrow="ALWAYS" maxWidth="Infinity" />
                 </HBox>
         </VBox>
 </VBox>

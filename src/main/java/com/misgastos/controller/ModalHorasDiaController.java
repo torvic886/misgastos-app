@@ -73,6 +73,33 @@ public class ModalHorasDiaController {
         ocultarError();
     }
 
+    /** Abre la ventana «Horas día por día» de la quincena con esa persona. */
+    public static void abrir(ApplicationContext contexto, javafx.stage.Window dueno, LocalDate desde, LocalDate hasta,
+            Long empleadoId) {
+        try {
+            javafx.fxml.FXMLLoader loader = new javafx.fxml.FXMLLoader(
+                    ModalHorasDiaController.class.getResource("/fxml/modal-horas-dia.fxml"));
+            loader.setControllerFactory(contexto::getBean);
+            javafx.scene.Parent root = loader.load();
+            ModalHorasDiaController controller = loader.getController();
+            controller.mostrar(desde, hasta, empleadoId);
+            Stage stage = new Stage();
+            stage.setTitle("Horas día por día");
+            stage.initOwner(dueno);
+            stage.initModality(javafx.stage.Modality.APPLICATION_MODAL);
+            stage.setScene(new javafx.scene.Scene(root));
+            stage.getScene().getStylesheets().add(
+                    ModalHorasDiaController.class.getResource("/css/styles.css").toExternalForm());
+            stage.showAndWait();
+        } catch (Exception e) {
+            log.error("No se pudo abrir la ventana de horas día por día", e);
+            javafx.scene.control.Alert alerta = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.ERROR,
+                    "No se pudo abrir la ventana: " + CodigoError.texto(e));
+            alerta.setHeaderText(null);
+            alerta.showAndWait();
+        }
+    }
+
     /** Carga la quincena y muestra a la persona pedida (las demás quedan en el selector). */
     public void mostrar(LocalDate desde, LocalDate hasta, Long empleadoId) {
         this.desde = desde;

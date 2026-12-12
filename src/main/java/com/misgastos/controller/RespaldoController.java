@@ -716,21 +716,21 @@ private ContadoresExportService contadoresExportService;
                             return;
                     }
 
-                    FileChooser selector = new FileChooser();
-                    selector.setTitle("Exportar contadores a Excel");
-                    selector.setInitialFileName(String.format("contadores_%d-%02d.xlsx", anio, mes));
-                    selector.getExtensionFilters().add(new FileChooser.ExtensionFilter("Excel (*.xlsx)", "*.xlsx"));
-                    File archivo = selector.showSaveDialog(ventana());
+                    // Mismo «Guardar como» y aviso que las demás exportaciones (DEC-023)
+                    File archivo = NombreArchivo.elegir(ventana(), "Exportar contadores a Excel",
+                                    NombreArchivo.armar("Contadores", NombreArchivo.mesAnio(java.time.YearMonth.of(anio, mes))),
+                                    "xlsx");
                     if (archivo == null) {
                             return;
                     }
 
                     contadoresExportService.guardar(filas, archivo);
                     long maquinas = filas.stream().map(ContadoresExportService.Fila::codigo).distinct().count();
-                    alerta(Alert.AlertType.INFORMATION, "Contadores exportados",
-                                    "Lecturas exportadas: " + filas.size() + " de " + maquinas + " máquina(s) ("
-                                    + MESES[mes - 1] + " " + anio + ").\n\n" + archivo.getAbsolutePath()
-                                    + "\n\nPara volver a importarlo usa «Importar Excel» y elige el mismo mes y año.");
+                    AvisoExportacion.mostrar(ventana(), "Contadores exportados",
+                                    filas.size() + " lecturas de " + maquinas + " máquina(s)  ·  Excel  ·  "
+                                    + MESES[mes - 1] + " " + anio
+                                    + "\nPara volver a importarlo use «Importar Excel» con el mismo mes y año.",
+                                    archivo);
             } catch (Exception e) {
                     log.error("No se pudieron exportar los contadores a Excel", e);
                     alerta(Alert.AlertType.ERROR, "No se pudo exportar",

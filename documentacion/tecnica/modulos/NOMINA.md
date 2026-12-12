@@ -35,3 +35,5 @@ DT-008 amplía el hallazgo de logs con el identificador interno y las horas de t
 HorasQuincenaService.calcular (208) → ReciboService.calcular (47) → CalculadoraRecibo.calcular (72); ReciboExportacionService.prepararRecibos (127). Usa los enlaces anteriores para abrir el archivo y confirmar el método antes de cambiar la regla.
 
 **Horas día por día (DEC-043, NOM-014).** Clic derecho o doble clic en Horas por quincena abre la tarjeta de la persona; «Exportar PDF» elige una o varias personas (una hoja cada una). Las sumas son la fila porque ambas salen de `HorasQuincenaService.detalle`. Al cambiar de quincena la tabla reaparece con un desvanecido y el periodo se resalta. [HorasDiaService](../../../src/main/java/com/misgastos/service/HorasDiaService.java).
+
+**Ver recibo (DEC-044, NOM-015).** Clic derecho o doble clic en Recibos: recibo en pantalla con los conceptos del PDF y el porcentaje de cada recargo; también «Ver horas día por día» y «Exportar el recibo de esta persona…». [ModalVerReciboController](../../../src/main/java/com/misgastos/controller/ModalVerReciboController.java).

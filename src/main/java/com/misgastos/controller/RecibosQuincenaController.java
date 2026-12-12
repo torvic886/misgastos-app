@@ -2,6 +2,7 @@ package com.misgastos.controller;
 
 import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.service.CalculadoraRecibo.Resultado;
+import com.misgastos.service.HorasQuincenaService;
 import com.misgastos.service.ReciboService;
 import com.misgastos.service.ReciboService.Recibo;
 import javafx.beans.property.ReadOnlyStringProperty;
@@ -130,6 +131,7 @@ public class RecibosQuincenaController {
         colPension.setCellValueFactory(c -> pesos(c.getValue().resultado().pension()));
         colNeto.setCellValueFactory(c -> pesos(c.getValue().resultado().neto()));
         tablaRecibos.setItems(filas);
+        configurarMenuDeFila();
         tablaRecibos.getSelectionModel().selectedItemProperty()
                 .addListener((o, a, fila) -> resumenSeleccion.set(fila == null ? "" : textoResumen(fila)));
     }
@@ -157,8 +159,82 @@ public class RecibosQuincenaController {
         cargar();
     }
     
+    /** Clic derecho: ver recibo, horas día por día o exportar el de esa persona; doble clic: ver recibo (DEC-044). */
+    private void configurarMenuDeFila() {
+        tablaRecibos.setRowFactory(t -> {
+            javafx.scene.control.TableRow<Recibo> fila = new javafx.scene.control.TableRow<>();
+            javafx.scene.control.MenuItem ver = new javafx.scene.control.MenuItem("Ver recibo");
+            ver.setStyle("-fx-font-weight: bold;");
+            ver.setOnAction(ev -> verRecibo(fila.getItem()));
+            javafx.scene.control.MenuItem horas = new javafx.scene.control.MenuItem("Ver horas día por día");
+            horas.setOnAction(ev -> verHoras(fila.getItem()));
+            javafx.scene.control.MenuItem exportar = new javafx.scene.control.MenuItem("Exportar el recibo de esta persona…");
+            exportar.setOnAction(ev -> abrirExportar(fila.getItem().empleado().getId()));
+            javafx.scene.control.MenuItem ayuda = new javafx.scene.control.MenuItem("También: doble clic en la fila");
+            ayuda.setDisable(true);
+            javafx.scene.control.ContextMenu menu = new javafx.scene.control.ContextMenu(ver, horas, exportar,
+                    new javafx.scene.control.SeparatorMenuItem(), ayuda);
+            fila.contextMenuProperty().bind(javafx.beans.binding.Bindings.when(fila.emptyProperty())
+                    .then((javafx.scene.control.ContextMenu) null).otherwise(menu));
+            fila.setOnMouseClicked(ev -> {
+                if (ev.getClickCount() == 2 && !fila.isEmpty()) {
+                    verRecibo(fila.getItem());
+                }
+            });
+            return fila;
+        });
+    }
+
+    private HorasQuincenaService.Quincena quincenaElegida() {
+        YearMonth mes = cmbMes.getValue();
+        int indice = cmbQuincena.getSelectionModel().getSelectedIndex();
+        return mes == null || indice < 0 ? null : HorasQuincenaService.quincena(mes, indice + 1);
+    }
+
+    private void verRecibo(Recibo r) {
+        HorasQuincenaService.Quincena q = quincenaElegida();
+        if (r == null || q == null) {
+            return;
+        }
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/modal-ver-recibo.fxml"));
+            loader.setControllerFactory(springContext::getBean);
+            Parent root = loader.load();
+            ModalVerReciboController controller = loader.getController();
+            Long id = r.empleado().getId();
+            // «Exportar PDF» cierra esta ventana y abre la de exportar con la persona elegida
+            controller.mostrar(r, com.misgastos.service.HorasDiaService.quincenaTexto(q.desde(), q.hasta()),
+                    () -> javafx.application.Platform.runLater(() -> abrirExportar(id)));
+            Stage stage = new Stage();
+            stage.setTitle("Recibo");
+            stage.initOwner(tablaRecibos.getScene().getWindow());
+            stage.initModality(Modality.APPLICATION_MODAL);
+            stage.setScene(new Scene(root));
+            stage.getScene().getStylesheets().add(getClass().getResource("/css/styles.css").toExternalForm());
+            stage.showAndWait();
+        } catch (Exception e) {
+            log.error("No se pudo abrir la ventana del recibo", e);
+            Alert alerta = new Alert(Alert.AlertType.ERROR, "No se pudo abrir la ventana: " + CodigoError.texto(e));
+            alerta.setHeaderText(null);
+            alerta.showAndWait();
+        }
+    }
+
+    private void verHoras(Recibo r) {
+        HorasQuincenaService.Quincena q = quincenaElegida();
+        if (r != null && q != null) {
+            ModalHorasDiaController.abrir(springContext, tablaRecibos.getScene().getWindow(), q.desde(), q.hasta(),
+                    r.empleado().getId());
+        }
+    }
+
     @FXML
     private void handleExportar() {
+        abrirExportar(null);
+    }
+
+    /** Ventana de exportar con la quincena de la pestaña; con una persona elegida si se indica. */
+    private void abrirExportar(Long empleadoId) {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/modal-exportar-recibos.fxml"));
             loader.setControllerFactory(springContext::getBean);
@@ -166,9 +242,13 @@ public class RecibosQuincenaController {
 
             ModalExportarRecibosController controller = loader.getController();
             controller.setPeriodoInicial(cmbMes.getValue(), cmbQuincena.getSelectionModel().getSelectedIndex() + 1);
+            if (empleadoId != null) {
+                controller.setEmpleadoInicial(empleadoId);
+            }
 
             Stage stage = new Stage();
             stage.setTitle("Exportar recibos");
+            stage.initOwner(cmbMes.getScene().getWindow());
             stage.initModality(Modality.APPLICATION_MODAL);
             stage.setScene(new Scene(root));
             stage.setResizable(false);
