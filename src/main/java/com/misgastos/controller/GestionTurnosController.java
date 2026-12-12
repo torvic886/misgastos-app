@@ -94,6 +94,9 @@ public class GestionTurnosController {
     /** Pestaña «Reparto» (mejora 8): se calcula cada vez que se elige. */
     @FXML private Tab tabReparto;
     @FXML private RepartoTurnosController repartoController;
+    /** Pestaña «Estadísticas» (DEC-045): se calcula cada vez que se elige. */
+    @FXML private Tab tabEstadisticas;
+    @FXML private EstadisticasTurnosController estadisticasTurnosController;
     @FXML private HBox boxBotonesCalendario;
     @FXML private TableView<Novedad> tablaNovedades;
     @FXML private TableColumn<Novedad, String> colNovEmpleado;
@@ -150,6 +153,7 @@ public class GestionTurnosController {
         cargarNovedades();
         configurarBotonesCalendario();
         configurarCargaDeReparto();
+        configurarCargaDeEstadisticas();
     }
 
     private void configurarBotonesCalendario() {
@@ -161,6 +165,14 @@ public class GestionTurnosController {
         tabCalendario.selectedProperty().addListener((o, antes, elegida) -> {
             if (elegida) {
                 calendarioController.handleActualizar();
+            }
+        });
+    }
+
+    private void configurarCargaDeEstadisticas() {
+        tabEstadisticas.selectedProperty().addListener((o, antes, elegida) -> {
+            if (elegida) {
+                estadisticasTurnosController.recargar();
             }
         });
     }

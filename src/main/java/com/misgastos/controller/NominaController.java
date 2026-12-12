@@ -24,6 +24,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
+import javafx.scene.control.Tooltip;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.layout.HBox;
@@ -74,6 +75,11 @@ public class NominaController {
     private HorasCambiadasController horasCambiadasController;
 	@FXML
 	private HorasQuincenaController horasQuincenaController;
+	/** Pestaña «Estadísticas» (DEC-045): se recalcula cada vez que se abre. */
+	@FXML
+	private Tab tabEstadisticas;
+	@FXML
+	private EstadisticasNominaController estadisticasNominaController;
 	@FXML
 	private ComboBox<String> cmbConcepto;
 	@FXML
@@ -154,6 +160,11 @@ public class NominaController {
                 horasCambiadasController.recargar();
             }
         });
+        tabEstadisticas.setOnSelectionChanged(e -> {
+            if (tabEstadisticas.isSelected()) {
+                estadisticasNominaController.recargar();
+            }
+        });
         tabRecibos.setOnSelectionChanged(e -> {
             if (tabRecibos.isSelected()) {
                     recibosQuincenaController.recargar();
@@ -174,6 +185,8 @@ public class NominaController {
 
 	private void configurarTabla() {
 		colParConcepto.setCellValueFactory(c -> new SimpleStringProperty(etiquetaDe(c.getValue().getClave())));
+		colParConcepto.setCellFactory(c -> celdaConTextoCompleto());
+		colParNota.setCellFactory(c -> celdaConTextoCompleto());
 		colParValor.setCellValueFactory(c -> new SimpleStringProperty(formatearValor(c.getValue())));
 		colParDesde
 				.setCellValueFactory(c -> new SimpleStringProperty(formatoFecha.format(c.getValue().getFechaDesde())));
@@ -288,6 +301,19 @@ public class NominaController {
 			return "Futuro";
 		}
 		return p.getFechaDesde().equals(vigenteDesde.get(p.getClave())) ? "Vigente hoy" : "Anterior";
+	}
+
+	/** Celda de texto que, si no cabe, muestra el texto completo al pasar el mouse. */
+	private static TableCell<ParametroNomina, String> celdaConTextoCompleto() {
+		return new TableCell<>() {
+			@Override
+			protected void updateItem(String texto, boolean vacia) {
+				super.updateItem(texto, vacia);
+				boolean sinTexto = vacia || texto == null || texto.isBlank();
+				setText(sinTexto ? null : texto);
+				setTooltip(sinTexto ? null : new Tooltip(texto));
+			}
+		};
 	}
 
 	private String etiquetaDe(String nombreClave) {

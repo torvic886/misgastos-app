@@ -64,16 +64,16 @@
 								</columnResizePolicy>
 								<columns>
 									<TableColumn fx:id="colParConcepto" text="Concepto"
-										prefWidth="240" />
+										prefWidth="380" minWidth="290" />
 									<TableColumn styleClass="col-numero" fx:id="colParValor" text="Valor"
 										prefWidth="90" style="-fx-alignment: CENTER;" />
 									<TableColumn fx:id="colParDesde"
-										text="Vigente desde" prefWidth="120"
+										text="Vigente desde" prefWidth="110"
 										style="-fx-alignment: CENTER;" />
 									<TableColumn fx:id="colParEstado" text="Estado"
-										prefWidth="110" style="-fx-alignment: CENTER;" />
+										prefWidth="100" style="-fx-alignment: CENTER;" />
 									<TableColumn fx:id="colParNota" text="Nota"
-										prefWidth="260" />
+										prefWidth="150" />
 									<TableColumn fx:id="colParAcciones" text="Acciones"
 										prefWidth="150" minWidth="150" sortable="false"
 										style="-fx-alignment: CENTER;" />
@@ -103,6 +103,12 @@
 					<content>
 						<fx:include fx:id="horasCambiadas"
 							source="horas-cambiadas.fxml" />
+					</content>
+				</Tab>
+				<Tab fx:id="tabEstadisticas" text="Estadísticas">
+					<content>
+						<fx:include fx:id="estadisticasNomina"
+							source="estadisticas-nomina.fxml" />
 					</content>
 				</Tab>
 			</tabs>

@@ -7,43 +7,41 @@
 <VBox xmlns="http://javafx.com/javafx/17"
         xmlns:fx="http://javafx.com/fxml/1"
         fx:controller="com.misgastos.controller.ModalVerReciboController"
-        styleClass="content, gasto-screen" prefWidth="640">
+        styleClass="content, gasto-screen" prefWidth="540" style="-fx-padding: 10;">
 
-        <VBox spacing="10" styleClass="form-card">
+        <VBox spacing="6" styleClass="form-card" style="-fx-padding: 14 18;">
 
                 <VBox spacing="2" styleClass="panel-header">
-                        <Label fx:id="lblTitulo" text="Recibo" styleClass="panel-title" />
+                        <Label fx:id="lblTitulo" text="Recibo" styleClass="panel-title" style="-fx-font-size: 18px;" />
                         <Label fx:id="lblSubtitulo" text="" styleClass="panel-subtitle" />
                 </VBox>
 
                 <HBox fx:id="boxIndicadores" spacing="8" alignment="CENTER_LEFT" />
 
-                <Label text="DEVENGADO" style="-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #64748B;" />
+                <Label text="DEVENGADO" style="-fx-padding: 4 0 0 0; -fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #64748B;" />
                 <GridPane fx:id="gridDevengado" hgap="10" vgap="0" />
 
-                <Label text="DEDUCCIONES" style="-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #64748B;" />
+                <Label text="DEDUCCIONES" style="-fx-padding: 4 0 0 0; -fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #64748B;" />
                 <GridPane fx:id="gridDeducciones" hgap="10" vgap="0" />
 
                 <HBox alignment="CENTER_LEFT"
-                        style="-fx-background-color: #EEF2FF; -fx-background-radius: 10; -fx-padding: 10 14;">
-                        <Label text="Neto a pagar" style="-fx-font-size: 14px; -fx-text-fill: #3730A3;" />
+                        style="-fx-background-color: #EEF2FF; -fx-background-radius: 8; -fx-padding: 6 12;">
+                        <Label text="Neto a pagar" style="-fx-font-size: 13px; -fx-text-fill: #3730A3;" />
                         <Region HBox.hgrow="ALWAYS" />
                         <Label fx:id="lblNeto" text=""
-                                style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #3730A3;" />
+                                style="-fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: #3730A3;" />
                 </HBox>
 
-                <Label wrapText="true" styleClass="card-hint"
-                        text="Mismo cálculo y conceptos que el PDF del recibo. Los porcentajes son los parámetros vigentes de la quincena." />
 
                 <HBox spacing="10" alignment="CENTER_RIGHT">
-                        <Button text="Exportar PDF" styleClass="btn-limpiar" onAction="#handleExportar" minWidth="150">
+                        <Button text="Exportar PDF" styleClass="btn-limpiar" onAction="#handleExportar" minWidth="130">
                                 <graphic>
                                         <SVGPath styleClass="toolbar-icon"
                                                 content="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm-1 7V3.5L18.5 9H13zM8 13h8v2H8v-2zm0 4h8v2H8v-2z" />
                                 </graphic>
                         </Button>
                         <Button text="Cerrar" cancelButton="true" defaultButton="true" styleClass="btn-guardar"
-                                onAction="#handleCerrar" minWidth="130" />
+                                onAction="#handleCerrar" minWidth="110" />
                 </HBox>
         </VBox>
 </VBox>
