@@ -60,6 +60,8 @@ public class ModalEmpleadoController {
 	@FXML
 	private TextField txtCuenta;
 	@FXML
+	private TextField txtOrdenNomina;
+	@FXML
 	private ComboBox<TipoSalario> cmbTipoSalario;
 	@FXML
 	private VBox boxSalario;
@@ -137,6 +139,7 @@ public class ModalEmpleadoController {
 			txtSalario.setText(empleado.getSalarioMensual() == null ? ""
 					: CampoPesos.formatear(String.valueOf(empleado.getSalarioMensual())));
 			txtCuenta.setText(empleado.getCuentaBancaria());
+			txtOrdenNomina.setText(empleado.getOrdenNomina() == null ? "" : String.valueOf(empleado.getOrdenNomina()));
 			txtAdicional.setText(empleado.getAdicionalSalario() > 0
 					? CampoPesos.formatear(String.valueOf(empleado.getAdicionalSalario())) : "");
 			cmbTipoSalario.setValue(empleado.getTipoSalario());
@@ -173,6 +176,7 @@ public class ModalEmpleadoController {
             guardado = empleadoService.actualizarDatosNomina(guardado.getId(), txtNombreCompleto.getText(),
             txtCedula.getText(), txtCargo.getText(), leerSalario(), txtCuenta.getText(),
             cmbTipoSalario.getValue(), leerAdicional());
+			guardado = empleadoService.actualizarOrdenNomina(guardado.getId(), leerOrdenNomina());
 			empleado = guardado;
 			preferenciaService.guardarDias(guardado.getId(), diasMarcados());
 
@@ -280,6 +284,18 @@ public class ModalEmpleadoController {
 			return null;
 		}
 		return Long.valueOf(digitos);
+	}
+
+	/** Vacío = sin orden (va al final, por nombre). */
+	private Integer leerOrdenNomina() {
+		String texto = txtOrdenNomina.getText() == null ? "" : txtOrdenNomina.getText().trim();
+		if (texto.isEmpty()) {
+			return null;
+		}
+		if (!texto.matches("\\d{1,3}")) {
+			throw new RuntimeException("El orden en nómina debe ser un número entre 1 y 999");
+		}
+		return Integer.valueOf(texto);
 	}
 
     private Long leerSalario() {

@@ -16,13 +16,12 @@ class HorasExtraReglaTest {
     }
 
     @Test
-    void extrasSonLoQuePasaDeSieteHorasConTopeSemanal() {
+    void extrasSonLoQuePasaDeSieteHorasEnCadaTurno() {
         assertThat(HorasQuincenaService.limiteDiarioMin(42 * 60)).isEqualTo(420);
-        assertThat(HorasQuincenaService.minutosExtra(450, 420, 5000)).isEqualTo(30);
-        assertThat(HorasQuincenaService.minutosExtra(420, 420, 5000)).isZero();
-        assertThat(HorasQuincenaService.minutosExtra(510, 420, 5000)).isEqualTo(90);
-        assertThat(HorasQuincenaService.minutosExtra(450, 420, 10)).isEqualTo(10);
-        assertThat(HorasQuincenaService.minutosExtra(450, 420, 0)).isZero();
+        assertThat(HorasQuincenaService.minutosExtra(450, 420)).isEqualTo(30);  // T1 o T2: 7,5 h
+        assertThat(HorasQuincenaService.minutosExtra(420, 420)).isZero();       // medio turno: 7 h
+        assertThat(HorasQuincenaService.minutosExtra(510, 420)).isEqualTo(90);  // sábado T1: 8,5 h
+        assertThat(HorasQuincenaService.minutosExtra(300, 420)).isZero();
     }
 
     @Test

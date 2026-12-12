@@ -62,5 +62,5 @@
 		style="-fx-font-weight: bold; -fx-font-size: 12px;" />
 
 	        <Label wrapText="true" styleClass="card-hint"
-                text="«Días trabajados» = 15 menos los días de incapacidad, vacaciones, permiso o falta. HED y HEN son las horas que pasan de 8 al día o del tope semanal legal; los domingos y festivos quedan en HDF y HFN. Horas en decimales (0,5 = 30 min)." />
+                text="«Días trabajados» = 15 menos los días de incapacidad, vacaciones, permiso o falta. HED y HEN son las horas que pasan de 7 en cada turno; los domingos y festivos quedan en HDF y HFN. Horas en decimales (0,5 = 30 min)." />
 </VBox>

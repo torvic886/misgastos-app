@@ -4,6 +4,8 @@ import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.service.CalculadoraRecibo.Resultado;
 import com.misgastos.service.ReciboService;
 import com.misgastos.service.ReciboService.Recibo;
+import javafx.beans.property.ReadOnlyStringProperty;
+import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -67,6 +69,12 @@ public class RecibosQuincenaController {
     private ApplicationContext springContext;
 
     private final ObservableList<Recibo> filas = FXCollections.observableArrayList();
+    /** Resumen de la fila elegida, para el encabezado de Nómina; vacío si no hay fila elegida. */
+    private final ReadOnlyStringWrapper resumenSeleccion = new ReadOnlyStringWrapper("");
+
+    public ReadOnlyStringProperty resumenSeleccionProperty() {
+        return resumenSeleccion.getReadOnlyProperty();
+    }
     private final DecimalFormat formatoPesos = new DecimalFormat("#,##0", DecimalFormatSymbols.getInstance(ES));
 
     @FXML
@@ -122,6 +130,16 @@ public class RecibosQuincenaController {
         colPension.setCellValueFactory(c -> pesos(c.getValue().resultado().pension()));
         colNeto.setCellValueFactory(c -> pesos(c.getValue().resultado().neto()));
         tablaRecibos.setItems(filas);
+        tablaRecibos.getSelectionModel().selectedItemProperty()
+                .addListener((o, a, fila) -> resumenSeleccion.set(fila == null ? "" : textoResumen(fila)));
+    }
+
+    /** "Cristina Arévalo · 15 días · Devengado $ … · Salud $ … · Pensión $ … · Neto $ …". */
+    private String textoResumen(Recibo r) {
+        Resultado x = r.resultado();
+        return r.empleado().getNombre() + " · " + r.diasLiquidados() + " días · Devengado " + pesos(x.totalDevengado()).get()
+                + " · Salud " + pesos(x.salud()).get() + " · Pensión " + pesos(x.pension()).get() + " · Neto "
+                + pesos(x.neto()).get();
     }
 
     /** Horas extra y todos los recargos juntos, para que la tabla quepa. */

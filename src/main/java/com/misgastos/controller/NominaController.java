@@ -6,6 +6,7 @@ import com.misgastos.model.ClaveParametro;
 import com.misgastos.model.ParametroNomina;
 import com.misgastos.service.ParametroNominaService;
 import javafx.beans.binding.Bindings;
+import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -57,6 +58,9 @@ public class NominaController {
 
 	@FXML
 	private Label lblAviso;
+	/** Subtítulo del encabezado: el texto fijo o el resumen de la fila elegida en la pestaña visible. */
+	@FXML
+	private Label lblSubtitulo;
 	@FXML
 	private Tab tabHoras;
     @FXML
@@ -110,7 +114,33 @@ public class NominaController {
 		configurarRecargaDePestanas();
 		configurarFiltro();
 		configurarTabla();
+		configurarResumenDeFila();
 		cargar();
+	}
+
+	private static final String SUBTITULO = "Parámetros de nómina con fecha de vigencia";
+	private final ReadOnlyStringWrapper resumenParametro = new ReadOnlyStringWrapper("");
+
+	/** Al elegir una fila en cualquier pestaña, el subtítulo muestra su resumen; sin fila, el texto de siempre. */
+	private void configurarResumenDeFila() {
+		tablaParametros.getSelectionModel().selectedItemProperty()
+				.addListener((o, a, p) -> resumenParametro.set(p == null ? "" : resumenDe(p)));
+		lblSubtitulo.textProperty().bind(Bindings.createStringBinding(() -> {
+			String resumen = tabHoras.isSelected() ? horasQuincenaController.resumenSeleccionProperty().get()
+					: tabRecibos.isSelected() ? recibosQuincenaController.resumenSeleccionProperty().get()
+					: tabHorasCambiadas.isSelected() ? horasCambiadasController.resumenSeleccionProperty().get()
+					: resumenParametro.get();
+			return resumen == null || resumen.isEmpty() ? SUBTITULO : resumen;
+		}, tabHoras.selectedProperty(), tabRecibos.selectedProperty(), tabHorasCambiadas.selectedProperty(),
+				horasQuincenaController.resumenSeleccionProperty(), recibosQuincenaController.resumenSeleccionProperty(),
+				horasCambiadasController.resumenSeleccionProperty(), resumenParametro));
+	}
+
+	/** "Recargo nocturno: 35 · vigente desde 01/01/2026 · Vigente · nota". */
+	private String resumenDe(ParametroNomina p) {
+		String texto = etiquetaDe(p.getClave()) + ": " + formatearValor(p) + " · vigente desde "
+				+ formatoFecha.format(p.getFechaDesde()) + " · " + estadoDe(p);
+		return p.getNota() == null || p.getNota().isBlank() ? texto : texto + " · " + p.getNota();
 	}
 
 	private void configurarRecargaDePestanas() {

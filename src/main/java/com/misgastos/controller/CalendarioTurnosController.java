@@ -36,6 +36,7 @@ import javafx.scene.Node;
 import javafx.scene.control.Alert;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.RowConstraints;
+import javafx.scene.control.OverrunStyle;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
@@ -113,6 +114,9 @@ public class CalendarioTurnosController {
     private boolean hayRefuerzoRecaudo;
 
     private Map<LocalDate, List<Novedad>> novedadesPorDia = new HashMap<>();
+    /** Dobles turnos del mes («fecha|empleadoId», DEC-042) y los dos turnos que cubren. */
+    private Set<String> doblesMes = Set.of();
+    private List<Turno> turnosDoble = List.of();
 
     @Autowired
     private NovedadService novedadService;
@@ -461,6 +465,8 @@ public class CalendarioTurnosController {
             LocalDate hasta = ProgramacionService.lunesDe(ultimo).plusDays(6);
             List<DiaProgramado> dias = programacionService.leerRango(desde, hasta);
             Map<LocalDate, List<String>> avisos = avisosPorDia(dias, primero, ultimo);
+            turnosDoble = programacionService.turnosDelDoble();
+            doblesMes = programacionService.clavesDobleTurno(primero, ultimo);
 
             cargarNovedades(primero, ultimo);
             
@@ -600,9 +606,10 @@ public class CalendarioTurnosController {
         gridMes.getRowConstraints().add(filaEncabezado);
         for (int s = 0; s < dias.size() / 7; s++) {
             RowConstraints semana = new RowConstraints();
-            // Minimo bajo para que 6 semanas quepan sin desplazarse; crecen si hay espacio
+            // Minimo bajo para que 6 semanas quepan sin desplazarse; crecen si hay espacio.
+            // La altura preferida sale del contenido: una franja de tres nombres ocupa dos
+            // líneas y la semana debe crecer para que el turno siguiente no quede cortado.
             semana.setMinHeight(60);
-            semana.setPrefHeight(60);
             semana.setVgrow(Priority.ALWAYS);
             gridMes.getRowConstraints().add(semana);
         }
@@ -644,6 +651,8 @@ public class CalendarioTurnosController {
         Label numero = new Label(String.valueOf(dia.fecha().getDayOfMonth()));
         numero.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: "
                 + (especial ? ROJO : "#3A4056") + ";");
+        // El número nunca se acorta a «…»: si falta espacio, se acortan los descansos
+        numero.setMinWidth(Region.USE_PREF_SIZE);
         HBox cabecera = new HBox(numero);
         cabecera.setAlignment(Pos.CENTER_LEFT);
         boolean recaudo = hayRefuerzoRecaudo && ProgramacionService.esDiaRecaudo(dia.fecha());
@@ -658,7 +667,8 @@ public class CalendarioTurnosController {
             Region relleno = new Region();
             HBox.setHgrow(relleno, Priority.ALWAYS);
             Label aviso = new Label("⚠");
-            aviso.setStyle("-fx-font-size: 13px; -fx-text-fill: -warning;");
+            aviso.setStyle("-fx-font-size: 13px; -fx-text-fill: -warning; -fx-padding: 0 0 0 4;");
+            aviso.setMinWidth(Region.USE_PREF_SIZE);
             cabecera.getChildren().addAll(relleno, aviso);
         }
         tarjeta.getChildren().add(cabecera);
@@ -667,6 +677,10 @@ public class CalendarioTurnosController {
         Map<Long, List<Programacion>> porTurno = new LinkedHashMap<>();
         for (Programacion p : dia.trabajan()) {
             porTurno.computeIfAbsent(p.getTurno().getId(), k -> new ArrayList<>()).add(p);
+            // Quien dobla aparece también en el segundo turno, con la marca ×2
+            if (esDoble(p)) {
+                porTurno.computeIfAbsent(turnosDoble.get(1).getId(), k -> new ArrayList<>()).add(p);
+            }
         }
         for (Map.Entry<Long, List<Programacion>> e : porTurno.entrySet()) {
             String[] color = colores.getOrDefault(e.getKey(), AZUL);
@@ -687,6 +701,9 @@ public class CalendarioTurnosController {
             Label descanso = new Label("Des. " + nombres);
             
             descanso.setStyle("-fx-text-fill: " + TEXTO_GRIS + "; -fx-font-size: 11px; -fx-padding: 0 0 0 8;");
+            // Con varios nombres se acorta con «…» sin pisar el aviso; la lista completa va en la ayuda del día
+            descanso.setMinWidth(0);
+            descanso.setTextOverrun(OverrunStyle.ELLIPSIS);
             cabecera.getChildren().add(1, descanso);
         }
         
@@ -706,6 +723,10 @@ public class CalendarioTurnosController {
         }
 
         List<String> lineas = new ArrayList<>();
+        if (dia.descansan().size() > 1) {
+            lineas.add("Descansan: " + dia.descansan().stream().map(e -> primerNombre(e.getNombre()))
+                    .collect(Collectors.joining(", ")));
+        }
         if (dia.esFestivo()) {
             lineas.add("Festivo: " + dia.nombreFestivo());
         }
@@ -768,8 +789,17 @@ public class CalendarioTurnosController {
                 }
             });
             flujo.getChildren().add(nombre);
+            if (esDoble(fila)) {
+                Text marca = texto(" ×2", color[1], true);
+                Tooltip.install(marca, new Tooltip("Doble turno: " + fila.getHoraEntrada() + " - " + fila.getHoraSalida()));
+                flujo.getChildren().add(marca);
+            }
         }
         return flujo;
+    }
+
+    private boolean esDoble(Programacion p) {
+        return turnosDoble.size() == 2 && doblesMes.contains(p.getFecha() + "|" + p.getEmpleado().getId());
     }
 
     private Text texto(String contenido, String color, boolean negrita) {

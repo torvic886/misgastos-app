@@ -83,6 +83,12 @@
 
 			<Label text="Cuenta bancaria:" styleClass="form-label, campo-sep" />
 			<TextField fx:id="txtCuenta" promptText="Vacía = se paga en efectivo" styleClass="search-field" />
+
+			<Label text="Orden en nómina:" styleClass="form-label, campo-sep" />
+			<TextField fx:id="txtOrdenNomina" promptText="Ej: 1" styleClass="search-field" />
+			<Label
+				text="Posición en Horas por quincena y Recibos (1 = primero). Vacío = al final, por nombre."
+				wrapText="true" styleClass="form-hint" />
 		</VBox>
 		</VBox>
 		</ScrollPane>

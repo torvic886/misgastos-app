@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Comparator;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.Month;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
@@ -648,7 +649,21 @@ public class ProgramacionService {
 		if (lunes == null || lunes.getDayOfWeek() != DayOfWeek.MONDAY) {
 			throw new RuntimeException("La semana debe empezar un lunes");
 		}
+		return avisos(lunes, asignaciones, clavesDobleTurno(lunes, lunes.plusDays(6)));
+	}
+
+	/**
+	 * Igual, con los dobles turnos indicados (claves "fecha|empleadoId"): quien dobla cuenta en
+	 * los cupos de los dos turnos completos, siempre que su celda siga en el primero.
+	 */
+	@Transactional(readOnly = true)
+	public List<Aviso> avisos(LocalDate lunes, List<Asignacion> asignaciones, Set<String> dobles) {
+		if (lunes == null || lunes.getDayOfWeek() != DayOfWeek.MONDAY) {
+			throw new RuntimeException("La semana debe empezar un lunes");
+		}
 		List<Asignacion> celdas = asignaciones == null ? List.of() : asignaciones;
+		Set<String> conDoble = dobles == null ? Set.of() : dobles;
+		List<Turno> turnosDoble = turnosDelDoble();
 
 		Map<Long, Empleado> empleados = empleadoService.listarTodos().stream()
 				.collect(Collectors.toMap(Empleado::getId, e -> e));
@@ -665,6 +680,11 @@ public class ProgramacionService {
 			// Cupos por turno
 			for (Turno t : turnos) {
 				long n = delDia.stream().filter(a -> t.getId().equals(a.turnoId())).count();
+				if (turnosDoble.size() == 2 && t.getId().equals(turnosDoble.get(1).getId())) {
+					Long primero = turnosDoble.get(0).getId();
+					n += delDia.stream().filter(a -> primero.equals(a.turnoId())
+							&& conDoble.contains(a.fecha() + "|" + a.empleadoId())).count();
+				}
 				boolean esMedio = ETIQUETA_MEDIO.equals(t.getEtiqueta());
 				boolean refuerzo = !esMedio && t.isRefuerzoRecaudo() && esDiaRecaudo(fecha);
 				long esperado = (esMedio && !viernesOSabado) ? 0 : t.getCupos() + (refuerzo ? 1 : 0);
@@ -1358,10 +1378,15 @@ public class ProgramacionService {
 
 	private List<CambioHora> cambiosDeHorario(LocalDate desde, LocalDate hasta, Long soloTurnoId) {
 		Set<LocalDate> festivosSemana = festivoService.fechasEntre(desde, hasta);
+		List<Turno> turnosDoble = turnosDelDoble();
 		List<CambioHora> cambios = new ArrayList<>();
 		for (Programacion p : programacionRepository.findByFechaBetweenOrderByFechaAscTurnoOrdenAscPosicionAsc(desde,
 				hasta)) {
 			Turno turno = p.getTurno();
+			// El doble turno tiene a propósito el horario de los dos turnos: el recálculo no lo toca
+			if (esDobleTurno(p, turnosDoble, festivosSemana.contains(p.getFecha()))) {
+				continue;
+			}
 			if (soloTurnoId != null && !soloTurnoId.equals(turno.getId())) {
 				continue;
 			}
@@ -1610,6 +1635,115 @@ public class ProgramacionService {
 		}
 		semana.addAll(nuevas);
 		return semana;
+	}
+
+	// ====================== DOBLE TURNO (24 y 31 de diciembre, DEC-042) ======================
+
+	/** Motivo que queda en el Registro de cambios y en Horas cambiadas. */
+	public static final String MOTIVO_DOBLE = "Doble turno";
+
+	/** El doble turno solo se usa el 24 y el 31 de diciembre de cada año. */
+	public static boolean esFechaDobleTurno(LocalDate fecha) {
+		return fecha != null && fecha.getMonth() == Month.DECEMBER
+				&& (fecha.getDayOfMonth() == 24 || fecha.getDayOfMonth() == 31);
+	}
+
+	/** Los dos turnos completos activos, en su orden (sin el medio turno). Vacío si no hay dos. */
+	@Transactional(readOnly = true)
+	public List<Turno> turnosDelDoble() {
+		List<Turno> completos = turnoService.listarActivos().stream()
+				.filter(t -> !ETIQUETA_MEDIO.equals(t.getEtiqueta()))
+				.sorted(Comparator.comparingInt(Turno::getOrden)).toList();
+		return completos.size() < 2 ? List.of() : List.of(completos.get(0), completos.get(1));
+	}
+
+	/** Horario del doble ese día: desde que empieza el primer turno hasta que termina el segundo. */
+	public HorarioEspecialService.Horario horarioDoble(LocalDate fecha, List<Turno> dos, boolean festivo) {
+		return new HorarioEspecialService.Horario(horarioEspecialService.horarioDelDia(dos.get(0), fecha, festivo).inicio(),
+				horarioEspecialService.horarioDelDia(dos.get(1), fecha, festivo).fin());
+	}
+
+	/**
+	 * True si esa fila es un doble turno: 24 o 31 de diciembre, en el primer turno y con el horario
+	 * completo de los dos turnos de ese día. Se guarda como una sola fila (sin cambiar la base).
+	 */
+	public boolean esDobleTurno(Programacion p, List<Turno> dos, boolean festivo) {
+		if (p == null || dos == null || dos.size() != 2 || !esFechaDobleTurno(p.getFecha())
+				|| !dos.get(0).getId().equals(p.getTurno().getId())) {
+			return false;
+		}
+		HorarioEspecialService.Horario h = horarioDoble(p.getFecha(), dos, festivo);
+		return h.inicio().equals(p.getHoraEntrada()) && h.fin().equals(p.getHoraSalida());
+	}
+
+	/** Quién dobla cada día del rango: empleado → fechas. Solo lee. */
+	@Transactional(readOnly = true)
+	public Map<Long, List<LocalDate>> doblesTurnoEntre(LocalDate desde, LocalDate hasta) {
+		Map<Long, List<LocalDate>> dobles = new LinkedHashMap<>();
+		List<Turno> dos = turnosDelDoble();
+		if (dos.isEmpty() || desde == null || hasta == null) {
+			return dobles;
+		}
+		Set<LocalDate> festivos = festivoService.fechasEntre(desde, hasta);
+		for (Programacion p : programacionRepository.findByFechaBetweenOrderByFechaAscTurnoOrdenAscPosicionAsc(desde,
+				hasta)) {
+			if (esDobleTurno(p, dos, festivos.contains(p.getFecha()))) {
+				dobles.computeIfAbsent(p.getEmpleado().getId(), k -> new ArrayList<>()).add(p.getFecha());
+			}
+		}
+		return dobles;
+	}
+
+	/** Los mismos dobles como claves "fecha|empleadoId" (la forma de los avisos). */
+	@Transactional(readOnly = true)
+	public Set<String> clavesDobleTurno(LocalDate desde, LocalDate hasta) {
+		Set<String> claves = new HashSet<>();
+		doblesTurnoEntre(desde, hasta).forEach((id, fechas) -> fechas.forEach(f -> claves.add(f + "|" + id)));
+		return claves;
+	}
+
+	/**
+	 * Guarda el día como {@link #guardarDia(LocalDate, List)} y después marca o quita el doble turno:
+	 * quien está en {@code dobles} queda en el primer turno con el horario de los dos (motivo «Doble
+	 * turno» en el Registro de cambios); quien dejó de doblar vuelve al horario de su turno.
+	 */
+	public int guardarDia(LocalDate fecha, List<Asignacion> delDia, Set<Long> dobles) {
+		Set<Long> conDoble = dobles == null ? Set.of() : dobles;
+		List<Turno> dos = turnosDelDoble();
+		if (!conDoble.isEmpty()) {
+			if (!esFechaDobleTurno(fecha)) {
+				throw new RuntimeException("El doble turno solo se usa el 24 y el 31 de diciembre");
+			}
+			if (dos.isEmpty()) {
+				throw new RuntimeException("Para el doble turno hacen falta dos turnos completos activos");
+			}
+			for (Long id : conDoble) {
+				boolean enElPrimero = delDia != null && delDia.stream()
+						.anyMatch(a -> id.equals(a.empleadoId()) && dos.get(0).getId().equals(a.turnoId()));
+				if (!enElPrimero) {
+					throw new RuntimeException("El doble turno se guarda en " + dos.get(0).getNombre());
+				}
+			}
+		}
+		int cambios = guardarDia(fecha, delDia);
+		if (dos.isEmpty()) {
+			return cambios;
+		}
+		boolean festivo = festivoService.esFestivo(fecha);
+		for (Programacion p : programacionRepository.findByFechaBetweenOrderByFechaAscTurnoOrdenAscPosicionAsc(fecha,
+				fecha)) {
+			boolean quiere = conDoble.contains(p.getEmpleado().getId());
+			boolean es = esDobleTurno(p, dos, festivo);
+			if (quiere && !es) {
+				HorarioEspecialService.Horario h = horarioDoble(fecha, dos, festivo);
+				if (editarHorasDia(p.getId(), h.inicio(), h.fin(), MOTIVO_DOBLE)) {
+					cambios++;
+				}
+			} else if (!quiere && es && restablecerHorasDia(p.getId())) {
+				cambios++;
+			}
+		}
+		return cambios;
 	}
 
 	/**

@@ -101,7 +101,8 @@ class HorasQuincenaServiceTest {
 
         HorasQuincenaService.FilaHoras f = de(servicio.calcular(DESDE, HASTA), 1L);
 
-        assertThat(f.minOrdinariaDiurna()).isEqualTo(450);
+        assertThat(f.minOrdinariaDiurna()).isEqualTo(420);
+        assertThat(f.minHED()).as("DEC-040: lo que pasa de 7 h en el turno").isEqualTo(30);
         assertThat(f.minRN()).isZero();
         assertThat(f.minHDF()).isZero();
         assertThat(f.minHFN()).isZero();
@@ -115,7 +116,8 @@ class HorasQuincenaServiceTest {
         HorasQuincenaService.FilaHoras f = de(servicio.calcular(DESDE, HASTA), 1L);
 
         assertThat(f.minOrdinariaDiurna()).isEqualTo(180);
-        assertThat(f.minRN()).isEqualTo(270);
+        assertThat(f.minRN()).isEqualTo(240);
+        assertThat(f.minHEN()).as("DEC-040: la última media hora es extra nocturna").isEqualTo(30);
     }
 
     @Test
@@ -166,7 +168,8 @@ class HorasQuincenaServiceTest {
 
         HorasQuincenaService.FilaHoras f = de(servicio.calcular(DESDE, HASTA), 1L);
 
-        assertThat(f.minOrdinariaDiurna()).isEqualTo(900);
+        assertThat(f.minOrdinariaDiurna()).isEqualTo(840);
+        assertThat(f.minHED()).isEqualTo(60);
         assertThat(f.diasConTurno()).isEqualTo(2);
     }
 
@@ -245,9 +248,11 @@ class HorasQuincenaServiceTest {
 
         HorasQuincenaService.FilaHoras f = de(servicio.calcular(DESDE, HASTA), 1L);
 
-        // 1/12: 16:00-21:00 diurna (300), 21:00-23:30 RN (150). 2/12: 16:00-19:00 diurna (180), 19:00-23:30 RN (270)
+        // 1/12: 16:00-21:00 diurna (300), 21:00-23:00 RN (120). 2/12: 16:00-19:00 diurna (180), 19:00-23:00 RN (240).
+        // La última media hora de cada turno es HEN (DEC-040).
         assertThat(f.minOrdinariaDiurna()).isEqualTo(480);
-        assertThat(f.minRN()).isEqualTo(420);
+        assertThat(f.minRN()).isEqualTo(360);
+        assertThat(f.minHEN()).isEqualTo(60);
     }
 
     @Test

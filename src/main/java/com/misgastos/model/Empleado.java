@@ -3,6 +3,7 @@ package com.misgastos.model;
 import jakarta.persistence.*;
 
 import java.time.LocalDate;
+import java.util.Comparator;
 
 @Entity
 @Table(name = "empleado")
@@ -53,6 +54,15 @@ public class Empleado {
     @Column(name = "cuenta_bancaria", length = 30)
     private String cuentaBancaria;
 
+    // Posicion en Horas por quincena y Recibos (V22, DEC-041). Vacio = al final, por nombre.
+    @Column(name = "orden_nomina")
+    private Integer ordenNomina;
+
+    /** Orden de la nomina: primero por «Orden en nómina» (los vacíos al final) y después por nombre. */
+    public static final Comparator<Empleado> ORDEN_NOMINA = Comparator
+            .comparing(Empleado::getOrdenNomina, Comparator.nullsLast(Comparator.naturalOrder()))
+            .thenComparing(Empleado::getNombre, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER));
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
@@ -88,6 +98,9 @@ public class Empleado {
 
     public String getCuentaBancaria() { return cuentaBancaria; }
     public void setCuentaBancaria(String cuentaBancaria) { this.cuentaBancaria = cuentaBancaria; }
+
+    public Integer getOrdenNomina() { return ordenNomina; }
+    public void setOrdenNomina(Integer ordenNomina) { this.ordenNomina = ordenNomina; }
     
     /** Si trabajaba ese día. No se guarda, se calcula con las fechas de ingreso y retiro. */
     public boolean vigenteEn(LocalDate dia) {

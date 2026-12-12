@@ -92,6 +92,8 @@
 										prefWidth="260" />
 									<TableColumn fx:id="colEmpRol" text="Rol"
 										prefWidth="110" />
+									<TableColumn styleClass="tur-columna-centro" fx:id="colEmpOrden" text="Orden en nómina"
+										prefWidth="120" />
 									<TableColumn fx:id="colEmpIngreso" text="Ingreso"
 										prefWidth="110" />
 									<TableColumn fx:id="colEmpRetiro" text="Retiro"

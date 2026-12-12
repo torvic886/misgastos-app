@@ -67,6 +67,8 @@ public class GestionTurnosController {
     @FXML private TableView<Empleado> tablaEmpleados;
     @FXML private TableColumn<Empleado, String> colEmpNombre;
     @FXML private TableColumn<Empleado, String> colEmpRol;
+    /** Posición en Horas por quincena y Recibos (DEC-041); vacía si no tiene. */
+    @FXML private TableColumn<Empleado, String> colEmpOrden;
     @FXML private TableColumn<Empleado, String> colEmpIngreso;
     @FXML private TableColumn<Empleado, String> colEmpRetiro;
     @FXML private TableColumn<Empleado, String> colEmpEstado;
@@ -154,6 +156,13 @@ public class GestionTurnosController {
         // Los botones del calendario solo se ven cuando la pestaña Calendario está activa
         boxBotonesCalendario.visibleProperty().bind(tabCalendario.selectedProperty());
         boxBotonesCalendario.managedProperty().bind(boxBotonesCalendario.visibleProperty());
+        // Al volver al calendario se redibuja: así se ven las novedades, festivos, empleados u horarios
+        // que se cambiaron en las otras pestañas sin salir de Turnos
+        tabCalendario.selectedProperty().addListener((o, antes, elegida) -> {
+            if (elegida) {
+                calendarioController.handleActualizar();
+            }
+        });
     }
 
     private void configurarCargaDeReparto() {
@@ -168,6 +177,11 @@ public class GestionTurnosController {
         colEmpNombre.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getNombre()));
         colEmpRol.setCellValueFactory(c ->
                 new SimpleStringProperty(c.getValue().isEsEncargada() ? "Encargada" : "Rotativo"));
+        colEmpOrden.setCellValueFactory(c -> new SimpleStringProperty(
+                c.getValue().getOrdenNomina() == null ? "" : String.valueOf(c.getValue().getOrdenNomina())));
+        // Al ordenar por esta columna: por número (2 antes que 10) y los vacíos al final
+        colEmpOrden.setComparator((a, b) -> a.isEmpty() || b.isEmpty() ? Boolean.compare(a.isEmpty(), b.isEmpty())
+                : Integer.compare(Integer.parseInt(a), Integer.parseInt(b)));
         colEmpIngreso.setCellValueFactory(c -> new SimpleStringProperty(fecha(c.getValue().getFechaIngreso())));
         colEmpRetiro.setCellValueFactory(c -> new SimpleStringProperty(fecha(c.getValue().getFechaRetiro())));
         colEmpEstado.setCellValueFactory(c ->

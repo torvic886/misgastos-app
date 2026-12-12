@@ -31,3 +31,5 @@ DT-024 registra que un cambio recrea las filas de la semana, aunque se conserven
 ## Ruta para cambios frecuentes
 
 ProgramacionService.proponerSemana (406), proponerIntercambio (818), guardarSemana (967), editarHorasDia (1232). Usa los enlaces anteriores para abrir el archivo y confirmar el método antes de cambiar la regla.
+
+**Doble turno (DEC-042, TUR-010).** El 24 y el 31 de diciembre, «Editar este día» ofrece «×2»: una sola fila en el primer turno con el horario de los dos. El calendario la muestra en ambas franjas y Nómina la anota en Observaciones. [ProgramacionService.guardarDia](../../../src/main/java/com/misgastos/service/ProgramacionService.java).

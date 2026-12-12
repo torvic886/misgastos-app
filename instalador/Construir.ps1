@@ -90,7 +90,11 @@ try {
         '--vendor', 'MisGastos', '--description', 'Control de gastos personales',
         '--input', $entrada, '--main-jar', $jar[0].Name,
         '--main-class', 'org.springframework.boot.loader.launch.JarLauncher', '--dest', $trabajo,
-        '--add-modules', 'java.base,java.desktop,java.sql,java.naming,java.management,java.xml,java.logging,java.instrument,java.prefs,java.rmi,java.scripting,java.security.jgss,java.net.http,java.compiler,jdk.unsupported,jdk.crypto.ec,jdk.httpserver',
+        '--add-modules', 'java.base,java.desktop,java.sql,java.naming,java.management,java.xml,java.logging,java.instrument,java.prefs,java.rmi,java.scripting,java.security.jgss,java.net.http,java.compiler,jdk.unsupported,jdk.crypto.ec,jdk.httpserver,jdk.localedata',
+        # jdk.localedata trae los nombres de dias y meses y los separadores de miles en es-CO.
+        # Sin el, la fecha sale como "Fri, 11 de Dec" y los montos como "COP 1,234.50". Solo se incluyen
+        # es y en para no aumentar el tamano; las demas opciones son las que jpackage usa por defecto.
+        '--jlink-options', '--strip-native-commands --strip-debug --no-man-pages --no-header-files --include-locales=es,en',
         '--java-options', '-Dfile.encoding=UTF-8', '--win-menu', '--win-shortcut',
         '--icon', (Join-Path $raiz 'app-icon.ico'), '--win-dir-chooser', '--win-per-user-install',
         '--win-upgrade-uuid', '3f2b8c1e-7a4d-4e9b-9c55-1d2a6b7e8f90'

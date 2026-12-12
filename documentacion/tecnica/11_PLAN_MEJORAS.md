@@ -310,6 +310,7 @@ Hecho: [V18](../../src/main/resources/db/migraciones/V18.sql) con seis columnas 
 - **Reglas a conservar:** NOM-002/003/008. **Decisiones:** DEC-002, DEC-003. **Precedencias:** [TASK-002](#task-002).
 - **Aceptación:** Cada minuto queda clasificado según casos de corte y el parámetro tiene el efecto acordado.
 - **Pruebas:** Cambio en mitad de semana, turno nocturno festivo y exceso no asignable por tope diario.
+- **Avance 2026-12-11:** el tope semanal se retiró por DEC-040 (extra = lo que pase de 7 h por turno); `semanaCortaTambienPagaExtrasPorTurno` y `laQuincenaNoLeeLaSemanaDeOtroMes`. Sigue abierta: fuente de la jornada y clasificación festiva.
 - **Rollback:** Conservar el clasificador anterior como referencia y revertir implementación sin modificar programaciones históricas.
 - **Documentación:** [06](06_REGLAS_NEGOCIO.md), [08](08_PRUEBAS.md), [modulos/NOMINA](modulos/NOMINA.md).
 

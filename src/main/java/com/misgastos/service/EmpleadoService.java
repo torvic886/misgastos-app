@@ -202,6 +202,28 @@ public class EmpleadoService {
         return guardado;
     }
 
+    /**
+     * Cambia la posición del empleado en Horas por quincena y Recibos (DEC-041). {@code orden} null = sin
+     * posición (va al final, por nombre). Se permiten números repetidos: desempata el nombre.
+     */
+    public Empleado actualizarOrdenNomina(Long id, Integer orden) {
+        Empleado e = obtener(id);
+        if (orden != null && (orden < 1 || orden > 999)) {
+            throw new RuntimeException("El orden en nómina debe ser un número entre 1 y 999");
+        }
+        if (Objects.equals(e.getOrdenNomina(), orden)) {
+            return e;
+        }
+        String antes = e.getOrdenNomina() == null ? "sin orden" : String.valueOf(e.getOrdenNomina());
+        String despues = orden == null ? "sin orden" : String.valueOf(orden);
+        e.setOrdenNomina(orden);
+        Empleado guardado = empleadoRepository.save(e);
+        log.info("Orden en nomina actualizado");
+        auditoriaService.registrarCambio("EDITAR_DATOS_NOMINA",
+                "Empleado " + e.getNombre() + ": orden en nomina " + antes + " -> " + despues);
+        return guardado;
+    }
+
     private String textoOpcional(String texto) {
         if (texto == null) {
             return null;

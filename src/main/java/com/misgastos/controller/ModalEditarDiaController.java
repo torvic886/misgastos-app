@@ -32,6 +32,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import com.misgastos.service.ImpactoNominaService;
 import javafx.scene.control.Tooltip;
+import com.misgastos.util.ColoresTurno;
 
 /**
  * "Editar este día" del calendario: cambia el turno, descanso o vacío de cada
@@ -45,6 +46,9 @@ public class ModalEditarDiaController {
     /** Valor de la opción descanso; vacío se guarda como "sin celda". */
     private static final String DESCANSO = "D";
     private static final String VACIO = "";
+    private static final String ETIQUETA_MEDIO = "\u00BD";
+    /** Valor del botón «×2»: doble turno (solo 24 y 31 de diciembre, DEC-042). */
+    private static final String DOBLE = "X2";
     private static final DateTimeFormatter FORMATO = DateTimeFormatter.ofPattern("EEEE d 'de' MMMM 'de' yyyy",
             new Locale("es", "CO"));
 
@@ -74,6 +78,8 @@ public class ModalEditarDiaController {
     private final Map<Long, ToggleGroup> grupos = new LinkedHashMap<>();
     /** Lo que había guardado al abrir, para saber si hubo cambios. */
     private final Map<Long, String> inicial = new HashMap<>();
+    /** Los dos turnos completos (el doble se guarda en el primero); vacío si el día no admite doble. */
+    private List<Turno> turnosDoble = List.of();
 
     public void setOnGuardarCallback(Runnable callback) {
         this.onGuardarCallback = callback;
@@ -106,13 +112,21 @@ public class ModalEditarDiaController {
             d.trabajan().forEach(p -> actual.put(p.getEmpleado().getId(), String.valueOf(p.getTurno().getId())));
             d.descansan().forEach(e -> actual.put(e.getId(), DESCANSO));
         }
+        turnosDoble = ProgramacionService.esFechaDobleTurno(dia) ? programacionService.turnosDelDoble() : List.of();
+        if (!turnosDoble.isEmpty()) {
+            detalle.add("Se puede marcar doble turno (×2)");
+            programacionService.doblesTurnoEntre(dia, dia).keySet().forEach(id -> actual.put(id, DOBLE));
+        }
         lblDetalle.setText(String.join(" · ", detalle));
         Map<String, List<Novedad>> novedades = programacionService.novedadesDeSemana(lunes);
 
         List<Turno> activos = turnoService.listarActivos().stream()
                 .sorted(Comparator.comparing(Turno::getOrden)).toList();
         Map<Long, Turno> todosLosTurnos = new HashMap<>();
-        turnoService.listarTodos().forEach(t -> todosLosTurnos.put(t.getId(), t));
+        List<Turno> listaTurnos = turnoService.listarTodos();
+        listaTurnos.forEach(t -> todosLosTurnos.put(t.getId(), t));
+        // Los mismos colores que el calendario e «Ingresar semana»
+        Map<Long, String[]> colores = ColoresTurno.porTurno(listaTurnos, ETIQUETA_MEDIO);
 
         // Vigentes ese día y quien ya tenga celda; encargadas primero
         List<Empleado> personas = empleadoService.listarTodos().stream()
@@ -127,26 +141,33 @@ public class ModalEditarDiaController {
             inicial.put(e.getId(), valor);
 
             Label nombre = new Label(e.getNombre() + (e.isEsEncargada() ? " (encargada)" : ""));
-            nombre.getStyleClass().add("form-label");
+            nombre.setStyle("-fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: #1F2433;");
             String novedad = textoNovedad(novedades.get(dia + "|" + e.getId()));
             Label marca = new Label(novedad);
             marca.getStyleClass().add("card-hint");
 
             ToggleGroup grupo = new ToggleGroup();
-            HBox opciones = new HBox(4);
+            HBox opciones = new HBox(6);
             List<Turno> deEstaFila = new ArrayList<>(activos);
-            // Un turno inactivo que la persona ya tenía se conserva como opción
-            if (!valor.equals(VACIO) && !valor.equals(DESCANSO)) {
+            // Un turno inactivo que la persona ya tenía se conserva como opción. Se compara por id: las
+            // listas de turnos activos y de todos traen objetos distintos del mismo turno.
+            if (!valor.equals(VACIO) && !valor.equals(DESCANSO) && !valor.equals(DOBLE)) {
                 Turno suyo = todosLosTurnos.get(Long.valueOf(valor));
-                if (suyo != null && !deEstaFila.contains(suyo)) {
+                boolean yaEsta = deEstaFila.stream().anyMatch(t -> t.getId().equals(Long.valueOf(valor)));
+                if (suyo != null && !yaEsta) {
                     deEstaFila.add(suyo);
                 }
             }
             for (Turno t : deEstaFila) {
-                opciones.getChildren().add(opcion(t.getEtiqueta(), String.valueOf(t.getId()), t.getNombre(), grupo));
+                opciones.getChildren().add(opcion(t.getEtiqueta(), String.valueOf(t.getId()), t.getNombre(), grupo,
+                        colores.getOrDefault(t.getId(), ColoresTurno.AZUL)));
             }
-            opciones.getChildren().add(opcion("Des", DESCANSO, "Descanso", grupo));
-            opciones.getChildren().add(opcion("—", VACIO, "Sin asignar ese día", grupo));
+            if (!turnosDoble.isEmpty()) {
+                opciones.getChildren().add(opcion("×2", DOBLE, "Doble turno: " + turnosDoble.get(0).getNombre()
+                        + " y " + turnosDoble.get(1).getNombre() + " seguidos", grupo, ColoresTurno.MORADO));
+            }
+            opciones.getChildren().add(opcion("Des", DESCANSO, "Descanso", grupo, ColoresTurno.GRIS));
+            opciones.getChildren().add(opcion("—", VACIO, "Sin asignar ese día", grupo, null));
             grupo.getToggles().stream().filter(b -> Objects.equals(b.getUserData(), valor)).findFirst()
                     .ifPresent(b -> b.setSelected(true));
             // Siempre queda una opción elegida
@@ -168,12 +189,26 @@ public class ModalEditarDiaController {
         log.debug("Editar día {}: {} personas", dia, personas.size());
     }
 
-    private ToggleButton opcion(String texto, String valor, String ayuda, ToggleGroup grupo) {
+    /**
+     * Botón con el estilo de las brochas de «Ingresar semana»: color del turno y borde índigo si está
+     * elegido. {@code color} null = «sin asignar», con borde punteado como la celda vacía de la semana.
+     */
+    private ToggleButton opcion(String texto, String valor, String ayuda, ToggleGroup grupo, String[] color) {
         ToggleButton b = new ToggleButton(texto);
         b.setUserData(valor);
         b.setToggleGroup(grupo);
-        b.setMinWidth(42);
+        b.setMinWidth(52);
+        b.setPrefHeight(38);
         b.setTooltip(new Tooltip(ayuda));
+        String base = color == null
+                ? "-fx-background-color: transparent; -fx-text-fill: #6B7280; -fx-border-style: dashed;"
+                : "-fx-background-color: " + color[0] + "; -fx-text-fill: " + color[1] + ";";
+        Runnable aplicar = () -> b.setStyle(base + " -fx-font-weight: bold; -fx-font-size: 15px; "
+                + "-fx-background-radius: 10; -fx-border-radius: 10; -fx-cursor: hand; "
+                + (b.isSelected() ? "-fx-border-color: #3730A3; -fx-border-width: 2;"
+                        : "-fx-border-color: " + (color == null ? "#C9CEDD" : "transparent") + "; -fx-border-width: 1.5;"));
+        b.selectedProperty().addListener((o, a, elegido) -> aplicar.run());
+        aplicar.run();
         return b;
     }
 
@@ -197,9 +232,21 @@ public class ModalEditarDiaController {
             if (v.equals(VACIO)) {
                 continue;
             }
-            celdas.add(new Asignacion(fecha, en.getKey(), v.equals(DESCANSO) ? null : Long.valueOf(v)));
+            Long turno = v.equals(DESCANSO) ? null : v.equals(DOBLE) ? turnosDoble.get(0).getId() : Long.valueOf(v);
+            celdas.add(new Asignacion(fecha, en.getKey(), turno));
         }
         return celdas;
+    }
+
+    /** Quiénes tienen «×2» elegido en la ventana. */
+    private java.util.Set<Long> doblesDelDia() {
+        java.util.Set<Long> dobles = new java.util.HashSet<>();
+        grupos.forEach((id, grupo) -> {
+            if (DOBLE.equals(valor(grupo))) {
+                dobles.add(id);
+            }
+        });
+        return dobles;
     }
 
     private static String valor(ToggleGroup grupo) {
@@ -220,7 +267,16 @@ public class ModalEditarDiaController {
         try {
             LocalDate lunes = ProgramacionService.lunesDe(fecha);
             List<String> delDia = new ArrayList<>();
-            for (Aviso a : programacionService.avisos(lunes, programacionService.semanaConDia(fecha, celdasDelDia()))) {
+            // Dobles de la semana: los guardados de otros días y los de la ventana para este día
+            java.util.Set<String> dobles = new java.util.HashSet<>();
+            for (String clave : programacionService.clavesDobleTurno(lunes, lunes.plusDays(6))) {
+                if (!clave.startsWith(fecha + "|")) {
+                    dobles.add(clave);
+                }
+            }
+            doblesDelDia().forEach(id -> dobles.add(fecha + "|" + id));
+            for (Aviso a : programacionService.avisos(lunes, programacionService.semanaConDia(fecha, celdasDelDia()),
+                    dobles)) {
                 if (a.fecha().equals(fecha)) {
                     delDia.add("⚠ " + a.mensaje());
                 }
@@ -241,9 +297,10 @@ public class ModalEditarDiaController {
         }
         try {
             List<ProgramacionService.Asignacion> delDia = celdasDelDia();
+            java.util.Set<Long> dobles = doblesDelDia();
             int[] cambios = { 0 };
             if (!AvisoQuincenaCerrada.guardar(impactoNominaService, List.of(fecha), "editar el día " + fecha,
-                    () -> cambios[0] = programacionService.guardarDia(fecha, delDia))) {
+                    () -> cambios[0] = programacionService.guardarDia(fecha, delDia, dobles))) {
                 return;
             }
             int n = cambios[0];

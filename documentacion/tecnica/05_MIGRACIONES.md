@@ -1,6 +1,6 @@
 # Migraciones SQLite
 
-V1 es línea base implícita. Los 20 scripts V2–V21 son consecutivos. El launcher copia la plantilla para una base ausente o vacía, intenta respaldo diario, aplica un reemplazo pendiente y ejecuta migraciones antes de Spring. La [base de datos](04_BASE_DATOS.md) registra el esquema esperado.
+V1 es línea base implícita. Los 21 scripts V2–V22 son consecutivos. El launcher copia la plantilla para una base ausente o vacía, intenta respaldo diario, aplica un reemplazo pendiente y ejecuta migraciones antes de Spring. La [base de datos](04_BASE_DATOS.md) registra el esquema esperado.
 
 | Versión | Cambio y dependencias | Riesgo conocido |
 |---|---|---|
@@ -25,6 +25,7 @@ V1 es línea base implícita. Los 20 scripts V2–V21 son consecutivos. El launc
 | [V19](../../src/main/resources/db/migraciones/V19.sql) | `turno.refuerzo_recaudo` boolean NOT NULL DEFAULT 0 (DEC-012) | Empieza desmarcado en todos los turnos: no cambia nada hasta marcarlo |
 | [V20](../../src/main/resources/db/migraciones/V20.sql) | `empleado.tipo_salario` varchar(25) NOT NULL DEFAULT 'FIJO' y `empleado.adicional_salario` bigint NOT NULL DEFAULT 0 (DEC-020) | Todos quedan como «Salario fijo» con su salario actual: nada cambia hasta elegir otro tipo |
 | [V21](../../src/main/resources/db/migraciones/V21.sql) | Tabla `control_licencia` (clave v(20) PK, valor v(200)): copia firmada del periodo de prueba dentro de la base (DEC-021, SEG-006) | Nace vacía; la llena LicenciaService con JDBC directo |
+| [V22](../../src/main/resources/db/migraciones/V22.sql) | `empleado.orden_nomina` integer, nulo (DEC-041): posición en Horas por quincena, Recibos y la exportación de recibos | Nace vacía en todos: el orden sigue siendo alfabético hasta llenarla. Aditiva, sin backfill |
 
 El historial guarda versión, descripción y fecha. Se lee MAX(version), se recorre hasta el primer recurso ausente y se confirman script e historial en la misma transacción. Un fallo revierte la versión actual; las previas permanecen. Se tolera el mensaje de columna duplicada sin verificar su definición. La línea base se registra fuera de la transacción del script. No hay checksums ni validación de huecos o versión futura. El divisor por punto y coma no reconoce literales, bloques o triggers.
 

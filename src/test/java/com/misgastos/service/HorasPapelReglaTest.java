@@ -141,4 +141,39 @@ class HorasPapelReglaTest {
         assertThat(f.minHDF()).isEqualTo(1140);  // 19 h
         assertThat(f.minHFN()).isEqualTo(120);   // 2 h
     }
+
+    /** DEC-040: una semana corta (30 h) también paga lo que pasa de 7 h en cada turno. */
+    @Test
+    void semanaCortaTambienPagaExtrasPorTurno() {
+        List<Programacion> filas = List.of(turno(9, "08:30", "16:00"), turno(10, "08:30", "16:00"),
+                turno(11, "16:00", "23:30"), turno(12, "16:00", "23:30"));
+
+        FilaHoras f = calcular(true, filas, Set.of(), LUN_9, DOM_15);
+
+        assertThat(f.minHED()).isEqualTo(60);   // 0,5 h por cada T1
+        assertThat(f.minHEN()).isEqualTo(60);   // 0,5 h por cada T2
+        assertThat(f.minRN()).isEqualTo(480);   // 4 h de noche normal por cada T2
+        assertThat(f.minOrdinariaDiurna()).isEqualTo(840 + 360);
+    }
+
+    /** DEC-040: cada quincena se calcula sola; solo se lee el día anterior por los turnos que pasan la medianoche. */
+    @Test
+    void laQuincenaNoLeeLaSemanaDeOtroMes() {
+        ProgramacionRepository programacionRepo = mock(ProgramacionRepository.class);
+        FestivoService festivoService = mock(FestivoService.class);
+        ParametroNominaService parametros = mock(ParametroNominaService.class);
+        when(programacionRepo.findByFechaBetweenOrderByFechaAscTurnoOrdenAscPosicionAsc(any(), any()))
+                .thenReturn(List.of(turno(16, "16:00", "23:30")));
+        when(festivoService.fechasEntre(any(), any())).thenReturn(Set.of());
+        when(parametros.valorVigente(eq(ClaveParametro.INICIO_JORNADA_NOCTURNA), any())).thenReturn(19);
+        when(parametros.valorVigente(eq(ClaveParametro.FIN_JORNADA_NOCTURNA), any())).thenReturn(6);
+        HorasQuincenaService servicio = new HorasQuincenaService(programacionRepo, mock(DescansoRepository.class),
+                festivoService, mock(EmpleadoService.class), parametros, mock(NovedadRepository.class));
+
+        FilaHoras f = servicio.calcular(LocalDate.of(2026, 11, 16), LocalDate.of(2026, 11, 30)).get(0);
+
+        org.mockito.Mockito.verify(programacionRepo).findByFechaBetweenOrderByFechaAscTurnoOrdenAscPosicionAsc(
+                LocalDate.of(2026, 11, 15), LocalDate.of(2026, 11, 30));
+        assertThat(f.minHEN()).as("un solo turno de 7,5 h ya deja media hora extra").isEqualTo(30);
+    }
 }

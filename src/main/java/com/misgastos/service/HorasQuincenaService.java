@@ -31,8 +31,9 @@ import java.util.TreeSet;
  * el DÍA CALENDARIO en que cae cada minuto: la media hora después de la
  * medianoche de un sábado cuenta como domingo. Solo lee: no guarda nada. La
  * jornada nocturna sale de parametro_nomina (con su vigencia por día); si
- * falta, se detiene sin suponer. * Horas extra (HED y HEN): lo que pase de 8
- * horas en un turno o del tope semanal legal (lunes a domingo). Los domingos y
+ * falta, se detiene sin suponer. Horas extra (HED y HEN): lo que pase del tope
+ * diario en cada turno (42 h / 6 = 7 h), sin sumar la semana, como la tabla en
+ * papel y la contadora (DEC-040). Cada quincena se calcula sola. Los domingos y
  * festivos no se separan: quedan en HDF y HFN.
  */
 @Service
@@ -86,19 +87,11 @@ public class HorasQuincenaService {
 	}
 
 	/**
-	 * Minutos extra de un turno: lo que pase del tope diario, sin pasar del exceso
-	 * que le queda a la semana.
+	 * Minutos extra de un turno: lo que pase del tope diario. No depende del resto
+	 * de la semana (DEC-040).
 	 */
-	static int minutosExtra(int totalTurno, int limiteDiarioMin, int excesoPendienteSemana) {
-		return Math.max(0, Math.min(totalTurno - limiteDiarioMin, excesoPendienteSemana));
-	}
-
-	private static String claveSemana(Programacion p) {
-		return p.getEmpleado().getId() + "|" + ProgramacionService.lunesDe(p.getFecha());
-	}
-
-	private static LocalDate lunesDeClave(String clave) {
-		return LocalDate.parse(clave.substring(clave.indexOf('|') + 1));
+	static int minutosExtra(int totalTurno, int limiteDiarioMin) {
+		return Math.max(0, totalTurno - limiteDiarioMin);
 	}
 
 	public enum ClaseHora {
@@ -216,8 +209,8 @@ public class HorasQuincenaService {
 		Set<LocalDate> festivos = festivoService.fechasEntre(desde, hasta);
 		// Un día antes: un turno del día anterior que termina después de medianoche
 		// aporta minutos al primer día
-		LocalDate primerDia = ProgramacionService.lunesDe(desde.minusDays(1));
-		LocalDate ultimoDia = ProgramacionService.lunesDe(hasta).plusDays(6);
+		LocalDate primerDia = desde.minusDays(1);
+		LocalDate ultimoDia = hasta;
 		List<Programacion> filas = sinDiasConNovedad(
 				programacionRepository.findByFechaBetweenOrderByFechaAscTurnoOrdenAscPosicionAsc(primerDia, ultimoDia),
 				primerDia, ultimoDia);
@@ -231,26 +224,14 @@ public class HorasQuincenaService {
 		}
 
 		Map<LocalDate, int[]> jornadaPorDia = new HashMap<>();
-		// Exceso que le queda a cada persona en cada semana: lo trabajado menos el tope
-		// legal de esa semana
-		Map<String, Integer> excesoPendiente = new HashMap<>();
-		for (Programacion p : filas) {
-			excesoPendiente.merge(claveSemana(p),
-					ProgramacionService.minutosTrabajados(p.getHoraEntrada(), p.getHoraSalida()), Integer::sum);
-		}
-		excesoPendiente.replaceAll((clave, total) -> Math.max(0, total - limiteSemanalMin(lunesDeClave(clave))));
 		for (Programacion p : filas) {
 			Long empId = p.getEmpleado().getId();
-			// Los días fuera del rango solo sirven para el tope semanal: no crean filas
-			// nuevas
+			// Un turno fuera del rango no crea filas nuevas
 			boolean fuera = p.getFecha().isBefore(desde.minusDays(1)) || p.getFecha().isAfter(hasta);
 			Acumulado a = fuera ? porEmpleado.get(empId)
 					: porEmpleado.computeIfAbsent(empId, id -> new Acumulado(p.getEmpleado()));
 			int total = ProgramacionService.minutosTrabajados(p.getHoraEntrada(), p.getHoraSalida());
-			String clave = claveSemana(p);
-			int topeSemanal = limiteSemanalMin(ProgramacionService.lunesDe(p.getFecha()));
-			int extra = minutosExtra(total, limiteDiarioMin(topeSemanal), excesoPendiente.get(clave));
-			excesoPendiente.merge(clave, -extra, Integer::sum);
+			int extra = minutosExtra(total, limiteDiarioMin(limiteSemanalMin(p.getFecha())));
 			if (a != null) {
 				acumular(p, a, desde, hasta, festivos, jornadaPorDia, total - extra);
 			}
@@ -267,7 +248,7 @@ public class HorasQuincenaService {
 
 		List<FilaHoras> resultado = new ArrayList<>();
 		porEmpleado.values().stream()
-				.sorted(Comparator.comparing((Acumulado a) -> a.empleado.getNombre(), String.CASE_INSENSITIVE_ORDER))
+				.sorted(Comparator.comparing((Acumulado a) -> a.empleado, Empleado.ORDEN_NOMINA))
 				.forEach(a -> resultado.add(new FilaHoras(a.empleado, a.minutos[ClaseHora.ORDINARIA_DIURNA.ordinal()],
 						a.minutos[ClaseHora.RN.ordinal()], a.minutos[ClaseHora.HDF.ordinal()],
 						a.minutos[ClaseHora.HFN.ordinal()], a.dias.size(), new ArrayList<>(a.descansos),

@@ -21,7 +21,7 @@
 			</Label>
 			<VBox spacing="2">
 				<Label text="Nómina" styleClass="panel-title" />
-				<Label text="Parámetros de nómina con fecha de vigencia"
+				<Label fx:id="lblSubtitulo" text="Parámetros de nómina con fecha de vigencia"
 					styleClass="panel-subtitle" />
 			</VBox>
 		</HBox>

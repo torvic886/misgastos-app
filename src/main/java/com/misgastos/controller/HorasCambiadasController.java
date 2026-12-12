@@ -12,6 +12,8 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import javafx.beans.property.ReadOnlyStringProperty;
+import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
@@ -50,6 +52,13 @@ public class HorasCambiadasController {
 
     @Autowired
     private HorasCambiadasService horasCambiadasService;
+
+    /** Resumen de la fila elegida, para el encabezado de Nómina; vacío si no hay fila elegida. */
+    private final ReadOnlyStringWrapper resumenSeleccion = new ReadOnlyStringWrapper("");
+
+    public ReadOnlyStringProperty resumenSeleccionProperty() {
+        return resumenSeleccion.getReadOnlyProperty();
+    }
 
     @FXML
     public void initialize() {
@@ -126,6 +135,16 @@ public class HorasCambiadasController {
                 : c.getValue().usuario() + " · " + c.getValue().cambiadoEn().format(CUANDO)));
         colMotivo.setCellValueFactory(c -> new SimpleStringProperty(
                 c.getValue().motivo() == null || c.getValue().motivo().isEmpty() ? "—" : c.getValue().motivo()));
+        tabla.getSelectionModel().selectedItemProperty()
+                .addListener((o, a, fila) -> resumenSeleccion.set(fila == null ? "" : textoResumen(fila)));
+    }
+
+    /** "Cristina · mié 12/09 · Turno 2 · 16:00 – 23:30 → 16:00 – 00:00 (+30 min) · motivo". */
+    static String textoResumen(HoraCambiada h) {
+        String motivo = h.motivo() == null || h.motivo().isEmpty() ? "sin motivo" : h.motivo();
+        return h.persona() + " · " + h.fecha().format(DIA) + " · " + h.turno() + " · " + h.horarioInicio() + " – "
+                + h.horarioFin() + " → " + h.realEntrada() + " – " + h.realSalida() + " ("
+                + diferencia(h.diferenciaMin()) + ") · " + motivo;
     }
 
     private void cargar() {

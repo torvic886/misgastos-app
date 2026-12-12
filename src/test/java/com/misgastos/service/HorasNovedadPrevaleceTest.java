@@ -25,7 +25,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * DEC-004, opción A: si el mismo día hay turno y una novedad que impide trabajar, la novedad
- * prevalece y ese turno no se paga ni cuenta para el tope semanal. Datos sintéticos, sin base.
+ * prevalece y ese turno no se paga ni deja horas extra. Datos sintéticos, sin base.
  */
 class HorasNovedadPrevaleceTest {
 

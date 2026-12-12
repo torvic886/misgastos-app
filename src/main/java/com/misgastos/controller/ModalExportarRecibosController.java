@@ -105,7 +105,7 @@ public class ModalExportarRecibosController {
 	private void cargarOpcionesEmpleado() {
 		List<Opcion> opciones = new ArrayList<>();
 		opciones.add(new Opcion(null, "Todos los empleados"));
-		for (Empleado e : empleadoService.listarTodos()) {
+		for (Empleado e : empleadoService.listarTodos().stream().sorted(Empleado.ORDEN_NOMINA).toList()) {
 			opciones.add(new Opcion(e.getId(), e.getNombre()));
 		}
 		cmbEmpleado.setItems(FXCollections.observableArrayList(opciones));

@@ -7,6 +7,8 @@ import com.misgastos.service.HorasQuincenaService.FilaHoras;
 import com.misgastos.service.NovedadService;
 import com.misgastos.service.NovedadesQuincena;
 import com.misgastos.service.NovedadesQuincena.Resumen;
+import javafx.beans.property.ReadOnlyStringProperty;
+import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -73,9 +75,19 @@ public class HorasQuincenaController {
     private HorasQuincenaService horasService;
     @Autowired
     private NovedadService novedadService;
+    @Autowired
+    private com.misgastos.service.ProgramacionService programacionService;
 
     private final ObservableList<FilaHoras> filas = FXCollections.observableArrayList();
+    /** Resumen de la fila elegida, para el encabezado de Nómina; vacío si no hay fila elegida. */
+    private final ReadOnlyStringWrapper resumenSeleccion = new ReadOnlyStringWrapper("");
+
+    public ReadOnlyStringProperty resumenSeleccionProperty() {
+        return resumenSeleccion.getReadOnlyProperty();
+    }
     private Map<Long, Resumen> resumenes = new HashMap<>();
+    /** Días de doble turno de cada persona en la quincena (DEC-042). */
+    private Map<Long, List<LocalDate>> dobles = new HashMap<>();
     private final DecimalFormat formatoHoras = new DecimalFormat("0.##", DecimalFormatSymbols.getInstance(ES));
     private final DateTimeFormatter formatoFecha = Formatos.FECHA;
 
@@ -126,14 +138,13 @@ public class HorasQuincenaController {
 
     private void configurarTabla() {
         colEmpleado.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().empleado().getNombre()));
-        colDiasTrabajados.setCellValueFactory(c -> new SimpleStringProperty(
-                String.valueOf(Math.max(0, DIAS_QUINCENA - resumenDe(c.getValue()).diasDescontados()))));
+        colDiasTrabajados.setCellValueFactory(c -> new SimpleStringProperty(String.valueOf(diasTrabajados(c.getValue()))));
         colRN.setCellValueFactory(c -> new SimpleStringProperty(horas(minRN(c.getValue()))));
         colHED.setCellValueFactory(c -> new SimpleStringProperty(horas(c.getValue().minHED())));
         colHEN.setCellValueFactory(c -> new SimpleStringProperty(horas(c.getValue().minHEN())));
         colHDF.setCellValueFactory(c -> new SimpleStringProperty(horas(c.getValue().minHDF())));
         colHFN.setCellValueFactory(c -> new SimpleStringProperty(horas(c.getValue().minHFN())));
-        colObservaciones.setCellValueFactory(c -> new SimpleStringProperty(resumenDe(c.getValue()).observaciones()));
+        colObservaciones.setCellValueFactory(c -> new SimpleStringProperty(observaciones(c.getValue())));
         colObservaciones.setCellFactory(col -> new TableCell<FilaHoras, String>() {
             @Override
             protected void updateItem(String texto, boolean empty) {
@@ -151,6 +162,44 @@ public class HorasQuincenaController {
         });
         filas.clear();
         tablaHoras.setItems(filas);
+        tablaHoras.getSelectionModel().selectedItemProperty()
+                .addListener((o, a, fila) -> resumenSeleccion.set(fila == null ? "" : textoResumen(fila)));
+    }
+
+    private int diasTrabajados(FilaHoras fila) {
+        return Math.max(0, DIAS_QUINCENA - resumenDe(fila).diasDescontados());
+    }
+
+    /** "Cristina Arévalo · 15 días · 13 turnos · RN 28 h · … · Descansos: 4, 8, 15 · observaciones". */
+    private String textoResumen(FilaHoras f) {
+        StringBuilder sb = new StringBuilder(f.empleado().getNombre())
+                .append(" · ").append(diasTrabajados(f)).append(" días · ")
+                .append(f.diasConTurno()).append(f.diasConTurno() == 1 ? " turno" : " turnos")
+                .append(" · RN ").append(horas(minRN(f))).append(" h · HED ").append(horas(f.minHED()))
+                .append(" h · HEN ").append(horas(f.minHEN())).append(" h · HDF ").append(horas(f.minHDF()))
+                .append(" h · HFN ").append(horas(f.minHFN())).append(" h");
+        if (!f.descansos().isEmpty()) {
+            sb.append(" · Descansos: ").append(f.descansos().stream().map(d -> String.valueOf(d.getDayOfMonth()))
+                    .collect(java.util.stream.Collectors.joining(", ")));
+        }
+        String observaciones = observaciones(f);
+        if (!observaciones.isBlank()) {
+            sb.append(" · ").append(observaciones);
+        }
+        return sb.toString();
+    }
+
+    /** Las novedades de la quincena y, si dobló, «Doble turno 24/12, 31/12». */
+    private String observaciones(FilaHoras fila) {
+        String novedades = resumenDe(fila).observaciones();
+        List<LocalDate> dias = dobles.getOrDefault(fila.empleado().getId(), List.of());
+        String doble = dias.isEmpty() ? "" : "Doble turno " + dias.stream()
+                .map(d -> String.format("%02d/%02d", d.getDayOfMonth(), d.getMonthValue()))
+                .collect(java.util.stream.Collectors.joining(", "));
+        if (novedades == null || novedades.isBlank()) {
+            return doble;
+        }
+        return doble.isEmpty() ? novedades : novedades + "; " + doble;
     }
 
     private Resumen resumenDe(FilaHoras fila) {
@@ -181,6 +230,7 @@ public class HorasQuincenaController {
             List<FilaHoras> resultado = horasService.calcular(q.desde(), q.hasta());
             resumenes = NovedadesQuincena.resumir(novedadService.listarEntre(q.desde(), q.hasta()), q.desde(),
                     q.hasta());
+            dobles = programacionService.doblesTurnoEntre(q.desde(), q.hasta());
             filas.setAll(resultado);
             tablaHoras.refresh();
             mostrarTotales(resultado);

@@ -110,7 +110,8 @@
 - **Pruebas sintéticas:** Extra festiva, cambio de jornada y tarifa, novedad con turno y quincena parcial.
 - **Dependencias:** DT-004/005/024.
 - **Avance 2026-12-09:** novedad con turno resuelta (DEC-004 A): la novedad prevalece y el turno no suma horas. Incapacidad y vacaciones pagadas aparte (DEC-019).
-- **Decisión pendiente:** DEC-002, DEC-003, DEC-005, DEC-006.
+- **Avance 2026-12-11:** extras por turno (DEC-040): lo que pase de 7 h en cada turno, sin tope semanal ni lectura del mes vecino. Queda abierto: jornada desde el parámetro, prioridad festiva, altas/retiros y tarifas.
+- **Decisión pendiente:** DEC-002 (solo la fuente de la jornada), DEC-003, DEC-005, DEC-006.
 - **Implementación:** abierta, sin evidencia de corrección.
 
 ### DT-007
