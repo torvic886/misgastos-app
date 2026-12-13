@@ -171,7 +171,7 @@ Hecho: [V18](../../src/main/resources/db/migraciones/V18.sql) con seis columnas 
 - **Archivos y métodos:** [MigracionesBase:49](../../src/main/java/com/misgastos/MigracionesBase.java#L49) · [DataInitializer:20](../../src/main/java/com/misgastos/config/DataInitializer.java#L20) · [MisGastosLauncher:137](../../src/main/java/com/misgastos/MisGastosLauncher.java#L137).
 - **Reglas a conservar:** SEG-005. **Decisiones:** DEC-008. **Precedencias:** [TASK-007](#task-007), [TASK-008](#task-008).
 - **Aceptación:** Toda instalación representativa arranca y valida sin escrituras DDL ajenas al mecanismo aprobado.
-- **Pruebas:** Instalación limpia, actualización, base incompatible y ausencia de plantilla.
+- **Pruebas:** Instalación limpia, actualización, base incompatible y ausencia de plantilla. Avance 2026-12-13: instalación limpia ([EsquemaMigracionesTest](../../src/test/java/com/misgastos/EsquemaMigracionesTest.java) y `contextLoads`) y actualización desde cada versión ([MigracionesActualizacionTest](../../src/test/java/com/misgastos/MigracionesActualizacionTest.java)) cubiertas; la tarea sigue abierta (falta retirar el DDL de Hibernate, DEC-008 3b).
 - **Rollback:** Revertir el cambio de despliegue antes de abrir datos incompatibles; restaurar snapshot respaldado ante fallo.
 - **Documentación:** [04](04_BASE_DATOS.md), [05](05_MIGRACIONES.md), [08](08_PRUEBAS.md).
 

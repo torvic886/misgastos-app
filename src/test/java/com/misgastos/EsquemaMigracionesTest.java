@@ -102,7 +102,7 @@ class EsquemaMigracionesTest {
     }
 
     /** Tablas y columnas que Hibernate deriva de las entidades, con los mismos nombres que usa Spring Boot. */
-    private static List<Table> tablasEsperadas() throws Exception {
+    static List<Table> tablasEsperadas() throws Exception {
         StandardServiceRegistry registro = new StandardServiceRegistryBuilder()
                 .applySetting("hibernate.dialect", "org.hibernate.community.dialect.SQLiteDialect")
                 .applySetting("hibernate.boot.allow_jdbc_metadata_access", "false")
@@ -132,7 +132,7 @@ class EsquemaMigracionesTest {
         }
     }
 
-    private static Set<String> columnasDe(Connection c, String tabla) throws Exception {
+    static Set<String> columnasDe(Connection c, String tabla) throws Exception {
         Set<String> columnas = new HashSet<>();
         try (ResultSet rs = c.createStatement().executeQuery("PRAGMA table_info(\"" + tabla + "\")")) {
             while (rs.next()) {
