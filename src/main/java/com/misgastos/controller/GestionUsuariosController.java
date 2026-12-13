@@ -205,7 +205,7 @@ public class GestionUsuariosController {
 			if (general) {
 				casilla.setSelected(true);
 				casilla.setDisable(true);
-			} else if (e.getKey() == Ventana.USUARIOS || e.getKey() == Ventana.NOMINA) {
+			} else if (e.getKey() == Ventana.USUARIOS) {
 				casilla.setSelected(false);
 				casilla.setDisable(true);
 			} else {

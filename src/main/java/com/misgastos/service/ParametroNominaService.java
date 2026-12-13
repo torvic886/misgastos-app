@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * Parametros de nomina con fecha de vigencia. El valor de un dia es el de la fila con la
@@ -102,6 +103,13 @@ public class ParametroNominaService {
     public int valorVigenteODefecto(ClaveParametro clave, LocalDate dia, int defecto) {
         return parametroRepository.findFirstByClaveAndFechaDesdeLessThanEqualOrderByFechaDesdeDesc(clave.name(), dia)
                 .map(ParametroNomina::getValor).orElse(defecto);
+    }
+
+    /** Valor vigente de un parametro en un dia, o vacío si no hay ninguno (para claves opcionales). */
+    @Transactional(readOnly = true)
+    public Optional<Integer> valorVigenteOpcional(ClaveParametro clave, LocalDate dia) {
+        return parametroRepository.findFirstByClaveAndFechaDesdeLessThanEqualOrderByFechaDesdeDesc(clave.name(), dia)
+                .map(ParametroNomina::getValor);
     }
 
     /** Valor vigente de un parametro en un dia. Si no hay ninguno, se detiene con un mensaje claro. */

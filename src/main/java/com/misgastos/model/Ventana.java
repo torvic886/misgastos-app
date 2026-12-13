@@ -76,6 +76,7 @@ public enum Ventana {
         EnumSet<Ventana> todas = EnumSet.allOf(Ventana.class);
         if (!"ADMIN_GENERAL".equals(rol)) {
             todas.remove(USUARIOS);
+            // Desmarcada por defecto: el Administrador general la puede marcar (DEC-046)
             todas.remove(NOMINA);
             // Solo si el Administrador general lo marca (DEC-018)
             todas.remove(MODIFICAR_QUINCENAS);
@@ -120,7 +121,8 @@ public enum Ventana {
      * Ventanas efectivas de un usuario. El Administrador general siempre tiene todas,
      * incluidas las que se agreguen después, sin importar los permisos guardados.
      * Sin permisos guardados (null) los demás usan los de su rol.
-     * Usuarios es exclusiva del Administrador general.
+     * Usuarios es exclusiva del Administrador general. Nómina viene desmarcada en todos los roles y
+     * solo la tiene quien el Administrador general marque (DEC-046).
      */
     public static Set<Ventana> efectivas(String rol, String permisosGuardados) {
         if ("ADMIN_GENERAL".equals(rol)) {
@@ -131,7 +133,6 @@ public enum Ventana {
         }
         Set<Ventana> resultado = desdeTexto(permisosGuardados);
         resultado.remove(USUARIOS);
-        resultado.remove(NOMINA);
         return resultado;
     }
 }

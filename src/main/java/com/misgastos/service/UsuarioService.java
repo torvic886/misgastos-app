@@ -285,7 +285,7 @@ public class UsuarioService {
         if (ventanas != null) {
             Set<Ventana> limpio = EnumSet.noneOf(Ventana.class);
             limpio.addAll(ventanas);
-            // efectivas() aplica la regla de Usuarios: solo el Administrador general la tiene
+            // efectivas() aplica la regla de Usuarios: solo el Administrador general la tiene (Nómina sí se puede dar, DEC-046)
             despues = Ventana.efectivas(usuario.getRol(), Ventana.aTexto(limpio));
             textoNuevo = Ventana.aTexto(despues);
         }

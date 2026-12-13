@@ -43,7 +43,10 @@ public class HorasQuincenaService {
 	private static final Logger log = LoggerFactory.getLogger(HorasQuincenaService.class);
 	private static final int MINUTOS_DIA = 24 * 60;
 	private static final long MAX_DIAS_RANGO = 62;
-    /** Desde esta hora (20:30) el papel cuenta la noche en domingos y festivos: el T2 de 15:30 a 22:30 da 5 h de día y 2 h de noche. */
+    /**
+     * Desde esta hora (20:30) el papel cuenta la noche en domingos y festivos: el T2 de 15:30 a 22:30 da 5 h de día y
+     * 2 h de noche. Se usa solo si no hay un valor vigente de INICIO_NOCHE_DOMINICAL_FESTIVA en Parámetros (DEC-047).
+     */
     static final int INICIO_NOCHE_DOMINICAL_PAPEL_MIN = 20 * 60 + 30;
 
     /**
@@ -327,9 +330,7 @@ if (dia.isBefore(desde) || dia.isAfter(hasta)) {
 }
 int[] jornada = jornadaPorDia.computeIfAbsent(dia, this::leerJornadaNocturna);
 boolean domingoOFestivo = dia.getDayOfWeek() == DayOfWeek.SUNDAY || festivos.contains(dia);
-int inicioNoche = reglaPapel && domingoOFestivo
-      ? Math.max(jornada[0], INICIO_NOCHE_DOMINICAL_PAPEL_MIN)
-      : jornada[0];
+int inicioNoche = reglaPapel && domingoOFestivo ? jornada[2] : jornada[0];
 boolean nocturna = esNocturna(minuto % MINUTOS_DIA, inicioNoche, jornada[1]);
 int clase = ClaseHora.de(domingoOFestivo, nocturna, k >= minutosOrdinarios).ordinal();
 a.minutos[clase]++;
@@ -346,8 +347,10 @@ a.detalle.add(new DiaHoras(p.getFecha(), p.getTurno() == null ? "" : p.getTurno(
 }
 
 	/**
-	 * Inicio y fin de la jornada nocturna de ese día, en minutos. Si falta un
-	 * parámetro, se detiene.
+	 * Inicio y fin de la jornada nocturna de ese día y, en la posición 2, el inicio
+	 * de la noche en domingos y festivos (regla de papel), en minutos. Si falta el
+	 * inicio o el fin, se detiene. Si falta el dominical, se usa 20:30 o el inicio
+	 * de entre semana si es más tarde, como antes de DEC-047.
 	 */
 	private int[] leerJornadaNocturna(LocalDate dia) {
 		int inicio = parametroService.valorVigente(ClaveParametro.INICIO_JORNADA_NOCTURNA, dia);
@@ -358,7 +361,16 @@ a.detalle.add(new DiaHoras(p.getFecha(), p.getTurno() == null ? "" : p.getTurno(
 			throw new RuntimeException("El inicio y el fin de la jornada nocturna no pueden ser iguales (vigentes el "
 					+ dia + "). Corrígelos en la ventana Nómina.");
 		}
-		return new int[] { inicio * 60, fin * 60 };
+		int inicioDominical = parametroService
+				.valorVigenteOpcional(ClaveParametro.INICIO_NOCHE_DOMINICAL_FESTIVA, dia)
+				.orElse(Math.max(inicio * 60, INICIO_NOCHE_DOMINICAL_PAPEL_MIN));
+		if (inicioDominical == fin * 60) {
+			log.warn("Noche dominical mal configurada: inicio igual al fin de la jornada nocturna");
+			log.debug("Noche dominical que empieza a la hora del fin ({}) el {}", fin, dia);
+			throw new RuntimeException("El inicio de la noche en domingos y festivos no puede ser igual al fin de la "
+					+ "jornada nocturna (vigentes el " + dia + "). Corrígelos en la ventana Nómina.");
+		}
+		return new int[] { inicio * 60, fin * 60, inicioDominical };
 	}
 
 	private boolean vigenteEnRango(Empleado e, LocalDate desde, LocalDate hasta) {

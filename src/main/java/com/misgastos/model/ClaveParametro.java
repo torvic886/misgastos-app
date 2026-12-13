@@ -12,6 +12,11 @@ public enum ClaveParametro {
     EXTRA_NOCTURNA("Hora extra nocturna", "%", 0, 300),
     INICIO_JORNADA_NOCTURNA("Inicio de la jornada nocturna", "hora 0-23", 0, 23),
     FIN_JORNADA_NOCTURNA("Fin de la jornada nocturna", "hora 0-23", 0, 23),
+    /**
+     * Minutos desde la medianoche (20:30 = 1230); en Parámetros se escribe y se ve como 20:30.
+     * Si no hay valor vigente, la noche dominical empieza a las 20:30 o a la de entre semana si es más tarde (DEC-047).
+     */
+    INICIO_NOCHE_DOMINICAL_FESTIVA("Inicio de la noche en domingos y festivos", "hora:minutos, ej. 20:30", 0, 1439),
     JORNADA_SEMANAL_HORAS("Jornada máxima semanal", "horas", 1, 60),
     SALARIO_MINIMO("Salario mínimo mensual", "$", 1, 20000000),
     AUXILIO_TRANSPORTE("Auxilio de transporte mensual", "$", 0, 5000000),

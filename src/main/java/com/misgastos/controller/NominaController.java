@@ -276,7 +276,8 @@ public class NominaController {
 	private void actualizarAviso() {
 		List<String> faltan = new ArrayList<>();
 		for (ClaveParametro c : ClaveParametro.values()) {
-			if (!vigenteDesde.containsKey(c.name())) {
+			// La noche dominical es opcional: sin valor se usa 20:30 (DEC-047)
+			if (c != ClaveParametro.INICIO_NOCHE_DOMINICAL_FESTIVA && !vigenteDesde.containsKey(c.name())) {
 				faltan.add(c.getEtiqueta());
 			}
 		}
@@ -330,6 +331,8 @@ public class NominaController {
 		}
 		return switch (c) {
 		case INICIO_JORNADA_NOCTURNA, FIN_JORNADA_NOCTURNA -> String.format("%02d:00", v);
+		// Minutos desde la medianoche: 1230 se muestra 20:30 (DEC-047)
+		case INICIO_NOCHE_DOMINICAL_FESTIVA -> String.format("%02d:%02d", v / 60, v % 60);
 		case SALARIO_MINIMO, AUXILIO_TRANSPORTE ->
 			"$ " + String.format(Locale.forLanguageTag("es-CO"), "%,d", v);
 		case DIVISOR_HORA -> v + " h/mes";

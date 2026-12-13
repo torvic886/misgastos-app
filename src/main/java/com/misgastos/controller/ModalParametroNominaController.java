@@ -60,7 +60,10 @@ public class ModalParametroNominaController {
             lblTitulo.setText("Editar parámetro");
             cmbConcepto.setValue(ClaveParametro.deNombre(parametro.getClave()));
             cmbConcepto.setDisable(true);
-            txtValor.setText(String.valueOf(parametro.getValor()));
+            int v = parametro.getValor();
+            txtValor.setText(ClaveParametro.INICIO_NOCHE_DOMINICAL_FESTIVA.name().equals(parametro.getClave())
+                    ? String.format("%02d:%02d", v / 60, v % 60)
+                    : String.valueOf(v));
             dpDesde.setValue(parametro.getFechaDesde());
             txtNota.setText(parametro.getNota() == null ? "" : parametro.getNota());
         } else {
@@ -81,6 +84,8 @@ public class ModalParametroNominaController {
     private void actualizarUnidad(ClaveParametro c) {
         if (c == null) {
             lblUnidad.setText("");
+        } else if (c == ClaveParametro.INICIO_NOCHE_DOMINICAL_FESTIVA) {
+            lblUnidad.setText("Unidad: " + c.getUnidad() + " · entre 00:00 y 23:59");
         } else {
             lblUnidad.setText("Unidad: " + c.getUnidad() + " · entre " + c.getMinimo() + " y " + c.getMaximo());
         }
@@ -95,7 +100,7 @@ public class ModalParametroNominaController {
                 log.warn("No se guardó el parámetro de nómina: falta el concepto");
                 throw new RuntimeException("Elija el concepto");
             }
-            Integer valor = leerValor();
+            Integer valor = clave == ClaveParametro.INICIO_NOCHE_DOMINICAL_FESTIVA ? leerHoraMinutos() : leerValor();
             LocalDate desde = dpDesde.getValue();
             if (desde == null) {
                 log.warn("No se guardó el parámetro de nómina: falta la fecha de vigencia");
@@ -131,6 +136,25 @@ public class ModalParametroNominaController {
             log.warn("No se guardó el parámetro de nómina: el valor no es un número entero");
             throw new RuntimeException("El valor debe ser un número entero, sin decimales");
         }
+    }
+
+    /** Lee «20:30» (o «20») y lo devuelve en minutos desde la medianoche: 1230 (DEC-047). */
+    private Integer leerHoraMinutos() {
+        String texto = txtValor.getText() == null ? "" : txtValor.getText().trim();
+        if (texto.isEmpty()) {
+            log.warn("No se guardó el parámetro de nómina: falta la hora");
+            throw new RuntimeException("Escriba la hora, por ejemplo 20:30");
+        }
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d{1,2})(?:[:.](\\d{2}))?").matcher(texto);
+        if (m.matches()) {
+            int horas = Integer.parseInt(m.group(1));
+            int minutos = m.group(2) == null ? 0 : Integer.parseInt(m.group(2));
+            if (horas <= 23 && minutos <= 59) {
+                return horas * 60 + minutos;
+            }
+        }
+        log.warn("No se guardó el parámetro de nómina: la hora no tiene el formato hora:minutos");
+        throw new RuntimeException("Escriba la hora en formato 24 h con minutos, por ejemplo 20:30 o 19:00");
     }
 
     @FXML
