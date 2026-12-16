@@ -603,6 +603,16 @@ Hecho: [V18](../../src/main/resources/db/migraciones/V18.sql) con seis columnas 
 - **3b ([DEC-054](10_DECISIONES.md)):** traslados con motivo, fecha y lectura opcional; «sin ubicación asignada» sin lectura; historia por fecha con versión nueva al cambiar estructura o zonas otro día; plano de un día pasado y traslados de cada máquina. Aceptación: (f) traslado sin motivo o con fecha fuera de rango rechazado, ubicación anterior cerrada y registro — cumplido; (g) mismo día = corrección — cumplido; (h) lectura intermedia ligada — cumplido; (i) versión nueva y plano de ayer intactos — cumplido; (j) máquina retirada queda en la historia — cumplido (`PlanoServiceTest`, datos inventados); (k) probarlo en la app real — **pendiente**. Para después: dividir y unir zonas.
 - **Documentación:** [03](03_INDICE_CLASES.md), [04](04_BASE_DATOS.md), [05](05_MIGRACIONES.md), [06](06_REGLAS_NEGOCIO.md), [08](08_PRUEBAS.md), [10](10_DECISIONES.md), [modulos/REPORTES](modulos/REPORTES.md), [modulos/SEGURIDAD](modulos/SEGURIDAD.md).
 
+### TASK-042
+
+**Inteligencia de negocios, fase 4: mapa de calor, zonas y efecto de traslados.** P2 · esfuerzo medio · riesgo bajo · Aprobada el 2026-12-16 ([DEC-055](10_DECISIONES.md)) · En progreso: implementada, falta verificación en la app.
+
+- **Objetivo y cambio:** Modo análisis en «Plano del casino» con el plano coloreado por utilidad por día, la tabla de zonas y el efecto de cada traslado; sin cambiar la base.
+- **Archivos y métodos:** [MapaCalorService](../../src/main/java/com/misgastos/service/MapaCalorService.java) · [BiPlanoController](../../src/main/java/com/misgastos/controller/BiPlanoController.java) (`modoAnalisis`, `dibujarAnalisis`, `panelAnalisis`) · [bi-plano.fxml](../../src/main/resources/fxml/bi-plano.fxml).
+- **Reglas a conservar:** CON-004, REP-005, REP-007; nueva REP-008.
+- **Aceptación:** (a) atribución de cada tramo (antes del plano estimado, traslado sin lectura, ligado a la lectura, fuera de zonas, retirada) — cumplido (`MapaCalorServiceTest`); (b) la suma es igual al total del periodo y la ruleta va aparte — cumplido; (c) primera versión del plano para periodos anteriores, marcada — cumplido; (d) efecto con los mismos días y referencia del casino, «pocos datos» — cumplido; (e) captura del modo análisis revisada — cumplido; (f) verlo en la app con datos reales — **pendiente**. Pendiente aparte: PDF del plano con los informes de BI.
+- **Documentación:** [03](03_INDICE_CLASES.md), [06](06_REGLAS_NEGOCIO.md), [08](08_PRUEBAS.md), [10](10_DECISIONES.md), [modulos/REPORTES](modulos/REPORTES.md).
+
 ## Estrategia de pruebas y autorización futura
 
 ### Aislamiento verificable

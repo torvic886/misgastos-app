@@ -25,9 +25,12 @@
 		</HBox>
 		<Region HBox.hgrow="ALWAYS" />
 		<Label fx:id="lblCambios" text="" styleClass="card-hint" />
-		<Label text="Ver el plano del" style="-fx-text-fill: #64748B;" />
-		<DatePicker fx:id="dpFecha" prefWidth="130" />
-		<Button text="Hoy" styleClass="toolbar-button, toolbar-neutral" onAction="#handleHoy" />
+		<ToggleButton fx:id="tglAnalisis" text="Modo análisis" styleClass="toolbar-button, toolbar-neutral" />
+		<HBox fx:id="boxFecha" spacing="8" alignment="CENTER_LEFT">
+			<Label text="Ver el plano del" style="-fx-text-fill: #64748B;" />
+			<DatePicker fx:id="dpFecha" prefWidth="130" />
+			<Button text="Hoy" styleClass="toolbar-button, toolbar-neutral" onAction="#handleHoy" />
+		</HBox>
 		<ToggleButton fx:id="tglMaximizar" text="Maximizar plano" styleClass="toolbar-button, toolbar-neutral" />
 		<Button fx:id="btnDescartar" text="Descartar cambios" styleClass="toolbar-button, toolbar-neutral"
 			onAction="#handleDescartar" />
@@ -69,6 +72,19 @@
 		<Button fx:id="btnRehacer" text="Rehacer" styleClass="toolbar-button, toolbar-neutral" onAction="#handleRehacer" />
 	</FlowPane>
 
+	<!-- ============ MODO ANÁLISIS (fase 4, DEC-055) ============ -->
+	<HBox fx:id="barraAnalisis" spacing="10" alignment="CENTER_LEFT" styleClass="table-card, filter-bar"
+		visible="false" managed="false">
+		<Label text="Periodo:" styleClass="field-caption" />
+		<ComboBox fx:id="cmbTipo" prefWidth="130" />
+		<Label text="Mes:" styleClass="field-caption" />
+		<ComboBox fx:id="cmbMes" prefWidth="170" />
+		<Label fx:id="lblQuincena" text="Quincena:" styleClass="field-caption" />
+		<ComboBox fx:id="cmbQuincena" prefWidth="170" />
+		<Region HBox.hgrow="ALWAYS" />
+		<HBox fx:id="boxLeyenda" spacing="8" alignment="CENTER_LEFT" />
+	</HBox>
+
 	<Label fx:id="lblMensaje" text="" wrapText="true" managed="false" visible="false"
 		style="-fx-font-size: 12px;" />
 
@@ -91,6 +107,10 @@
 				<Button text="Ubicar en la zona elegida" styleClass="toolbar-button, toolbar-neutral"
 					maxWidth="Infinity" onAction="#handleUbicarEnZona" />
 			</VBox>
+			<ScrollPane fx:id="panelAnalisis" fitToWidth="true" prefWidth="380" minWidth="340" styleClass="table-card"
+				visible="false" managed="false" style="-fx-background-color: white; -fx-background: white;">
+				<VBox fx:id="boxAnalisis" spacing="8" style="-fx-padding: 4 8 8 4;" />
+			</ScrollPane>
 		</HBox>
 		<VBox fx:id="boxVacio" spacing="12" alignment="CENTER" visible="false" managed="false" styleClass="table-card">
 			<Label text="Todavía no hay plano del casino" style="-fx-font-size: 16px; -fx-font-weight: bold;" />

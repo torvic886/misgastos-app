@@ -4,6 +4,7 @@ import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.service.GeometriaPlano;
 import com.misgastos.service.GeometriaPlano.Vertice;
 import com.misgastos.service.PlanoService;
+import com.misgastos.service.TableroBiService;
 import com.misgastos.service.PlanoService.ElementoPlano;
 import com.misgastos.service.PlanoService.EstadoPlano;
 import com.misgastos.service.PlanoService.ItemInventario;
@@ -94,8 +95,22 @@ public class BiPlanoController {
     @FXML private ToggleButton tglVertices;
     @FXML private ToggleButton tglEstructural;
     @FXML private HBox boxEstructura;
+    @FXML private VBox panelDerecho;
     @FXML private ToggleButton tglMaximizar;
     @FXML private javafx.scene.control.DatePicker dpFecha;
+    @FXML private ToggleButton tglAnalisis;
+    @FXML private HBox boxFecha;
+    @FXML private HBox barraAnalisis;
+    @FXML private HBox boxLeyenda;
+    @FXML private javafx.scene.control.ComboBox<String> cmbTipo;
+    @FXML private javafx.scene.control.ComboBox<java.time.YearMonth> cmbMes;
+    @FXML private Label lblQuincena;
+    @FXML private javafx.scene.control.ComboBox<String> cmbQuincena;
+    @FXML private ScrollPane panelAnalisis;
+    @FXML private VBox boxAnalisis;
+
+    @Autowired
+    private com.misgastos.service.MapaCalorService mapaCalorService;
     @FXML private MenuButton mnuAgregarElemento;
     @FXML private CheckBox chkCuadricula;
     @FXML private CheckBox chkAjustar;
@@ -268,6 +283,7 @@ public class BiPlanoController {
             e.consume();
         });
         tglMaximizar.selectedProperty().addListener((o, a, b) -> maximizar(b));
+        configurarAnalisis();
         dpFecha.setPromptText("Hoy");
         dpFecha.valueProperty().addListener((o, a, b) -> verFecha(b));
         raiz.sceneProperty().addListener((o, a, b) -> {
@@ -459,6 +475,12 @@ public class BiPlanoController {
     }
 
     private void dibujar() {
+        if (tglAnalisis != null && tglAnalisis.isSelected()) {
+            if (mapaActual != null) {
+                dibujarAnalisis(mapaActual);
+            }
+            return;
+        }
         List<Node> nodos = new ArrayList<>();
         Rectangle fondo = new Rectangle(GeometriaPlano.ANCHO, GeometriaPlano.ALTO, Color.WHITE);
         fondo.setMouseTransparent(true);
@@ -1473,6 +1495,388 @@ public class BiPlanoController {
                     + guardado.sinUbicar().size() + " sin ubicar"
                     + (pedidos.isEmpty() ? "" : ", " + pedidos.size() + " traslados registrados") + ".", false);
         }, "No se guardó el plano");
+    }
+
+    // ==================== MODO ANÁLISIS (fase 4, DEC-055) ====================
+
+    private static final String MES = "Mes completo";
+    private static final String QUINCENA = "Quincena";
+    private static final String[] QUINCENAS = { "1 al 16", "17 al fin de mes" };
+    /** Paleta térmica (azul oscuro → amarillo), distinta del verde y rojo de ganancia y pérdida. */
+    private static final String[] TERMICO = { "#440154", "#3B528B", "#21918C", "#5EC962", "#FDE725" };
+    private static final String SIN_DATOS = "#CBD5E1";
+
+    private com.misgastos.service.MapaCalorService.MapaCalor mapaActual;
+    private int consultaAnalisis;
+
+    private void configurarAnalisis() {
+        cmbTipo.setItems(FXCollections.observableArrayList(MES, QUINCENA));
+        cmbTipo.setValue(QUINCENA);
+        SelectorMes.configurar(cmbMes);
+        cmbQuincena.setItems(FXCollections.observableArrayList(QUINCENAS));
+        java.time.LocalDate hoy = java.time.LocalDate.now();
+        if (hoy.getDayOfMonth() <= 16) {
+            cmbMes.setValue(java.time.YearMonth.from(hoy).minusMonths(1));
+            cmbQuincena.getSelectionModel().select(1);
+        } else {
+            cmbQuincena.getSelectionModel().select(0);
+        }
+        mostrarQuincena();
+        cmbTipo.valueProperty().addListener((o, a, b) -> {
+            mostrarQuincena();
+            cargarAnalisis();
+        });
+        cmbMes.valueProperty().addListener((o, a, b) -> cargarAnalisis());
+        cmbQuincena.valueProperty().addListener((o, a, b) -> cargarAnalisis());
+        tglAnalisis.selectedProperty().addListener((o, a, b) -> modoAnalisis(b));
+    }
+
+    private void mostrarQuincena() {
+        boolean q = QUINCENA.equals(cmbTipo.getValue());
+        lblQuincena.setVisible(q);
+        lblQuincena.setManaged(q);
+        cmbQuincena.setVisible(q);
+        cmbQuincena.setManaged(q);
+    }
+
+    private TableroBiService.Periodo periodoElegido() {
+        java.time.YearMonth mes = cmbMes.getValue();
+        if (mes == null) {
+            return null;
+        }
+        return QUINCENA.equals(cmbTipo.getValue())
+                ? TableroBiService.Periodo.quincena(mes, cmbQuincena.getSelectionModel().getSelectedIndex() <= 0 ? 1 : 2)
+                : TableroBiService.Periodo.mes(mes);
+    }
+
+    private void modoAnalisis(boolean si) {
+        if (si && hayCambios) {
+            tglAnalisis.setSelected(false);
+            mensaje("Guarde o descarte los cambios antes de pasar al modo análisis.", true);
+            return;
+        }
+        mostrarNodo(barra, !si);
+        mostrarNodo(panelDerecho, !si);
+        mostrarNodo(boxFecha, !si);
+        mostrarNodo(btnGuardar, !si);
+        mostrarNodo(btnDescartar, !si);
+        mostrarNodo(barraAnalisis, si);
+        mostrarNodo(panelAnalisis, si);
+        tglAnalisis.setText(si ? "Volver a edición" : "Modo análisis");
+        mapaActual = null;
+        if (si) {
+            seleccion = null;
+            mensaje(null, false);
+            cargarAnalisis();
+        } else {
+            mensaje(null, false);
+            refrescar();
+        }
+    }
+
+    private static void mostrarNodo(Node n, boolean visible) {
+        n.setVisible(visible);
+        n.setManaged(visible);
+    }
+
+    private void cargarAnalisis() {
+        if (!tglAnalisis.isSelected()) {
+            return;
+        }
+        TableroBiService.Periodo periodo = periodoElegido();
+        if (periodo == null) {
+            return;
+        }
+        int esta = ++consultaAnalisis;
+        boxAnalisis.getChildren().setAll(gris("Calculando…"));
+        enSegundoPlano(() -> new Object[] { mapaCalorService.mapa(periodo), mapaCalorService.efectos() }, r -> {
+            if (esta != consultaAnalisis || !tglAnalisis.isSelected()) {
+                return;
+            }
+            @SuppressWarnings("unchecked")
+            List<com.misgastos.service.MapaCalorService.EfectoTraslado> efectos =
+                    (List<com.misgastos.service.MapaCalorService.EfectoTraslado>) r[1];
+            mapaActual = (com.misgastos.service.MapaCalorService.MapaCalor) r[0];
+            dibujarAnalisis(mapaActual);
+            panelAnalisis(mapaActual, efectos);
+        }, "No se pudo calcular el mapa de calor");
+    }
+
+    /** Valor entre 0 y 1 → color de la paleta térmica. */
+    static Color termico(double t) {
+        double x = Math.max(0, Math.min(1, t)) * (TERMICO.length - 1);
+        int i = Math.min(TERMICO.length - 2, (int) Math.floor(x));
+        return Color.web(TERMICO[i]).interpolate(Color.web(TERMICO[i + 1]), x - i);
+    }
+
+    /** Escala común de máquinas y zonas (utilidad por día). */
+    private record Escala(double min, double max) {
+        double t(java.math.BigDecimal v) {
+            return max <= min ? 0.5 : (v.doubleValue() - min) / (max - min);
+        }
+    }
+
+    private static Escala escala(com.misgastos.service.MapaCalorService.MapaCalor m) {
+        List<Double> valores = new ArrayList<>();
+        m.maquinas().forEach(c -> {
+            if (c.porDia() != null) {
+                valores.add(c.porDia().doubleValue());
+            }
+        });
+        m.zonas().forEach(z -> {
+            if (z.porDia() != null) {
+                valores.add(z.porDia().doubleValue());
+            }
+        });
+        double min = valores.stream().mapToDouble(Double::doubleValue).min().orElse(0);
+        double max = valores.stream().mapToDouble(Double::doubleValue).max().orElse(0);
+        return new Escala(min, max);
+    }
+
+    private void dibujarAnalisis(com.misgastos.service.MapaCalorService.MapaCalor m) {
+        List<Node> nodos = new ArrayList<>();
+        Rectangle fondo = new Rectangle(GeometriaPlano.ANCHO, GeometriaPlano.ALTO, Color.WHITE);
+        nodos.add(fondo);
+        if (m.plano() == null) {
+            plano.getChildren().setAll(nodos);
+            return;
+        }
+        Escala esc = escala(m);
+        for (ElementoPlano el : m.plano().elementos()) {
+            EElem e = new EElem();
+            e.tipo = el.tipo();
+            e.etiqueta = el.etiqueta();
+            e.pts = aPuntos(el.vertices());
+            Node n = nodoElemento(e);
+            n.setMouseTransparent(true);
+            nodos.add(n);
+            if ("RULETA".equals(e.tipo) && m.ruletaPorDia() != null) {
+                Vertice c = GeometriaPlano.centro(el.vertices());
+                double r = Math.hypot(el.vertices().get(0).x() - c.x(), el.vertices().get(0).y() - c.y());
+                Text t = textoCentrado(pesos(m.ruletaPorDia()) + "/día", new Vertice(c.x(), c.y() + r + 30), 12,
+                        FontWeight.BOLD, "#374151");
+                t.setMouseTransparent(true);
+                nodos.add(t);
+            }
+        }
+        java.util.Map<String, com.misgastos.service.MapaCalorService.CeldaZona> porCodigo = new java.util.HashMap<>();
+        m.zonas().forEach(z -> porCodigo.put(z.codigo(), z));
+        List<Node> placas = new ArrayList<>();
+        for (ZonaPlano z : m.plano().zonas()) {
+            com.misgastos.service.MapaCalorService.CeldaZona c = porCodigo.get(z.codigo());
+            Polygon p = poligono(aPuntos(z.vertices()));
+            boolean conDatos = c != null && c.porDia() != null;
+            p.setFill(conDatos ? termico(esc.t(c.porDia())).deriveColor(0, 1, 1, 0.45)
+                    : Color.web(SIN_DATOS, 0.35));
+            p.setStroke(Color.web(z.color()));
+            p.setStrokeWidth(2);
+            if (c != null && c.estimado()) {
+                p.getStrokeDashArray().setAll(8.0, 5.0);
+            }
+            javafx.scene.control.Tooltip.install(p, new javafx.scene.control.Tooltip(z.nombre() + "\n"
+                    + (conDatos ? (c.estimado() ? "≈ " : "") + pesos(c.porDia()) + " por día-máquina · "
+                            + pesos(c.utilidad()) + " en el periodo · " + c.maquinas() + " máquinas"
+                            : "Sin datos en el periodo")));
+            nodos.add(p);
+            EZona ez = new EZona();
+            ez.codigo = z.codigo();
+            ez.nombre = z.nombre() + " · " + (conDatos ? (c.estimado() ? "≈" : "") + pesos(c.porDia()) + "/día"
+                    : "sin datos");
+            ez.color = z.color();
+            ez.capacidad = null;
+            ez.pts = aPuntos(z.vertices());
+            placas.add(etiquetaZonaTexto(ez, ez.nombre));
+        }
+        java.util.Map<Long, com.misgastos.service.MapaCalorService.CeldaMaquina> celdas = new java.util.HashMap<>();
+        m.maquinas().forEach(c -> celdas.put(c.maquinaId(), c));
+        for (MaquinaPlano mp : m.plano().maquinas()) {
+            com.misgastos.service.MapaCalorService.CeldaMaquina c = celdas.get(mp.maquinaId());
+            boolean conDatos = c != null && c.porDia() != null;
+            Rectangle r = new Rectangle(mp.x() - mp.ancho() / 2, mp.y() - mp.alto() / 2, mp.ancho(), mp.alto());
+            r.setArcWidth(8);
+            r.setArcHeight(8);
+            double t = conDatos ? esc.t(c.porDia()) : 0;
+            r.setFill(conDatos ? termico(t) : Color.web(SIN_DATOS));
+            r.setStroke(Color.web("#1F2937"));
+            r.setStrokeWidth(1);
+            if (c != null && c.estimado()) {
+                r.getStrokeDashArray().setAll(4.0, 3.0);
+                r.setStrokeWidth(1.5);
+            }
+            Text tx = textoCentrado(String.valueOf(mp.codigo()), new Vertice(mp.x(), mp.y()), 11, FontWeight.BOLD,
+                    conDatos && t > 0.55 ? "#111827" : (conDatos ? "#FFFFFF" : "#334155"));
+            tx.setMouseTransparent(true);
+            Group g = new Group(r, tx);
+            g.getTransforms().add(new Rotate(mp.rotacion(), mp.x(), mp.y()));
+            javafx.scene.control.Tooltip.install(g, new javafx.scene.control.Tooltip(mp.codigo()
+                    + (mp.nombre().isEmpty() ? "" : " · " + mp.nombre()) + "\n" + (conDatos
+                            ? (c.estimado() ? "≈ estimado · " : "") + pesos(c.porDia()) + " por día · "
+                                    + pesos(c.utilidad()) + " en el periodo · " + c.dias() + " días leídos"
+                            : "Sin lecturas en el periodo")));
+            nodos.add(g);
+        }
+        nodos.addAll(placas);
+        plano.getChildren().setAll(nodos);
+        leyenda(esc, m.hayEstimado());
+    }
+
+    private Node etiquetaZonaTexto(EZona z, String texto) {
+        Text t = new Text(texto);
+        t.setFont(Font.font("Segoe UI", FontWeight.BOLD, 12));
+        t.setFill(Color.web("#111827"));
+        double w = t.getLayoutBounds().getWidth();
+        double h = t.getLayoutBounds().getHeight();
+        double x = Math.max(2, Math.min(GeometriaPlano.ANCHO - w - 10, z.pts.get(0)[0] + 4));
+        double y = z.pts.get(0)[1];
+        y = Math.max(2, Math.min(GeometriaPlano.ALTO - h - 6, y - h - 4 < 2 ? y + 4 : y - h - 4));
+        Rectangle fondo = new Rectangle(x, y, w + 10, h + 4);
+        fondo.setFill(Color.web("#FFFFFF", 0.92));
+        fondo.setArcWidth(8);
+        fondo.setArcHeight(8);
+        fondo.setStroke(Color.web(z.color));
+        t.setX(x + 5);
+        t.setY(y + h - 1);
+        Group g = new Group(fondo, t);
+        g.setMouseTransparent(true);
+        return g;
+    }
+
+    private void leyenda(Escala esc, boolean hayEstimado) {
+        Rectangle barraColor = new Rectangle(140, 12);
+        List<javafx.scene.paint.Stop> stops = new ArrayList<>();
+        for (int i = 0; i < TERMICO.length; i++) {
+            stops.add(new javafx.scene.paint.Stop((double) i / (TERMICO.length - 1), Color.web(TERMICO[i])));
+        }
+        barraColor.setFill(new javafx.scene.paint.LinearGradient(0, 0, 1, 0, true,
+                javafx.scene.paint.CycleMethod.NO_CYCLE, stops));
+        barraColor.setArcWidth(4);
+        barraColor.setArcHeight(4);
+        Rectangle gris = new Rectangle(12, 12, Color.web(SIN_DATOS));
+        boxLeyenda.getChildren().setAll(gris("Utilidad por día:"),
+                gris(pesos(java.math.BigDecimal.valueOf(Math.round(esc.min())))), barraColor,
+                gris(pesos(java.math.BigDecimal.valueOf(Math.round(esc.max())))), gris, gris("sin datos"));
+        if (hayEstimado) {
+            boxLeyenda.getChildren().add(gris("· borde punteado y ≈ = estimado"));
+        }
+    }
+
+    private void panelAnalisis(com.misgastos.service.MapaCalorService.MapaCalor m,
+            List<com.misgastos.service.MapaCalorService.EfectoTraslado> efectos) {
+        List<Node> partes = new ArrayList<>();
+        Label titulo = new Label("Utilidad por zona · " + m.periodo().etiqueta());
+        titulo.setStyle("-fx-font-weight: bold; -fx-font-size: 13px;");
+        titulo.setWrapText(true);
+        partes.add(titulo);
+        if (m.plano() == null) {
+            partes.add(gris("Todavía no hay plano del casino."));
+        }
+        if (m.planoSupuesto()) {
+            partes.add(aviso("El periodo es anterior al plano: se muestra el primer plano y se supone que cada "
+                    + "máquina estaba en su primera ubicación (≈ estimado)."));
+        }
+        GridPane g = new GridPane();
+        g.setHgap(8);
+        g.setVgap(5);
+        g.addRow(0, new Label(""), negrita("Zona"), negrita("Máq."), negrita("Utilidad"), negrita("Por día"));
+        javafx.scene.layout.ColumnConstraints nombreCol = new javafx.scene.layout.ColumnConstraints();
+        nombreCol.setHgrow(javafx.scene.layout.Priority.ALWAYS);
+        nombreCol.setMinWidth(70);
+        g.getColumnConstraints().setAll(new javafx.scene.layout.ColumnConstraints(), nombreCol);
+        int fila = 1;
+        Escala esc = escala(m);
+        for (com.misgastos.service.MapaCalorService.CeldaZona z : m.zonas()) {
+            Rectangle muestra = new Rectangle(12, 12, z.porDia() == null ? Color.web(SIN_DATOS)
+                    : termico(esc.t(z.porDia())));
+            muestra.setStroke(Color.web(z.color()));
+            g.addRow(fila++, muestra, new Label(z.nombre()), new Label(String.valueOf(z.maquinas())),
+                    new Label(pesos(z.utilidad())), new Label(z.porDia() == null ? "—"
+                            : (z.estimado() ? "≈ " : "") + pesos(z.porDia())));
+        }
+        fila = filaResumen(g, fila, "Fuera de las zonas", m.fueraDeZonas(), null);
+        fila = filaResumen(g, fila, "Sin ubicación asignada", m.sinUbicacion(), null);
+        fila = filaResumen(g, fila, "Ruleta (un equipo)", m.ruleta(), m.ruletaPorDia());
+        Label total = negrita("Total");
+        g.addRow(fila, new Label(""), total, new Label(""), negrita(pesos(m.total())), new Label(""));
+        // Las cifras no se cortan; el nombre de la zona baja de línea si no cabe
+        for (Node n : g.getChildren()) {
+            Integer col = GridPane.getColumnIndex(n);
+            if (n instanceof Label l) {
+                if (col != null && col == 1) {
+                    l.setWrapText(true);
+                    l.setMinHeight(Region.USE_PREF_SIZE);
+                } else {
+                    l.setMinWidth(Region.USE_PREF_SIZE);
+                }
+            }
+        }
+        partes.add(g);
+        partes.add(gris("El total es igual al del Informe Casino. «Sin ubicación asignada» = tramos de un traslado "
+                + "sin lectura o de máquinas que no están en el plano. Por día = utilidad entre los días leídos "
+                + "de sus máquinas."));
+
+        Label tituloEfectos = new Label("Efecto de los traslados");
+        tituloEfectos.setStyle("-fx-font-weight: bold; -fx-font-size: 13px; -fx-padding: 8 0 0 0;");
+        partes.add(tituloEfectos);
+        if (efectos.isEmpty()) {
+            partes.add(gris("Todavía no hay traslados registrados."));
+        }
+        for (com.misgastos.service.MapaCalorService.EfectoTraslado e : efectos) {
+            Label cab = new Label(e.codigo() + " · " + Periodo.fecha(e.fecha()) + " · " + e.zonaAntes() + " → "
+                    + e.zonaDespues());
+            cab.setStyle("-fx-font-weight: bold;");
+            partes.add(cab);
+            String detalle = switch (e.estado()) {
+                case "CALCULADO" -> "Antes " + pesos(e.antesPorDia()) + "/día → después " + pesos(e.despuesPorDia())
+                        + "/día (" + cambio(e.antesPorDia(), e.despuesPorDia()) + "), " + e.dias()
+                        + " días a cada lado. El casino en esos días: " + pesos(e.casinoAntesPorDia()) + " → "
+                        + pesos(e.casinoDespuesPorDia()) + " (" + cambio(e.casinoAntesPorDia(),
+                                e.casinoDespuesPorDia()) + ").";
+                case "SIN_LECTURAS" -> "Sin lecturas antes del traslado para comparar.";
+                default -> "Pocos datos: se necesitan " + com.misgastos.service.MapaCalorService.MINIMO_DIAS_EFECTO
+                        + " días leídos después del traslado.";
+            };
+            partes.add(gris(detalle + (e.conLectura() ? "" : " Sin lectura al trasladar: el tramo del traslado "
+                    + "no se atribuye a ninguna zona.")));
+        }
+        partes.add(gris("Es una asociación, no una causa: la temporada u otros cambios del casino también influyen."));
+        boxAnalisis.getChildren().setAll(partes);
+    }
+
+    private int filaResumen(GridPane g, int fila, String nombre, java.math.BigDecimal utilidad,
+            java.math.BigDecimal porDia) {
+        if (utilidad == null || utilidad.signum() == 0) {
+            return fila;
+        }
+        g.addRow(fila, new Label(""), new Label(nombre), new Label(""), new Label(pesos(utilidad)),
+                new Label(porDia == null ? "" : pesos(porDia)));
+        return fila + 1;
+    }
+
+    private static String cambio(java.math.BigDecimal antes, java.math.BigDecimal despues) {
+        if (antes == null || despues == null || antes.signum() == 0) {
+            return "—";
+        }
+        double p = (despues.doubleValue() - antes.doubleValue()) / Math.abs(antes.doubleValue()) * 100;
+        return (p >= 0 ? "+" : "") + Math.round(p) + " %";
+    }
+
+    private static Label negrita(String texto) {
+        Label l = new Label(texto);
+        l.setStyle("-fx-font-weight: bold;");
+        return l;
+    }
+
+    private static Label aviso(String texto) {
+        Label l = new Label(texto);
+        l.setWrapText(true);
+        l.setMinHeight(Region.USE_PREF_SIZE);
+        l.setStyle("-fx-text-fill: #92400E; -fx-background-color: #FEF3C7; -fx-padding: 6; -fx-background-radius: 6;"
+                + " -fx-font-size: 11.5px;");
+        return l;
+    }
+
+    private static String pesos(java.math.BigDecimal v) {
+        return v == null ? "—" : com.misgastos.service.EstadisticasService.pesos(v.longValue());
     }
 
     // ==================== DESHACER ====================
