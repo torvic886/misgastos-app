@@ -4,6 +4,9 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.Predicate;
+import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextInputControl;
@@ -78,7 +81,7 @@ public final class CopiarTabla {
             if (j > 0) {
                 sb.append('\t');
             }
-            sb.append(limpiar(columnas.get(j).getText()));
+            sb.append(limpiar(titulo(columnas.get(j))));
         }
 
         int copiadas = 0;
@@ -119,6 +122,22 @@ public final class CopiarTabla {
             return s.replace(".", "");
         }
         return s;
+    }
+
+    /**
+     * Título de la columna. Con filtro ▼ (FiltroExcel) el texto queda vacío y el título va en la
+     * etiqueta del encabezado.
+     */
+    private static String titulo(TableColumn<?, ?> columna) {
+        String texto = columna.getText();
+        if ((texto == null || texto.isBlank()) && columna.getGraphic() instanceof Parent caja) {
+            for (Node n : caja.getChildrenUnmodifiable()) {
+                if (n instanceof Label etiqueta) {
+                    return etiqueta.getText();
+                }
+            }
+        }
+        return texto;
     }
 
     /** Sin tabuladores, saltos de línea ni espacios especiales, que romperían las columnas al pegar. */

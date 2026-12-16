@@ -99,6 +99,13 @@
 			<artifactId>spring-boot-starter-security</artifactId>
 		</dependency>
 
+		<!-- JNA: barra de título de Windows con el color de la app (BarraTituloWindows) -->
+		<dependency>
+			<groupId>net.java.dev.jna</groupId>
+			<artifactId>jna-platform</artifactId>
+			<version>5.17.0</version>
+		</dependency>
+
 	</dependencies>
 
 	<build>

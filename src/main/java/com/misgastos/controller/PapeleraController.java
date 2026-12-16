@@ -107,6 +107,10 @@ public class PapeleraController {
             avisar("Seleccione uno o más gastos para restaurar");
             return;
         }
+        if (!confirmar("Restaurar gastos", mensajeRestaurar(seleccion))) {
+            log.debug("Restauración cancelada por el usuario");
+            return;
+        }
         log.debug("Restaurando {} gasto(s) desde la papelera", seleccion.size());
         for (Gasto g : seleccion) {
             gastoService.restaurarGasto(g.getId());
@@ -153,6 +157,26 @@ public class PapeleraController {
         alert.setHeaderText(null);
         alert.setContentText(mensaje);
         alert.showAndWait();
+    }
+
+    /**
+     * Aviso antes de restaurar: qué vuelve (un gasto con su detalle, o cuántos y por cuánto) y que
+     * vuelve a contar en la lista, los totales y los informes.
+     */
+    static String mensajeRestaurar(List<Gasto> seleccion) {
+        BigDecimal total = seleccion.stream().map(Gasto::getValorTotal)
+                .filter(java.util.Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+        String que;
+        if (seleccion.size() == 1) {
+            Gasto g = seleccion.get(0);
+            que = "Se restaurará el gasto «" + (g.getProducto() == null ? "" : g.getProducto()) + "»"
+                    + (g.getFecha() == null ? "" : " del " + g.getFecha().format(com.misgastos.util.Formatos.FECHA))
+                    + " por " + Diseno.moneda(total) + ".";
+        } else {
+            que = "Se restaurarán " + seleccion.size() + " gastos por un total de " + Diseno.moneda(total) + ".";
+        }
+        return que + "\n\nVolverán a aparecer en Mis Gastos y a sumar en los totales, consultas e informes "
+                + "de sus fechas. ¿Desea continuar?";
     }
 
     private boolean confirmar(String titulo, String mensaje) {

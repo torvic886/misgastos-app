@@ -510,6 +510,20 @@ public class DashboardController {
         // Pantalla actual en cada línea del registro (DEC-023, ContextoLog)
         ContextoLog.pantalla(
                 nuevoBotonActivo == null ? null : nuevoBotonActivo.getText());
+        actualizarTituloVentana();
+    }
+
+    /** Título de la ventana: «ExpenseFlow · pantalla actual» (DEC-050). */
+    public String tituloVentana() {
+        String pantalla = botonActivo == null || botonActivo.getText() == null ? "" : botonActivo.getText().trim();
+        return pantalla.isEmpty() ? "ExpenseFlow" : "ExpenseFlow · " + pantalla;
+    }
+
+    private void actualizarTituloVentana() {
+        if (sidebar != null && sidebar.getScene() != null
+                && sidebar.getScene().getWindow() instanceof javafx.stage.Stage stage) {
+            stage.setTitle(tituloVentana());
+        }
     }
 
     private boolean esAdministrador() {
@@ -1196,7 +1210,7 @@ public class DashboardController {
             stage.setMinHeight(Math.min(700, screenBounds.getHeight()));
             
             // Cambiar escena
-            stage.setTitle("ExpenseFlow - Login");
+            stage.setTitle(com.misgastos.MisGastosApplication.TITULO_LOGIN);
             stage.setScene(scene);
 
             // Usar Platform.runLater para que el cambio de escena se complete primero

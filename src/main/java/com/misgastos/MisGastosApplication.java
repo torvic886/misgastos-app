@@ -138,6 +138,9 @@ public class MisGastosApplication extends Application {
         }
     }
 
+    /** Título de la ventana en el inicio de sesión (DEC-050). */
+    public static final String TITULO_LOGIN = "ExpenseFlow · Iniciar sesión";
+
     /** Arma la ventana del login sin mostrarla. Devuelve su controlador. */
     private LoginController iniciar(Stage stage) throws Exception {
 
@@ -171,7 +174,7 @@ public class MisGastosApplication extends Application {
 
         SceneManager.applyStyles(scene);
 
-        stage.setTitle("ExpenseFlow - Login");
+        stage.setTitle(TITULO_LOGIN);
         stage.setScene(scene);
 
 //        stage.setMinWidth(500);

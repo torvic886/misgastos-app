@@ -629,7 +629,7 @@ public class LoginController implements Initializable {
             scene.getStylesheets().add(getClass().getResource("/css/styles.css").toExternalForm());
 
             stage.setScene(scene);
-            stage.setTitle("ExpenseFlow - Dashboard");
+            stage.setTitle(controller.tituloVentana());
 
             // Los mínimos nunca pueden superar el área útil de la pantalla
             Rectangle2D pantalla = Screen.getPrimary().getVisualBounds();

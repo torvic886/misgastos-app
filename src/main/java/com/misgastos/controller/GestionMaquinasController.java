@@ -8,6 +8,7 @@ import com.misgastos.model.Maquina;
 import com.misgastos.service.LecturaService;
 import com.misgastos.service.MaquinaService;
 import com.misgastos.util.CopiarTabla;
+import com.misgastos.util.FiltroExcel;
 import com.misgastos.util.SelectorFecha;
 import com.misgastos.service.MaquinaImportService;
 import com.misgastos.service.MaquinaExportService;
@@ -18,6 +19,7 @@ import javafx.geometry.Pos;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.binding.Bindings;
 import javafx.collections.FXCollections;
+import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.event.ActionEvent;
@@ -106,6 +108,8 @@ public class GestionMaquinasController {
     private final ObservableList<Maquina> bajas = FXCollections.observableArrayList();
     private FilteredList<Maquina> activasFiltradas;
     private FilteredList<Maquina> bajasFiltradas;
+    private FiltroExcel<Maquina> filtroActivas;
+    private FiltroExcel<Maquina> filtroBajas;
 
     private final DateTimeFormatter dateFormatter = Formatos.FECHA;
     private final NumberFormat currencyFormat;
@@ -125,6 +129,7 @@ public class GestionMaquinasController {
         configurarTablaActivas();
         permitirSeleccionMultiple();
         configurarTablaBajas();
+        configurarFiltrosColumnas();
         configurarMenus();
         configurarBusqueda();
 
@@ -138,8 +143,37 @@ public class GestionMaquinasController {
     private void configurarListasFiltradas() {
         activasFiltradas = new FilteredList<>(activas, m -> true);
         bajasFiltradas = new FilteredList<>(bajas, m -> true);
-        tablaActivas.setItems(activasFiltradas);
-        tablaBajas.setItems(bajasFiltradas);
+        // La búsqueda de texto filtra primero; los filtros ▼ de los encabezados trabajan sobre
+        // ese resultado y conservan lo que esté marcado al buscar o recargar.
+        filtroActivas = new FiltroExcel<>(tablaActivas, null);
+        filtroBajas = new FiltroExcel<>(tablaBajas, null);
+        activasFiltradas.addListener((ListChangeListener<Maquina>) c ->
+                filtroActivas.actualizarDatos(new ArrayList<>(activasFiltradas)));
+        bajasFiltradas.addListener((ListChangeListener<Maquina>) c ->
+                filtroBajas.actualizarDatos(new ArrayList<>(bajasFiltradas)));
+    }
+
+    /** Botón ▼ de filtro en cada encabezado, igual que en la lista de gastos. */
+    private void configurarFiltrosColumnas() {
+        filtroActivas.agregar(colActCodigo, "Código", m -> String.valueOf(m.getCodigo()));
+        filtroActivas.agregar(colActNombre, "Nombre", m -> texto(m.getNombre()));
+        filtroActivas.agregar(colActSerial, "Serial", m -> texto(m.getSerial()));
+        filtroActivas.agregar(colActJuego, "Juego", m -> texto(m.getJuego()));
+        filtroActivas.agregar(colActDenominacion, "Denominación", m -> formatearMoneda(m.getDenominacion()));
+        filtroActivas.agregar(colActIn, "Contador_In", m -> contadorBaja(m, 0));
+        filtroActivas.agregar(colActOut, "Contador_Out", m -> contadorBaja(m, 1));
+        filtroActivas.agregar(colActPrem, "Prem(Jackpot)", m -> contadorBaja(m, 2));
+        filtroActivas.agregar(colActFechaAlta, "Fecha de alta", m -> formatearFecha(m.getFechaAlta()));
+
+        filtroBajas.agregar(colBajaCodigo, "Código", m -> String.valueOf(m.getCodigo()));
+        filtroBajas.agregar(colBajaNombre, "Nombre", m -> texto(m.getNombre()));
+        filtroBajas.agregar(colBajaJuego, "Juego", m -> texto(m.getJuego()));
+        filtroBajas.agregar(colBajaDenominacion, "Denominación", m -> formatearMoneda(m.getDenominacion()));
+        filtroBajas.agregar(colBajaFecha, "Fecha de baja", m -> formatearFecha(m.getFechaBaja()));
+        filtroBajas.agregar(colBajaIn, "Contador_In", m -> contadorBaja(m, 0));
+        filtroBajas.agregar(colBajaOut, "Contador_Out", m -> contadorBaja(m, 1));
+        filtroBajas.agregar(colBajaPrem, "Prem(Jackpot)", m -> contadorBaja(m, 2));
+        filtroBajas.agregar(colBajaMotivo, "Motivo", m -> texto(m.getMotivoBaja()));
     }
 
     private void configurarBusqueda() {
@@ -187,18 +221,23 @@ public class GestionMaquinasController {
 
     private void cargarDatos() {
         try {
-            activas.setAll(maquinaService.listarActivas());
-            bajas.setAll(maquinaService.listarBajas());
+            List<Maquina> nuevasActivas = maquinaService.listarActivas();
+            List<Maquina> nuevasBajas = maquinaService.listarBajas();
 
+            // Primero las últimas lecturas: los filtros de los encabezados leen los contadores
+            // en cuanto cambian las listas.
             ultimasLecturas.clear();
-            List<Maquina> todas = new ArrayList<>(activas);
-            todas.addAll(bajas);
+            List<Maquina> todas = new ArrayList<>(nuevasActivas);
+            todas.addAll(nuevasBajas);
             for (Maquina m : todas) {
                 Lectura u = lecturaService.ultimaLectura(m.getId());
                 if (u != null) {
                     ultimasLecturas.put(m.getId(), u);
                 }
             }
+
+            activas.setAll(nuevasActivas);
+            bajas.setAll(nuevasBajas);
             
             tabActivas.setText("Activas (" + activas.size() + ")");
             tabBajas.setText("Bajas (" + bajas.size() + ")");

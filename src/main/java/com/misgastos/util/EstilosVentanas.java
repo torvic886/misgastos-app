@@ -51,6 +51,9 @@ public final class EstilosVentanas {
         if (icono != null && stage.getIcons().isEmpty()) {
             stage.getIcons().add(icono);
         }
+        // Barra de título de Windows con el color del encabezado (DEC-050); la ventana ya existe al
+        // mostrarse, se pinta en la siguiente vuelta del hilo de JavaFX
+        Platform.runLater(() -> BarraTituloWindows.aplicar(stage));
         // Avisos (Alert): franja de color, ícono propio y título (DEC-033). La ventana se agrega a
         // la lista justo al mostrarse: se aplica ahora y se reajusta su tamaño.
         try {
