@@ -24,8 +24,11 @@ public enum Ventana {
     MODIFICAR_QUINCENAS("Modificar quincenas terminadas", "PERSONAS"),
     MAQUINAS("Máquinas", "MAQUINAS", "/fxml/gestion-maquinas.fxml"),
     CONTADORES("Contadores", "MAQUINAS", "/fxml/contadores.fxml"),
-    /** Tableros de inteligencia de negocios (fase 1). Solo el Administrador general y quien él marque. */
-    BI_TABLERO("Inteligencia de negocios", "BI", "/fxml/bi-tablero.fxml"),
+    /**
+     * Inteligencia de negocios: tablero (fase 1, DEC-051) y análisis (fase 2, DEC-052). Solo el
+     * Administrador general y quien él marque.
+     */
+    BI_TABLERO("Inteligencia de negocios", "BI", "/fxml/bi-tablero.fxml", "/fxml/bi-analisis.fxml"),
     PRESUPUESTOS("Presupuestos", "SISTEMA", "/fxml/presupuestos.fxml"),
     REGISTRO_CAMBIOS("Registro de cambios", "SISTEMA", "/fxml/registro-cambios.fxml"),
     CORREGIR_DATOS("Corregir datos", "SISTEMA", "/fxml/corregir-datos.fxml"),

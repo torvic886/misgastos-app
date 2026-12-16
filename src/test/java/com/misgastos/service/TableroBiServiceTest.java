@@ -358,6 +358,30 @@ class TableroBiServiceTest {
     }
 
     @Test
+    void laHistoriaPorQuincenasSumaLoMismoQueElInformeCasino() {
+        TableroBiService.Historia h = tablero.historia(Periodo.quincena(YearMonth.of(2026, 7), 1), 16);
+        assertEquals(16, h.quincenas().size());
+        assertEquals("Ruleta", h.equipos().get(0).clave());
+        assertTrue(h.equipos().get(0).ruleta());
+        for (int i = 0; i < h.quincenas().size(); i++) {
+            Periodo q = h.quincenas().get(i);
+            BigDecimal suma = BigDecimal.ZERO;
+            for (TableroBiService.HistoriaEquipo e : h.equipos()) {
+                TableroBiService.Medida m = e.porQuincena().get(i);
+                if (m != null) {
+                    suma = suma.add(m.utilidad());
+                }
+            }
+            assertEquals(0, casino.generarCasino(q.desde(), q.hasta()).total().compareTo(suma), q.etiqueta());
+        }
+        // 103 activa sin lecturas: sale, pero sin medidas; 104 de baja sale porque tuvo lecturas
+        TableroBiService.HistoriaEquipo e103 = h.equipos().stream().filter(e -> e.clave().equals("103")).findFirst()
+                .orElseThrow();
+        assertTrue(e103.porQuincena().stream().allMatch(java.util.Objects::isNull));
+        assertTrue(h.equipos().stream().anyMatch(e -> e.clave().equals("104") && !e.activa()));
+    }
+
+    @Test
     void medianaDeListasParesEImpares() {
         assertEquals(0, new BigDecimal("2").compareTo(TableroBiService.mediana(
                 List.of(new BigDecimal("3"), new BigDecimal("1"), new BigDecimal("2")))));

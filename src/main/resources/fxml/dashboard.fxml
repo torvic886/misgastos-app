@@ -232,6 +232,15 @@
 					</graphic>
 				</Button>
 
+				<Button fx:id="btnBiAnalisis" text="Análisis"
+					styleClass="menu-button" onAction="#handleBiAnalisis"
+					maxWidth="Infinity">
+					<graphic>
+						<SVGPath styleClass="menu-icon"
+							content="M3.5 18.49l6-6.01 4 4L22 6.92l-1.41-1.41-7.09 7.97-4-4L2 16.99z" />
+					</graphic>
+				</Button>
+
 				<Label fx:id="lblGrupoSistema" text="SISTEMA"
 					styleClass="sidebar-group" />
 

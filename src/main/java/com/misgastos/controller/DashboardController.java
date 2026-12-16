@@ -111,6 +111,7 @@ public class DashboardController {
     @FXML private Label lblGrupoSistema;
     @FXML private Label lblGrupoBi;
     @FXML private Button btnBiTablero;
+    @FXML private Button btnBiAnalisis;
     private boolean menuColapsado = false;
     /** Grupos del menú plegados (SISTEMA empieza plegado). Se reinicia en cada inicio de sesión. */
     private final Set<Label> gruposCerrados = new HashSet<>();
@@ -324,6 +325,10 @@ public class DashboardController {
             if (boton != null && !permisos.contains(v)) {
                 sidebar.getChildren().remove(boton);
             }
+        }
+        // «Análisis» comparte el permiso del Tablero de negocios (DEC-052)
+        if (!permisos.contains(Ventana.BI_TABLERO)) {
+            sidebar.getChildren().remove(btnBiAnalisis);
         }
         quitarGrupoSiVacio(lblGrupoGastos, "GASTOS");
         quitarGrupoSiVacio(lblGrupoPersonas, "PERSONAS");
@@ -587,6 +592,7 @@ public class DashboardController {
         if (!esAdministradorGeneral()) {
             sidebar.getChildren().remove(lblGrupoBi);
             sidebar.getChildren().remove(btnBiTablero);
+            sidebar.getChildren().remove(btnBiAnalisis);
         }
     }
 
@@ -1166,6 +1172,16 @@ public class DashboardController {
         log.debug("Navegando a Inteligencia de negocios");
         establecerBotonActivo(btnBiTablero);
         cargarVista("/fxml/bi-tablero.fxml");
+    }
+
+    @FXML
+    public void handleBiAnalisis() {
+        if (sinPermiso(Ventana.BI_TABLERO)) {
+            return;
+        }
+        log.debug("Navegando a Análisis de negocios");
+        establecerBotonActivo(btnBiAnalisis);
+        cargarVista("/fxml/bi-analisis.fxml");
     }
 
     @FXML

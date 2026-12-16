@@ -99,6 +99,11 @@ public class TableroBiService {
             return (quincena == 1 ? "1–16 " : "17–" + mes.lengthOfMonth() + " ") + mesTexto;
         }
 
+        /** «16/12/2026» para los textos de alertas. */
+        public static String fechaCorta(LocalDate fecha) {
+            return String.format("%02d/%02d/%d", fecha.getDayOfMonth(), fecha.getMonthValue(), fecha.getYear());
+        }
+
         /** «Q1 dic» para el eje de la tendencia. */
         public String etiquetaCorta() {
             String m = mes.getMonth().getDisplayName(TextStyle.SHORT, ES).replace(".", "");
@@ -136,8 +141,8 @@ public class TableroBiService {
     public record Tendencias(List<Punto> casino, List<SerieEquipo> equipos) {
     }
 
-    /** Lo medido de una máquina en un periodo. */
-    record Medida(BigDecimal utilidad, int diasLeidos, boolean conLecturas) {
+    /** Lo medido de una máquina (o de la ruleta completa) en un periodo. */
+    public record Medida(BigDecimal utilidad, int diasLeidos, boolean conLecturas) {
         static final Medida VACIA = new Medida(BigDecimal.ZERO, 0, false);
     }
 
@@ -343,6 +348,83 @@ public class TableroBiService {
             }
         }
         return new SerieEquipo(clave, nombre, puntos, conDatos, conDatos >= MINIMO_TENDENCIA);
+    }
+
+    // ==================== HISTORIA POR QUINCENAS ====================
+
+    /**
+     * Un equipo (tragamonedas o la ruleta completa) con su medida en cada quincena de la historia;
+     * null donde no tuvo lecturas.
+     */
+    public record HistoriaEquipo(String clave, String nombre, String juego, boolean ruleta, boolean activa,
+            List<Medida> porQuincena) {
+    }
+
+    public record Historia(List<Periodo> quincenas, List<HistoriaEquipo> equipos) {
+    }
+
+    /**
+     * Las {@code n} quincenas que terminan en {@code ultima}, con la medida de cada tragamonedas
+     * (activas, y de baja si tuvieron lecturas en la ventana) y de la ruleta como un solo equipo:
+     * utilidad sumada, días leídos los del puesto con más días. Ruleta primero.
+     */
+    public Historia historia(Periodo ultima, int n) {
+        Periodo q = ultima.tipo() == TipoPeriodo.QUINCENA ? ultima : Periodo.quincena(ultima.mes(), 2);
+        List<Periodo> quincenas = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            quincenas.add(q);
+            q = q.anterior();
+        }
+        Collections.reverse(quincenas);
+        List<FilaContador> filas = lecturaService.filas(null, null, quincenas.get(n - 1).hasta());
+        List<Map<Long, Medida>> medidas = new ArrayList<>();
+        for (Periodo p : quincenas) {
+            medidas.add(medir(filas, p.desde(), p.hasta()));
+        }
+        List<Maquina> maquinas = new ArrayList<>(maquinaService.listarActivas());
+        maquinas.addAll(maquinaService.listarBajas());
+        maquinas.sort(Comparator.comparing(Maquina::getCodigo));
+
+        List<HistoriaEquipo> equipos = new ArrayList<>();
+        List<Maquina> puestos = new ArrayList<>();
+        for (Maquina m : maquinas) {
+            if (esRuleta(m)) {
+                puestos.add(m);
+                continue;
+            }
+            List<Medida> fila = new ArrayList<>();
+            boolean alguna = false;
+            for (Map<Long, Medida> porMaquina : medidas) {
+                Medida med = porMaquina.get(m.getId());
+                fila.add(med);
+                alguna |= med != null;
+            }
+            if (m.isActiva() || alguna) {
+                equipos.add(new HistoriaEquipo(String.valueOf(m.getCodigo()), texto(m.getNombre()),
+                        texto(m.getJuego()), false, m.isActiva(), fila));
+            }
+        }
+        if (!puestos.isEmpty()) {
+            List<Medida> fila = new ArrayList<>();
+            for (Map<Long, Medida> porMaquina : medidas) {
+                BigDecimal suma = BigDecimal.ZERO;
+                int dias = 0;
+                boolean con = false;
+                for (Maquina m : puestos) {
+                    Medida med = porMaquina.get(m.getId());
+                    if (med != null) {
+                        suma = suma.add(med.utilidad());
+                        dias = Math.max(dias, med.diasLeidos());
+                        con |= med.conLecturas();
+                    }
+                }
+                fila.add(con ? new Medida(suma, dias, true) : null);
+            }
+            boolean activa = puestos.stream().anyMatch(Maquina::isActiva);
+            equipos.add(0, new HistoriaEquipo("Ruleta", "Ruleta (" + puestos.size() + " puestos)", "", true,
+                    activa, fila));
+        }
+        return new Historia(quincenas, equipos);
     }
 
     // ==================== CÁLCULO ====================

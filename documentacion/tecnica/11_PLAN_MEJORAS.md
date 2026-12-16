@@ -579,7 +579,17 @@ Hecho: [V18](../../src/main/resources/db/migraciones/V18.sql) con seis columnas 
 - **Archivos y métodos:** [TableroBiService](../../src/main/java/com/misgastos/service/TableroBiService.java) · [BiTableroController](../../src/main/java/com/misgastos/controller/BiTableroController.java) · [bi-tablero.fxml](../../src/main/resources/fxml/bi-tablero.fxml) · [Ventana](../../src/main/java/com/misgastos/model/Ventana.java) · [DashboardController.handleBiTablero](../../src/main/java/com/misgastos/controller/DashboardController.java).
 - **Reglas a conservar:** CON-004, REP-003; nueva REP-005.
 - **Aceptación:** (a) utilidad idéntica al Informe Casino en cada mes y quincena — cumplido con datos sintéticos (`TableroBiServiceTest`); (b) ruleta en una línea fuera del ranking — cumplido en prueba; (c) reparto exacto y marcado como estimado — cumplido en prueba; (d) permiso solo marcado — cumplido (`PermisoBiTest`); (e) verlo en la app con datos reales y comparar contra Contadores — **pendiente**.
-- **Siguientes fases (no aprobadas aún para implementar):** exportar a PDF y Excel, análisis (alertas, correlación, pronósticos), plano del casino (V23).
+- **Siguientes fases:** análisis en [TASK-040](#task-040); sin aprobar aún: exportar a PDF y Excel, plano del casino (V23).
+- **Documentación:** [03](03_INDICE_CLASES.md), [06](06_REGLAS_NEGOCIO.md), [08](08_PRUEBAS.md), [10](10_DECISIONES.md), [modulos/REPORTES](modulos/REPORTES.md).
+
+### TASK-040
+
+**Inteligencia de negocios, fase 2: alertas, correlación y pronósticos.** P2 · esfuerzo medio · riesgo bajo · Aprobada el 2026-12-16 ([DEC-052](10_DECISIONES.md)) · En progreso: implementada, falta verificación en la app.
+
+- **Objetivo y cambio:** Entrada «Análisis» con alertas por reglas, correlación entre máquinas y pronóstico de la quincena siguiente, sin cambiar la base ni dependencias.
+- **Archivos y métodos:** [AnalisisBiService](../../src/main/java/com/misgastos/service/AnalisisBiService.java) · [EstadisticaBi](../../src/main/java/com/misgastos/service/EstadisticaBi.java) · [TableroBiService.historia](../../src/main/java/com/misgastos/service/TableroBiService.java) · [BiAnalisisController](../../src/main/java/com/misgastos/controller/BiAnalisisController.java) · [bi-analisis.fxml](../../src/main/resources/fxml/bi-analisis.fxml).
+- **Reglas a conservar:** CON-004, REP-005; nueva REP-006.
+- **Aceptación:** (a) estadística igual a valores publicados (Anscombe r 0,8164 y p 0,0022; t de Student) — cumplido (`EstadisticaBiTest`); (b) alertas, mínimos y estados de correlación, elección del método y rango — cumplido con datos inventados (`AnalisisBiServiceTest`); (c) la historia por quincenas suma igual que el Informe Casino — cumplido (`TableroBiServiceTest`); (d) verlo en la app con datos reales — **pendiente**.
 - **Documentación:** [03](03_INDICE_CLASES.md), [06](06_REGLAS_NEGOCIO.md), [08](08_PRUEBAS.md), [10](10_DECISIONES.md), [modulos/REPORTES](modulos/REPORTES.md).
 
 ## Estrategia de pruebas y autorización futura

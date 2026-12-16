@@ -233,13 +233,25 @@ public final class Graficos {
         if (puntos.size() < 2) {
             return vacio("Hacen falta al menos dos quincenas con recibos para ver la tendencia");
         }
+        return linea(puntos, n -> "$" + String.format(ES, "%.1f", n / 1_000_000) + " M");
+    }
+
+    /** Igual que {@link #tendencia} pero con el eje en pesos completos, para valores por día. */
+    public static Node tendenciaPesos(List<Punto> puntos) {
+        if (puntos.size() < 2) {
+            return vacio("Hacen falta al menos dos quincenas con lecturas");
+        }
+        return linea(puntos, n -> EstadisticasService.pesos(Math.round(n)));
+    }
+
+    private static Node linea(List<Punto> puntos, java.util.function.DoubleFunction<String> eje) {
         CategoryAxis x = new CategoryAxis();
         NumberAxis y = new NumberAxis();
         y.setForceZeroInRange(false);
         y.setTickLabelFormatter(new StringConverter<>() {
             @Override
             public String toString(Number n) {
-                return "$" + String.format(ES, "%.1f", n.doubleValue() / 1_000_000) + " M";
+                return eje.apply(n.doubleValue());
             }
 
             @Override

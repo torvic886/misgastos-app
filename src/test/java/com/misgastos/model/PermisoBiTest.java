@@ -31,5 +31,7 @@ class PermisoBiTest {
         assertThat(Ventana.BI_TABLERO.esPantalla()).isTrue();
         assertThat(Ventana.BI_TABLERO.getGrupo()).isEqualTo("BI");
         assertThat(Ventana.deRuta("/fxml/bi-tablero.fxml")).isEqualTo(Ventana.BI_TABLERO);
+        // «Análisis» (fase 2, DEC-052) usa el mismo permiso
+        assertThat(Ventana.deRuta("/fxml/bi-analisis.fxml")).isEqualTo(Ventana.BI_TABLERO);
     }
 }
