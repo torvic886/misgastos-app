@@ -353,7 +353,99 @@ public class NominaController {
 		cargar();
 	}
 
-	private void eliminar(ParametroNomina p) {
+	@Autowired
+    private com.misgastos.service.ParametroNominaExcelService excelService;
+
+    @FXML
+    private void handleExportarParametros() {
+        javafx.stage.Window ventana = tablaParametros.getScene().getWindow();
+        java.io.File archivo = com.misgastos.util.NombreArchivo.elegir(ventana, "Exportar par\u00e1metros",
+                com.misgastos.util.NombreArchivo.armar("Parametros de nomina", LocalDate.now().toString()), "xlsx");
+        if (archivo == null) {
+            return;
+        }
+        try {
+            int n = excelService.exportar(archivo);
+            com.misgastos.util.AvisoExportacion.mostrar(ventana, "Par\u00e1metros exportados",
+                    "Todo el historial  \u00b7  " + n + " registros", archivo);
+        } catch (Exception e) {
+            log.error("No se pudieron exportar los par\u00e1metros", e);
+            mostrarError("No se pudo exportar", CodigoError.texto(e));
+        }
+    }
+
+    @FXML
+    private void handleImportarParametros() {
+        javafx.stage.Window ventana = tablaParametros.getScene().getWindow();
+        javafx.stage.FileChooser selector = new javafx.stage.FileChooser();
+        selector.setTitle("Importar par\u00e1metros");
+        selector.getExtensionFilters().add(
+                new javafx.stage.FileChooser.ExtensionFilter("Libro de Excel (*.xlsx)", "*.xlsx"));
+        java.io.File archivo = selector.showOpenDialog(ventana);
+        if (archivo == null) {
+            return;
+        }
+        try {
+            var revision = excelService.revisar(archivo);
+            if (!revision.errores().isEmpty()) {
+                mostrarError("No se import\u00f3 nada", revision.errores().stream().limit(10)
+                        .collect(Collectors.joining("\n")));
+                return;
+            }
+            long nuevos = revision.filas().stream().filter(f -> f.estado().equals("Nuevo")).count();
+            long distintos = revision.filas().stream().filter(f -> f.estado().equals("Distinto")).count();
+
+            TableView<com.misgastos.service.ParametroNominaExcelService.Fila> tabla = new TableView<>(
+                    FXCollections.observableArrayList(revision.filas()));
+            columna(tabla, "Concepto", 280, f -> etiquetaDe(f.dato().getClave()));
+            columna(tabla, "Vigente desde", 100, f -> formatoFecha.format(f.dato().getFechaDesde()));
+            columna(tabla, "En el archivo", 100, f -> formatearValor(f.dato()));
+            columna(tabla, "Actual", 100, f -> f.actual() == null ? "" : formatearValor(f.actual()));
+            columna(tabla, "Resultado", 80, f -> f.estado());
+            tabla.setPrefSize(680, 340);
+
+            javafx.scene.control.Dialog<ButtonType> dialogo = new javafx.scene.control.Dialog<>();
+            dialogo.setTitle("Revisar antes de importar");
+            dialogo.initOwner(ventana);
+            dialogo.getDialogPane().getStylesheets().add(getClass().getResource("/css/styles.css").toExternalForm());
+            dialogo.getDialogPane().setContent(new javafx.scene.layout.VBox(10,
+                    new Label(nuevos + " nuevos  \u00b7  " + distintos + " distintos  \u00b7  "
+                            + (revision.filas().size() - nuevos - distintos) + " iguales"),
+                    tabla));
+            ButtonType todo = new ButtonType("Importar y reemplazar", javafx.scene.control.ButtonBar.ButtonData.OTHER);
+            ButtonType soloNuevos = new ButtonType("Importar solo nuevos",
+                    javafx.scene.control.ButtonBar.ButtonData.OTHER);
+            ButtonType cancelar = new ButtonType("Cancelar", javafx.scene.control.ButtonBar.ButtonData.CANCEL_CLOSE);
+            dialogo.getDialogPane().getButtonTypes().add(cancelar);
+            if (distintos > 0) {
+                dialogo.getDialogPane().getButtonTypes().add(todo);
+            }
+            if (nuevos > 0) {
+                dialogo.getDialogPane().getButtonTypes().add(soloNuevos);
+            }
+            ButtonType respuesta = dialogo.showAndWait().orElse(cancelar);
+            if (respuesta != todo && respuesta != soloNuevos) {
+                return;
+            }
+            int cambios = excelService.importar(revision.filas(), respuesta == todo);
+            cargar();
+            Avisos.mostrar(Alert.AlertType.INFORMATION, "Importaci\u00f3n terminada",
+                    cambios + " registros guardados");
+        } catch (Exception e) {
+            log.error("No se pudieron importar los par\u00e1metros", e);
+            mostrarError("No se pudo importar", CodigoError.texto(e));
+        }
+    }
+
+    private static <T> void columna(TableView<T> tabla, String titulo, double ancho,
+            java.util.function.Function<T, String> valor) {
+        TableColumn<T, String> c = new TableColumn<>(titulo);
+        c.setPrefWidth(ancho);
+        c.setCellValueFactory(d -> new SimpleStringProperty(valor.apply(d.getValue())));
+        tabla.getColumns().add(c);
+    }
+
+    private void eliminar(ParametroNomina p) {
 		Alert confirmar = new Alert(Alert.AlertType.CONFIRMATION, "¿Eliminar el valor " + formatearValor(p) + " de «"
 				+ etiquetaDe(p.getClave()) + "» vigente desde el " + formatoFecha.format(p.getFechaDesde()) + "?",
 				ButtonType.YES, ButtonType.NO);

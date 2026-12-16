@@ -38,7 +38,14 @@
 								<Label text="Concepto:" styleClass="field-caption" />
 								<ComboBox fx:id="cmbConcepto" prefWidth="260" />
 								<Region HBox.hgrow="ALWAYS" />
-								<Button text="Nuevo parámetro"
+								<MenuButton text="Exportar / Importar"
+                                    styleClass="toolbar-button, toolbar-neutral, menu-exportar">
+                                    <items>
+                                        <MenuItem text="Exportar a Excel" onAction="#handleExportarParametros" />
+                                        <MenuItem text="Importar desde Excel&#8230;" onAction="#handleImportarParametros" />
+                                    </items>
+                                </MenuButton>
+                                <Button text="Nuevo parámetro"
 									styleClass="toolbar-button, toolbar-blue"
 									onAction="#handleNuevoParametro">
 									<graphic>

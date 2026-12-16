@@ -280,6 +280,149 @@ public class HorasDiaService {
         return true;
     }
 
+    // ==================== RESUMEN COMO LA TABLA (DEC-048) ====================
+
+    /** Una fila de la tabla «Horas por quincena»: RN con HEN incluida, como el papel. */
+    public record FilaResumen(Empleado empleado, int diasTrabajados, int minRN, int minHED, int minHEN, int minHDF,
+            int minHFN, String observaciones) {
+    }
+
+    /** Las filas de la tabla de Horas por quincena, en el orden de la nómina. */
+    public List<FilaResumen> resumen(LocalDate desde, LocalDate hasta) {
+        Map<Long, Resumen> resumenes = NovedadesQuincena.resumir(novedadService.listarEntre(desde, hasta), desde, hasta);
+        Map<Long, List<LocalDate>> dobles = programacionService.doblesTurnoEntre(desde, hasta);
+        List<FilaResumen> filas = new ArrayList<>();
+        for (Tarjeta t : tarjetas(desde, hasta)) {
+            Long id = t.empleado().getId();
+            filas.add(new FilaResumen(t.empleado(), t.diasTrabajados(), t.minRN(), t.minHED(), t.minHEN(), t.minHDF(),
+                    t.minHFN(), observaciones(resumenes.getOrDefault(id, Resumen.VACIO).observaciones(),
+                            dobles.getOrDefault(id, List.of()))));
+        }
+        return filas;
+    }
+
+    /** Las novedades de la quincena y, si dobló, «Doble turno 24/12, 31/12». */
+    public static String observaciones(String novedades, List<LocalDate> dobles) {
+        String doble = dobles.isEmpty() ? "" : "Doble turno " + dobles.stream()
+                .map(d -> String.format("%02d/%02d", d.getDayOfMonth(), d.getMonthValue()))
+                .collect(java.util.stream.Collectors.joining(", "));
+        if (novedades == null || novedades.isBlank()) {
+            return doble;
+        }
+        return doble.isEmpty() ? novedades : novedades + "; " + doble;
+    }
+
+    /**
+     * La tabla de Horas por quincena en PDF (DEC-048). {@code quincena} 1 o 2; 0 = el mes completo, con las
+     * dos quincenas (cada una con sus fechas) y el total del mes. False si no hay a quién exportar.
+     */
+    public boolean exportarResumenPdf(YearMonth mes, int quincena, Collection<Long> empleados, File archivo)
+            throws IOException {
+        HorasQuincenaService.Quincena q1 = HorasQuincenaService.quincena(mes, 1);
+        HorasQuincenaService.Quincena q2 = HorasQuincenaService.quincena(mes, 2);
+        String nombreMes = Diseno.nombreMes(mes.getMonthValue()).toLowerCase(Locale.ROOT) + " " + mes.getYear();
+        List<List<FilaResumen>> bloques = new ArrayList<>();
+        List<String> titulos = new ArrayList<>();
+        if (quincena != 2) {
+            bloques.add(elegidas(resumen(q1.desde(), q1.hasta()), empleados));
+            titulos.add("Primera quincena · del " + FECHA.format(q1.desde()) + " al " + FECHA.format(q1.hasta()));
+        }
+        if (quincena != 1) {
+            bloques.add(elegidas(resumen(q2.desde(), q2.hasta()), empleados));
+            titulos.add("Segunda quincena · del " + FECHA.format(q2.desde()) + " al " + FECHA.format(q2.hasta()));
+        }
+        if (bloques.stream().allMatch(List::isEmpty)) {
+            return false;
+        }
+        String subtitulo = quincena == 0
+                ? "Mes completo de " + nombreMes + " · del " + FECHA.format(q1.desde()) + " al " + FECHA.format(q2.hasta())
+                : titulos.get(0).replace(" quincena · ", " quincena de " + nombreMes + " · ");
+        try (PdfEstilo pdf = new PdfEstilo(archivo.getAbsolutePath(), "Horas por quincena · " + nombreMes, true)) {
+            pdf.titulo("Horas por quincena", subtitulo);
+            for (int i = 0; i < bloques.size(); i++) {
+                pdf.seccion(titulos.get(i));
+                if (bloques.get(i).isEmpty()) {
+                    pdf.nota("Sin datos en esta quincena");
+                } else {
+                    pdf.documento().add(tablaResumen(pdf, bloques.get(i), "Total del equipo"));
+                }
+            }
+            if (quincena == 0) {
+                pdf.seccion("Total del mes · del " + FECHA.format(q1.desde()) + " al " + FECHA.format(q2.hasta()));
+                pdf.documento().add(tablaResumen(pdf, sumarMes(bloques.get(0), bloques.get(1)), "Total del mes"));
+            }
+            pdf.nota("«Días trabajados» = 15 menos los días de incapacidad, vacaciones, permiso o falta. "
+                    + "RN incluye la noche de las horas extra (HEN). HED y HEN son las horas que pasan de 7 en cada "
+                    + "turno; los domingos y festivos quedan en HDF y HFN. Horas en decimales (0,5 = 30 min).");
+        }
+        log.info("PDF de horas por quincena exportado");
+        log.debug("PDF de horas por quincena: {} quincena {}, {} personas", mes, quincena, empleados.size());
+        return true;
+    }
+
+    private static List<FilaResumen> elegidas(List<FilaResumen> filas, Collection<Long> empleados) {
+        return filas.stream().filter(f -> empleados.contains(f.empleado().getId())).toList();
+    }
+
+    /** Suma por persona las dos quincenas, en el orden de la nómina; las observaciones se unen con su quincena. */
+    static List<FilaResumen> sumarMes(List<FilaResumen> primera, List<FilaResumen> segunda) {
+        Map<Long, FilaResumen> suma = new java.util.LinkedHashMap<>();
+        for (FilaResumen f : primera) {
+            suma.put(f.empleado().getId(), conQuincena(f, "1.ª"));
+        }
+        for (FilaResumen f : segunda) {
+            FilaResumen g = conQuincena(f, "2.ª");
+            suma.merge(f.empleado().getId(), g, (a, b) -> new FilaResumen(a.empleado(),
+                    a.diasTrabajados() + b.diasTrabajados(), a.minRN() + b.minRN(), a.minHED() + b.minHED(),
+                    a.minHEN() + b.minHEN(), a.minHDF() + b.minHDF(), a.minHFN() + b.minHFN(),
+                    a.observaciones().isEmpty() ? b.observaciones()
+                            : b.observaciones().isEmpty() ? a.observaciones()
+                                    : a.observaciones() + " · " + b.observaciones()));
+        }
+        return new ArrayList<>(suma.values());
+    }
+
+    private static FilaResumen conQuincena(FilaResumen f, String quincena) {
+        String obs = f.observaciones() == null || f.observaciones().isBlank() ? ""
+                : quincena + ": " + f.observaciones();
+        return new FilaResumen(f.empleado(), f.diasTrabajados(), f.minRN(), f.minHED(), f.minHEN(), f.minHDF(),
+                f.minHFN(), obs);
+    }
+
+    private Table tablaResumen(PdfEstilo pdf, List<FilaResumen> filas, String etiquetaTotal) {
+        TextAlignment izq = TextAlignment.LEFT;
+        TextAlignment cen = TextAlignment.CENTER;
+        Table tabla = new Table(UnitValue.createPercentArray(new float[] { 20, 9, 8, 8, 8, 9, 9, 29 }))
+                .useAllAvailableWidth().setMarginBottom(4);
+        String[] columnas = { "Empleado", "Días trabajados", "RN", "HED", "HEN", "HDF 175%", "HFN 210%",
+                "Observaciones" };
+        for (int i = 0; i < columnas.length; i++) {
+            tabla.addHeaderCell(pdf.celdaEncabezadoCompacta(columnas[i], i == 0 || i == 7 ? izq : cen));
+        }
+        int[] total = new int[6];
+        boolean zebra = false;
+        for (FilaResumen f : filas) {
+            Fila tipo = zebra ? Fila.ZEBRA : Fila.DATO;
+            int[] v = { f.diasTrabajados(), f.minRN(), f.minHED(), f.minHEN(), f.minHDF(), f.minHFN() };
+            tabla.addCell(pdf.celda(f.empleado().getNombre(), izq, tipo));
+            tabla.addCell(pdf.celda(String.valueOf(v[0]), cen, tipo));
+            for (int k = 1; k < 6; k++) {
+                tabla.addCell(pdf.celda(horas(v[k]), cen, tipo));
+            }
+            tabla.addCell(pdf.celda(f.observaciones() == null ? "" : f.observaciones(), izq, tipo, Diseno.TEXTO_SUAVE));
+            for (int k = 0; k < 6; k++) {
+                total[k] += v[k];
+            }
+            zebra = !zebra;
+        }
+        tabla.addCell(pdf.celdaUnida(etiquetaTotal, izq, Fila.TOTAL, null, 2));
+        for (int k = 1; k < 6; k++) {
+            tabla.addCell(pdf.celda(horas(total[k]), cen, Fila.TOTAL));
+        }
+        tabla.addCell(pdf.celda("", izq, Fila.TOTAL));
+        return tabla;
+    }
+
     private static Map<Long, Tarjeta> porEmpleado(List<Tarjeta> tarjetas) {
         Map<Long, Tarjeta> mapa = new LinkedHashMap<>();
         tarjetas.forEach(t -> mapa.put(t.empleado().getId(), t));

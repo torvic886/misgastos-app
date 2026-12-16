@@ -65,7 +65,12 @@
 
 			<Separator orientation="VERTICAL" />
 
-			<ComboBox fx:id="cmbOrden" prefWidth="130" />
+			<ComboBox fx:id="cmbOrden" prefWidth="140"
+				minWidth="-Infinity">
+				<tooltip>
+					<Tooltip text="Ordenar la lista por" />
+				</tooltip>
+			</ComboBox>
 
 			<TextField fx:id="txtBuscar"
 				promptText="Buscar por cédula o nombre" HBox.hgrow="ALWAYS"

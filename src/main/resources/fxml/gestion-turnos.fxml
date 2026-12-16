@@ -66,7 +66,13 @@
 						<VBox spacing="8">
 							<HBox spacing="10" alignment="CENTER_LEFT">
 								<Region HBox.hgrow="ALWAYS" />
-								<Button text="Nuevo empleado"
+								<MenuButton text="Exportar / Importar" styleClass="toolbar-button, toolbar-neutral, menu-exportar">
+<items>
+<MenuItem text="Exportar a Excel" onAction="#handleExportarEmpleados" />
+<MenuItem text="Importar desde Excel&#8230;" onAction="#handleImportarEmpleados" />
+</items>
+</MenuButton>
+<Button text="Nuevo empleado"
 									styleClass="toolbar-button, toolbar-blue"
 									onAction="#handleNuevoEmpleado">
 									<graphic>
@@ -117,7 +123,13 @@
 						<VBox spacing="8">
 							<HBox spacing="10" alignment="CENTER_LEFT">
 								<Region HBox.hgrow="ALWAYS" />
-								<Button text="Nuevo turno"
+								<MenuButton text="Exportar / Importar" styleClass="toolbar-button, toolbar-neutral, menu-exportar">
+<items>
+<MenuItem text="Exportar a Excel" onAction="#handleExportarHorarios" />
+<MenuItem text="Importar desde Excel&#8230;" onAction="#handleImportarHorarios" />
+</items>
+</MenuButton>
+<Button text="Nuevo turno"
 									styleClass="toolbar-button, toolbar-blue"
 									onAction="#handleNuevoTurno">
 									<graphic>

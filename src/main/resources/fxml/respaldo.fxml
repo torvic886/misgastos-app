@@ -4,6 +4,11 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 
+<!--
+  Respaldo de datos. Orden de la pantalla (de lo que más se consulta a lo que más cuidado pide):
+  licencia, dónde están tus datos, exportar / importar una copia (lado a lado) y contadores en Excel,
+  con «Borrar lecturas» apartado como acción peligrosa. Los fx:id y las acciones no cambian.
+-->
 <ScrollPane styleClass="pantalla-respaldo" xmlns="http://javafx.com/javafx/17"
 	xmlns:fx="http://javafx.com/fxml/1"
 	fx:controller="com.misgastos.controller.RespaldoController"
@@ -27,102 +32,179 @@
 			</VBox>
 		</HBox>
 
-		<!-- Tus datos -->
-		<VBox spacing="8" styleClass="form-card">
-			<HBox alignment="CENTER_LEFT">
-				<Label styleClass="res-subtitulo" text="Tus datos" minWidth="-Infinity" />
-				<Region HBox.hgrow="ALWAYS" />
-				<Button styleClass="res-boton" text="Activar / renovar"
-					onAction="#handleActivarLicencia">
+		<!-- Licencia: estado y la acción para renovarla, juntos -->
+		<HBox spacing="14" alignment="CENTER_LEFT" styleClass="form-card, res-licencia">
+			<Label styleClass="res-icono">
+				<graphic>
+					<Region styleClass="icono, icono-md, icono-llave" />
+				</graphic>
+			</Label>
+			<VBox spacing="2" HBox.hgrow="ALWAYS" maxWidth="Infinity">
+				<Label styleClass="res-etiqueta" text="LICENCIA" />
+				<Label fx:id="lblLicencia" wrapText="true" maxWidth="Infinity" />
+			</VBox>
+			<Button styleClass="res-boton-2" text="Activar / renovar"
+				onAction="#handleActivarLicencia" minWidth="-Infinity">
+				<graphic>
+					<Region styleClass="icono, icono-llave" />
+				</graphic>
+			</Button>
+		</HBox>
+
+		<!-- Tus datos: dónde están, cuánto ocupan y las copias automáticas -->
+		<VBox spacing="12" styleClass="form-card">
+			<HBox spacing="12" alignment="CENTER_LEFT">
+				<Label styleClass="res-icono">
 					<graphic>
-						<Region styleClass="icono, icono-llave" />
+						<Region styleClass="icono, icono-md, icono-carpeta" />
 					</graphic>
-					<HBox.margin>
-						<Insets left="10" />
-					</HBox.margin>
-				</Button>
+				</Label>
+				<VBox spacing="2" HBox.hgrow="ALWAYS">
+					<Label styleClass="res-subtitulo" text="Tus datos" />
+					<Label styleClass="res-texto-gris-2" wrapText="true"
+						text="El archivo donde se guarda todo y las copias que el programa hace solo." />
+				</VBox>
 			</HBox>
-			<Label styleClass="res-texto-fuerte-gris" fx:id="lblLicencia" wrapText="true"
-				maxWidth="Infinity" />
-			<Label styleClass="res-texto-gris-2" fx:id="lblCarpeta" wrapText="true" />
-			<Label styleClass="res-texto-gris-2" fx:id="lblBase" />
-			<Label styleClass="res-texto-gris-2" fx:id="lblRespaldos" wrapText="true" />
+
+			<GridPane hgap="16" vgap="8" styleClass="res-datos">
+				<columnConstraints>
+					<ColumnConstraints minWidth="150" />
+					<ColumnConstraints hgrow="ALWAYS" />
+				</columnConstraints>
+				<Label styleClass="res-clave" text="Ubicación"
+					GridPane.rowIndex="0" GridPane.columnIndex="0" />
+				<Label styleClass="res-valor" fx:id="lblCarpeta" wrapText="true"
+					GridPane.rowIndex="0" GridPane.columnIndex="1" />
+				<Label styleClass="res-clave" text="Archivo"
+					GridPane.rowIndex="1" GridPane.columnIndex="0" />
+				<Label styleClass="res-valor" fx:id="lblBase"
+					GridPane.rowIndex="1" GridPane.columnIndex="1" />
+				<Label styleClass="res-clave" text="Copias automáticas"
+					GridPane.rowIndex="2" GridPane.columnIndex="0" />
+				<Label styleClass="res-valor" fx:id="lblRespaldos" wrapText="true"
+					GridPane.rowIndex="2" GridPane.columnIndex="1" />
+			</GridPane>
+
 			<HBox spacing="10" alignment="CENTER_LEFT">
-				<Button text="Abrir carpeta de datos"
-					onAction="#handleAbrirCarpetaDatos" styleClass="secondary-button">
+				<Button styleClass="res-boton-2" text="Abrir carpeta de datos"
+					onAction="#handleAbrirCarpetaDatos" minWidth="-Infinity">
 					<graphic>
 						<Region styleClass="icono, icono-carpeta" />
 					</graphic>
 				</Button>
 				<Button styleClass="res-boton-2" text="Abrir carpeta de respaldos"
-					onAction="#handleAbrirCarpetaRespaldos">
+					onAction="#handleAbrirCarpetaRespaldos" minWidth="-Infinity">
 					<graphic>
 						<Region styleClass="icono, icono-carpeta" />
 					</graphic>
 				</Button>
-				<Region HBox.hgrow="ALWAYS" />
-				<Label styleClass="res-texto-fuerte-gris" text="Contadores:" />
-				<Button text="Importar Excel"
-					onAction="#handleImportarContadores" styleClass="secondary-button, res-boton-3"
-					minWidth="160" prefWidth="160" minHeight="34" prefHeight="34">
+			</HBox>
+
+			<HBox spacing="8" alignment="TOP_LEFT" styleClass="res-nota">
+				<Region styleClass="icono, icono-info" />
+				<Label styleClass="res-nota-texto" wrapText="true" HBox.hgrow="ALWAYS"
+					maxWidth="Infinity"
+					text="Cada día, la primera vez que abres el programa, se guarda una copia automática (se conservan las últimas 30). Antes de aplicar una importación también se guarda una copia aparte de tus datos actuales." />
+			</HBox>
+		</VBox>
+
+		<!-- Exportar e importar: lado a lado, con el mismo alto -->
+		<HBox spacing="16">
+			<VBox spacing="10" styleClass="form-card" HBox.hgrow="ALWAYS"
+				maxWidth="Infinity" prefWidth="100">
+				<HBox spacing="12" alignment="CENTER_LEFT">
+					<Label styleClass="res-icono">
+						<graphic>
+							<Region styleClass="icono, icono-md, icono-exportar" />
+						</graphic>
+					</Label>
+					<Label styleClass="res-subtitulo" text="Exportar copia" />
+				</HBox>
+				<Label styleClass="res-texto-gris-2" wrapText="true"
+					text="Guarda una copia completa y cifrada de tus datos donde tú quieras (memoria USB, correo, otro computador). Para abrirla se necesita la contraseña que elijas al exportar." />
+				<Region VBox.vgrow="ALWAYS" />
+				<HBox>
+					<Button text="Exportar copia" onAction="#handleExportar"
+						styleClass="primary-button" minWidth="-Infinity">
+						<graphic>
+							<Region styleClass="icono, icono-exportar" />
+						</graphic>
+					</Button>
+				</HBox>
+			</VBox>
+
+			<VBox spacing="10" styleClass="form-card" HBox.hgrow="ALWAYS"
+				maxWidth="Infinity" prefWidth="100">
+				<HBox spacing="12" alignment="CENTER_LEFT">
+					<Label styleClass="res-icono, res-icono-aviso">
+						<graphic>
+							<Region styleClass="icono, icono-md, icono-importar" />
+						</graphic>
+					</Label>
+					<Label styleClass="res-subtitulo" text="Importar copia" />
+				</HBox>
+				<Label styleClass="res-texto-gris-2" wrapText="true"
+					text="Vuelve a una copia guardada (.mgbak cifrada o .db de versiones anteriores)." />
+				<HBox spacing="8" alignment="TOP_LEFT" styleClass="res-nota, res-nota-aviso">
+					<Region styleClass="icono, icono-alerta" />
+					<Label styleClass="res-nota-texto" wrapText="true" HBox.hgrow="ALWAYS"
+						maxWidth="Infinity"
+						text="Reemplaza todos los datos actuales. Antes de aplicarla se guarda una copia de lo que tienes ahora." />
+				</HBox>
+				<Region VBox.vgrow="ALWAYS" />
+				<HBox spacing="10" alignment="CENTER_LEFT">
+					<Button styleClass="res-boton-2" text="Importar copia…"
+						onAction="#handleImportar" minWidth="-Infinity">
+						<graphic>
+							<Region styleClass="icono, icono-importar" />
+						</graphic>
+					</Button>
+					<Button styleClass="res-boton-5" fx:id="btnCancelarPendiente"
+						text="Cancelar importación" onAction="#handleCancelarPendiente"
+						minWidth="-Infinity" />
+				</HBox>
+				<Label styleClass="res-texto-2" fx:id="lblPendiente" wrapText="true"
+					maxWidth="Infinity"
+					text="Hay una copia lista. Cierra el programa y ábrelo de nuevo para aplicarla." />
+			</VBox>
+		</HBox>
+
+		<!-- Contadores: Excel de lecturas; borrar va aparte por ser peligroso -->
+		<VBox spacing="12" styleClass="form-card">
+			<HBox spacing="12" alignment="CENTER_LEFT">
+				<Label styleClass="res-icono">
+					<graphic>
+						<Region styleClass="icono, icono-md, icono-reloj" />
+					</graphic>
+				</Label>
+				<VBox spacing="2" HBox.hgrow="ALWAYS">
+					<Label styleClass="res-subtitulo" text="Lecturas de contadores" />
+					<Label styleClass="res-texto-gris-2" wrapText="true"
+						text="Pasa las lecturas de las máquinas a un Excel o tráelas desde uno." />
+				</VBox>
+			</HBox>
+			<HBox spacing="10" alignment="CENTER_LEFT">
+				<Button text="Importar Excel" onAction="#handleImportarContadores"
+					styleClass="res-boton-2" minWidth="-Infinity">
 					<graphic>
 						<Region styleClass="icono, icono-importar" />
 					</graphic>
 				</Button>
-				<Button text="Exportar Excel"
-					onAction="#handleExportarContadores" styleClass="secondary-button, res-boton-3"
-					minWidth="160" prefWidth="160" minHeight="34" prefHeight="34">
+				<Button text="Exportar Excel" onAction="#handleExportarContadores"
+					styleClass="res-boton-2" minWidth="-Infinity">
 					<graphic>
 						<Region styleClass="icono, icono-exportar" />
 					</graphic>
 				</Button>
-				<Button styleClass="res-boton-4" text="Borrar lecturas"
-					onAction="#handleBorrarLecturas" minWidth="160" prefWidth="160"
-					minHeight="34" prefHeight="34">
+				<Region HBox.hgrow="ALWAYS" />
+				<Separator orientation="VERTICAL" />
+				<Button styleClass="res-boton-4" text="Borrar lecturas…"
+					onAction="#handleBorrarLecturas" minWidth="-Infinity">
 					<graphic>
 						<Region styleClass="icono, icono-eliminar" />
 					</graphic>
 				</Button>
 			</HBox>
-			<Label styleClass="res-texto"
-				text="Cada día, la primera vez que abres el programa, se guarda una copia automática (se conservan las últimas 30). Antes de aplicar una importación también se guarda una copia aparte de tus datos actuales."
-				wrapText="true" />
-		</VBox>
-
-		<!-- Exportar -->
-		<VBox spacing="8" styleClass="form-card">
-			<Label styleClass="res-subtitulo" text="Exportar copia" />
-			<Label styleClass="res-texto-gris-2"
-				text="Guarda una copia completa y cifrada de tus datos donde tú quieras (memoria USB, correo, otro computador). Para abrirla se necesita la contraseña que elijas al exportar."
-				wrapText="true" />
-			<HBox>
-				<Button text="Exportar copia" onAction="#handleExportar"
-					styleClass="primary-button">
-					<graphic>
-						<Region styleClass="icono, icono-exportar" />
-					</graphic>
-				</Button>
-			</HBox>
-		</VBox>
-
-		<!-- Importar -->
-		<VBox spacing="8" styleClass="form-card">
-			<Label styleClass="res-subtitulo" text="Importar copia" />
-			<Label styleClass="res-texto-gris-2"
-				text="Reemplaza los datos actuales por los de una copia (.mgbak cifrada o .db de versiones anteriores). Antes de aplicarla se guarda una copia de lo que tienes ahora."
-				wrapText="true" />
-			<HBox spacing="10">
-				<Button text="Importar copia" onAction="#handleImportar"
-					styleClass="primary-button">
-					<graphic>
-						<Region styleClass="icono, icono-importar" />
-					</graphic>
-				</Button>
-				<Button styleClass="res-boton-5" fx:id="btnCancelarPendiente"
-					text="Cancelar importación" onAction="#handleCancelarPendiente" />
-			</HBox>
-			<Label styleClass="res-texto-2" fx:id="lblPendiente" wrapText="true"
-				text="Hay una copia lista. Cierra el programa y ábrelo de nuevo para aplicarla." />
 		</VBox>
 
 	</VBox>

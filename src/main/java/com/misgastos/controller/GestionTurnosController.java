@@ -725,6 +725,31 @@ colTurDomingo.setCellValueFactory(c ->
         }
     }
 
+    @Autowired
+    private com.misgastos.service.MaestrosExcelService maestrosExcel;
+
+    @FXML
+    private void handleExportarEmpleados() {
+        MaestrosExcelDialogo.exportar(tablaEmpleados.getScene().getWindow(), "Empleados", maestrosExcel);
+    }
+
+    @FXML
+    private void handleImportarEmpleados() {
+        MaestrosExcelDialogo.importar(tablaEmpleados.getScene().getWindow(), "Empleados", maestrosExcel,
+                this::cargarEmpleados);
+    }
+
+    @FXML
+    private void handleExportarHorarios() {
+        MaestrosExcelDialogo.exportar(tablaTurnos.getScene().getWindow(), "Horarios", maestrosExcel);
+    }
+
+    @FXML
+    private void handleImportarHorarios() {
+        MaestrosExcelDialogo.importar(tablaTurnos.getScene().getWindow(), "Horarios", maestrosExcel,
+                this::cargarTurnos);
+    }
+
     private void mostrarAviso(String mensaje) {
         Alert alert = new Alert(Alert.AlertType.INFORMATION, mensaje);
         alert.setHeaderText(null);

@@ -14,17 +14,22 @@
 		<Label text="Quincena:" styleClass="field-caption" />
 		<ComboBox fx:id="cmbQuincena" prefWidth="210" />
 		<Region HBox.hgrow="ALWAYS" />
-		<Button text="Exportar PDF"
-			styleClass="toolbar-button, toolbar-neutral"
-			onAction="#handleExportarPdf">
-			<tooltip>
-				<Tooltip text="Horas día por día en PDF: elija una o varias personas (una hoja por persona). Clic derecho o doble clic en una fila para ver sus horas." />
-			</tooltip>
-			<graphic>
-				<SVGPath styleClass="toolbar-icon"
-					content="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm-1 7V3.5L18.5 9H13zM8 13h8v2H8v-2zm0 4h8v2H8v-2z" />
-			</graphic>
-		</Button>
+		<MenuButton text="Exportar"
+            styleClass="toolbar-button, toolbar-neutral, menu-exportar">
+            <tooltip>
+                <Tooltip text="Exportar a PDF" />
+            </tooltip>
+            <graphic>
+                <SVGPath styleClass="toolbar-icon"
+                    content="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm-1 7V3.5L18.5 9H13zM8 13h8v2H8v-2zm0 4h8v2H8v-2z" />
+            </graphic>
+            <items>
+                <MenuItem text="Horas d&#237;a por d&#237;a (PDF)&#8230;" onAction="#handleExportarPdf" />
+                <SeparatorMenuItem />
+                <MenuItem text="Tabla de horas: esta quincena" onAction="#handleExportarTablaQuincena" />
+                <MenuItem text="Tabla de horas: mes completo" onAction="#handleExportarTablaMes" />
+            </items>
+        </MenuButton>
 		<Button text="Actualizar"
 			styleClass="toolbar-button, toolbar-neutral"
 			onAction="#handleActualizar">

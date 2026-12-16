@@ -60,6 +60,14 @@ public class HorasQuincenaService {
     void setReglaPapel(boolean valor) {
         this.reglaPapel = valor;
     }
+
+    /** Parte el doble turno del 24 y el 31 en sus dos turnos (DEC-048). Sin él, las filas se usan tal cual. */
+    private ProgramacionService programacionService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setProgramacionService(ProgramacionService programacionService) {
+        this.programacionService = programacionService;
+    }
 	
 	/**
 	 * Jornada máxima semanal vigente ese día (Ley 2101 de 2021, reducción gradual),
@@ -239,6 +247,10 @@ public class HorasQuincenaService {
 		List<Programacion> filas = sinDiasConNovedad(
 				programacionRepository.findByFechaBetweenOrderByFechaAscTurnoOrdenAscPosicionAsc(primerDia, ultimoDia),
 				primerDia, ultimoDia);
+		// El doble turno se paga como dos turnos aparte, cada uno con su tope de 7 h (DEC-048)
+		if (programacionService != null) {
+			filas = programacionService.partirDoblesParaNomina(filas);
+		}
 		List<Descanso> descansos = descansoRepository.findByFechaBetweenOrderByFechaAsc(desde, hasta);
 
 		Map<Long, Acumulado> porEmpleado = new LinkedHashMap<>();

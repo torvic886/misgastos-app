@@ -54,6 +54,33 @@ class TurnosImportServiceTest {
     }
 
     @Test
+    void dobleTurnoDtSoloEl24YEl31DeDiciembre() {
+        LocalDate dia24 = LocalDate.of(2026, 12, 24);
+        LocalDate dia23 = LocalDate.of(2026, 12, 23);
+        Lectura l = lectura(List.of("Katherine López"), fila(dia23, "DT"), fila(dia24, "dt"));
+
+        Analisis a = analizar(l, Map.of(), Map.of(), Set.of(), Set.of());
+
+        assertThat(a.celdas()).extracting(CeldaImport::estado).containsExactly(Estado.RECHAZADA, Estado.NUEVA);
+        assertThat(a.celdas().get(0).motivo()).contains("24 y el 31");
+    }
+
+    @Test
+    void dobleTurnoDtEnDiciembreSeAceptaYCambiaContraT1() {
+        LocalDate dia24 = LocalDate.of(2026, 12, 24);
+        LocalDate dia31 = LocalDate.of(2026, 12, 31);
+        Lectura l = lectura(List.of("Katherine López", "Cristina Arévalo"), fila(dia24, "DT", "T1"),
+                fila(dia31, "DT", "T2"));
+        Map<String, String> antes = Map.of("2026-12-24|1", "DT", "2026-12-24|5", "DT", "2026-12-31|1", "T1");
+
+        Analisis a = analizar(l, Map.of(), antes, Set.of(), Set.of());
+
+        assertThat(a.celdas()).extracting(CeldaImport::estado).containsExactly(Estado.IGUAL, Estado.CAMBIA,
+                Estado.CAMBIA, Estado.NUEVA);
+        assertThat(a.celdas().get(2).despues()).isEqualTo("DT");
+    }
+
+    @Test
     void resuelveEncabezadosSinTildesNiMayusculasYPorPrefijo() {
         Lectura l = lectura(List.of("katherine lopez", "CRISTINA", "Mary"), fila(LUN, "T1", "T2", "D"));
 

@@ -198,15 +198,8 @@ public class HorasQuincenaController {
 
     /** Las novedades de la quincena y, si dobló, «Doble turno 24/12, 31/12». */
     private String observaciones(FilaHoras fila) {
-        String novedades = resumenDe(fila).observaciones();
-        List<LocalDate> dias = dobles.getOrDefault(fila.empleado().getId(), List.of());
-        String doble = dias.isEmpty() ? "" : "Doble turno " + dias.stream()
-                .map(d -> String.format("%02d/%02d", d.getDayOfMonth(), d.getMonthValue()))
-                .collect(java.util.stream.Collectors.joining(", "));
-        if (novedades == null || novedades.isBlank()) {
-            return doble;
-        }
-        return doble.isEmpty() ? novedades : novedades + "; " + doble;
+        return com.misgastos.service.HorasDiaService.observaciones(resumenDe(fila).observaciones(),
+                dobles.getOrDefault(fila.empleado().getId(), List.of()));
     }
 
     /** Clic derecho «Ver horas día por día» o doble clic en la fila (DEC-043). */
@@ -283,6 +276,60 @@ public class HorasQuincenaController {
         }
         ModalExportarHorasDiaController.abrir(springContext, tablaHoras.getScene().getWindow(), q.desde(), q.hasta(),
                 filas.stream().map(FilaHoras::empleado).toList(), marcados);
+    }
+
+    @Autowired
+    private com.misgastos.service.HorasDiaService horasDiaService;
+
+    @FXML
+    private void handleExportarTablaQuincena() {
+        int indice = cmbQuincena.getSelectionModel().getSelectedIndex();
+        if (indice >= 0) {
+            exportarTabla(indice + 1);
+        }
+    }
+
+    @FXML
+    private void handleExportarTablaMes() {
+        exportarTabla(0);
+    }
+
+    /** La tabla en PDF: quincena 1 o 2; 0 = mes completo. */
+    private void exportarTabla(int quincena) {
+        YearMonth mes = cmbMes.getValue();
+        if (mes == null) {
+            return;
+        }
+        ocultarAviso();
+        javafx.stage.Window ventana = tablaHoras.getScene().getWindow();
+        String parte = quincena == 0 ? "mes completo" : quincena == 1 ? "1a quincena" : "2a quincena";
+        String nombreMes = com.misgastos.util.NombreArchivo.mesAnio(mes);
+        java.io.File archivo = com.misgastos.util.NombreArchivo.elegir(ventana, "Exportar tabla de horas a PDF",
+                com.misgastos.util.NombreArchivo.armar("Horas por quincena", "", parte, nombreMes), "pdf");
+        if (archivo == null) {
+            return;
+        }
+        try {
+            Set<Long> personas = new java.util.HashSet<>();
+            for (int n = 1; n <= 2; n++) {
+                if (quincena == 0 || quincena == n) {
+                    HorasQuincenaService.Quincena q = HorasQuincenaService.quincena(mes, n);
+                    horasDiaService.resumen(q.desde(), q.hasta())
+                            .forEach(f -> personas.add(f.empleado().getId()));
+                }
+            }
+            if (!horasDiaService.exportarResumenPdf(mes, quincena, personas, archivo)) {
+                mostrarAviso("No hay horas para exportar");
+                return;
+            }
+            com.misgastos.util.AvisoExportacion.mostrar(ventana, "Horas exportadas",
+                    "Tabla de horas  \u00b7  " + parte + " de " + nombreMes + "  \u00b7  " + personas.size()
+                            + (personas.size() == 1 ? " persona" : " personas"),
+                    archivo);
+        } catch (Exception e) {
+            log.error("No se pudo exportar la tabla de horas", e);
+            mostrarAviso("Revise que el archivo no este abierto en otro programa. " + CodigoError.texto(e));
+        }
     }
 
     private HorasQuincenaService.Quincena quincenaElegida() {

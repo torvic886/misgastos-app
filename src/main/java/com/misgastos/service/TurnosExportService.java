@@ -44,6 +44,8 @@ public class TurnosExportService {
     public static final String COD_T2 = "T2";
     public static final String COD_MEDIO = "MT";
     public static final String COD_DESCANSO = "D";
+    /** Doble turno (solo 24 y 31 de diciembre, DEC-042/DEC-048): Turno 1 y Turno 2 seguidos. */
+    public static final String COD_DOBLE = "DT";
 
     /** Etiqueta del medio turno (½), la misma que usa el modal de turnos. */
     private static final String ETIQUETA_MEDIO = "\u00BD";
@@ -96,12 +98,16 @@ public class TurnosExportService {
         Map<String, String> celdas = new HashMap<>();
         Map<Long, Empleado> conDatos = new TreeMap<>();
         List<LocalDate> fechas = new ArrayList<>();
+        // Quien dobla sale con DT; si no, el Excel diría solo T1 y al importarlo se perdería el doble
+        java.util.Set<String> dobles = programacionService.clavesDobleTurno(mes.atDay(1), mes.atEndOfMonth());
         for (DiaProgramado d : dias) {
             fechas.add(d.fecha());
             for (Programacion p : d.trabajan()) {
                 Empleado e = p.getEmpleado();
                 conDatos.put(e.getId(), e);
-                celdas.put(clave(d.fecha(), e.getId()), codigoDeEtiqueta(p.getTurno().getEtiqueta()));
+                String clave = clave(d.fecha(), e.getId());
+                celdas.put(clave, dobles != null && dobles.contains(clave) ? COD_DOBLE
+                        : codigoDeEtiqueta(p.getTurno().getEtiqueta()));
             }
             for (Empleado e : d.descansan()) {
                 conDatos.put(e.getId(), e);
@@ -158,12 +164,13 @@ public class TurnosExportService {
         cfg.setColumnWidth(1, 80 * 256);
         escribirBloque(estilo, cfg, 0, new String[][] { { "Codigo", "Descripcion" }, { COD_T1, "Turno 1" },
                 { COD_T2, "Turno 2" }, { COD_MEDIO, "Medio turno" }, { COD_DESCANSO, "Descanso" },
+                { COD_DOBLE, "Doble turno (Turno 1 y Turno 2 seguidos); solo el 24 y el 31 de diciembre" },
                 { "?", "Pendiente de confirmar; no se importa" } });
-        escribirBloque(estilo, cfg, 7, new String[][] { { "Regla", "Detalle" },
+        escribirBloque(estilo, cfg, 8, new String[][] { { "Regla", "Detalle" },
                 { "Hoja de entrada", "Turnos; encabezados en la fila 1" },
                 { "Fecha", "Fecha real de Excel; una fila por día; un solo mes por archivo" },
                 { "Empleados", "Columnas B en adelante; el encabezado es el nombre del empleado en el sistema" },
-                { "Importación", "Acepta T1, T2, MT y D; una celda vacía no cambia nada" } });
+                { "Importación", "Acepta T1, T2, MT, D y DT; una celda vacía no cambia nada" } });
 
         estilo.guardar(archivo.getAbsolutePath());
         log.info("Turnos exportados a Excel: {} días y {} empleados", tabla.fechas().size(), tabla.empleados().size());
@@ -198,6 +205,7 @@ public class TurnosExportService {
             case COD_T2 -> IndexedColors.LIGHT_GREEN;
             case COD_MEDIO -> IndexedColors.LIGHT_ORANGE;
             case COD_DESCANSO -> IndexedColors.GREY_25_PERCENT;
+            case COD_DOBLE -> IndexedColors.LAVENDER;
             default -> null;
             };
             if (color != null) {

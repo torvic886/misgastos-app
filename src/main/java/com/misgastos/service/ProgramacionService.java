@@ -1694,6 +1694,48 @@ public class ProgramacionService {
 		return dobles;
 	}
 
+	/**
+	 * Para la nómina (DEC-048): cada doble turno sale partido en sus dos turnos, cada uno con su
+	 * horario de ese día, como si fueran dos turnos aparte (el tope de 7 h de NOM-002 se aplica a cada
+	 * uno). Si los horarios se pisan, el segundo empieza donde termina el primero; si hay un hueco
+	 * entre los dos, no se paga. Las demás filas salen igual. Las filas partidas son copias que no se
+	 * guardan: la base y el calendario no cambian.
+	 */
+	@Transactional(readOnly = true)
+	public List<Programacion> partirDoblesParaNomina(List<Programacion> filas) {
+		List<Turno> dos = turnosDelDoble();
+		if (dos.isEmpty() || filas == null || filas.stream().noneMatch(p -> esFechaDobleTurno(p.getFecha()))) {
+			return filas;
+		}
+		List<Programacion> resultado = new ArrayList<>();
+		for (Programacion p : filas) {
+			boolean festivo = esFechaDobleTurno(p.getFecha()) && festivoService.esFestivo(p.getFecha());
+			if (!esDobleTurno(p, dos, festivo)) {
+				resultado.add(p);
+				continue;
+			}
+			LocalTime finPrimero = horarioEspecialService.horarioDelDia(dos.get(0), p.getFecha(), festivo).fin();
+			LocalTime inicioSegundo = horarioEspecialService.horarioDelDia(dos.get(1), p.getFecha(), festivo).inicio();
+			if (inicioSegundo.isBefore(finPrimero)) {
+				inicioSegundo = finPrimero;
+			}
+			resultado.add(copiaParaNomina(p, dos.get(0), p.getHoraEntrada(), finPrimero));
+			resultado.add(copiaParaNomina(p, dos.get(1), inicioSegundo, p.getHoraSalida()));
+		}
+		return resultado;
+	}
+
+	private static Programacion copiaParaNomina(Programacion p, Turno turno, LocalTime entrada, LocalTime salida) {
+		Programacion copia = new Programacion();
+		copia.setFecha(p.getFecha());
+		copia.setEmpleado(p.getEmpleado());
+		copia.setTurno(turno);
+		copia.setPosicion(p.getPosicion());
+		copia.setHoraEntrada(entrada);
+		copia.setHoraSalida(salida);
+		return copia;
+	}
+
 	/** Los mismos dobles como claves "fecha|empleadoId" (la forma de los avisos). */
 	@Transactional(readOnly = true)
 	public Set<String> clavesDobleTurno(LocalDate desde, LocalDate hasta) {
@@ -1732,18 +1774,49 @@ public class ProgramacionService {
 		boolean festivo = festivoService.esFestivo(fecha);
 		for (Programacion p : programacionRepository.findByFechaBetweenOrderByFechaAscTurnoOrdenAscPosicionAsc(fecha,
 				fecha)) {
-			boolean quiere = conDoble.contains(p.getEmpleado().getId());
-			boolean es = esDobleTurno(p, dos, festivo);
-			if (quiere && !es) {
-				HorarioEspecialService.Horario h = horarioDoble(fecha, dos, festivo);
-				if (editarHorasDia(p.getId(), h.inicio(), h.fin(), MOTIVO_DOBLE)) {
-					cambios++;
-				}
-			} else if (!quiere && es && restablecerHorasDia(p.getId())) {
+			if (ponerOQuitarDoble(p, conDoble.contains(p.getEmpleado().getId()), dos, festivo)) {
 				cambios++;
 			}
 		}
 		return cambios;
+	}
+
+	/**
+	 * Marca o quita el doble turno de una sola persona ese día, sin tocar a las demás (importar
+	 * turnos desde Excel con el código «DT», DEC-048). Para marcarlo la persona ya debe estar guardada
+	 * en el primer turno ese día. Devuelve true si cambió algo.
+	 */
+	public boolean ajustarDoble(LocalDate fecha, Long empleadoId, boolean quiere) {
+		List<Turno> dos = turnosDelDoble();
+		if (quiere && (!esFechaDobleTurno(fecha) || dos.isEmpty())) {
+			throw new RuntimeException("El doble turno solo se usa el 24 y el 31 de diciembre");
+		}
+		if (dos.isEmpty()) {
+			return false;
+		}
+		boolean festivo = festivoService.esFestivo(fecha);
+		boolean cambio = false;
+		for (Programacion p : programacionRepository.findByFechaBetweenOrderByFechaAscTurnoOrdenAscPosicionAsc(fecha,
+				fecha)) {
+			if (!p.getEmpleado().getId().equals(empleadoId)) {
+				continue;
+			}
+			if (quiere && !dos.get(0).getId().equals(p.getTurno().getId())) {
+				throw new RuntimeException("El doble turno se guarda en " + dos.get(0).getNombre());
+			}
+			cambio |= ponerOQuitarDoble(p, quiere, dos, festivo);
+		}
+		return cambio;
+	}
+
+	/** Deja la fila con el horario del doble (quiere) o con el de su turno (no quiere). */
+	private boolean ponerOQuitarDoble(Programacion p, boolean quiere, List<Turno> dos, boolean festivo) {
+		boolean es = esDobleTurno(p, dos, festivo);
+		if (quiere && !es) {
+			HorarioEspecialService.Horario h = horarioDoble(p.getFecha(), dos, festivo);
+			return editarHorasDia(p.getId(), h.inicio(), h.fin(), MOTIVO_DOBLE);
+		}
+		return !quiere && es && restablecerHorasDia(p.getId());
 	}
 
 	/**

@@ -3078,6 +3078,57 @@
 	-fx-padding: 8 12;
 	-fx-text-fill: #b45309;
 }
+/* Rediseño: icono de cada tarjeta, datos clave/valor y notas con icono */
+.pantalla-respaldo .res-icono {
+	-fx-background-color: -primary-suave;
+	-fx-background-radius: 10;
+	-fx-min-width: 38; -fx-pref-width: 38; -fx-max-width: 38;
+	-fx-min-height: 38; -fx-pref-height: 38; -fx-max-height: 38;
+	-fx-alignment: center;
+	-icono-color: -primary-darker;
+}
+.pantalla-respaldo .res-icono-aviso {
+	-fx-background-color: -warning-suave;
+	-icono-color: -warning;
+}
+.pantalla-respaldo .res-etiqueta {
+	-fx-font-size: 11px;
+	-fx-font-weight: bold;
+	-fx-text-fill: -text-subtle;
+}
+.pantalla-respaldo .res-datos {
+	-fx-background-color: -superficie-2;
+	-fx-background-radius: 8;
+	-fx-border-color: -border-suave;
+	-fx-border-radius: 8;
+	-fx-padding: 12 14;
+}
+.pantalla-respaldo .res-clave {
+	-fx-font-size: 12px;
+	-fx-text-fill: -text-subtle;
+}
+.pantalla-respaldo .res-valor {
+	-fx-font-size: 13px;
+	-fx-font-weight: bold;
+	-fx-text-fill: -text-body;
+}
+.pantalla-respaldo .res-nota {
+	-fx-background-color: -info-suave;
+	-fx-background-radius: 8;
+	-fx-padding: 8 12;
+	-icono-color: -info-dark;
+}
+.pantalla-respaldo .res-nota-texto {
+	-fx-font-size: 12px;
+	-fx-text-fill: -text-label;
+}
+.pantalla-respaldo .res-nota-aviso {
+	-fx-background-color: -warning-suave;
+	-icono-color: -warning;
+}
+.pantalla-respaldo .res-nota-aviso .res-nota-texto {
+	-fx-text-fill: -warning-dark;
+}
 
 /* ===========================
    MÁQUINAS (gestion-maquinas.fxml): estilos que estaban escritos dentro de la pantalla (UI-01).
@@ -3251,4 +3302,19 @@
 .export-carpeta {
 	-fx-font-size: 12px;
 	-fx-text-fill: -text-subtle;
+}
+
+/* Boton Exportar con menu (Horas por quincena) */
+.menu-button.menu-exportar {
+    -fx-padding: 0;
+}
+.menu-button.menu-exportar > .label {
+    -fx-padding: 5 4 5 10;
+    -fx-text-fill: #334155;
+}
+.menu-button.menu-exportar > .arrow-button {
+    -fx-padding: 0 10 0 2;
+}
+.menu-button.menu-exportar > .arrow-button > .arrow {
+    -fx-background-color: #475569;
 }

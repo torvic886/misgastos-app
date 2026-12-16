@@ -42,7 +42,8 @@ import java.time.format.DateTimeParseException;
  * Importa turnos desde el Excel que genera TurnosExportService. Este paso solo
  * LEE y ANALIZA: no escribe nada en la base. Lee la primera hoja (fila 1 =
  * encabezados, columna A = fecha, columnas B en adelante = empleados) y
- * clasifica cada celda en nueva, cambia, igual o rechazada.
+ * clasifica cada celda en nueva, cambia, igual o rechazada. «DT» es el doble turno del 24 y
+ * el 31 de diciembre (DEC-048).
  */
 @Service
 public class TurnosImportService {
@@ -202,10 +203,12 @@ public class TurnosImportService {
 		Set<LocalDate> semanasGuardadas = new HashSet<>();
 		YearMonth mes = mesDe(lectura);
 		if (mes != null) {
+			Set<String> dobles = programacionService.clavesDobleTurno(mes.atDay(1), mes.atEndOfMonth());
 			for (DiaProgramado d : programacionService.leerRango(mes.atDay(1), mes.atEndOfMonth())) {
 				for (Programacion p : d.trabajan()) {
-					antes.put(TurnosExportService.clave(d.fecha(), p.getEmpleado().getId()),
-							TurnosExportService.codigoDeEtiqueta(p.getTurno().getEtiqueta()));
+					String clave = TurnosExportService.clave(d.fecha(), p.getEmpleado().getId());
+					antes.put(clave, dobles != null && dobles.contains(clave) ? TurnosExportService.COD_DOBLE
+							: TurnosExportService.codigoDeEtiqueta(p.getTurno().getEtiqueta()));
 				}
 				for (Empleado e : d.descansan()) {
 					antes.put(TurnosExportService.clave(d.fecha(), e.getId()), TurnosExportService.COD_DESCANSO);
@@ -292,6 +295,12 @@ public class TurnosImportService {
 					rechazo = "Fuera del mes " + mes;
 				} else if (codigo.equals("?")) {
 					rechazo = "Pendiente de confirmar (?)";
+				} else if (codigo.equals(TurnosExportService.COD_DOBLE)) {
+					if (!ProgramacionService.esFechaDobleTurno(fila.fecha())) {
+						rechazo = "DT (doble turno) solo el 24 y el 31 de diciembre";
+					} else if (!turnoPorCodigo.containsKey(TurnosExportService.COD_T1)) {
+						rechazo = "Para DT hace falta el Turno 1 activo";
+					}
 				} else if (!codigo.equals(TurnosExportService.COD_DESCANSO)) {
 					Long turnoId = turnoPorCodigo.get(codigo);
 					if (turnoId == null) {
@@ -397,6 +406,11 @@ public class TurnosImportService {
 		for (Turno t : turnoService.listarTodos()) {
 			turnoPorCodigo.putIfAbsent(TurnosExportService.codigoDeEtiqueta(t.getEtiqueta()), t.getId());
 		}
+		// DT se guarda en el primer turno completo; el horario del doble se pone después de guardar la semana
+		List<Turno> dos = programacionService.turnosDelDoble();
+		if (!dos.isEmpty()) {
+			turnoPorCodigo.put(TurnosExportService.COD_DOBLE, dos.get(0).getId());
+		}
 
 		Map<LocalDate, List<CeldaImport>> porSemana = new TreeMap<>();
 		for (CeldaImport c : aplicar) {
@@ -421,6 +435,15 @@ public class TurnosImportService {
 
 			cambios += programacionService.guardarSemana(lunes, mezclar(actuales, e.getValue(), turnoPorCodigo),
 					encargadas);
+			// Doble turno (DEC-048): DT lo pone; otro código sobre un doble guardado lo quita
+			for (CeldaImport c : e.getValue()) {
+				boolean quiere = TurnosExportService.COD_DOBLE.equals(c.despues());
+				boolean era = TurnosExportService.COD_DOBLE.equals(c.antes());
+				if ((quiere || era) && !TurnosExportService.COD_DESCANSO.equals(c.despues())
+						&& programacionService.ajustarDoble(c.fecha(), c.empleadoId(), quiere)) {
+					cambios++;
+				}
+			}
 			log.debug("Importar turnos: semana {} con {} celdas", lunes, e.getValue().size());
 		}
 

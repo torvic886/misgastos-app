@@ -33,6 +33,7 @@
 | [DT-022](#dt-022) | Reportes Excel y PDF | Media | P2 | bajo | bajo |
 | [DT-023](#dt-023) | Billeteros y reportes | Media | P2 | medio | alto |
 | [DT-024](#dt-024) | Turnos y nómina | Media | P2 | alto | alto |
+| [DT-025](#dt-025) | Turnos | Alta (resuelto) | P1 | bajo | medio |
 
 ### DT-001
 
@@ -347,3 +348,16 @@
 - **Dependencias:** DT-003/006/010, TUR-004/008 y NOM-001–003.
 - **Decisión pendiente:** Confirmar estabilidad de IDs que requieren los consumidores.
 - **Implementación:** abierta, sin evidencia de corrección.
+
+### DT-025
+
+**El Excel de turnos pierde el doble turno.** El 24 y el 31 de diciembre el doble turno se guarda como una sola fila en el Turno 1 con el horario de los dos turnos (DEC-042). La exportación escribe un solo código por persona y día, así que sale «T1» sin marca de doble ([TurnosExportService.tabla](../../src/main/java/com/misgastos/service/TurnosExportService.java#L91)); la importación compara y guarda por persona y día, con el horario normal del turno ([TurnosImportService.analizar](../../src/main/java/com/misgastos/service/TurnosImportService.java#L182) · [mezclar](../../src/main/java/com/misgastos/service/TurnosImportService.java#L361)). Al exportar, cambiar de base e importar, quien doblaba queda solo en el Turno 1 y desaparece de la segunda franja («×2»).
+
+- **Verificación:** Lectura del código (2026-12-15) y lo reportado por el propietario en el calendario de diciembre de 2026 (24 y 31). Sin prueba automática todavía.
+- **Impacto:** se pierde el doble turno y sus horas (nómina del 24 y del 31) sin aviso en la vista previa.
+- **Propuesta:** código «DT» en el Excel (solo 24 y 31 de diciembre): la exportación lo escribe para quien dobla y la importación lo guarda en el Turno 1 y marca el doble como «Editar este día» (`guardarDia` con dobles). En la hoja Configuracion se explica el código.
+- **Aceptación:** exportar e importar un mes con dobles deja los mismos «×2» y las mismas horas; «DT» fuera del 24/31 se rechaza en la vista previa.
+- **Pruebas sintéticas:** ida y vuelta con un doble el 24 y otro el 31; DT en otra fecha; T1 sobre un doble guardado cuenta como cambio.
+- **Dependencias:** DEC-042, TUR-010.
+- **Decisión:** aprobada como [DEC-048](10_DECISIONES.md) el 2026-12-15.
+- **Implementación:** resuelta en código y pruebas automáticas (`TurnosExportServiceTest`, `TurnosImportServiceTest`, `TurnosImportDobleTest`, `DobleTurnoTest`); falta la ida y vuelta real en la app con el Excel de diciembre.

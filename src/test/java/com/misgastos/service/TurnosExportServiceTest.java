@@ -56,6 +56,24 @@ class TurnosExportServiceTest {
     }
 
     @Test
+    void quienDoblaSaleConDt() {
+        YearMonth dic = YearMonth.of(2026, 12);
+        Empleado kathe = emp(1, "Katherine López");
+        Empleado cris = emp(5, "Cristina Arévalo");
+        Turno t1 = turno(1, "1");
+        LocalDate d24 = LocalDate.of(2026, 12, 24);
+        when(programacionService.leerRango(dic.atDay(1), dic.atEndOfMonth()))
+                .thenReturn(List.of(dia(d24, List.of(prog(d24, t1, kathe), prog(d24, t1, cris)), List.of())));
+        when(programacionService.clavesDobleTurno(dic.atDay(1), dic.atEndOfMonth()))
+                .thenReturn(java.util.Set.of("2026-12-24|1"));
+
+        TurnosExportService.Tabla tabla = servicio.tabla(dic);
+
+        assertThat(tabla.codigo(d24, kathe)).isEqualTo("DT");
+        assertThat(tabla.codigo(d24, cris)).isEqualTo("T1");
+    }
+
+    @Test
     void traduceTurnosYDescansosACodigos() {
         Empleado kathe = emp(1, "Katherine López");
         Empleado cris = emp(5, "Cristina Arévalo");

@@ -122,6 +122,32 @@ class DobleTurnoTest {
     }
 
     @Test
+    void ajustarDobleSoloTocaALaPersonaIndicada() {
+        Programacion deAna = fila(JUEVES_24, t1, ana, 8, 30, 16, 0);
+        deAna.setId(10L);
+        Programacion deBruno = fila(JUEVES_24, t1, bruno, 8, 30, 16, 0);
+        deBruno.setId(11L);
+        when(repo.findByFechaBetweenOrderByFechaAscTurnoOrdenAscPosicionAsc(JUEVES_24, JUEVES_24))
+                .thenReturn(List.of(deAna, deBruno));
+        when(repo.findById(10L)).thenReturn(Optional.of(deAna));
+
+        assertThat(servicio.ajustarDoble(JUEVES_24, ana.getId(), true)).isTrue();
+
+        assertThat(deAna.getHoraSalida()).isEqualTo(LocalTime.of(23, 30));
+        assertThat(deBruno.getHoraSalida()).isEqualTo(LocalTime.of(16, 0));
+    }
+
+    @Test
+    void ajustarDobleRechazaOtraFechaYOtroTurno() {
+        LocalDate otro = LocalDate.of(2026, 12, 23);
+        assertThatThrownBy(() -> servicio.ajustarDoble(otro, ana.getId(), true))
+                .hasMessageContaining("24 y el 31 de diciembre");
+        when(repo.findByFechaBetweenOrderByFechaAscTurnoOrdenAscPosicionAsc(JUEVES_24, JUEVES_24))
+                .thenReturn(List.of(fila(JUEVES_24, t2, ana, 16, 0, 23, 30)));
+        assertThatThrownBy(() -> servicio.ajustarDoble(JUEVES_24, ana.getId(), true)).hasMessageContaining("Turno 1");
+    }
+
+    @Test
     void rechazaElDobleFueraDeEsasFechasOFueraDelPrimerTurno() {
         LocalDate otro = LocalDate.of(2026, 12, 23);
         assertThatThrownBy(() -> servicio.guardarDia(otro, List.of(new Asignacion(otro, ana.getId(), t1.getId())),
@@ -145,33 +171,49 @@ class DobleTurnoTest {
         assertThat(conDoble).noneMatch(a -> a.contains("Turno 2"));
     }
 
-    // ---------- Nómina: lo que pase de 7 h es extra (DEC-040) ----------
+    // ---------- Nómina: el doble se paga como dos turnos aparte (DEC-048) ----------
 
     @Test
-    void nominaDobleEntreSemana() {
+    void nominaDobleSeCuentaComoDosTurnosEntreSemana() {
+        // Turno 1 8:30–16:00 (7 h + 0,5 HED) y Turno 2 16:00–23:30 (7 h + 0,5 HEN), noche desde las 19:00
         FilaHoras f = horas(fila(JUEVES_24, t1, ana, 8, 30, 23, 30));
-        assertThat(f.minOrdinariaDiurna()).isEqualTo(420);   // 8:30 a 15:30
-        assertThat(f.minHED()).isEqualTo(210);               // 15:30 a 19:00
-        assertThat(f.minHEN()).isEqualTo(270);               // 19:00 a 23:30
-        assertThat(f.minRN()).isZero();
-    }
-
-    @Test
-    void nominaDobleEnSabado() {
-        LocalDate sabado = LocalDate.of(2033, 12, 24);
-        FilaHoras f = horas(fila(sabado, t1, ana, 8, 30, 0, 30));
-        assertThat(f.minOrdinariaDiurna()).isEqualTo(420);
-        assertThat(f.minHED()).isEqualTo(210);
-        assertThat(f.minHEN()).as("19:00 a 00:30, todo del sábado como en el papel").isEqualTo(330);
+        assertThat(f.minOrdinariaDiurna()).isEqualTo(420 + 180);   // 8:30–15:30 y 16:00–19:00
+        assertThat(f.minRN()).isEqualTo(240);                      // 19:00–23:00
+        assertThat(f.minHED()).isEqualTo(30);                      // 15:30–16:00
+        assertThat(f.minHEN()).isEqualTo(30);                      // 23:00–23:30
+        assertThat(f.diasConTurno()).isEqualTo(1);
     }
 
     @Test
     void nominaDobleEnDomingoQuedaDominical() {
         LocalDate domingo = LocalDate.of(2028, 12, 24);
-        FilaHoras f = horas(fila(domingo, t1, ana, 8, 30, 22, 30));
-        assertThat(f.minHDF()).isEqualTo(720);   // 8:30 a 20:30
-        assertThat(f.minHFN()).isEqualTo(120);   // 20:30 a 22:30
+        FilaHoras f = horas(fila(domingo, t1, ana, 8, 30, 23, 30));
+        assertThat(f.minHDF()).isEqualTo(450 + 270);   // 8:30–16:00 y 16:00–20:30
+        assertThat(f.minHFN()).isEqualTo(180);         // 20:30–23:30
         assertThat(f.minHED() + f.minHEN()).isZero();
+    }
+
+    @Test
+    void nominaDobleMuestraLosDosTurnosEnElDetalle() {
+        List<HorasQuincenaService.DiaHoras> dias = detalle(fila(JUEVES_24, t1, ana, 8, 30, 23, 30));
+        assertThat(dias).extracting(HorasQuincenaService.DiaHoras::etiqueta).containsExactly("1", "2");
+        assertThat(dias).extracting(HorasQuincenaService.DiaHoras::minTotal).containsExactly(450, 450);
+    }
+
+    @Test
+    void unTurnoLargoQueNoEsDobleNoSeParte() {
+        // Mismo largo, pero un 23 de diciembre: sigue NOM-002 (lo que pase de 7 h es extra)
+        FilaHoras f = horas(fila(JUEVES_24.minusDays(1), t1, ana, 8, 30, 23, 30));
+        assertThat(f.minOrdinariaDiurna()).isEqualTo(420);
+        assertThat(f.minHED()).isEqualTo(210);
+        assertThat(f.minHEN()).isEqualTo(270);
+    }
+
+    @Test
+    void lasFilasPartidasNoSeGuardan() {
+        horas(fila(JUEVES_24, t1, ana, 8, 30, 23, 30));
+        verify(repo, never()).save(any());
+        verify(repo, never()).saveAll(anyList());
     }
 
     private List<String> avisosDel24(List<ProgramacionService.Aviso> avisos) {
@@ -179,6 +221,19 @@ class DobleTurnoTest {
     }
 
     private FilaHoras horas(Programacion p) {
+        return calculadora(p).calcular(desde(p), p.getFecha().withDayOfMonth(p.getFecha().lengthOfMonth())).get(0);
+    }
+
+    private List<HorasQuincenaService.DiaHoras> detalle(Programacion p) {
+        return calculadora(p).detalle(desde(p), p.getFecha().withDayOfMonth(p.getFecha().lengthOfMonth())).get(0)
+                .dias();
+    }
+
+    private static LocalDate desde(Programacion p) {
+        return p.getFecha().getDayOfMonth() <= 15 ? p.getFecha().withDayOfMonth(1) : p.getFecha().withDayOfMonth(16);
+    }
+
+    private HorasQuincenaService calculadora(Programacion p) {
         ProgramacionRepository progRepo = mock(ProgramacionRepository.class);
         when(progRepo.findByFechaBetweenOrderByFechaAscTurnoOrdenAscPosicionAsc(any(), any())).thenReturn(List.of(p));
         FestivoService festivos = mock(FestivoService.class);
@@ -189,8 +244,8 @@ class DobleTurnoTest {
         HorasQuincenaService h = new HorasQuincenaService(progRepo, mock(DescansoRepository.class), festivos,
                 mock(EmpleadoService.class), parametros, mock(NovedadRepository.class));
         h.setReglaPapel(true);
-        LocalDate desde = p.getFecha().getDayOfMonth() <= 15 ? p.getFecha().withDayOfMonth(1) : p.getFecha().withDayOfMonth(16);
-        return h.calcular(desde, p.getFecha().withDayOfMonth(p.getFecha().lengthOfMonth())).get(0);
+        h.setProgramacionService(servicio);
+        return h;
     }
 
     private static Programacion fila(LocalDate fecha, Turno t, Empleado e, int hIn, int mIn, int hOut, int mOut) {
