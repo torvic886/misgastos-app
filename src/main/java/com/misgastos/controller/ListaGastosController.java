@@ -14,20 +14,10 @@ import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
-import org.apache.poi.ss.usermodel.CellStyle;
-import org.apache.poi.ss.usermodel.FillPatternType;
-import org.apache.poi.ss.usermodel.Font;
-import org.apache.poi.ss.usermodel.HorizontalAlignment;
-import org.apache.poi.ss.usermodel.IndexedColors;
-import org.apache.poi.ss.usermodel.Row;
-import org.apache.poi.ss.usermodel.Sheet;
-import org.apache.poi.ss.usermodel.Workbook;
-import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.io.File;
-import java.io.FileOutputStream;
 import java.math.BigDecimal;
 import java.text.NumberFormat;
 import java.time.LocalDate;
@@ -42,8 +32,6 @@ import com.misgastos.util.SelectorFecha;
 
 import javafx.scene.control.SelectionMode;
 import java.util.ArrayList;
-import com.misgastos.service.diseno.HojaExcel;
-import org.apache.poi.ss.util.CellRangeAddress;
 
 @Slf4j
 @Component
@@ -96,6 +84,9 @@ public class ListaGastosController {
 
     @Autowired
     private GastoService gastoService;
+
+    @Autowired
+    private com.misgastos.service.ListaGastosExcelService listaGastosExcelService;
 
     @Autowired
     private GastoDialogos gastoDialogos;
@@ -454,118 +445,8 @@ public class ListaGastosController {
                 .toList();
         }
 
-        try (Workbook workbook = new XSSFWorkbook()) {
-            Sheet sheet = workbook.createSheet("Gastos");
-
-            // Estilos
-            CellStyle headerStyle = workbook.createCellStyle();
-            Font headerFont = workbook.createFont();
-            headerFont.setBold(true);
-            headerFont.setFontHeightInPoints((short) 12);
-            headerStyle.setFont(headerFont);
-            headerStyle.setFillForegroundColor(IndexedColors.GREY_25_PERCENT.getIndex());
-            headerStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
-            headerStyle.setAlignment(HorizontalAlignment.CENTER);
-
-            CellStyle numberStyle = workbook.createCellStyle();
-            numberStyle.setDataFormat(workbook.createDataFormat().getFormat("#,##0"));
-
-            CellStyle dateStyle = workbook.createCellStyle();
-            dateStyle.setDataFormat(workbook.createDataFormat().getFormat("yyyy-mm-dd"));
-
-            // Título del informe con filtro (si existe)
-            Row titleRow = sheet.createRow(0);
-            org.apache.poi.ss.usermodel.Cell titleCell = titleRow.createCell(0);
-            String titulo = "HISTORIAL DE GASTOS - " + inicio + " a " + fin;
-            if (filtro != null && !filtro.isEmpty()) {
-                titulo += " | Filtro: \"" + filtro + "\"";
-            }
-            titleCell.setCellValue(titulo);
-            CellStyle titleStyle = workbook.createCellStyle();
-            Font titleFont = workbook.createFont();
-            titleFont.setBold(true);
-            titleFont.setFontHeightInPoints((short) 14);
-            titleStyle.setFont(titleFont);
-            titleCell.setCellStyle(titleStyle);
-
-            // Fusionar celdas del título (8 columnas)
-            sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 9));
-
-            // Crear encabezados (fila 1, justo debajo del título)
-            Row headerRow = sheet.createRow(1);
-            String[] columnas = {"ID", "Fecha", "Hora", "Categoría", "Producto", "Cédula", "Nombre", "Cantidad", "Valor Unitario", "Valor Total"};
-
-            for (int i = 0; i < columnas.length; i++) {
-                org.apache.poi.ss.usermodel.Cell cell = headerRow.createCell(i);
-                cell.setCellValue(columnas[i]);
-                cell.setCellStyle(headerStyle);
-            }
-
-            // Llenar datos (comienza en fila 2)
-            int rowNum = 2;
-            BigDecimal totalGeneral = BigDecimal.ZERO;
-
-            for (Gasto gasto : gastos) {
-                Row row = sheet.createRow(rowNum++);
-
-                row.createCell(0).setCellValue(gasto.getId());
-
-                org.apache.poi.ss.usermodel.Cell fechaCell = row.createCell(1);
-                fechaCell.setCellValue(gasto.getFecha().toString());
-                fechaCell.setCellStyle(dateStyle);
-
-                row.createCell(2).setCellValue(horaTexto(gasto));
-
-                row.createCell(3).setCellValue(gasto.getCategoria().getNombre());
-                row.createCell(4).setCellValue(gasto.getProducto());
-                row.createCell(5).setCellValue(gasto.getCedula() == null ? "" : gasto.getCedula());
-                row.createCell(6).setCellValue(gasto.getNombrePersona() == null ? "" : gasto.getNombrePersona());
-                row.createCell(7).setCellValue(gasto.getCantidad());
-
-                org.apache.poi.ss.usermodel.Cell valorUnitCell = row.createCell(8);
-                valorUnitCell.setCellValue(gasto.getValorUnitario().doubleValue());
-                valorUnitCell.setCellStyle(numberStyle);
-
-                org.apache.poi.ss.usermodel.Cell valorTotalCell = row.createCell(9);
-                valorTotalCell.setCellValue(gasto.getValorTotal().doubleValue());
-                valorTotalCell.setCellStyle(numberStyle);
-
-                totalGeneral = totalGeneral.add(gasto.getValorTotal());
-            }
-
-            // Fila de total (etiqueta en la columna 6, valor en la 7)
-            Row totalRow = sheet.createRow(rowNum);
-            org.apache.poi.ss.usermodel.Cell totalLabelCell = totalRow.createCell(8);
-            totalLabelCell.setCellValue("TOTAL:");
-
-            Font boldFont = workbook.createFont();
-            boldFont.setBold(true);
-            CellStyle boldStyle = workbook.createCellStyle();
-            boldStyle.setFont(boldFont);
-            boldStyle.setAlignment(HorizontalAlignment.RIGHT);
-            totalLabelCell.setCellStyle(boldStyle);
-
-            org.apache.poi.ss.usermodel.Cell totalValueCell = totalRow.createCell(9);
-            totalValueCell.setCellValue(totalGeneral.doubleValue());
-            CellStyle totalStyle = workbook.createCellStyle();
-            totalStyle.cloneStyleFrom(numberStyle);
-            totalStyle.setFont(boldFont);
-            totalValueCell.setCellStyle(totalStyle);
-
-            // Ajustar ancho de columnas
-            for (int i = 0; i < columnas.length; i++) {
-                sheet.autoSizeColumn(i);
-            }
-            // Carta, todo el ancho en una página (DEC-023)
-            HojaExcel.configurarImpresion(sheet, columnas.length > 6);
-
-            // Escribir archivo
-            try (FileOutputStream fos = new FileOutputStream(archivo)) {
-                workbook.write(fos);
-            }
-
-            log.info("Excel de gastos exportado: {} gastos", gastos.size());
-        }
+        // Diseño común de la app (franja, título, resumen, encabezado, filas alternas y total)
+        listaGastosExcelService.guardar(gastos, inicio, fin, filtro, archivo.getAbsolutePath());
     }
 
     private void mostrarAlerta(String titulo, String mensaje, Alert.AlertType tipo) {
