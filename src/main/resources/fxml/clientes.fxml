@@ -31,54 +31,40 @@
 				styleClass="total-label" />
 		</HBox>
 
-		<!-- Barra de acciones -->
-		<HBox spacing="10" alignment="CENTER_LEFT">
-			<Button text="Agregar cliente" onAction="#handleAgregar"
-				styleClass="toolbar-button, toolbar-blue" minWidth="-Infinity">
-				<graphic>
-					<SVGPath styleClass="toolbar-icon"
-						content="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
-				</graphic>
-			</Button>
-			<Button text="Editar cliente" onAction="#handleEditar"
-				styleClass="toolbar-button, toolbar-neutral" minWidth="-Infinity">
-				<graphic>
-					<SVGPath styleClass="toolbar-icon"
-						content="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" />
-				</graphic>
-			</Button>
-			<Button text="Importar desde Excel" onAction="#handleImportar"
-				styleClass="toolbar-button, toolbar-neutral" minWidth="-Infinity">
-				<graphic>
-					<SVGPath styleClass="toolbar-icon"
-						content="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z" />
-				</graphic>
-			</Button>
-
-			<Button text="Exportar a Excel" onAction="#handleExportar"
-				styleClass="toolbar-button, toolbar-neutral" minWidth="-Infinity">
-				<graphic>
-					<SVGPath styleClass="toolbar-icon"
-						content="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" />
-				</graphic>
-			</Button>
-
-			<Separator orientation="VERTICAL" />
-
-			<ComboBox fx:id="cmbOrden" prefWidth="140"
-				minWidth="-Infinity">
-				<tooltip>
-					<Tooltip text="Ordenar la lista por" />
-				</tooltip>
-			</ComboBox>
-
-			<TextField fx:id="txtBuscar"
-				promptText="Buscar por cédula o nombre" HBox.hgrow="ALWAYS"
-				maxWidth="Infinity" minWidth="140" styleClass="search-field" />
-
-			<Button text="Eliminar seleccionados"
-				onAction="#handleEliminar" styleClass="toolbar-button, toolbar-red"
-				minWidth="-Infinity">
+		<!-- Acciones: crear y archivos a la izquierda (bajan de línea si no caben); eliminar aparte, a la derecha -->
+		<HBox spacing="10" alignment="TOP_LEFT">
+			<FlowPane hgap="10" vgap="8" HBox.hgrow="ALWAYS" minWidth="0">
+				<Button text="Agregar cliente" onAction="#handleAgregar"
+					styleClass="toolbar-button, toolbar-blue" minWidth="-Infinity">
+					<graphic>
+						<SVGPath styleClass="toolbar-icon"
+							content="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
+					</graphic>
+				</Button>
+				<Button text="Editar cliente" onAction="#handleEditar"
+					styleClass="toolbar-button, toolbar-neutral" minWidth="-Infinity">
+					<graphic>
+						<SVGPath styleClass="toolbar-icon"
+							content="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" />
+					</graphic>
+				</Button>
+				<Button text="Importar desde Excel" onAction="#handleImportar"
+					styleClass="toolbar-button, toolbar-neutral" minWidth="-Infinity">
+					<graphic>
+						<SVGPath styleClass="toolbar-icon"
+							content="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z" />
+					</graphic>
+				</Button>
+				<Button text="Exportar a Excel" onAction="#handleExportar"
+					styleClass="toolbar-button, toolbar-neutral" minWidth="-Infinity">
+					<graphic>
+						<SVGPath styleClass="toolbar-icon"
+							content="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" />
+					</graphic>
+				</Button>
+			</FlowPane>
+			<Button text="Eliminar seleccionados" onAction="#handleEliminar"
+				styleClass="toolbar-button, toolbar-red" minWidth="-Infinity">
 				<graphic>
 					<SVGPath styleClass="toolbar-icon"
 						content="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
@@ -86,16 +72,27 @@
 			</Button>
 		</HBox>
 
-		<HBox spacing="8" alignment="CENTER_LEFT">
-			<Label text="Desde:" styleClass="form-label"
-				minWidth="-Infinity" />
-			<DatePicker fx:id="dpDesde" prefWidth="140"
-				minWidth="-Infinity" />
-			<Label text="Hasta:" styleClass="form-label"
-				minWidth="-Infinity" />
-			<DatePicker fx:id="dpHasta" prefWidth="140"
-				minWidth="-Infinity" />
-			<Region HBox.hgrow="ALWAYS" />
+		<!-- Buscar y ordenar -->
+		<HBox spacing="10" alignment="CENTER_LEFT">
+			<TextField fx:id="txtBuscar"
+				promptText="Buscar por cédula o nombre" HBox.hgrow="ALWAYS"
+				maxWidth="520" minWidth="160" styleClass="search-field" />
+			<Label text="Ordenar por" styleClass="form-label" minWidth="-Infinity" />
+			<ComboBox fx:id="cmbOrden" prefWidth="140" minWidth="-Infinity">
+				<tooltip>
+					<Tooltip text="Ordenar la lista por" />
+				</tooltip>
+			</ComboBox>
+		</HBox>
+
+		<!-- Periodo de bonos y parqueaderos: fechas y atajos; bajan de línea si no caben -->
+		<FlowPane hgap="16" vgap="8" alignment="CENTER_LEFT" minWidth="0">
+			<HBox spacing="8" alignment="CENTER_LEFT" minWidth="-Infinity">
+				<Label text="Desde:" styleClass="form-label" minWidth="-Infinity" />
+				<DatePicker fx:id="dpDesde" prefWidth="140" minWidth="-Infinity" />
+				<Label text="Hasta:" styleClass="form-label" minWidth="-Infinity" />
+				<DatePicker fx:id="dpHasta" prefWidth="140" minWidth="-Infinity" />
+			</HBox>
 			<HBox styleClass="segmentado" spacing="0" alignment="CENTER_LEFT" minWidth="-Infinity">
 				<Button text="◀ Anterior" onAction="#handleMesAnterior" styleClass="seg, seg-primero" minWidth="-Infinity" />
 				<Button text="Este mes" onAction="#handleEsteMes" styleClass="seg" minWidth="-Infinity" />
@@ -105,7 +102,7 @@
 				<Button text="1ª quincena" onAction="#handleQuincena1" styleClass="seg, seg-primero" minWidth="-Infinity" />
 				<Button text="2ª quincena" onAction="#handleQuincena2" styleClass="seg, seg-ultimo" minWidth="-Infinity" />
 			</HBox>
-		</HBox>
+		</FlowPane>
 
 		<TableView fx:id="tablaClientes" VBox.vgrow="ALWAYS"
 			style="-fx-fixed-cell-size: 34px;">
