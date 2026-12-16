@@ -1,6 +1,6 @@
 # Migraciones SQLite
 
-V1 es línea base implícita. Los 22 scripts V2–V23 son consecutivos. El launcher copia la plantilla para una base ausente o vacía, intenta respaldo diario, aplica un reemplazo pendiente y ejecuta migraciones antes de Spring. La [base de datos](04_BASE_DATOS.md) registra el esquema esperado.
+V1 es línea base implícita. Los 23 scripts V2–V24 son consecutivos. El launcher copia la plantilla para una base ausente o vacía, intenta respaldo diario, aplica un reemplazo pendiente y ejecuta migraciones antes de Spring. La [base de datos](04_BASE_DATOS.md) registra el esquema esperado.
 
 | Versión | Cambio y dependencias | Riesgo conocido |
 |---|---|---|
@@ -27,6 +27,7 @@ V1 es línea base implícita. Los 22 scripts V2–V23 son consecutivos. El launc
 | [V21](../../src/main/resources/db/migraciones/V21.sql) | Tabla `control_licencia` (clave v(20) PK, valor v(200)): copia firmada del periodo de prueba dentro de la base (DEC-021, SEG-006) | Nace vacía; la llena LicenciaService con JDBC directo |
 | [V22](../../src/main/resources/db/migraciones/V22.sql) | `empleado.orden_nomina` integer, nulo (DEC-041): posición en Horas por quincena, Recibos y la exportación de recibos | Nace vacía en todos: el orden sigue siendo alfabético hasta llenarla. Aditiva, sin backfill |
 | [V23](../../src/main/resources/db/migraciones/V23.sql) | Plano del casino (DEC-053): tablas `plano_version`, `plano_elemento`, `zona`, `zona_geometria`, `ubicacion_maquina` (una vigente por máquina y versión, índice parcial) y `traslado_maquina` | Seis tablas nuevas y vacías; no cambia tablas ni datos existentes. El plano se crea desde la pantalla |
+| [V24](../../src/main/resources/db/migraciones/V24.sql) | Inteligencia de negocios, fase 5 (DEC-056): tablas `bi_seguimiento` (recomendación por regla, equipo o zona y quincena, con la decisión del administrador; índice único) y `escenario` (simulaciones guardadas, separadas del plano oficial) | Dos tablas nuevas y vacías; no cambia tablas ni datos existentes |
 
 El historial guarda versión, descripción y fecha. Se lee MAX(version), se recorre hasta el primer recurso ausente y se confirman script e historial en la misma transacción. Un fallo revierte la versión actual; las previas permanecen. Se tolera el mensaje de columna duplicada sin verificar su definición. La línea base se registra fuera de la transacción del script. No hay checksums ni validación de huecos o versión futura. El divisor por punto y coma no reconoce literales, bloques o triggers.
 

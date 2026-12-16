@@ -19,7 +19,7 @@
 			</Label>
 			<VBox spacing="2">
 				<Label text="Análisis de negocios" styleClass="panel-title" />
-				<Label text="Alertas, correlación entre máquinas y pronóstico de la próxima quincena"
+				<Label text="Alertas, correlación entre máquinas, pronóstico de la próxima quincena y diagnóstico"
 					styleClass="panel-subtitle" />
 			</VBox>
 		</HBox>
@@ -72,6 +72,14 @@
 						<ScrollPane fitToWidth="true"
 							style="-fx-background-color: transparent; -fx-background: #EEF0F6; -fx-background-radius: 10;">
 							<VBox fx:id="boxPronosticos" spacing="10" style="-fx-padding: 10;" />
+						</ScrollPane>
+					</content>
+				</Tab>
+				<Tab text="Diagnóstico">
+					<content>
+						<ScrollPane fitToWidth="true"
+							style="-fx-background-color: transparent; -fx-background: #EEF0F6; -fx-background-radius: 10;">
+							<VBox fx:id="boxDiagnostico" spacing="10" style="-fx-padding: 10;" />
 						</ScrollPane>
 					</content>
 				</Tab>

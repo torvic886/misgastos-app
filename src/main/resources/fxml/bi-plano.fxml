@@ -26,6 +26,7 @@
 		<Region HBox.hgrow="ALWAYS" />
 		<Label fx:id="lblCambios" text="" styleClass="card-hint" />
 		<ToggleButton fx:id="tglAnalisis" text="Modo análisis" styleClass="toolbar-button, toolbar-neutral" />
+		<ToggleButton fx:id="tglSimulacion" text="Modo simulación" styleClass="toolbar-button, toolbar-neutral" />
 		<HBox fx:id="boxFecha" spacing="8" alignment="CENTER_LEFT">
 			<Label text="Ver el plano del" style="-fx-text-fill: #64748B;" />
 			<DatePicker fx:id="dpFecha" prefWidth="130" />

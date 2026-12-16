@@ -68,8 +68,12 @@ public class BiAnalisisController {
     private int consulta;
 
     private record Resultado(ResultadoAlertas alertas, ResultadoCorrelacion correlacion,
-            ResultadoPronosticos pronosticos) {
+            ResultadoPronosticos pronosticos, com.misgastos.service.DiagnosticoBiService.Diagnostico diagnostico) {
     }
+
+    @Autowired
+    private com.misgastos.service.DiagnosticoBiService diagnosticoBiService;
+    @FXML private VBox boxDiagnostico;
 
     @FXML
     public void initialize() {
@@ -133,7 +137,7 @@ public class BiAnalisisController {
             @Override
             protected Resultado call() {
                 return new Resultado(analisisBiService.alertas(periodo, hoy), analisisBiService.correlacion(periodo),
-                        analisisBiService.pronosticos(periodo));
+                        analisisBiService.pronosticos(periodo), diagnosticoBiService.evaluar(periodo));
             }
         };
         tarea.setOnSucceeded(e -> {
@@ -150,6 +154,7 @@ public class BiAnalisisController {
             boxAlertas.getChildren().clear();
             boxCorrelacion.getChildren().clear();
             boxPronosticos.getChildren().clear();
+            boxDiagnostico.getChildren().clear();
             lblActualizado.setText("");
             mostrarAviso(CodigoError.texto(error));
         });
@@ -163,8 +168,124 @@ public class BiAnalisisController {
         boxAlertas.getChildren().setAll(alertas(r.alertas()));
         boxCorrelacion.getChildren().setAll(correlacion(r.correlacion()));
         boxPronosticos.getChildren().setAll(pronosticos(r.pronosticos()));
+        boxDiagnostico.getChildren().setAll(diagnostico(r.diagnostico()));
         lblActualizado.setText(periodo.etiqueta() + " · actualizado a las "
                 + LocalTime.now().format(DateTimeFormatter.ofPattern("h:mm a", Locale.US)).toLowerCase(Locale.ROOT));
+    }
+
+    // ==================== DIAGNÓSTICO (fase 5, DEC-056) ====================
+
+    private List<Node> diagnostico(com.misgastos.service.DiagnosticoBiService.Diagnostico d) {
+        List<Node> nodos = new ArrayList<>();
+        long pendientes = d.recomendaciones().stream()
+                .filter(r -> com.misgastos.model.SeguimientoBi.PENDIENTE.equals(r.decision())).count();
+        long aceptadas = d.recomendaciones().stream()
+                .filter(r -> com.misgastos.model.SeguimientoBi.ACEPTADA.equals(r.decision())).count();
+        long descartadas = d.recomendaciones().size() - pendientes - aceptadas;
+        nodos.add(Graficos.filaIndicadores(List.of(
+                new Indicador("Pendientes", String.valueOf(pendientes), "Esperan su decisión",
+                        pendientes > 0 ? Tono.SUBE : Tono.NEUTRO),
+                new Indicador("Aceptadas", String.valueOf(aceptadas), "Usted decidió actuar", Tono.NEUTRO),
+                new Indicador("Descartadas", String.valueOf(descartadas), "Usted decidió no actuar", Tono.NEUTRO),
+                new Indicador("Quincenas evaluadas", "3", "Hasta " + d.ultima().etiqueta(), Tono.NEUTRO))));
+        List<Node> tarjeta = new ArrayList<>();
+        if (d.recomendaciones().isEmpty()) {
+            tarjeta.add(Graficos.vacio("Sin recomendaciones por ahora"));
+        }
+        for (com.misgastos.service.DiagnosticoBiService.Recomendacion r : d.recomendaciones()) {
+            tarjeta.add(recomendacion(r));
+        }
+        tarjeta.add(nota("Reglas: máquina en el 20 % más bajo del casino por utilidad por día 3 quincenas seguidas "
+                + "(con al menos " + com.misgastos.service.DiagnosticoBiService.MINIMO_MAQUINAS
+                + " máquinas con lecturas); zona por debajo de la mediana de las zonas 3 quincenas seguidas (con al "
+                + "menos " + com.misgastos.service.DiagnosticoBiService.MINIMO_ZONAS + " zonas con datos); zona con "
+                + "más máquinas que su capacidad en el plano de hoy. La ruleta no entra. Cada recomendación se "
+                + "guarda una vez y conserva su decisión. Son sugerencias, no causas: revise antes de actuar."));
+        for (String a : d.avisos()) {
+            tarjeta.add(nota("⚠ " + a));
+        }
+        nodos.add(Graficos.tarjeta("Recomendaciones y seguimiento", "Pendientes primero; luego las más recientes",
+                tarjeta.toArray(Node[]::new)));
+        return nodos;
+    }
+
+    private Node recomendacion(com.misgastos.service.DiagnosticoBiService.Recomendacion r) {
+        Label titulo = new Label(r.titulo() + " · detectada el " + fecha(r.detectada()));
+        titulo.setStyle("-fx-font-weight: bold;");
+        Label texto = new Label(r.texto());
+        texto.setWrapText(true);
+        texto.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
+        String seguimiento;
+        if (com.misgastos.service.DiagnosticoBiService.SOBRE_CAPACIDAD.equals(r.regla())) {
+            seguimiento = "Máquinas cuando se detectó: " + numeroEntero(r.valor()) + " · hoy: "
+                    + numeroEntero(r.valorActual());
+        } else {
+            seguimiento = "Por día cuando se detectó: " + pesosLargo(r.valor()) + " · en la última quincena: "
+                    + pesosLargo(r.valorActual());
+        }
+        Label seg = nota(seguimiento);
+        String estado = switch (r.decision()) {
+            case com.misgastos.model.SeguimientoBi.ACEPTADA -> "Aceptada";
+            case com.misgastos.model.SeguimientoBi.DESCARTADA -> "Descartada";
+            default -> "Pendiente";
+        };
+        Label lblEstado = new Label(estado + (r.usuario() == null ? "" : " por " + r.usuario())
+                + (r.nota() == null ? "" : " · «" + r.nota() + "»"));
+        lblEstado.setWrapText(true);
+        lblEstado.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
+        lblEstado.setStyle("-fx-font-weight: bold; -fx-text-fill: " + switch (r.decision()) {
+            case com.misgastos.model.SeguimientoBi.ACEPTADA -> "#047857";
+            case com.misgastos.model.SeguimientoBi.DESCARTADA -> "#64748B";
+            default -> "#B45309";
+        } + ";");
+        javafx.scene.control.TextField txtNota = new javafx.scene.control.TextField(r.nota() == null ? "" : r.nota());
+        txtNota.setPromptText("Nota (opcional)");
+        txtNota.setPrefColumnCount(28);
+        javafx.scene.control.Button aceptar = boton("Aceptar", "toolbar-blue");
+        javafx.scene.control.Button descartar = boton("Descartar", "toolbar-neutral");
+        javafx.scene.control.Button pendiente = boton("Dejar pendiente", "toolbar-neutral");
+        aceptar.setOnAction(e -> decidir(r.id(), com.misgastos.model.SeguimientoBi.ACEPTADA, txtNota.getText()));
+        descartar.setOnAction(e -> decidir(r.id(), com.misgastos.model.SeguimientoBi.DESCARTADA, txtNota.getText()));
+        pendiente.setOnAction(e -> decidir(r.id(), com.misgastos.model.SeguimientoBi.PENDIENTE, txtNota.getText()));
+        javafx.scene.layout.HBox acciones = new javafx.scene.layout.HBox(8, txtNota, aceptar, descartar, pendiente);
+        acciones.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        VBox caja = new VBox(4, titulo, texto, seg, lblEstado, acciones);
+        caja.setStyle("-fx-padding: 8 10; -fx-background-color: #F8FAFC; -fx-background-radius: 8; "
+                + "-fx-border-color: #E2E8F0; -fx-border-radius: 8;");
+        return caja;
+    }
+
+    private static javafx.scene.control.Button boton(String texto, String estilo) {
+        javafx.scene.control.Button b = new javafx.scene.control.Button(texto);
+        b.getStyleClass().addAll("toolbar-button", estilo);
+        return b;
+    }
+
+    private void decidir(Long id, String decision, String nota) {
+        Task<Void> tarea = new Task<>() {
+            @Override
+            protected Void call() {
+                diagnosticoBiService.decidir(id, decision, nota);
+                return null;
+            }
+        };
+        tarea.setOnSucceeded(e -> cargar());
+        tarea.setOnFailed(e -> mostrarAviso(CodigoError.texto(tarea.getException())));
+        Thread hilo = new Thread(tarea, "decision-bi");
+        hilo.setDaemon(true);
+        hilo.start();
+    }
+
+    private static String fecha(LocalDate f) {
+        return f == null ? "" : String.format("%02d/%02d/%d", f.getDayOfMonth(), f.getMonthValue(), f.getYear());
+    }
+
+    private static String pesosLargo(Long v) {
+        return v == null ? "sin datos" : EstadisticasService.pesos(v);
+    }
+
+    private static String numeroEntero(Long v) {
+        return v == null ? "—" : String.valueOf(v);
     }
 
     // ==================== ALERTAS ====================

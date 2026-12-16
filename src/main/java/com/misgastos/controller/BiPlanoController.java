@@ -99,6 +99,13 @@ public class BiPlanoController {
     @FXML private ToggleButton tglMaximizar;
     @FXML private javafx.scene.control.DatePicker dpFecha;
     @FXML private ToggleButton tglAnalisis;
+    @FXML private ToggleButton tglSimulacion;
+
+    @Autowired
+    private com.misgastos.service.SimulacionBiService simulacionService;
+    private boolean simulando;
+    private String firmaSimulacion;
+    private int consultaSimulacion;
     @FXML private HBox boxFecha;
     @FXML private HBox barraAnalisis;
     @FXML private HBox boxLeyenda;
@@ -356,6 +363,8 @@ public class BiPlanoController {
                 handleDeshacer();
             } else if (e.isShortcutDown() && e.getCode() == KeyCode.Y) {
                 handleRehacer();
+            } else if (simulando) {
+                return;
             } else if (e.getCode() == KeyCode.DELETE && seleccion instanceof EMaq) {
                 handleQuitar();
             } else if (e.getCode() == KeyCode.R && seleccion instanceof EMaq) {
@@ -456,6 +465,9 @@ public class BiPlanoController {
 
     private void refrescar() {
         dibujar();
+        if (simulando) {
+            recalcularSimulacion();
+        }
         actualizandoLista = true;
         lstZonas.setItems(FXCollections.observableArrayList(zonas));
         if (seleccion instanceof EZona z) {
@@ -616,12 +628,12 @@ public class BiPlanoController {
             }
         });
         g.setOnMouseDragged(ev -> {
-            if (seleccion == z && !tglVertices.isSelected()) {
+            if (seleccion == z && !tglVertices.isSelected() && !simulando) {
                 arrastrarNodo(g, ev);
             }
         });
         g.setOnMouseReleased(ev -> {
-            if (seleccion == z && !tglVertices.isSelected()) {
+            if (seleccion == z && !tglVertices.isSelected() && !simulando) {
                 soltarForma(g, z.pts, "la zona " + z.codigo);
             }
         });
@@ -1524,11 +1536,12 @@ public class BiPlanoController {
         mostrarQuincena();
         cmbTipo.valueProperty().addListener((o, a, b) -> {
             mostrarQuincena();
-            cargarAnalisis();
+            alCambiarPeriodo();
         });
-        cmbMes.valueProperty().addListener((o, a, b) -> cargarAnalisis());
-        cmbQuincena.valueProperty().addListener((o, a, b) -> cargarAnalisis());
+        cmbMes.valueProperty().addListener((o, a, b) -> alCambiarPeriodo());
+        cmbQuincena.valueProperty().addListener((o, a, b) -> alCambiarPeriodo());
         tglAnalisis.selectedProperty().addListener((o, a, b) -> modoAnalisis(b));
+        tglSimulacion.selectedProperty().addListener((o, a, b) -> modoSimulacion(b));
     }
 
     private void mostrarQuincena() {
@@ -1562,6 +1575,7 @@ public class BiPlanoController {
         mostrarNodo(btnDescartar, !si);
         mostrarNodo(barraAnalisis, si);
         mostrarNodo(panelAnalisis, si);
+        mostrarNodo(tglSimulacion, !si);
         tglAnalisis.setText(si ? "Volver a edición" : "Modo análisis");
         mapaActual = null;
         if (si) {
@@ -1600,6 +1614,234 @@ public class BiPlanoController {
             dibujarAnalisis(mapaActual);
             panelAnalisis(mapaActual, efectos);
         }, "No se pudo calcular el mapa de calor");
+    }
+
+    private void alCambiarPeriodo() {
+        if (tglAnalisis.isSelected()) {
+            cargarAnalisis();
+        } else if (simulando) {
+            recalcularSimulacion();
+        }
+    }
+
+    // ==================== MODO SIMULACIÓN (fase 5, DEC-056) ====================
+
+    private void modoSimulacion(boolean si) {
+        if (si == simulando) {
+            return;
+        }
+        if (si && (hayCambios || base == null || base.soloConsulta())) {
+            tglSimulacion.setSelected(false);
+            mensaje(base == null ? "Todavía no hay plano del casino."
+                    : base.soloConsulta() ? "Vuelva al plano de hoy («Hoy») antes de simular."
+                            : "Guarde o descarte los cambios antes de simular.", true);
+            return;
+        }
+        simulando = si;
+        firmaSimulacion = null;
+        mostrarNodo(barra, !si);
+        mostrarNodo(panelDerecho, !si);
+        mostrarNodo(boxFecha, !si);
+        mostrarNodo(btnGuardar, !si);
+        mostrarNodo(btnDescartar, !si);
+        mostrarNodo(tglAnalisis, !si);
+        mostrarNodo(barraAnalisis, si);
+        mostrarNodo(panelAnalisis, si);
+        boxLeyenda.getChildren().clear();
+        tglSimulacion.setText(si ? "Salir de simulación" : "Modo simulación");
+        tglSeleccionar.setSelected(true);
+        tglVertices.setSelected(false);
+        tglEstructural.setSelected(false);
+        if (si) {
+            seleccion = null;
+            mensaje("Simulación: arrastre máquinas a otra zona para ver el efecto estimado. Nada de esto cambia el "
+                    + "plano oficial.", false);
+            refrescar();
+        } else {
+            cargarEstado(base);
+            mensaje("Se salió de la simulación. El plano oficial no cambió.", false);
+        }
+    }
+
+    /** Máquinas que en la simulación están en otro lugar que en el plano oficial. */
+    private List<com.misgastos.service.SimulacionBiService.Movimiento> movimientosSimulados() {
+        java.util.Map<Long, MaquinaPlano> oficial = new java.util.HashMap<>();
+        base.maquinas().forEach(m -> oficial.put(m.maquinaId(), m));
+        List<com.misgastos.service.SimulacionBiService.Movimiento> r = new ArrayList<>();
+        for (EMaq m : maqs) {
+            MaquinaPlano o = oficial.get(m.id);
+            if (o != null && (Math.abs(o.x() - m.x) > 0.5 || Math.abs(o.y() - m.y) > 0.5)) {
+                r.add(new com.misgastos.service.SimulacionBiService.Movimiento(m.id, m.x, m.y));
+            }
+        }
+        return r;
+    }
+
+    private void recalcularSimulacion() {
+        TableroBiService.Periodo periodo = periodoElegido();
+        if (periodo == null || base == null) {
+            return;
+        }
+        List<com.misgastos.service.SimulacionBiService.Movimiento> movs = movimientosSimulados();
+        String firma = periodo.etiqueta() + "|" + movs;
+        if (firma.equals(firmaSimulacion)) {
+            return;
+        }
+        firmaSimulacion = firma;
+        int esta = ++consultaSimulacion;
+        enSegundoPlano(() -> simulacionService.simular(periodo, movs), r -> {
+            if (esta == consultaSimulacion && simulando) {
+                panelSimulacion(r);
+            }
+        }, "No se pudo calcular la simulación");
+    }
+
+    private void panelSimulacion(com.misgastos.service.SimulacionBiService.ResultadoSimulacion r) {
+        List<Node> partes = new ArrayList<>();
+        Label titulo = new Label("Simulación · base " + r.base().etiqueta());
+        titulo.setStyle("-fx-font-weight: bold; -fx-font-size: 13px;");
+        titulo.setWrapText(true);
+        partes.add(titulo);
+        for (String a : r.avisos()) {
+            partes.add(aviso(a));
+        }
+        if (r.filas().isEmpty()) {
+            partes.add(gris("Arrastre una o más máquinas a otra zona. Aquí verá lo que rendiría cada una y el "
+                    + "cambio para el casino."));
+        } else {
+            GridPane g = new GridPane();
+            g.setHgap(8);
+            g.setVgap(4);
+            g.addRow(0, negrita("Máq."), negrita("Zona"), negrita("Hoy/día"), negrita("Estimado"));
+            int fila = 1;
+            for (com.misgastos.service.SimulacionBiService.FilaSimulacion f : r.filas()) {
+                g.addRow(fila++, new Label(String.valueOf(f.codigo())),
+                        new Label((f.zonaAntes().isEmpty() ? "—" : f.zonaAntes()) + " → "
+                                + (f.zonaDespues().isEmpty() ? "—" : f.zonaDespues())),
+                        new Label(pesos(f.porDiaActual())), new Label(pesos(f.porDiaEstimado())));
+                if (f.nota() != null && !f.nota().isEmpty()) {
+                    Label n = gris(f.nota());
+                    g.add(n, 1, fila++, 3, 1);
+                }
+            }
+            for (Node n : g.getChildren()) {
+                if (n instanceof Label l && !l.isWrapText()) {
+                    l.setMinWidth(Region.USE_PREF_SIZE);
+                }
+            }
+            partes.add(g);
+            Label total = new Label("Cambio estimado: " + signo(r.cambioPorDia()) + " por día · "
+                    + signo(r.cambioQuincena()) + " por quincena (" + com.misgastos.service.SimulacionBiService
+                            .DIAS_QUINCENA + " días)");
+            total.setWrapText(true);
+            total.setMinHeight(Region.USE_PREF_SIZE);
+            total.setStyle("-fx-font-weight: bold; -fx-text-fill: "
+                    + (r.cambioPorDia().signum() < 0 ? "#B91C1C" : "#047857") + ";");
+            partes.add(total);
+        }
+        for (String s : r.zonasSobreCapacidad()) {
+            partes.add(aviso("Sobre su capacidad: " + s));
+        }
+        partes.add(gris("Estimado = lo que la máquina rindió por día × (zona nueva / zona vieja por día-máquina), "
+                + "con el ajuste limitado a ±50 %. La ruleta no se simula."));
+        Button guardar = new Button("Guardar escenario");
+        guardar.getStyleClass().addAll("toolbar-button", "toolbar-blue");
+        guardar.setOnAction(e -> guardarEscenario());
+        Button abrir = new Button("Abrir escenario");
+        abrir.getStyleClass().addAll("toolbar-button", "toolbar-neutral");
+        abrir.setOnAction(e -> elegirEscenario(false));
+        Button borrar = new Button("Eliminar escenario");
+        borrar.getStyleClass().addAll("toolbar-button", "toolbar-neutral");
+        borrar.setOnAction(e -> elegirEscenario(true));
+        Button reiniciar = new Button("Volver al plano oficial");
+        reiniciar.getStyleClass().addAll("toolbar-button", "toolbar-neutral");
+        reiniciar.setOnAction(e -> {
+            cargarEstado(base);
+            mensaje("La simulación volvió a como está el plano oficial.", false);
+        });
+        javafx.scene.layout.FlowPane botones = new javafx.scene.layout.FlowPane(8, 8, guardar, abrir, borrar,
+                reiniciar);
+        botones.setStyle("-fx-padding: 8 0 0 0;");
+        partes.add(botones);
+        boxAnalisis.getChildren().setAll(partes);
+    }
+
+    private static String signo(java.math.BigDecimal v) {
+        return (v.signum() > 0 ? "+" : "") + pesos(v);
+    }
+
+    private void estilo(javafx.scene.control.Dialog<?> d) {
+        if (raiz.getScene() != null) {
+            d.getDialogPane().getStylesheets().addAll(raiz.getScene().getStylesheets());
+            d.initOwner(raiz.getScene().getWindow());
+        }
+    }
+
+    private void guardarEscenario() {
+        List<com.misgastos.service.SimulacionBiService.Movimiento> movs = movimientosSimulados();
+        if (movs.isEmpty()) {
+            mensaje("Mueva al menos una máquina antes de guardar el escenario.", true);
+            return;
+        }
+        javafx.scene.control.TextInputDialog d = new javafx.scene.control.TextInputDialog();
+        d.setTitle("Guardar escenario");
+        d.setHeaderText("Nombre del escenario (" + movs.size() + " máquinas movidas)");
+        d.setContentText("Nombre:");
+        estilo(d);
+        d.showAndWait().ifPresent(nombre -> enSegundoPlano(
+                () -> simulacionService.guardar(nombre, base.versionId(), movs),
+                r -> mensaje("Escenario «" + r.nombre() + "» guardado. El plano oficial no cambió.", false),
+                "No se pudo guardar el escenario"));
+    }
+
+    private void elegirEscenario(boolean eliminar) {
+        enSegundoPlano(simulacionService::listar, lista -> {
+            if (lista.isEmpty()) {
+                mensaje("Todavía no hay escenarios guardados.", false);
+                return;
+            }
+            java.util.Map<String, Long> ids = new java.util.LinkedHashMap<>();
+            for (com.misgastos.service.SimulacionBiService.ResumenEscenario r : lista) {
+                ids.put(r.nombre() + " · " + Periodo.fecha(r.creadoEn().toLocalDate()) + " · " + r.maquinas()
+                        + " máquinas" + (r.creadoPor() == null ? "" : " · " + r.creadoPor()) + " #" + r.id(), r.id());
+            }
+            javafx.scene.control.ChoiceDialog<String> d = new javafx.scene.control.ChoiceDialog<>(
+                    ids.keySet().iterator().next(), ids.keySet());
+            d.setTitle(eliminar ? "Eliminar escenario" : "Abrir escenario");
+            d.setHeaderText(eliminar ? "Elija el escenario que quiere eliminar" : "Elija el escenario");
+            d.setContentText("Escenario:");
+            estilo(d);
+            d.showAndWait().ifPresent(texto -> {
+                Long id = ids.get(texto);
+                if (eliminar) {
+                    enSegundoPlano(() -> {
+                        simulacionService.eliminar(id);
+                        return id;
+                    }, x -> mensaje("Escenario eliminado.", false), "No se pudo eliminar el escenario");
+                } else {
+                    enSegundoPlano(() -> simulacionService.abrir(id), this::aplicarEscenario,
+                            "No se pudo abrir el escenario");
+                }
+            });
+        }, "No se pudieron leer los escenarios");
+    }
+
+    private void aplicarEscenario(List<com.misgastos.service.SimulacionBiService.Movimiento> movs) {
+        cargarEstado(base);
+        registrar(foto());
+        int omitidas = 0;
+        for (com.misgastos.service.SimulacionBiService.Movimiento mov : movs) {
+            EMaq m = maqs.stream().filter(x -> x.id.equals(mov.maquinaId())).findFirst().orElse(null);
+            if (m == null || enRestringida(mov.x(), mov.y())) {
+                omitidas++;
+                continue;
+            }
+            m.x = mov.x();
+            m.y = mov.y();
+        }
+        mensaje("Escenario abierto." + (omitidas > 0 ? " " + omitidas + " máquinas ya no están en el plano o "
+                + "caerían en un área restringida y se omitieron." : ""), omitidas > 0);
+        refrescar();
     }
 
     /** Valor entre 0 y 1 → color de la paleta térmica. */

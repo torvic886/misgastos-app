@@ -613,6 +613,16 @@ Hecho: [V18](../../src/main/resources/db/migraciones/V18.sql) con seis columnas 
 - **Aceptación:** (a) atribución de cada tramo (antes del plano estimado, traslado sin lectura, ligado a la lectura, fuera de zonas, retirada) — cumplido (`MapaCalorServiceTest`); (b) la suma es igual al total del periodo y la ruleta va aparte — cumplido; (c) primera versión del plano para periodos anteriores, marcada — cumplido; (d) efecto con los mismos días y referencia del casino, «pocos datos» — cumplido; (e) captura del modo análisis revisada — cumplido; (f) verlo en la app con datos reales — **pendiente**. Pendiente aparte: PDF del plano con los informes de BI.
 - **Documentación:** [03](03_INDICE_CLASES.md), [06](06_REGLAS_NEGOCIO.md), [08](08_PRUEBAS.md), [10](10_DECISIONES.md), [modulos/REPORTES](modulos/REPORTES.md).
 
+### TASK-043
+
+**Inteligencia de negocios, fase 5: simulación y diagnóstico con seguimiento.** P2 · esfuerzo medio · riesgo bajo · Aprobada el 2026-12-16 ([DEC-056](10_DECISIONES.md)) · En progreso: implementada, falta verificación en la app.
+
+- **Objetivo y cambio:** Modo simulación en «Plano del casino» con estimación y escenarios guardados aparte; pestaña Diagnóstico en «Análisis» con recomendaciones y decisiones. Migración V24.
+- **Archivos y métodos:** [SimulacionBiService](../../src/main/java/com/misgastos/service/SimulacionBiService.java) · [DiagnosticoBiService](../../src/main/java/com/misgastos/service/DiagnosticoBiService.java) · [BiPlanoController](../../src/main/java/com/misgastos/controller/BiPlanoController.java) (`modoSimulacion`) · [BiAnalisisController](../../src/main/java/com/misgastos/controller/BiAnalisisController.java) (`diagnostico`) · [V24](../../src/main/resources/db/migraciones/V24.sql).
+- **Reglas a conservar:** REP-007, REP-008; nueva REP-009.
+- **Aceptación:** (a) estimación con factor limitado, casos sin estimado y misma zona — cumplido (`SimulacionBiServiceTest`); (b) la simulación no llama a guardar el plano — cumplido; (c) escenarios se guardan y se leen igual — cumplido; (d) las tres reglas, sin duplicados, con decisión conservada y pendientes primero — cumplido (`DiagnosticoBiServiceTest`); (e) datos insuficientes avisados — cumplido; (f) V24 en instalación limpia y actualizaciones — cumplido (`EsquemaMigracionesTest`, `MigracionesActualizacionTest`); (g) capturas revisadas — cumplido; (h) verlo en la app con datos reales — **pendiente**. Pendiente aparte: informe gerencial y pruebas espaciales.
+- **Documentación:** [03](03_INDICE_CLASES.md), [04](04_BASE_DATOS.md), [05](05_MIGRACIONES.md), [06](06_REGLAS_NEGOCIO.md), [08](08_PRUEBAS.md), [10](10_DECISIONES.md), [modulos/REPORTES](modulos/REPORTES.md).
+
 ## Estrategia de pruebas y autorización futura
 
 ### Aislamiento verificable
