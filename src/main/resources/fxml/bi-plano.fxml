@@ -18,12 +18,13 @@
 				</graphic>
 			</Label>
 			<VBox spacing="2">
-				<Label text="Plano del casino" styleClass="panel-title" />
+				<Label text="Plano del casino" styleClass="panel-title" minWidth="-Infinity" />
 				<Label fx:id="lblSubtitulo" text="Zonas y ubicación de las máquinas, sin medidas reales"
-					styleClass="panel-subtitle" />
+					styleClass="panel-subtitle" wrapText="true" minHeight="-Infinity" />
 			</VBox>
 		</HBox>
-		<Region HBox.hgrow="ALWAYS" />
+		<FlowPane fx:id="accionesEncabezado" hgap="10" vgap="8" alignment="CENTER_RIGHT" HBox.hgrow="ALWAYS"
+			minWidth="320">
 		<Label fx:id="lblCambios" text="" styleClass="card-hint" />
 		<ToggleButton fx:id="tglAnalisis" text="Modo análisis" styleClass="toolbar-button, toolbar-neutral" />
 		<ToggleButton fx:id="tglSimulacion" text="Modo simulación" styleClass="toolbar-button, toolbar-neutral" />
@@ -42,6 +43,7 @@
 					content="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zm-5 16c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm3-10H5V5h10v4z" />
 			</graphic>
 		</Button>
+		</FlowPane>
 	</HBox>
 
 	<!-- ============ HERRAMIENTAS ============ -->
@@ -74,17 +76,18 @@
 	</FlowPane>
 
 	<!-- ============ MODO ANÁLISIS (fase 4, DEC-055) ============ -->
-	<HBox fx:id="barraAnalisis" spacing="10" alignment="CENTER_LEFT" styleClass="table-card, filter-bar"
+	<FlowPane fx:id="barraAnalisis" hgap="10" vgap="8" alignment="CENTER_LEFT" styleClass="table-card, filter-bar"
 		visible="false" managed="false">
-		<Label text="Periodo:" styleClass="field-caption" />
-		<ComboBox fx:id="cmbTipo" prefWidth="130" />
-		<Label text="Mes:" styleClass="field-caption" />
-		<ComboBox fx:id="cmbMes" prefWidth="170" />
-		<Label fx:id="lblQuincena" text="Quincena:" styleClass="field-caption" />
-		<ComboBox fx:id="cmbQuincena" prefWidth="170" />
-		<Region HBox.hgrow="ALWAYS" />
-		<HBox fx:id="boxLeyenda" spacing="8" alignment="CENTER_LEFT" />
-	</HBox>
+		<HBox spacing="10" alignment="CENTER_LEFT">
+			<Label text="Periodo:" styleClass="field-caption" minWidth="-Infinity" />
+			<ComboBox fx:id="cmbTipo" prefWidth="130" minWidth="-Infinity" />
+			<Label text="Mes:" styleClass="field-caption" minWidth="-Infinity" />
+			<ComboBox fx:id="cmbMes" prefWidth="170" minWidth="-Infinity" />
+			<Label fx:id="lblQuincena" text="Quincena:" styleClass="field-caption" minWidth="-Infinity" />
+			<ComboBox fx:id="cmbQuincena" prefWidth="170" minWidth="-Infinity" />
+		</HBox>
+		<HBox fx:id="boxLeyenda" spacing="8" alignment="CENTER_LEFT" style="-fx-padding: 0 0 0 16;" />
+	</FlowPane>
 
 	<Label fx:id="lblMensaje" text="" wrapText="true" managed="false" visible="false"
 		style="-fx-font-size: 12px;" />

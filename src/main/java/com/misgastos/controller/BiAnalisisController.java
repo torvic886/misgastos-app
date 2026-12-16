@@ -316,7 +316,7 @@ public class BiAnalisisController {
             tabla.getColumns().add(columna("Equipo", Alerta::clave, false));
             tabla.getColumns().add(columna("Nombre", Alerta::nombre, false));
             tabla.getColumns().add(columna("Detalle", Alerta::detalle, false));
-            anchos(tabla, 0.2, 0.08, 0.14, 0.58);
+            anchos(tabla, 0.27, 0.07, 0.13, 0.53);
             tabla.setPrefHeight(altoTabla(r.alertas().size()));
             contenido = tabla;
         }
@@ -354,6 +354,7 @@ public class BiAnalisisController {
         juegos.getColumns().add(columna("Juego", GrupoJuego::juego, false));
         juegos.getColumns().add(columna("Máquinas", g -> String.valueOf(g.n()), true));
         juegos.getColumns().add(columna("Mediana de utilidad por día", g -> pesos(g.medianaDia()), true));
+        BiTableroController.anchoSegunTexto(juegos);
         juegos.setPrefHeight(altoTabla(r.juegos().size()));
 
         return List.of(
@@ -419,6 +420,7 @@ public class BiAnalisisController {
         tabla.getColumns().add(columna("Rango por día",
                 p -> p.suficiente() ? pesos(p.rangoMin()) + " a " + pesos(p.rangoMax()) : "—", true));
         tabla.getColumns().add(columna("Quincena completa", p -> p.suficiente() ? pesos(p.totalQuincena()) : "—", true));
+        BiTableroController.anchoSegunTexto(tabla);
         tabla.setPrefHeight(altoTabla(r.equipos().size()));
 
         String supuestos = "Es una estimación: supone que cada equipo sigue como en sus últimas quincenas. No sabe de "
@@ -454,6 +456,28 @@ public class BiAnalisisController {
         for (int i = 0; i < fracciones.length && i < tabla.getColumns().size(); i++) {
             tabla.getColumns().get(i).prefWidthProperty().bind(tabla.widthProperty().subtract(20).multiply(fracciones[i]));
         }
+        // Todas menos la última (el texto largo) miden al menos su título y su dato más largo
+        javafx.scene.text.Text medida = new javafx.scene.text.Text();
+        medida.setFont(javafx.scene.text.Font.font("Segoe UI", javafx.scene.text.FontWeight.BOLD, 13));
+        for (int i = 0; i < tabla.getColumns().size() - 1; i++) {
+            minimoSegunTexto(tabla, i, medida);
+        }
+    }
+
+    private static <T> void minimoSegunTexto(TableView<T> tabla, int i, javafx.scene.text.Text medida) {
+        TableColumn<T, ?> c = tabla.getColumns().get(i);
+        medida.setFont(javafx.scene.text.Font.font("Segoe UI", javafx.scene.text.FontWeight.BOLD, 12));
+        medida.setText(c.getText());
+        double ancho = medida.getLayoutBounds().getWidth();
+        medida.setFont(javafx.scene.text.Font.font("Segoe UI", 12.5));
+        for (T fila : tabla.getItems()) {
+            Object v = c.getCellObservableValue(fila) == null ? null : c.getCellObservableValue(fila).getValue();
+            if (v != null) {
+                medida.setText(v.toString());
+                ancho = Math.max(ancho, medida.getLayoutBounds().getWidth());
+            }
+        }
+        c.setMinWidth(Math.ceil(ancho) + 20);
     }
 
     private static double altoTabla(int filas) {

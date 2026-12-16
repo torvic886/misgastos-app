@@ -1,0 +1,163 @@
+package com.misgastos.controller;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import com.misgastos.service.PlanoService;
+import com.misgastos.service.PlanoService.EstadoPlano;
+import com.misgastos.service.PlanoService.ItemInventario;
+import com.misgastos.service.PlanoService.MaquinaPlano;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+import javafx.application.Platform;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.stage.Stage;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
+
+/**
+ * El ajuste automático del zoom del plano debe detenerse solo. Un ajuste que se disparaba a sí mismo dejó el
+ * programa colgado y abierto sin ventana (2026-12-16). Plano y máquinas inventados.
+ */
+class BiPlanoVistaTest {
+
+    private static boolean javafx;
+
+    @BeforeAll
+    static void iniciar() {
+        try {
+            Platform.startup(() -> { });
+            javafx = true;
+        } catch (IllegalStateException yaIniciado) {
+            javafx = true;
+        } catch (Throwable sinPantalla) {
+            javafx = false;
+        }
+        // Cerrar la ventana de la prueba no debe apagar JavaFX para las pruebas siguientes
+        if (javafx) {
+            Platform.setImplicitExit(false);
+        }
+    }
+
+    private static void enFx(Runnable r) throws Exception {
+        CountDownLatch listo = new CountDownLatch(1);
+        AtomicReference<Throwable> error = new AtomicReference<>();
+        Platform.runLater(() -> {
+            try {
+                r.run();
+            } catch (Throwable t) {
+                error.set(t);
+            }
+            listo.countDown();
+        });
+        assertTrue(listo.await(20, TimeUnit.SECONDS), "la pantalla no respondió");
+        if (error.get() != null) {
+            throw new AssertionError(error.get());
+        }
+    }
+
+    /** Cambios del área visible y del desplazamiento mientras nadie toca nada. */
+    private final int[] cambiosVista = new int[1];
+    private javafx.scene.control.ScrollPane observado;
+
+    private void contarCambios(javafx.scene.control.ScrollPane sp) {
+        cambiosVista[0] = 0;
+        if (observado != sp) {
+            observado = sp;
+            sp.viewportBoundsProperty().addListener((o, a, b) -> cambiosVista[0]++);
+            sp.hvalueProperty().addListener((o, a, b) -> cambiosVista[0]++);
+            sp.vvalueProperty().addListener((o, a, b) -> cambiosVista[0]++);
+        }
+    }
+
+    @Test
+    void elAjusteDelZoomSeDetieneEnVariosTamanosDeVentana() throws Exception {
+        assumeTrue(javafx, "JavaFX no disponible en este equipo");
+        PlanoService servicio = mock(PlanoService.class);
+        List<MaquinaPlano> maquinas = List.of(
+                new MaquinaPlano(1L, 9001, "Sintética", "Juego", 600, 55, 0, 44, 30, "A", LocalDate.of(2026, 12, 1)),
+                new MaquinaPlano(2L, 9002, "Sintética", "Juego", 120, 675, 0, 44, 30, "D", LocalDate.of(2026, 12, 1)));
+        when(servicio.cargar()).thenReturn(Optional.of(new EstadoPlano(1L, "Plano inicial", LocalDate.of(2026, 12, 1),
+                PlanoService.elementosIniciales(), PlanoService.zonasIniciales(), maquinas,
+                List.of(new ItemInventario(3L, 9003, "Sintética", "Juego")), 8, true, false)));
+        AtomicReference<BiPlanoController> controlador = new AtomicReference<>();
+        AtomicReference<Stage> ventana = new AtomicReference<>();
+        enFx(() -> {
+            try {
+                FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/bi-plano.fxml"));
+                loader.setControllerFactory(c -> {
+                    BiPlanoController ctl = new BiPlanoController();
+                    ReflectionTestUtils.setField(ctl, "planoService", servicio);
+                    controlador.set(ctl);
+                    return ctl;
+                });
+                Parent raiz = loader.load();
+                // Como en el programa: menú a la izquierda y la pantalla en el centro
+                javafx.scene.layout.BorderPane marco = new javafx.scene.layout.BorderPane(raiz);
+                javafx.scene.layout.Region menu = new javafx.scene.layout.Region();
+                menu.setPrefWidth(230);
+                marco.setLeft(menu);
+                javafx.scene.layout.Region barra = new javafx.scene.layout.Region();
+                barra.setPrefHeight(56);
+                marco.setTop(barra);
+                Stage st = new Stage();
+                Scene escena = new Scene(marco, 1120, 640);
+                escena.getStylesheets().add(getClass().getResource("/css/styles.css").toExternalForm());
+                st.setScene(escena);
+                st.show();
+                ventana.set(st);
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        try {
+            for (double[] tam : new double[][] { { 1120, 640 }, { 1366, 768 }, { 900, 600 }, { 1500, 950 },
+                    { 1280, 720 }, { 1024, 700 } }) {
+                enFx(() -> {
+                    ventana.get().setWidth(tam[0]);
+                    ventana.get().setHeight(tam[1]);
+                });
+                Thread.sleep(800);
+                int[] antes = new int[1];
+                enFx(() -> antes[0] = controlador.get().vecesAjustado);
+                Thread.sleep(1000);
+                int[] despues = new int[1];
+                enFx(() -> despues[0] = controlador.get().vecesAjustado);
+                assertEquals(antes[0], despues[0], "el zoom se sigue ajustando solo en " + (int) tam[0] + " x " + (int) tam[1]);
+                double[] vista = new double[8];
+                enFx(() -> {
+                    vista[0] = controlador.get().zoomActual();
+                    javafx.scene.control.ScrollPane sp = (javafx.scene.control.ScrollPane) ventana.get().getScene().lookup("#scrollPlano");
+                    vista[1] = sp.getWidth();
+                    vista[4] = sp.getViewportBounds().getWidth() + 1000 * sp.getViewportBounds().getHeight();
+                    vista[5] = sp.getHvalue() + 10 * sp.getVvalue();
+                    contarCambios(sp);
+                });
+                Thread.sleep(700);
+                enFx(() -> {
+                    vista[2] = controlador.get().zoomActual();
+                    javafx.scene.control.ScrollPane sp = (javafx.scene.control.ScrollPane) ventana.get().getScene().lookup("#scrollPlano");
+                    vista[3] = sp.getWidth();
+                    vista[6] = sp.getViewportBounds().getWidth() + 1000 * sp.getViewportBounds().getHeight();
+                    vista[7] = sp.getHvalue() + 10 * sp.getVvalue();
+                });
+                assertEquals(0, cambiosVista[0], "el área visible del plano sigue cambiando sola en " + (int) tam[0] + " x " + (int) tam[1]);
+                assertEquals(vista[0], vista[2], 1e-9, "el zoom cambia solo en " + (int) tam[0] + " x " + (int) tam[1]);
+                assertEquals(vista[1], vista[3], 0.5, "el recuadro cambia de ancho solo en " + (int) tam[0] + " x " + (int) tam[1]);
+            }
+            assertTrue(controlador.get().vecesAjustado > 0, "la vista se ajusta al abrir");
+        } finally {
+            enFx(() -> ventana.get().close());
+        }
+    }
+}

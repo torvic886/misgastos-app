@@ -107,7 +107,7 @@ public class BiPlanoController {
     private String firmaSimulacion;
     private int consultaSimulacion;
     @FXML private HBox boxFecha;
-    @FXML private HBox barraAnalisis;
+    @FXML private javafx.scene.layout.FlowPane barraAnalisis;
     @FXML private HBox boxLeyenda;
     @FXML private javafx.scene.control.ComboBox<String> cmbTipo;
     @FXML private javafx.scene.control.ComboBox<java.time.YearMonth> cmbMes;
@@ -291,6 +291,9 @@ public class BiPlanoController {
         });
         tglMaximizar.selectedProperty().addListener((o, a, b) -> maximizar(b));
         configurarAnalisis();
+        for (Node n : List.of(tglAnalisis, tglSimulacion, tglMaximizar, btnDescartar, btnGuardar)) {
+            ((Region) n).setMinWidth(Region.USE_PREF_SIZE);
+        }
         dpFecha.setPromptText("Hoy");
         dpFecha.valueProperty().addListener((o, a, b) -> verFecha(b));
         raiz.sceneProperty().addListener((o, a, b) -> {
@@ -298,10 +301,31 @@ public class BiPlanoController {
                 tglMaximizar.setSelected(false);
             }
         });
-        StackPane centrado = new StackPane(new Group(plano));
+        // El margen que centra el plano se calcula al ajustar, no se ata al área visible: atarlo hacía
+        // aparecer y desaparecer las barras de desplazamiento sin fin con la escala de Windows al 125 %.
+        centrado = new StackPane(new Group(plano));
         centrado.setAlignment(Pos.TOP_LEFT);
-        centrado.setStyle("-fx-padding: 10;");
+        centrado.setPadding(new javafx.geometry.Insets(10));
         scrollPlano.setContent(centrado);
+        // Mientras el usuario no haga zoom a mano, el plano se ajusta solo cuando cambia el tamaño de la ventana
+        // Se mira el tamaño del recuadro (no el área visible, que cambia al aparecer las barras de
+        // desplazamiento): así el ajuste no se dispara a sí mismo.
+        javafx.beans.value.ChangeListener<Number> alCambiarTamano = (o, a, b) -> {
+            if (zoomManual || ajustePendiente) {
+                return;
+            }
+            if (Math.abs(scrollPlano.getWidth() - anchoAjustado) < 20
+                    && Math.abs(scrollPlano.getHeight() - altoAjustado) < 20) {
+                return;
+            }
+            ajustePendiente = true;
+            javafx.application.Platform.runLater(() -> {
+                ajustePendiente = false;
+                ajustarAlContenido();
+            });
+        };
+        scrollPlano.widthProperty().addListener(alCambiarTamano);
+        scrollPlano.heightProperty().addListener(alCambiarTamano);
 
         lstZonas.setCellFactory(l -> new ListCell<>() {
             @Override
@@ -1342,25 +1366,93 @@ public class BiPlanoController {
 
     @FXML
     private void handleAcercar() {
+        zoomManual = true;
         cambiarZoom(zoom * 1.2);
     }
 
     @FXML
     private void handleAlejar() {
+        zoomManual = true;
         cambiarZoom(zoom / 1.2);
     }
 
     @FXML
     private void handleAjustarVista() {
-        double ancho = scrollPlano.getViewportBounds().getWidth() - 24;
-        double alto = scrollPlano.getViewportBounds().getHeight() - 24;
-        if (ancho <= 0 || alto <= 0) {
+        zoomManual = false;
+        ajustarAlContenido();
+    }
+
+    /** true cuando el usuario cambió el zoom; entonces la vista no se reajusta sola. */
+    private boolean zoomManual;
+    private boolean ajustePendiente;
+    private StackPane centrado;
+    /** Tamaño del recuadro en el último ajuste. */
+    private double anchoAjustado;
+    private double altoAjustado;
+    /** Cuántas veces se ajustó la vista (la prueba comprueba que el ajuste se detiene). */
+    int vecesAjustado;
+
+    double zoomActual() {
+        return zoom;
+    }
+
+    /** Acerca el plano para que lo dibujado (contorno, zonas y máquinas) llene la ventana, no todo el lienzo. */
+    private void ajustarAlContenido() {
+        // Tamaño del recuadro menos el lugar de las dos barras de desplazamiento, aparezcan o no
+        double vw = scrollPlano.getWidth() - 22;
+        double vh = scrollPlano.getHeight() - 22;
+        if (vw <= 40 || vh <= 40) {
             return;
         }
-        cambiarZoom(Math.min(ancho / GeometriaPlano.ANCHO, alto / GeometriaPlano.ALTO));
+        anchoAjustado = scrollPlano.getWidth();
+        altoAjustado = scrollPlano.getHeight();
+        vecesAjustado++;
+        double minX = Double.MAX_VALUE;
+        double minY = Double.MAX_VALUE;
+        double maxX = -Double.MAX_VALUE;
+        double maxY = -Double.MAX_VALUE;
+        List<List<double[]>> formas = new ArrayList<>();
+        elems.forEach(e -> formas.add(e.pts));
+        zonas.forEach(z -> formas.add(z.pts));
+        for (List<double[]> pts : formas) {
+            for (double[] p : pts) {
+                minX = Math.min(minX, p[0]);
+                minY = Math.min(minY, p[1]);
+                maxX = Math.max(maxX, p[0]);
+                maxY = Math.max(maxY, p[1]);
+            }
+        }
+        for (EMaq m : maqs) {
+            minX = Math.min(minX, m.x - m.ancho);
+            minY = Math.min(minY, m.y - m.ancho);
+            maxX = Math.max(maxX, m.x + m.ancho);
+            maxY = Math.max(maxY, m.y + m.ancho);
+        }
+        if (minX > maxX) {
+            minX = 0;
+            minY = 0;
+            maxX = GeometriaPlano.ANCHO;
+            maxY = GeometriaPlano.ALTO;
+        }
+        double margen = 30;
+        minX = Math.max(0, minX - margen);
+        minY = Math.max(0, minY - margen);
+        maxX = Math.min(GeometriaPlano.ANCHO, maxX + margen);
+        maxY = Math.min(GeometriaPlano.ALTO, maxY + margen);
+        cambiarZoom(Math.min((vw - 24) / (maxX - minX), (vh - 24) / (maxY - minY)));
+        // Centra lo dibujado con un margen fijo; si el lienzo completo no cabe, se usan las barras
+        double izquierda = Math.max(10, Math.floor((vw - (maxX - minX) * zoom) / 2 - minX * zoom));
+        double arriba = Math.max(10, Math.floor((vh - (maxY - minY) * zoom) / 2 - minY * zoom));
+        centrado.setPadding(new javafx.geometry.Insets(arriba, 10, 10, izquierda));
+        scrollPlano.layout();
+        double sobranteX = GeometriaPlano.ANCHO * zoom + izquierda + 10 - scrollPlano.getViewportBounds().getWidth();
+        double sobranteY = GeometriaPlano.ALTO * zoom + arriba + 10 - scrollPlano.getViewportBounds().getHeight();
+        scrollPlano.setHvalue(sobranteX <= 0 ? 0 : Math.max(0, Math.min(1, (izquierda + minX * zoom - 10) / sobranteX)));
+        scrollPlano.setVvalue(sobranteY <= 0 ? 0 : Math.max(0, Math.min(1, (arriba + minY * zoom - 10) / sobranteY)));
     }
 
     private void zoomEnPunto(double factor, double sceneX, double sceneY) {
+        zoomManual = true;
         Point2D enPlano = plano.sceneToLocal(sceneX, sceneY);
         cambiarZoom(zoom * factor);
         scrollPlano.layout();
@@ -1999,6 +2091,12 @@ public class BiPlanoController {
                 gris(pesos(java.math.BigDecimal.valueOf(Math.round(esc.max())))), gris, gris("sin datos"));
         if (hayEstimado) {
             boxLeyenda.getChildren().add(gris("· borde punteado y ≈ = estimado"));
+        }
+        for (Node n : boxLeyenda.getChildren()) {
+            if (n instanceof Label l) {
+                l.setWrapText(false);
+                l.setMinWidth(Region.USE_PREF_SIZE);
+            }
         }
     }
 

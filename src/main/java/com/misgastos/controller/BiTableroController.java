@@ -251,6 +251,7 @@ public class BiTableroController {
         tabla.getColumns().add(columna("Días activa", f -> String.valueOf(f.diasActivo()), true));
         tabla.getColumns().add(columna("Gasto *", f -> pesos(f.gastoEstimado()), true));
         tabla.getColumns().add(columna("Resultado *", f -> pesos(f.resultadoEstimado()), true));
+        anchoSegunTexto(tabla);
         tabla.setPrefHeight(altoTabla(t.tragamonedas().size()));
         tabla.setMinHeight(200);
 
@@ -276,6 +277,7 @@ public class BiTableroController {
         tabla.getColumns().add(columnaPuesto("Nombre", PuestoRuleta::nombre, false));
         tabla.getColumns().add(columnaPuesto("Días leídos", p -> String.valueOf(p.diasLeidos()), true));
         tabla.getColumns().add(columnaPuesto("Utilidad", p -> p.conLecturas() ? pesos(p.utilidad()) : "Sin lecturas", true));
+        anchoSegunTexto(tabla);
         tabla.setPrefHeight(altoTabla(t.puestosRuleta().size()));
         tabla.setMinHeight(120);
 
@@ -300,6 +302,7 @@ public class BiTableroController {
         tabla.getColumns().add(columna("Utilidad / día · " + t.periodo().etiqueta(),
                 f -> f.utilidadDia() == null ? "—" : pesos(f.utilidadDia()), true));
         tabla.getColumns().add(columna("Cambio", f -> cambio(f.utilidadDia(), f.utilidadDiaAnterior()), true));
+        anchoSegunTexto(tabla);
         tabla.setPrefHeight(altoTabla(t.tragamonedas().size()));
         tabla.setMinHeight(200);
 
@@ -358,11 +361,35 @@ public class BiTableroController {
 
     // ==================== AYUDAS ====================
 
+    /**
+     * Cada columna mide al menos lo que su título y su texto más largo, para que nada se corte; el espacio que
+     * sobra se reparte. Si no cabe, la tabla muestra su barra horizontal.
+     */
+    static <T> void anchoSegunTexto(TableView<T> tabla) {
+        javafx.scene.text.Text medida = new javafx.scene.text.Text();
+        medida.setFont(javafx.scene.text.Font.font("Segoe UI", javafx.scene.text.FontWeight.BOLD, 13));
+        for (TableColumn<T, ?> c : tabla.getColumns()) {
+            medida.setFont(javafx.scene.text.Font.font("Segoe UI", javafx.scene.text.FontWeight.BOLD, 12));
+            medida.setText(c.getText());
+            double ancho = medida.getLayoutBounds().getWidth();
+            medida.setFont(javafx.scene.text.Font.font("Segoe UI", 12.5));
+            for (T fila : tabla.getItems()) {
+                Object v = c.getCellObservableValue(fila) == null ? null : c.getCellObservableValue(fila).getValue();
+                if (v != null) {
+                    medida.setText(v.toString());
+                    ancho = Math.max(ancho, medida.getLayoutBounds().getWidth());
+                }
+            }
+            c.setMinWidth(Math.ceil(ancho) + 20);
+        }
+    }
+
     private static TableColumn<FilaEquipo, String> columna(String titulo, Function<FilaEquipo, String> valor,
             boolean derecha) {
         TableColumn<FilaEquipo, String> c = new TableColumn<>(titulo);
         c.setCellValueFactory(d -> new SimpleStringProperty(valor.apply(d.getValue())));
         c.setSortable(false);
+
         if (derecha) {
             c.setStyle("-fx-alignment: CENTER-RIGHT;");
         }
