@@ -25,10 +25,12 @@ public enum Ventana {
     MAQUINAS("Máquinas", "MAQUINAS", "/fxml/gestion-maquinas.fxml"),
     CONTADORES("Contadores", "MAQUINAS", "/fxml/contadores.fxml"),
     /**
-     * Inteligencia de negocios: tablero (fase 1, DEC-051) y análisis (fase 2, DEC-052). Solo el
+     * Inteligencia de negocios: tablero (fase 1, DEC-051), análisis (fase 2, DEC-052) y plano del casino
+     * (fase 3, DEC-053; el modo estructural además exige Administrador general). Solo el
      * Administrador general y quien él marque.
      */
-    BI_TABLERO("Inteligencia de negocios", "BI", "/fxml/bi-tablero.fxml", "/fxml/bi-analisis.fxml"),
+    BI_TABLERO("Inteligencia de negocios", "BI", "/fxml/bi-tablero.fxml", "/fxml/bi-analisis.fxml",
+            "/fxml/bi-plano.fxml"),
     PRESUPUESTOS("Presupuestos", "SISTEMA", "/fxml/presupuestos.fxml"),
     REGISTRO_CAMBIOS("Registro de cambios", "SISTEMA", "/fxml/registro-cambios.fxml"),
     CORREGIR_DATOS("Corregir datos", "SISTEMA", "/fxml/corregir-datos.fxml"),

@@ -1,0 +1,1499 @@
+package com.misgastos.controller;
+
+import com.misgastos.diagnostico.CodigoError;
+import com.misgastos.service.GeometriaPlano;
+import com.misgastos.service.GeometriaPlano.Vertice;
+import com.misgastos.service.PlanoService;
+import com.misgastos.service.PlanoService.ElementoPlano;
+import com.misgastos.service.PlanoService.EstadoPlano;
+import com.misgastos.service.PlanoService.ItemInventario;
+import com.misgastos.service.PlanoService.MaquinaPlano;
+import com.misgastos.service.PlanoService.ZonaPlano;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Deque;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.Callable;
+import java.util.function.Consumer;
+import javafx.collections.FXCollections;
+import javafx.concurrent.Task;
+import javafx.fxml.FXML;
+import javafx.geometry.Point2D;
+import javafx.geometry.Pos;
+import javafx.scene.Cursor;
+import javafx.scene.Group;
+import javafx.scene.Node;
+import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.ColorPicker;
+import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.ListView;
+import javafx.scene.control.MenuButton;
+import javafx.scene.control.MenuItem;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextField;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.control.ToggleGroup;
+import javafx.scene.input.ClipboardContent;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.input.TransferMode;
+import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.Circle;
+import javafx.scene.shape.Line;
+import javafx.scene.shape.Polygon;
+import javafx.scene.shape.Rectangle;
+import javafx.scene.text.Font;
+import javafx.scene.text.FontWeight;
+import javafx.scene.text.Text;
+import javafx.scene.transform.Rotate;
+import javafx.scene.transform.Scale;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+
+/**
+ * Editor del plano del casino, parte 3a (DEC-053). Plano esquemático de 1000 × 750 unidades que se escala
+ * a la ventana (independiente de la resolución). Zonas de forma libre con vértices editables, máquinas
+ * reales arrastradas desde «Sin ubicar», elementos fijos bloqueados salvo en modo estructural (solo el
+ * Administrador general), cuadrícula, zoom, deshacer y rehacer. Todo se edita en memoria; «Guardar plano»
+ * lo guarda de una vez fuera del hilo de la pantalla.
+ */
+@Slf4j
+@Component
+public class BiPlanoController {
+
+    private static final double REJILLA = 25;
+    private static final double PASO_AJUSTE = 5;
+    private static final double RADIO_VERTICE = 6;
+    private static final String SIN_ZONA = "#475569";
+    /** Elementos fijos que el Administrador general puede agregar (contorno y ruleta son únicos). */
+    private static final List<String> TIPOS_AGREGABLES = List.of(PlanoService.RESTRINGIDA, "ENTRADA", "COLUMNA",
+            "PARED", "CAJA", "OFICINA", "BANO", "COCINA", "BANO_HOMBRES", "BANO_MUJERES", "PASILLO");
+    private static final String[] COLORES_NUEVOS = { "#0EA5E9", "#EC4899", "#84CC16", "#EAB308", "#14B8A6",
+            "#A855F7", "#EF4444", "#F59E0B" };
+
+    @FXML private VBox raiz;
+    @FXML private Label lblSubtitulo;
+    @FXML private Label lblCambios;
+    @FXML private Button btnGuardar;
+    @FXML private Button btnDescartar;
+    @FXML private FlowPane barra;
+    @FXML private ToggleButton tglSeleccionar;
+    @FXML private ToggleButton tglVertices;
+    @FXML private ToggleButton tglEstructural;
+    @FXML private HBox boxEstructura;
+    @FXML private ToggleButton tglMaximizar;
+    @FXML private MenuButton mnuAgregarElemento;
+    @FXML private CheckBox chkCuadricula;
+    @FXML private CheckBox chkAjustar;
+    @FXML private Button btnDeshacer;
+    @FXML private Button btnRehacer;
+    @FXML private Label lblMensaje;
+    @FXML private HBox boxEditor;
+    @FXML private VBox boxVacio;
+    @FXML private ScrollPane scrollPlano;
+    @FXML private ListView<EZona> lstZonas;
+    @FXML private Label lblPropiedades;
+    @FXML private VBox boxPropiedades;
+    @FXML private Label lblSinUbicar;
+    @FXML private ListView<ItemInventario> lstSinUbicar;
+
+    @Autowired
+    private PlanoService planoService;
+
+    // ==================== MODELO EN EDICIÓN ====================
+
+    static final class EZona {
+        String codigo;
+        String nombre;
+        String color;
+        Integer capacidad;
+        List<double[]> pts;
+
+        EZona copia() {
+            EZona z = new EZona();
+            z.codigo = codigo;
+            z.nombre = nombre;
+            z.color = color;
+            z.capacidad = capacidad;
+            z.pts = copiar(pts);
+            return z;
+        }
+    }
+
+    static final class EElem {
+        String tipo;
+        String etiqueta;
+        List<double[]> pts;
+
+        EElem copia() {
+            EElem e = new EElem();
+            e.tipo = tipo;
+            e.etiqueta = etiqueta;
+            e.pts = copiar(pts);
+            return e;
+        }
+    }
+
+    static final class EMaq {
+        Long id;
+        long codigo;
+        String nombre;
+        String juego;
+        double x;
+        double y;
+        double rot;
+        double ancho;
+        double alto;
+
+        EMaq copia() {
+            EMaq m = new EMaq();
+            m.id = id;
+            m.codigo = codigo;
+            m.nombre = nombre;
+            m.juego = juego;
+            m.x = x;
+            m.y = y;
+            m.rot = rot;
+            m.ancho = ancho;
+            m.alto = alto;
+            return m;
+        }
+    }
+
+    private record Foto(List<EZona> zonas, List<EElem> elems, List<EMaq> maqs, List<ItemInventario> sinUbicar) {
+    }
+
+    private EstadoPlano base;
+    private List<EZona> zonas = new ArrayList<>();
+    private List<EElem> elems = new ArrayList<>();
+    private List<EMaq> maqs = new ArrayList<>();
+    private List<ItemInventario> sinUbicar = new ArrayList<>();
+    private final Deque<Foto> pilaDeshacer = new ArrayDeque<>();
+    private final Deque<Foto> pilaRehacer = new ArrayDeque<>();
+    private boolean hayCambios;
+    private Object seleccion;
+
+    private final Pane plano = new Pane();
+    private final Scale escala = new Scale(1, 1, 0, 0);
+    private double zoom = 1;
+    private boolean actualizandoLista;
+
+    // Arrastre en curso
+    private Point2D inicioArrastre;
+    private Foto fotoAntesDeArrastrar;
+    private boolean movido;
+
+    // ==================== INICIO ====================
+
+    @FXML
+    public void initialize() {
+        ToggleGroup modos = new ToggleGroup();
+        tglSeleccionar.setToggleGroup(modos);
+        tglVertices.setToggleGroup(modos);
+        modos.selectedToggleProperty().addListener((o, a, b) -> {
+            if (b == null) {
+                a.setSelected(true);
+            }
+            dibujar();
+        });
+        boxEstructura.visibleProperty().bind(tglEstructural.selectedProperty());
+        boxEstructura.managedProperty().bind(tglEstructural.selectedProperty());
+        for (String tipo : TIPOS_AGREGABLES) {
+            MenuItem item = new MenuItem(PlanoService.TIPOS.get(tipo));
+            item.setOnAction(e -> agregarElemento(tipo));
+            mnuAgregarElemento.getItems().add(item);
+        }
+        tglEstructural.selectedProperty().addListener((o, a, b) -> {
+            if (!b && seleccion instanceof EElem) {
+                seleccion = null;
+            }
+            mensaje(b ? "Modo estructural: puede agregar, mover, cambiar o eliminar paredes, baños, caja, columnas, "
+                    + "entradas y áreas «NO TOCAR»; el tamaño de la ruleta se cambia en sus Propiedades."
+                    : null, false);
+            dibujar();
+        });
+        chkCuadricula.selectedProperty().addListener((o, a, b) -> dibujar());
+
+        plano.setPrefSize(GeometriaPlano.ANCHO, GeometriaPlano.ALTO);
+        plano.setMinSize(GeometriaPlano.ANCHO, GeometriaPlano.ALTO);
+        plano.setMaxSize(GeometriaPlano.ANCHO, GeometriaPlano.ALTO);
+        plano.getTransforms().add(escala);
+        plano.setOnMousePressed(e -> {
+            if (e.getTarget() == plano || e.getTarget() instanceof Line) {
+                seleccionar(null);
+            }
+        });
+        plano.setOnDragOver(e -> {
+            if (e.getDragboard().hasString()) {
+                e.acceptTransferModes(TransferMode.MOVE);
+            }
+            e.consume();
+        });
+        plano.setOnDragDropped(e -> {
+            boolean hecho = false;
+            if (e.getDragboard().hasString()) {
+                Point2D p = plano.sceneToLocal(e.getSceneX(), e.getSceneY());
+                hecho = ubicar(Long.parseLong(e.getDragboard().getString()), p.getX(), p.getY());
+            }
+            e.setDropCompleted(hecho);
+            e.consume();
+        });
+        // Rueda del mouse = zoom, manteniendo fijo el punto bajo el cursor
+        scrollPlano.addEventFilter(javafx.scene.input.ScrollEvent.SCROLL, e -> {
+            if (e.getDeltaY() == 0 || boxEditor == null || !boxEditor.isVisible()) {
+                return;
+            }
+            zoomEnPunto(e.getDeltaY() > 0 ? 1.15 : 1 / 1.15, e.getSceneX(), e.getSceneY());
+            e.consume();
+        });
+        tglMaximizar.selectedProperty().addListener((o, a, b) -> maximizar(b));
+        raiz.sceneProperty().addListener((o, a, b) -> {
+            if (b == null && tglMaximizar.isSelected()) {
+                tglMaximizar.setSelected(false);
+            }
+        });
+        StackPane centrado = new StackPane(new Group(plano));
+        centrado.setAlignment(Pos.TOP_LEFT);
+        centrado.setStyle("-fx-padding: 10;");
+        scrollPlano.setContent(centrado);
+
+        lstZonas.setCellFactory(l -> new ListCell<>() {
+            @Override
+            protected void updateItem(EZona z, boolean vacio) {
+                super.updateItem(z, vacio);
+                if (vacio || z == null) {
+                    setText(null);
+                    setGraphic(null);
+                    return;
+                }
+                Rectangle muestra = new Rectangle(14, 14, Color.web(z.color));
+                muestra.setArcWidth(4);
+                muestra.setArcHeight(4);
+                int n = maquinasEn(z);
+                Label texto = new Label(z.nombre + "  ·  " + n + (z.capacidad == null ? "" : " / " + z.capacidad)
+                        + " máquinas");
+                if (z.capacidad != null && n > z.capacidad) {
+                    texto.setStyle("-fx-text-fill: #B91C1C;");
+                }
+                HBox fila = new HBox(8, muestra, texto);
+                fila.setAlignment(Pos.CENTER_LEFT);
+                setText(null);
+                setGraphic(fila);
+            }
+        });
+        lstZonas.getSelectionModel().selectedItemProperty().addListener((o, a, z) -> {
+            if (!actualizandoLista && z != null && seleccion != z) {
+                seleccionar(z);
+            }
+        });
+        lstSinUbicar.setCellFactory(l -> {
+            ListCell<ItemInventario> celda = new ListCell<>() {
+                @Override
+                protected void updateItem(ItemInventario i, boolean vacio) {
+                    super.updateItem(i, vacio);
+                    setText(vacio || i == null ? null
+                            : i.codigo() + (i.nombre().isEmpty() ? "" : " · " + i.nombre())
+                                    + (i.juego().isEmpty() ? "" : " · " + i.juego()));
+                }
+            };
+            celda.setOnDragDetected(e -> {
+                if (celda.getItem() == null) {
+                    return;
+                }
+                var db = celda.startDragAndDrop(TransferMode.MOVE);
+                ClipboardContent c = new ClipboardContent();
+                c.putString(String.valueOf(celda.getItem().maquinaId()));
+                db.setContent(c);
+                e.consume();
+            });
+            return celda;
+        });
+
+        raiz.setOnKeyPressed(e -> {
+            if (e.getTarget() instanceof TextField) {
+                return;
+            }
+            if (e.isShortcutDown() && e.getCode() == KeyCode.Z) {
+                handleDeshacer();
+            } else if (e.isShortcutDown() && e.getCode() == KeyCode.Y) {
+                handleRehacer();
+            } else if (e.getCode() == KeyCode.DELETE && seleccion instanceof EMaq) {
+                handleQuitar();
+            } else if (e.getCode() == KeyCode.R && seleccion instanceof EMaq) {
+                rotar(e.isShiftDown() ? -15 : 15);
+            }
+        });
+
+        mostrar(false, false);
+        enSegundoPlano(() -> planoService.cargar().orElse(null), estado -> {
+            if (estado == null) {
+                mostrar(false, true);
+            } else {
+                cargarEstado(estado);
+            }
+        }, "No se pudo abrir el plano");
+    }
+
+    private void mostrar(boolean editor, boolean vacio) {
+        boxEditor.setVisible(editor);
+        boxEditor.setManaged(editor);
+        barra.setDisable(!editor);
+        btnGuardar.setDisable(!editor);
+        btnDescartar.setDisable(!editor);
+        boxVacio.setVisible(vacio);
+        boxVacio.setManaged(vacio);
+    }
+
+    private void cargarEstado(EstadoPlano e) {
+        base = e;
+        zonas = new ArrayList<>();
+        for (ZonaPlano z : e.zonas()) {
+            EZona ez = new EZona();
+            ez.codigo = z.codigo();
+            ez.nombre = z.nombre();
+            ez.color = z.color();
+            ez.capacidad = z.capacidad();
+            ez.pts = aPuntos(z.vertices());
+            zonas.add(ez);
+        }
+        elems = new ArrayList<>();
+        for (ElementoPlano el : e.elementos()) {
+            EElem ee = new EElem();
+            ee.tipo = el.tipo();
+            ee.etiqueta = el.etiqueta();
+            ee.pts = aPuntos(el.vertices());
+            elems.add(ee);
+        }
+        maqs = new ArrayList<>();
+        for (MaquinaPlano m : e.maquinas()) {
+            EMaq em = new EMaq();
+            em.id = m.maquinaId();
+            em.codigo = m.codigo();
+            em.nombre = m.nombre();
+            em.juego = m.juego();
+            em.x = m.x();
+            em.y = m.y();
+            em.rot = m.rotacion();
+            em.ancho = m.ancho();
+            em.alto = m.alto();
+            maqs.add(em);
+        }
+        sinUbicar = new ArrayList<>(e.sinUbicar());
+        pilaDeshacer.clear();
+        pilaRehacer.clear();
+        hayCambios = false;
+        seleccion = null;
+        tglEstructural.setVisible(e.puedeEditarEstructura());
+        tglEstructural.setManaged(e.puedeEditarEstructura());
+        tglEstructural.setSelected(false);
+        lblSubtitulo.setText(e.nombre() + " · vigente desde " + Periodo.fecha(e.vigenteDesde()) + " · ruleta con "
+                + e.puestosRuleta() + " puestos (fija)");
+        mostrar(true, false);
+        refrescar();
+        javafx.application.Platform.runLater(this::handleAjustarVista);
+    }
+
+    /** Fechas «16/12/2026» en el subtítulo. */
+    private static final class Periodo {
+        static String fecha(java.time.LocalDate f) {
+            return f == null ? "" : String.format("%02d/%02d/%d", f.getDayOfMonth(), f.getMonthValue(), f.getYear());
+        }
+    }
+
+    // ==================== DIBUJO ====================
+
+    private void refrescar() {
+        dibujar();
+        actualizandoLista = true;
+        lstZonas.setItems(FXCollections.observableArrayList(zonas));
+        if (seleccion instanceof EZona z) {
+            lstZonas.getSelectionModel().select(z);
+        } else {
+            lstZonas.getSelectionModel().clearSelection();
+        }
+        lstZonas.refresh();
+        actualizandoLista = false;
+        sinUbicar.sort(Comparator.comparingLong(ItemInventario::codigo));
+        lstSinUbicar.setItems(FXCollections.observableArrayList(sinUbicar));
+        lblSinUbicar.setText("Sin ubicar (" + sinUbicar.size() + ")");
+        btnDeshacer.setDisable(pilaDeshacer.isEmpty());
+        btnRehacer.setDisable(pilaRehacer.isEmpty());
+        lblCambios.setText(hayCambios ? "Cambios sin guardar" : "");
+        propiedades();
+    }
+
+    private void dibujar() {
+        List<Node> nodos = new ArrayList<>();
+        Rectangle fondo = new Rectangle(GeometriaPlano.ANCHO, GeometriaPlano.ALTO, Color.WHITE);
+        fondo.setMouseTransparent(true);
+        nodos.add(fondo);
+        if (chkCuadricula.isSelected()) {
+            for (double x = REJILLA; x < GeometriaPlano.ANCHO; x += REJILLA) {
+                nodos.add(linea(x, 0, x, GeometriaPlano.ALTO));
+            }
+            for (double y = REJILLA; y < GeometriaPlano.ALTO; y += REJILLA) {
+                nodos.add(linea(0, y, GeometriaPlano.ANCHO, y));
+            }
+        }
+        for (EElem e : elems) {
+            nodos.add(nodoElemento(e));
+        }
+        for (EZona z : zonas) {
+            nodos.add(nodoZona(z));
+        }
+        for (EMaq m : maqs) {
+            nodos.add(nodoMaquina(m));
+        }
+        // Los nombres de las zonas van encima de las máquinas para que siempre se lean
+        for (EZona z : zonas) {
+            nodos.add(etiquetaZona(z));
+        }
+        boolean vertices = tglVertices.isSelected();
+        if (vertices && seleccion instanceof EZona z) {
+            nodos.addAll(manijas(z.pts, Color.web(z.color)));
+        } else if (vertices && seleccion instanceof EElem e && tglEstructural.isSelected()) {
+            nodos.addAll(manijas(e.pts, Color.web("#374151")));
+        }
+        plano.getChildren().setAll(nodos);
+    }
+
+    private static Line linea(double x1, double y1, double x2, double y2) {
+        Line l = new Line(x1, y1, x2, y2);
+        l.setStroke(Color.web("#EEF0F3"));
+        l.setMouseTransparent(true);
+        return l;
+    }
+
+    private Node nodoElemento(EElem e) {
+        Polygon p = poligono(e.pts);
+        boolean contorno = "CONTORNO".equals(e.tipo);
+        boolean estructural = tglEstructural.isSelected();
+        boolean restringida = PlanoService.RESTRINGIDA.equals(e.tipo);
+        p.setFill(contorno ? null : "RULETA".equals(e.tipo) ? Color.WHITE
+                : "ENTRADA".equals(e.tipo) ? Color.web("#FEF3C7")
+                : restringida ? Color.web("#FEE2E2", 0.85) : Color.web("#E5E7EB"));
+        p.setStroke(Color.web(restringida ? "#DC2626" : "#374151"));
+        p.setStrokeWidth(contorno ? 4 : 2.5);
+        if (restringida) {
+            p.getStrokeDashArray().setAll(10.0, 6.0);
+        }
+        if (seleccion == e) {
+            p.setStroke(Color.web("#F59E0B"));
+        }
+        Group g = new Group(p);
+        if ("RULETA".equals(e.tipo)) {
+            g.getChildren().addAll(ruedaRuleta(e.pts));
+        }
+        if ("RULETA".equals(e.tipo) && e.etiqueta != null && !e.etiqueta.isBlank()) {
+            Vertice centro = GeometriaPlano.centro(aVertices(e.pts));
+            double radio = Math.hypot(e.pts.get(0)[0] - centro.x(), e.pts.get(0)[1] - centro.y());
+            Text t = textoCentrado(e.etiqueta + (base == null ? "" : " · " + base.puestosRuleta() + " puestos"),
+                    new Vertice(centro.x(), centro.y() + radio + 14), 13, FontWeight.BOLD, "#374151");
+            t.setMouseTransparent(true);
+            g.getChildren().add(t);
+        } else if (e.etiqueta != null && !e.etiqueta.isBlank()) {
+            String texto = e.etiqueta;
+            Text t = textoCentrado(texto, GeometriaPlano.centro(aVertices(e.pts)), 14,
+                    restringida ? FontWeight.BOLD : FontWeight.NORMAL, restringida ? "#DC2626" : "#374151");
+            if ("PASILLO".equals(e.tipo)) {
+                t.setRotate(-90);
+            }
+            g.getChildren().add(t);
+        }
+        if (contorno) {
+            // El contorno no tapa los clics del interior: solo su borde se puede tomar
+            p.setPickOnBounds(false);
+            g.setPickOnBounds(false);
+            p.setMouseTransparent(!estructural);
+        }
+        g.setCursor(estructural ? Cursor.MOVE : Cursor.DEFAULT);
+        g.setOnMousePressed(ev -> {
+            if (!estructural) {
+                if (!contorno) {
+                    mensaje("Elemento fijo: para moverlo, el Administrador general usa el modo estructural.", false);
+                }
+                return;
+            }
+            seleccionar(e);
+            empezarArrastre(ev);
+            ev.consume();
+        });
+        g.setOnMouseDragged(ev -> {
+            if (estructural && seleccion == e && !tglVertices.isSelected()) {
+                arrastrarNodo(g, ev);
+            }
+        });
+        g.setOnMouseReleased(ev -> {
+            if (estructural && seleccion == e && !tglVertices.isSelected()) {
+                soltarForma(g, e.pts, "el elemento");
+            }
+        });
+        return g;
+    }
+
+    private Node nodoZona(EZona z) {
+        Polygon p = poligono(z.pts);
+        Color c = Color.web(z.color);
+        p.setFill(c.deriveColor(0, 1, 1, 0.14));
+        p.setStroke(c);
+        p.setStrokeWidth(seleccion == z ? 3.5 : 2);
+        if (seleccion == z) {
+            p.getStrokeDashArray().setAll(10.0, 6.0);
+        }
+        Group g = new Group(p);
+        g.setCursor(Cursor.HAND);
+        g.setOnMousePressed(ev -> {
+            if (ev.getButton() != MouseButton.PRIMARY) {
+                return;
+            }
+            seleccionar(z);
+            empezarArrastre(ev);
+            ev.consume();
+        });
+        g.setOnMouseClicked(ev -> {
+            if (ev.getClickCount() == 2 && tglVertices.isSelected() && seleccion == z) {
+                Point2D q = plano.sceneToLocal(ev.getSceneX(), ev.getSceneY());
+                agregarVertice(z.pts, q, "la zona " + z.codigo);
+                ev.consume();
+            }
+        });
+        g.setOnMouseDragged(ev -> {
+            if (seleccion == z && !tglVertices.isSelected()) {
+                arrastrarNodo(g, ev);
+            }
+        });
+        g.setOnMouseReleased(ev -> {
+            if (seleccion == z && !tglVertices.isSelected()) {
+                soltarForma(g, z.pts, "la zona " + z.codigo);
+            }
+        });
+        return g;
+    }
+
+    /** Rueda de ruleta dentro del círculo: aro oscuro, casillas rojas y negras y centro. Solo dibujo. */
+    private static List<Node> ruedaRuleta(List<double[]> pts) {
+        Vertice c = GeometriaPlano.centro(aVertices(pts));
+        double r = Math.hypot(pts.get(0)[0] - c.x(), pts.get(0)[1] - c.y());
+        List<Node> partes = new ArrayList<>();
+        Circle aro = new Circle(c.x(), c.y(), r * 0.92, Color.web("#1F2937"));
+        partes.add(aro);
+        int casillas = 18;
+        for (int i = 0; i < casillas; i++) {
+            javafx.scene.shape.Arc a = new javafx.scene.shape.Arc(c.x(), c.y(), r * 0.8, r * 0.8,
+                    i * 360.0 / casillas, 360.0 / casillas);
+            a.setType(javafx.scene.shape.ArcType.ROUND);
+            a.setFill(Color.web(i % 2 == 0 ? "#DC2626" : "#111827"));
+            a.setStroke(Color.web("#E5E7EB"));
+            a.setStrokeWidth(0.6);
+            partes.add(a);
+        }
+        partes.add(new Circle(c.x(), c.y(), r * 0.5, Color.web("#F3F4F6")));
+        partes.add(new Circle(c.x(), c.y(), r * 0.3, Color.web("#6366F1")));
+        partes.add(new Circle(c.x(), c.y(), r * 0.1, Color.web("#E0E7FF")));
+        partes.forEach(n -> n.setMouseTransparent(true));
+        return partes;
+    }
+
+    /** Nombre y ocupación de la zona en una placa blanca junto a su primer punto, sin tapar los clics. */
+    private Node etiquetaZona(EZona z) {
+        int n = maquinasEn(z);
+        boolean excedida = z.capacidad != null && n > z.capacidad;
+        String texto = z.nombre + " · " + n + (z.capacidad == null ? "" : "/" + z.capacidad);
+        Text t = new Text(texto);
+        t.setFont(Font.font("Segoe UI", FontWeight.BOLD, 12));
+        t.setFill(Color.web(excedida ? "#B91C1C" : z.color));
+        double w = t.getLayoutBounds().getWidth();
+        double h = t.getLayoutBounds().getHeight();
+        // Junto al primer punto de la zona, metida dentro del plano
+        double x = z.pts.get(0)[0];
+        double y = z.pts.get(0)[1];
+        x = Math.max(2, Math.min(GeometriaPlano.ANCHO - w - 10, x + 4));
+        y = Math.max(2, Math.min(GeometriaPlano.ALTO - h - 6, y - h - 4 < 2 ? y + 4 : y - h - 4));
+        Rectangle fondo = new Rectangle(x, y, w + 10, h + 4);
+        fondo.setFill(Color.web("#FFFFFF", 0.9));
+        fondo.setArcWidth(8);
+        fondo.setArcHeight(8);
+        fondo.setStroke(Color.web(z.color));
+        fondo.setStrokeWidth(1);
+        t.setX(x + 5);
+        t.setY(y + h - 1);
+        Group g = new Group(fondo, t);
+        g.setMouseTransparent(true);
+        return g;
+    }
+
+    private Node nodoMaquina(EMaq m) {
+        Rectangle r = new Rectangle(m.x - m.ancho / 2, m.y - m.alto / 2, m.ancho, m.alto);
+        r.setArcWidth(8);
+        r.setArcHeight(8);
+        EZona z = zonaDe(m);
+        r.setFill(Color.web(z == null ? SIN_ZONA : z.color));
+        if (seleccion == m) {
+            r.setStroke(Color.web("#F59E0B"));
+            r.setStrokeWidth(3);
+        }
+        Text t = textoCentrado(String.valueOf(m.codigo), new Vertice(m.x, m.y), 11, FontWeight.BOLD, "#FFFFFF");
+        t.setMouseTransparent(true);
+        Group g = new Group(r, t);
+        g.getTransforms().add(new Rotate(m.rot, m.x, m.y));
+        g.setCursor(Cursor.MOVE);
+        javafx.scene.control.Tooltip.install(g, new javafx.scene.control.Tooltip(m.codigo
+                + (m.nombre.isEmpty() ? "" : " · " + m.nombre) + (m.juego.isEmpty() ? "" : " · " + m.juego)
+                + "\n" + (z == null ? "Sin zona" : z.nombre)));
+        g.setOnMousePressed(ev -> {
+            seleccionar(m);
+            empezarArrastre(ev);
+            ev.consume();
+        });
+        g.setOnMouseDragged(ev -> arrastrarNodo(g, ev));
+        g.setOnMouseReleased(ev -> {
+            if (!movido) {
+                terminarArrastre();
+                return;
+            }
+            double nx = ajustar(m.x + g.getTranslateX());
+            double ny = ajustar(m.y + g.getTranslateY());
+            if (nx < 0 || ny < 0 || nx > GeometriaPlano.ANCHO || ny > GeometriaPlano.ALTO) {
+                mensaje("La máquina no puede quedar fuera del plano.", true);
+            } else if (enRestringida(nx, ny)) {
+                mensaje("Ahí es un área restringida: no se ponen máquinas. Vuelve a su lugar.", true);
+            } else {
+                registrar(fotoAntesDeArrastrar);
+                m.x = nx;
+                m.y = ny;
+            }
+            terminarArrastre();
+            refrescar();
+        });
+        return g;
+    }
+
+    private List<Node> manijas(List<double[]> pts, Color color) {
+        List<Node> lista = new ArrayList<>();
+        for (int i = 0; i < pts.size(); i++) {
+            int indice = i;
+            double[] pt = pts.get(i);
+            Circle c = new Circle(pt[0], pt[1], RADIO_VERTICE, Color.WHITE);
+            c.setStroke(color);
+            c.setStrokeWidth(2.5);
+            c.setCursor(Cursor.CROSSHAIR);
+            javafx.scene.control.Tooltip.install(c, new javafx.scene.control.Tooltip(
+                    "Arrastre para mover el punto · clic derecho para quitarlo"));
+            c.setOnMousePressed(ev -> {
+                if (ev.getButton() == MouseButton.SECONDARY) {
+                    quitarVertice(pts, indice);
+                } else {
+                    empezarArrastre(ev);
+                }
+                ev.consume();
+            });
+            c.setOnMouseDragged(ev -> {
+                if (ev.getButton() != MouseButton.PRIMARY) {
+                    return;
+                }
+                Point2D q = plano.sceneToLocal(ev.getSceneX(), ev.getSceneY());
+                c.setCenterX(q.getX());
+                c.setCenterY(q.getY());
+                movido = true;
+                ev.consume();
+            });
+            c.setOnMouseReleased(ev -> {
+                if (!movido) {
+                    terminarArrastre();
+                    return;
+                }
+                List<double[]> prueba = copiar(pts);
+                prueba.set(indice, new double[] { ajustar(c.getCenterX()), ajustar(c.getCenterY()) });
+                String problema = GeometriaPlano.problema(aVertices(prueba));
+                if (problema != null) {
+                    mensaje(problema + ": el punto vuelve a su lugar.", true);
+                } else {
+                    registrar(fotoAntesDeArrastrar);
+                    pts.set(indice, prueba.get(indice));
+                    mensaje(null, false);
+                }
+                terminarArrastre();
+                refrescar();
+                ev.consume();
+            });
+            lista.add(c);
+        }
+        return lista;
+    }
+
+    // ==================== ARRASTRE ====================
+
+    private void empezarArrastre(MouseEvent ev) {
+        inicioArrastre = plano.sceneToLocal(ev.getSceneX(), ev.getSceneY());
+        fotoAntesDeArrastrar = foto();
+        movido = false;
+        raiz.requestFocus();
+    }
+
+    private void arrastrarNodo(Node n, MouseEvent ev) {
+        if (inicioArrastre == null) {
+            return;
+        }
+        Point2D q = plano.sceneToLocal(ev.getSceneX(), ev.getSceneY());
+        n.setTranslateX(q.getX() - inicioArrastre.getX());
+        n.setTranslateY(q.getY() - inicioArrastre.getY());
+        movido = true;
+        ev.consume();
+    }
+
+    /** Al soltar una zona o un elemento: mueve todos sus puntos si la forma sigue dentro del plano. */
+    private void soltarForma(Node n, List<double[]> pts, String que) {
+        if (!movido) {
+            terminarArrastre();
+            return;
+        }
+        double dx = ajustar(n.getTranslateX());
+        double dy = ajustar(n.getTranslateY());
+        List<double[]> prueba = new ArrayList<>();
+        for (double[] p : pts) {
+            prueba.add(new double[] { p[0] + dx, p[1] + dy });
+        }
+        String problema = GeometriaPlano.problema(aVertices(prueba));
+        if (problema != null) {
+            mensaje(problema + " (" + que + "): vuelve a su lugar.", true);
+        } else {
+            registrar(fotoAntesDeArrastrar);
+            pts.clear();
+            pts.addAll(prueba);
+        }
+        terminarArrastre();
+        refrescar();
+    }
+
+    private void terminarArrastre() {
+        inicioArrastre = null;
+        fotoAntesDeArrastrar = null;
+        movido = false;
+    }
+
+    private double ajustar(double v) {
+        return chkAjustar.isSelected() ? Math.round(v / PASO_AJUSTE) * PASO_AJUSTE : Math.round(v * 10) / 10.0;
+    }
+
+    private void agregarVertice(List<double[]> pts, Point2D q, String que) {
+        int mejor = 0;
+        double menor = Double.MAX_VALUE;
+        for (int i = 0; i < pts.size(); i++) {
+            double[] a = pts.get(i);
+            double[] b = pts.get((i + 1) % pts.size());
+            double d = distanciaASegmento(q.getX(), q.getY(), a, b);
+            if (d < menor) {
+                menor = d;
+                mejor = i;
+            }
+        }
+        List<double[]> prueba = copiar(pts);
+        prueba.add(mejor + 1, new double[] { ajustar(q.getX()), ajustar(q.getY()) });
+        String problema = GeometriaPlano.problema(aVertices(prueba));
+        if (problema != null) {
+            mensaje(problema + " (" + que + ").", true);
+            return;
+        }
+        registrar(foto());
+        pts.clear();
+        pts.addAll(prueba);
+        refrescar();
+    }
+
+    private void quitarVertice(List<double[]> pts, int indice) {
+        if (pts.size() <= 3) {
+            mensaje("Una forma necesita al menos 3 puntos.", true);
+            return;
+        }
+        List<double[]> prueba = copiar(pts);
+        prueba.remove(indice);
+        String problema = GeometriaPlano.problema(aVertices(prueba));
+        if (problema != null) {
+            mensaje(problema + ": no se quitó el punto.", true);
+            return;
+        }
+        registrar(foto());
+        pts.remove(indice);
+        refrescar();
+    }
+
+    static double distanciaASegmento(double x, double y, double[] a, double[] b) {
+        double dx = b[0] - a[0];
+        double dy = b[1] - a[1];
+        double largo = dx * dx + dy * dy;
+        double t = largo == 0 ? 0 : Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / largo));
+        double px = a[0] + t * dx;
+        double py = a[1] + t * dy;
+        return Math.hypot(x - px, y - py);
+    }
+
+    // ==================== SELECCIÓN Y PROPIEDADES ====================
+
+    private void seleccionar(Object o) {
+        seleccion = o;
+        refrescar();
+    }
+
+    private void propiedades() {
+        boxPropiedades.getChildren().clear();
+        GridPane g = new GridPane();
+        g.setHgap(8);
+        g.setVgap(6);
+        if (seleccion instanceof EZona z) {
+            lblPropiedades.setText("Propiedades de " + z.nombre);
+            TextField nombre = new TextField(z.nombre);
+            ColorPicker color = new ColorPicker(Color.web(z.color));
+            TextField capacidad = new TextField(z.capacidad == null ? "" : String.valueOf(z.capacidad));
+            capacidad.setPromptText("Sin límite");
+            g.addRow(0, etiqueta("Código"), new Label(z.codigo));
+            g.addRow(1, etiqueta("Nombre"), nombre);
+            g.addRow(2, etiqueta("Color"), color);
+            g.addRow(3, etiqueta("Capacidad"), capacidad);
+            g.addRow(4, etiqueta("Máquinas"), new Label(String.valueOf(maquinasEn(z))));
+            Button aplicar = new Button("Aplicar");
+            aplicar.getStyleClass().addAll("toolbar-button", "toolbar-neutral");
+            aplicar.setOnAction(e -> {
+                Integer cap;
+                try {
+                    cap = capacidad.getText().isBlank() ? null : Integer.parseInt(capacidad.getText().trim());
+                } catch (NumberFormatException ex) {
+                    mensaje("La capacidad debe ser un número entero.", true);
+                    return;
+                }
+                if (nombre.getText().isBlank() || (cap != null && cap < 0)) {
+                    mensaje("La zona necesita nombre y una capacidad de 0 o más.", true);
+                    return;
+                }
+                registrar(foto());
+                z.nombre = nombre.getText().trim();
+                z.color = aHex(color.getValue());
+                z.capacidad = cap;
+                refrescar();
+            });
+            boxPropiedades.getChildren().addAll(g, aplicar);
+        } else if (seleccion instanceof EMaq m) {
+            lblPropiedades.setText("Máquina " + m.codigo);
+            EZona z = zonaDe(m);
+            TextField ancho = new TextField(numero(m.ancho));
+            TextField alto = new TextField(numero(m.alto));
+            TextField rot = new TextField(numero(m.rot));
+            g.addRow(0, etiqueta("Nombre"), new Label(m.nombre));
+            g.addRow(1, etiqueta("Juego"), new Label(m.juego));
+            g.addRow(2, etiqueta("Zona"), new Label(z == null ? "Sin zona" : z.nombre));
+            g.addRow(3, etiqueta("Ancho"), ancho);
+            g.addRow(4, etiqueta("Alto"), alto);
+            g.addRow(5, etiqueta("Rotación (°)"), rot);
+            Button aplicar = new Button("Aplicar");
+            aplicar.getStyleClass().addAll("toolbar-button", "toolbar-neutral");
+            aplicar.setOnAction(e -> {
+                try {
+                    double a = Double.parseDouble(ancho.getText().trim().replace(',', '.'));
+                    double h = Double.parseDouble(alto.getText().trim().replace(',', '.'));
+                    double r = Double.parseDouble(rot.getText().trim().replace(',', '.'));
+                    if (a < 10 || a > 200 || h < 10 || h > 200) {
+                        mensaje("Ancho y alto deben estar entre 10 y 200.", true);
+                        return;
+                    }
+                    registrar(foto());
+                    m.ancho = a;
+                    m.alto = h;
+                    m.rot = ((r % 360) + 360) % 360;
+                    refrescar();
+                } catch (NumberFormatException ex) {
+                    mensaje("Escriba números en ancho, alto y rotación.", true);
+                }
+            });
+            boxPropiedades.getChildren().addAll(g, aplicar);
+        } else if (seleccion instanceof EElem el) {
+            lblPropiedades.setText(PlanoService.TIPOS.getOrDefault(el.tipo, el.tipo));
+            TextField etiqueta = new TextField(el.etiqueta == null ? "" : el.etiqueta);
+            g.addRow(0, etiqueta("Texto"), etiqueta);
+            boolean ruleta = "RULETA".equals(el.tipo);
+            Vertice centro = GeometriaPlano.centro(aVertices(el.pts));
+            TextField radio = new TextField(numero(Math.round(Math.hypot(el.pts.get(0)[0] - centro.x(),
+                    el.pts.get(0)[1] - centro.y()))));
+            if (ruleta) {
+                g.addRow(1, etiqueta("Radio"), radio);
+            }
+            Button aplicar = new Button("Aplicar");
+            aplicar.getStyleClass().addAll("toolbar-button", "toolbar-neutral");
+            aplicar.setOnAction(e -> {
+                List<double[]> forma = el.pts;
+                if (ruleta) {
+                    double r;
+                    try {
+                        r = Double.parseDouble(radio.getText().trim().replace(',', '.'));
+                    } catch (NumberFormatException ex) {
+                        mensaje("El radio debe ser un número.", true);
+                        return;
+                    }
+                    forma = aPuntos(GeometriaPlano.circulo(centro.x(), centro.y(), r, LADOS_RULETA));
+                    String problema = r < 20 ? "El radio debe ser de 20 o más" : GeometriaPlano.problema(aVertices(forma));
+                    if (problema != null) {
+                        mensaje(problema + " (ruleta).", true);
+                        return;
+                    }
+                }
+                registrar(foto());
+                el.etiqueta = etiqueta.getText().trim();
+                el.pts = forma;
+                refrescar();
+            });
+            boxPropiedades.getChildren().addAll(g, aplicar);
+        } else {
+            lblPropiedades.setText("Propiedades");
+            Label ayuda = new Label("Elija una zona o una máquina en el plano. Con «Editar vértices», arrastre los "
+                    + "puntos de la zona elegida, doble clic sobre su borde para agregar uno y clic derecho sobre "
+                    + "un punto para quitarlo. Teclas: R rota, Supr quita del plano, Ctrl+Z deshace.");
+            ayuda.setWrapText(true);
+            ayuda.setStyle("-fx-text-fill: #64748B; -fx-font-size: 11.5px;");
+            boxPropiedades.getChildren().add(ayuda);
+        }
+    }
+
+    private static Label etiqueta(String texto) {
+        Label l = new Label(texto);
+        l.setStyle("-fx-text-fill: #64748B;");
+        l.setMinWidth(Region.USE_PREF_SIZE);
+        return l;
+    }
+
+    // ==================== ACCIONES ====================
+
+    @FXML
+    private void handleAgregarZona() {
+        registrar(foto());
+        EZona z = new EZona();
+        z.codigo = siguienteCodigo();
+        z.nombre = "Zona " + z.codigo;
+        z.color = COLORES_NUEVOS[zonas.size() % COLORES_NUEVOS.length];
+        z.capacidad = null;
+        z.pts = aPuntos(GeometriaPlano.rectangulo(440, 330, 120, 80));
+        zonas.add(z);
+        seleccion = z;
+        mensaje("Zona " + z.codigo + " agregada en el centro: muévala y use «Editar vértices» para darle forma.", false);
+        refrescar();
+    }
+
+    @FXML
+    private void handleDuplicarZona() {
+        if (!(seleccion instanceof EZona origen)) {
+            mensaje("Elija primero la zona que quiere duplicar.", true);
+            return;
+        }
+        List<double[]> pts = new ArrayList<>();
+        for (double[] p : origen.pts) {
+            pts.add(new double[] { p[0] + 30, p[1] + 30 });
+        }
+        if (GeometriaPlano.problema(aVertices(pts)) != null) {
+            pts = copiar(origen.pts);
+            for (double[] p : pts) {
+                p[0] -= 30;
+                p[1] -= 30;
+            }
+        }
+        if (GeometriaPlano.problema(aVertices(pts)) != null) {
+            mensaje("No hay espacio para la copia dentro del plano.", true);
+            return;
+        }
+        registrar(foto());
+        EZona z = origen.copia();
+        z.codigo = siguienteCodigo();
+        z.nombre = "Zona " + z.codigo;
+        z.pts = pts;
+        zonas.add(z);
+        seleccion = z;
+        refrescar();
+    }
+
+    private static final int LADOS_RULETA = 36;
+
+    /** Agrega un elemento fijo en el centro del plano (solo en modo estructural). */
+    private void agregarElemento(String tipo) {
+        if (!tglEstructural.isSelected()) {
+            return;
+        }
+        double ancho = switch (tipo) {
+            case "COLUMNA" -> 40;
+            case "ENTRADA" -> 100;
+            case "PARED" -> 150;
+            default -> 140;
+        };
+        double alto = switch (tipo) {
+            case "COLUMNA" -> 40;
+            case "ENTRADA" -> 30;
+            case "PARED" -> 8;
+            default -> 90;
+        };
+        EElem e = new EElem();
+        e.tipo = tipo;
+        e.etiqueta = switch (tipo) {
+            case "COLUMNA", "PARED" -> "";
+            case PlanoService.RESTRINGIDA -> "NO TOCAR";
+            default -> PlanoService.TIPOS.get(tipo).toUpperCase(Locale.ROOT);
+        };
+        e.pts = aPuntos(GeometriaPlano.rectangulo(ajustar(500 - ancho / 2), ajustar(375 - alto / 2), ancho, alto));
+        registrar(foto());
+        elems.add(e);
+        seleccion = e;
+        mensaje(PlanoService.TIPOS.get(tipo) + " agregado en el centro: arrástrelo a su lugar y use «Editar vértices» "
+                + "para darle forma.", false);
+        refrescar();
+    }
+
+    /**
+     * Reemplaza en el editor los elementos fijos y las zonas por el plano de referencia corregido; las
+     * máquinas se conservan (las que queden en un área restringida vuelven a «Sin ubicar»). Se puede
+     * deshacer y no se guarda hasta «Guardar plano».
+     */
+    @FXML
+    private void handleUsarReferencia() {
+        if (!tglEstructural.isSelected()) {
+            return;
+        }
+        registrar(foto());
+        elems = new ArrayList<>();
+        for (ElementoPlano el : PlanoService.elementosIniciales()) {
+            EElem e = new EElem();
+            e.tipo = el.tipo();
+            e.etiqueta = el.etiqueta();
+            e.pts = aPuntos(el.vertices());
+            elems.add(e);
+        }
+        zonas = new ArrayList<>();
+        for (ZonaPlano z : PlanoService.zonasIniciales()) {
+            EZona ez = new EZona();
+            ez.codigo = z.codigo();
+            ez.nombre = z.nombre();
+            ez.color = z.color();
+            ez.capacidad = z.capacidad();
+            ez.pts = aPuntos(z.vertices());
+            zonas.add(ez);
+        }
+        int devueltas = 0;
+        for (EMaq m : new ArrayList<>(maqs)) {
+            if (enRestringida(m.x, m.y)) {
+                maqs.remove(m);
+                sinUbicar.add(new ItemInventario(m.id, m.codigo, m.nombre, m.juego));
+                devueltas++;
+            }
+        }
+        seleccion = null;
+        mensaje("Plano de referencia aplicado" + (devueltas > 0 ? "; " + devueltas
+                + " máquinas quedaban en un área «NO TOCAR» y volvieron a «Sin ubicar»" : "")
+                + ". Revise y pulse «Guardar plano» (o «Deshacer»).", false);
+        refrescar();
+    }
+
+    @FXML
+    private void handleEliminarElemento() {
+        if (!tglEstructural.isSelected() || !(seleccion instanceof EElem e)) {
+            mensaje("En modo estructural, elija primero el elemento que quiere eliminar.", true);
+            return;
+        }
+        if ("CONTORNO".equals(e.tipo) || "RULETA".equals(e.tipo)) {
+            mensaje("El contorno y la ruleta no se eliminan; se pueden mover o cambiar de forma.", true);
+            return;
+        }
+        registrar(foto());
+        elems.remove(e);
+        seleccion = null;
+        mensaje(PlanoService.TIPOS.getOrDefault(e.tipo, e.tipo) + " eliminado. Puede deshacerlo.", false);
+        refrescar();
+    }
+
+    @FXML
+    private void handleEliminarZona() {
+        if (!(seleccion instanceof EZona z)) {
+            mensaje("Elija primero la zona que quiere eliminar.", true);
+            return;
+        }
+        int n = maquinasEn(z);
+        registrar(foto());
+        zonas.remove(z);
+        seleccion = null;
+        mensaje("Zona " + z.codigo + " eliminada" + (n > 0 ? "; sus " + n + " máquinas quedan sin zona" : "")
+                + ". Puede deshacerlo.", false);
+        refrescar();
+    }
+
+    @FXML
+    private void handleRotarIzquierda() {
+        rotar(-15);
+    }
+
+    @FXML
+    private void handleRotarDerecha() {
+        rotar(15);
+    }
+
+    private void rotar(double grados) {
+        if (!(seleccion instanceof EMaq m)) {
+            mensaje("Elija primero una máquina para rotarla.", true);
+            return;
+        }
+        registrar(foto());
+        m.rot = ((m.rot + grados) % 360 + 360) % 360;
+        refrescar();
+    }
+
+    @FXML
+    private void handleQuitar() {
+        if (!(seleccion instanceof EMaq m)) {
+            mensaje("Elija primero una máquina para quitarla del plano.", true);
+            return;
+        }
+        registrar(foto());
+        maqs.remove(m);
+        sinUbicar.add(new ItemInventario(m.id, m.codigo, m.nombre, m.juego));
+        seleccion = null;
+        refrescar();
+    }
+
+    @FXML
+    private void handleUbicarEnZona() {
+        ItemInventario item = lstSinUbicar.getSelectionModel().getSelectedItem();
+        EZona z = seleccion instanceof EZona ez ? ez : lstZonas.getSelectionModel().getSelectedItem();
+        if (item == null || z == null) {
+            mensaje("Elija una máquina de «Sin ubicar» y una zona.", true);
+            return;
+        }
+        Vertice c = GeometriaPlano.centro(aVertices(z.pts));
+        ubicar(item.maquinaId(), c.x(), c.y());
+    }
+
+    /** Pone en el plano una máquina de «Sin ubicar». Una misma máquina no puede estar dos veces. */
+    private boolean ubicar(Long maquinaId, double x, double y) {
+        ItemInventario item = sinUbicar.stream().filter(i -> i.maquinaId().equals(maquinaId)).findFirst().orElse(null);
+        if (item == null || maqs.stream().anyMatch(m -> m.id.equals(maquinaId))) {
+            mensaje("Esa máquina ya está en el plano.", true);
+            return false;
+        }
+        double nx = Math.max(0, Math.min(GeometriaPlano.ANCHO, ajustar(x)));
+        double ny = Math.max(0, Math.min(GeometriaPlano.ALTO, ajustar(y)));
+        if (enRestringida(nx, ny)) {
+            mensaje("Ahí es un área restringida: no se ponen máquinas.", true);
+            return false;
+        }
+        registrar(foto());
+        EMaq m = new EMaq();
+        m.id = item.maquinaId();
+        m.codigo = item.codigo();
+        m.nombre = item.nombre();
+        m.juego = item.juego();
+        m.x = nx;
+        m.y = ny;
+        m.ancho = PlanoService.ANCHO_MAQUINA;
+        m.alto = PlanoService.ALTO_MAQUINA;
+        maqs.add(m);
+        sinUbicar.remove(item);
+        seleccion = m;
+        mensaje(null, false);
+        refrescar();
+        return true;
+    }
+
+    @FXML
+    private void handleAcercar() {
+        cambiarZoom(zoom * 1.2);
+    }
+
+    @FXML
+    private void handleAlejar() {
+        cambiarZoom(zoom / 1.2);
+    }
+
+    @FXML
+    private void handleAjustarVista() {
+        double ancho = scrollPlano.getViewportBounds().getWidth() - 24;
+        double alto = scrollPlano.getViewportBounds().getHeight() - 24;
+        if (ancho <= 0 || alto <= 0) {
+            return;
+        }
+        cambiarZoom(Math.min(ancho / GeometriaPlano.ANCHO, alto / GeometriaPlano.ALTO));
+    }
+
+    private void zoomEnPunto(double factor, double sceneX, double sceneY) {
+        Point2D enPlano = plano.sceneToLocal(sceneX, sceneY);
+        cambiarZoom(zoom * factor);
+        scrollPlano.layout();
+        Node contenido = scrollPlano.getContent();
+        double sobranteX = contenido.getBoundsInLocal().getWidth() - scrollPlano.getViewportBounds().getWidth();
+        double sobranteY = contenido.getBoundsInLocal().getHeight() - scrollPlano.getViewportBounds().getHeight();
+        Point2D despues = plano.localToScene(enPlano);
+        if (sobranteX > 0) {
+            double h = scrollPlano.getHvalue() + (despues.getX() - sceneX) / sobranteX;
+            scrollPlano.setHvalue(Math.max(0, Math.min(1, h)));
+        }
+        if (sobranteY > 0) {
+            double v = scrollPlano.getVvalue() + (despues.getY() - sceneY) / sobranteY;
+            scrollPlano.setVvalue(Math.max(0, Math.min(1, v)));
+        }
+    }
+
+    // ==================== MAXIMIZAR ====================
+
+    private Node menuOculto;
+    private Node encabezadoOculto;
+    private boolean ventanaYaMaximizada;
+
+    /** Deja todo el espacio de la ventana al plano: oculta el menú lateral y el encabezado de la app. */
+    private void maximizar(boolean si) {
+        if (raiz.getScene() == null) {
+            return;
+        }
+        Node principal = raiz.getScene().lookup("#mainBorderPane");
+        javafx.stage.Window ventana = raiz.getScene().getWindow();
+        if (si) {
+            if (principal instanceof javafx.scene.layout.BorderPane bp) {
+                menuOculto = bp.getLeft();
+                encabezadoOculto = bp.getTop();
+                bp.setLeft(null);
+                bp.setTop(null);
+            }
+            if (ventana instanceof javafx.stage.Stage st) {
+                ventanaYaMaximizada = st.isMaximized();
+                st.setMaximized(true);
+            }
+            tglMaximizar.setText("Restaurar vista");
+        } else {
+            if (principal instanceof javafx.scene.layout.BorderPane bp) {
+                if (menuOculto != null) {
+                    bp.setLeft(menuOculto);
+                }
+                if (encabezadoOculto != null) {
+                    bp.setTop(encabezadoOculto);
+                }
+            }
+            menuOculto = null;
+            encabezadoOculto = null;
+            if (ventana instanceof javafx.stage.Stage st && !ventanaYaMaximizada) {
+                st.setMaximized(false);
+            }
+            tglMaximizar.setText("Maximizar plano");
+        }
+        javafx.application.Platform.runLater(this::handleAjustarVista);
+    }
+
+    private void cambiarZoom(double nuevo) {
+        zoom = Math.max(0.3, Math.min(4, nuevo));
+        escala.setX(zoom);
+        escala.setY(zoom);
+    }
+
+    @FXML
+    private void handleDeshacer() {
+        if (pilaDeshacer.isEmpty()) {
+            return;
+        }
+        pilaRehacer.push(foto());
+        restaurar(pilaDeshacer.pop());
+    }
+
+    @FXML
+    private void handleRehacer() {
+        if (pilaRehacer.isEmpty()) {
+            return;
+        }
+        pilaDeshacer.push(foto());
+        restaurar(pilaRehacer.pop());
+    }
+
+    @FXML
+    private void handleDescartar() {
+        if (base != null) {
+            cargarEstado(base);
+            mensaje("Se descartaron los cambios sin guardar.", false);
+        }
+    }
+
+    @FXML
+    private void handleCrearInicial() {
+        enSegundoPlano(planoService::crearPlanoInicial, e -> {
+            cargarEstado(e);
+            mensaje("Plano inicial creado. Arrastre cada máquina desde «Sin ubicar» a su lugar y guarde.", false);
+        }, "No se pudo crear el plano");
+    }
+
+    @FXML
+    private void handleGuardar() {
+        if (base == null) {
+            return;
+        }
+        List<ElementoPlano> e = new ArrayList<>();
+        for (EElem x : elems) {
+            e.add(new ElementoPlano(x.tipo, x.etiqueta, aVertices(x.pts)));
+        }
+        List<ZonaPlano> z = new ArrayList<>();
+        for (EZona x : zonas) {
+            z.add(new ZonaPlano(x.codigo, x.nombre, x.color, x.capacidad, aVertices(x.pts)));
+        }
+        List<MaquinaPlano> m = new ArrayList<>();
+        for (EMaq x : maqs) {
+            m.add(new MaquinaPlano(x.id, x.codigo, x.nombre, x.juego, x.x, x.y, x.rot, x.ancho, x.alto, ""));
+        }
+        Long version = base.versionId();
+        btnGuardar.setDisable(true);
+        enSegundoPlano(() -> planoService.guardar(version, e, z, m), guardado -> {
+            cargarEstado(guardado);
+            mensaje("Plano guardado: " + guardado.maquinas().size() + " máquinas ubicadas, "
+                    + guardado.sinUbicar().size() + " sin ubicar.", false);
+        }, "No se guardó el plano");
+    }
+
+    // ==================== DESHACER ====================
+
+    private Foto foto() {
+        List<EZona> z = new ArrayList<>();
+        zonas.forEach(x -> z.add(x.copia()));
+        List<EElem> e = new ArrayList<>();
+        elems.forEach(x -> e.add(x.copia()));
+        List<EMaq> m = new ArrayList<>();
+        maqs.forEach(x -> m.add(x.copia()));
+        return new Foto(z, e, m, new ArrayList<>(sinUbicar));
+    }
+
+    private void registrar(Foto antes) {
+        if (antes == null) {
+            return;
+        }
+        pilaDeshacer.push(antes);
+        while (pilaDeshacer.size() > 100) {
+            pilaDeshacer.removeLast();
+        }
+        pilaRehacer.clear();
+        hayCambios = true;
+    }
+
+    private void restaurar(Foto f) {
+        zonas = f.zonas();
+        elems = f.elems();
+        maqs = f.maqs();
+        sinUbicar = new ArrayList<>(f.sinUbicar());
+        seleccion = null;
+        hayCambios = true;
+        refrescar();
+    }
+
+    // ==================== AYUDAS ====================
+
+    private boolean enRestringida(double x, double y) {
+        return elems.stream().anyMatch(e -> PlanoService.RESTRINGIDA.equals(e.tipo)
+                && GeometriaPlano.contiene(aVertices(e.pts), x, y));
+    }
+
+    private int maquinasEn(EZona z) {
+        int n = 0;
+        for (EMaq m : maqs) {
+            if (zonaDe(m) == z) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    /** La zona de una máquina: la primera (por código) que contiene su centro, como al guardar. */
+    private EZona zonaDe(EMaq m) {
+        return zonas.stream().sorted(Comparator.comparing(z -> z.codigo))
+                .filter(z -> GeometriaPlano.contiene(aVertices(z.pts), m.x, m.y)).findFirst().orElse(null);
+    }
+
+    private String siguienteCodigo() {
+        for (char c = 'A'; c <= 'Z'; c++) {
+            String codigo = String.valueOf(c);
+            if (zonas.stream().noneMatch(z -> z.codigo.equalsIgnoreCase(codigo))) {
+                return codigo;
+            }
+        }
+        return "Z" + (zonas.size() + 1);
+    }
+
+    private static Polygon poligono(List<double[]> pts) {
+        Polygon p = new Polygon();
+        for (double[] v : pts) {
+            p.getPoints().addAll(v[0], v[1]);
+        }
+        return p;
+    }
+
+    private static Text textoCentrado(String texto, Vertice centro, double tamano, FontWeight peso, String color) {
+        Text t = new Text(texto);
+        t.setFont(Font.font("Segoe UI", peso, tamano));
+        t.setFill(Color.web(color));
+        t.setTextAlignment(javafx.scene.text.TextAlignment.CENTER);
+        double w = t.getLayoutBounds().getWidth();
+        double h = t.getLayoutBounds().getHeight();
+        t.setX(centro.x() - w / 2);
+        t.setY(centro.y() - h / 2 + tamano);
+        return t;
+    }
+
+    private static List<double[]> aPuntos(List<Vertice> v) {
+        List<double[]> p = new ArrayList<>();
+        v.forEach(x -> p.add(new double[] { x.x(), x.y() }));
+        return p;
+    }
+
+    private static List<Vertice> aVertices(List<double[]> p) {
+        List<Vertice> v = new ArrayList<>();
+        p.forEach(x -> v.add(new Vertice(x[0], x[1])));
+        return v;
+    }
+
+    private static List<double[]> copiar(List<double[]> p) {
+        List<double[]> c = new ArrayList<>();
+        p.forEach(x -> c.add(x.clone()));
+        return c;
+    }
+
+    private static String aHex(Color c) {
+        return String.format("#%02X%02X%02X", (int) Math.round(c.getRed() * 255), (int) Math.round(c.getGreen() * 255),
+                (int) Math.round(c.getBlue() * 255));
+    }
+
+    private static String numero(double d) {
+        return d == Math.rint(d) ? String.valueOf((long) d) : String.format(Locale.ROOT, "%.1f", d);
+    }
+
+    private void mensaje(String texto, boolean error) {
+        boolean hay = texto != null && !texto.isBlank();
+        lblMensaje.setVisible(hay);
+        lblMensaje.setManaged(hay);
+        lblMensaje.setText(hay ? (error ? "⚠ " : "") + texto : "");
+        lblMensaje.setStyle("-fx-font-size: 12px; -fx-text-fill: " + (error ? "#B45309" : "#047857") + ";");
+    }
+
+    private <T> void enSegundoPlano(Callable<T> trabajo, Consumer<T> alTerminar, String siFalla) {
+        Task<T> tarea = new Task<>() {
+            @Override
+            protected T call() throws Exception {
+                return trabajo.call();
+            }
+        };
+        tarea.setOnSucceeded(e -> alTerminar.accept(tarea.getValue()));
+        tarea.setOnFailed(e -> {
+            Throwable error = tarea.getException();
+            log.warn("{}: {}", siFalla, error == null ? "" : error.getMessage());
+            btnGuardar.setDisable(base == null);
+            String detalle = error instanceof IllegalArgumentException || error instanceof IllegalStateException
+                    ? error.getMessage() : CodigoError.texto(error);
+            mensaje(siFalla + ": " + detalle, true);
+        });
+        Thread hilo = new Thread(tarea, "plano-casino");
+        hilo.setDaemon(true);
+        hilo.start();
+    }
+}

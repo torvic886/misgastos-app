@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.SVGPath?>
+
+<VBox fx:id="raiz" spacing="12" styleClass="content, gasto-screen" xmlns="http://javafx.com/javafx/17"
+	xmlns:fx="http://javafx.com/fxml/1"
+	fx:controller="com.misgastos.controller.BiPlanoController">
+
+	<!-- ============ ENCABEZADO ============ -->
+	<HBox spacing="10" alignment="CENTER_LEFT" styleClass="table-card">
+		<HBox spacing="10" alignment="CENTER_LEFT" styleClass="panel-header">
+			<Label styleClass="icon-circle">
+				<graphic>
+					<SVGPath styleClass="icon-white"
+						content="M20.5 3l-.16.03L15 5.1 9 3 3.36 4.9c-.21.07-.36.25-.36.48V20.5c0 .28.22.5.5.5l.16-.03L9 18.9l6 2.1 5.64-1.9c.21-.07.36-.25.36-.48V3.5c0-.28-.22-.5-.5-.5zM15 19l-6-2.11V5l6 2.11V19z" />
+				</graphic>
+			</Label>
+			<VBox spacing="2">
+				<Label text="Plano del casino" styleClass="panel-title" />
+				<Label fx:id="lblSubtitulo" text="Zonas y ubicación de las máquinas, sin medidas reales"
+					styleClass="panel-subtitle" />
+			</VBox>
+		</HBox>
+		<Region HBox.hgrow="ALWAYS" />
+		<Label fx:id="lblCambios" text="" styleClass="card-hint" />
+		<ToggleButton fx:id="tglMaximizar" text="Maximizar plano" styleClass="toolbar-button, toolbar-neutral" />
+		<Button fx:id="btnDescartar" text="Descartar cambios" styleClass="toolbar-button, toolbar-neutral"
+			onAction="#handleDescartar" />
+		<Button fx:id="btnGuardar" text="Guardar plano" styleClass="toolbar-button, toolbar-blue"
+			onAction="#handleGuardar">
+			<graphic>
+				<SVGPath styleClass="toolbar-icon"
+					content="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zm-5 16c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm3-10H5V5h10v4z" />
+			</graphic>
+		</Button>
+	</HBox>
+
+	<!-- ============ HERRAMIENTAS ============ -->
+	<FlowPane fx:id="barra" hgap="8" vgap="8" alignment="CENTER_LEFT" styleClass="table-card, filter-bar">
+		<ToggleButton fx:id="tglSeleccionar" text="Seleccionar y mover" styleClass="toolbar-button, toolbar-neutral" selected="true" />
+		<ToggleButton fx:id="tglVertices" text="Editar vértices" styleClass="toolbar-button, toolbar-neutral" />
+		<ToggleButton fx:id="tglEstructural" text="Modo estructural" styleClass="toolbar-button, toolbar-neutral" />
+		<HBox fx:id="boxEstructura" spacing="8" alignment="CENTER_LEFT" visible="false" managed="false">
+			<MenuButton fx:id="mnuAgregarElemento" text="Agregar elemento" styleClass="toolbar-button, toolbar-neutral" />
+			<Button text="Eliminar elemento" styleClass="toolbar-button, toolbar-neutral" onAction="#handleEliminarElemento" />
+			<Button text="Usar plano de referencia" styleClass="toolbar-button, toolbar-neutral" onAction="#handleUsarReferencia" />
+		</HBox>
+		<Separator orientation="VERTICAL" />
+		<Button text="Agregar zona" styleClass="toolbar-button, toolbar-neutral" onAction="#handleAgregarZona" />
+		<Button text="Duplicar zona" styleClass="toolbar-button, toolbar-neutral" onAction="#handleDuplicarZona" />
+		<Button text="Eliminar zona" styleClass="toolbar-button, toolbar-neutral" onAction="#handleEliminarZona" />
+		<Separator orientation="VERTICAL" />
+		<Button text="Rotar −15°" styleClass="toolbar-button, toolbar-neutral" onAction="#handleRotarIzquierda" />
+		<Button text="Rotar +15°" styleClass="toolbar-button, toolbar-neutral" onAction="#handleRotarDerecha" />
+		<Button text="Quitar del plano" styleClass="toolbar-button, toolbar-neutral" onAction="#handleQuitar" />
+		<Separator orientation="VERTICAL" />
+		<CheckBox fx:id="chkCuadricula" text="Cuadrícula" selected="true" />
+		<CheckBox fx:id="chkAjustar" text="Ajustar a la cuadrícula" selected="true" />
+		<Button text="−" styleClass="toolbar-button, toolbar-neutral" onAction="#handleAlejar" />
+		<Button text="+" styleClass="toolbar-button, toolbar-neutral" onAction="#handleAcercar" />
+		<Button text="Ajustar a la ventana" styleClass="toolbar-button, toolbar-neutral" onAction="#handleAjustarVista" />
+		<Separator orientation="VERTICAL" />
+		<Button fx:id="btnDeshacer" text="Deshacer" styleClass="toolbar-button, toolbar-neutral" onAction="#handleDeshacer" />
+		<Button fx:id="btnRehacer" text="Rehacer" styleClass="toolbar-button, toolbar-neutral" onAction="#handleRehacer" />
+	</FlowPane>
+
+	<Label fx:id="lblMensaje" text="" wrapText="true" managed="false" visible="false"
+		style="-fx-font-size: 12px;" />
+
+	<!-- ============ PLANO Y PANEL ============ -->
+	<StackPane VBox.vgrow="ALWAYS">
+		<HBox fx:id="boxEditor" spacing="12">
+			<VBox styleClass="table-card" HBox.hgrow="ALWAYS">
+				<ScrollPane fx:id="scrollPlano" VBox.vgrow="ALWAYS" pannable="false"
+					style="-fx-background-color: transparent; -fx-background: #EEF0F6;" />
+			</VBox>
+			<VBox fx:id="panelDerecho" spacing="10" prefWidth="310" minWidth="290" styleClass="table-card">
+				<Label text="Zonas del casino" style="-fx-font-weight: bold; -fx-font-size: 13px;" />
+				<ListView fx:id="lstZonas" prefHeight="200" />
+				<Label fx:id="lblPropiedades" text="Propiedades" style="-fx-font-weight: bold; -fx-font-size: 13px;" />
+				<VBox fx:id="boxPropiedades" spacing="6" />
+				<Label fx:id="lblSinUbicar" text="Sin ubicar" style="-fx-font-weight: bold; -fx-font-size: 13px;" />
+				<Label text="Arrastre cada máquina al plano, o elija una zona y pulse «Ubicar en la zona elegida»."
+					wrapText="true" minHeight="-Infinity" style="-fx-text-fill: #64748B; -fx-font-size: 11.5px;" />
+				<ListView fx:id="lstSinUbicar" VBox.vgrow="ALWAYS" prefHeight="200" />
+				<Button text="Ubicar en la zona elegida" styleClass="toolbar-button, toolbar-neutral"
+					maxWidth="Infinity" onAction="#handleUbicarEnZona" />
+			</VBox>
+		</HBox>
+		<VBox fx:id="boxVacio" spacing="12" alignment="CENTER" visible="false" managed="false" styleClass="table-card">
+			<Label text="Todavía no hay plano del casino" style="-fx-font-size: 16px; -fx-font-weight: bold;" />
+			<Label text="Se crea con oficina, baños, cocina, caja, pasillo, columna, entrada, la ruleta y las zonas A a F de la imagen de referencia. Las máquinas quedan sin ubicar para que usted las arrastre."
+				wrapText="true" maxWidth="560" style="-fx-text-fill: #64748B;" />
+			<Button text="Crear plano inicial" styleClass="toolbar-button, toolbar-blue" onAction="#handleCrearInicial" />
+		</VBox>
+	</StackPane>
+</VBox>

@@ -16,7 +16,7 @@ Administrar acceso, usuarios y permisos. Consultar auditoría, licencia, diagnó
 
 ## Reglas, fórmulas y dependencias
 
-SEG-001–007 en el [catálogo implementado](../06_REGLAS_NEGOCIO.md). Recuerdo de sesión: 30 días. Permisos efectivos según rol, configuración y exclusiones del catálogo. «Inteligencia de negocios» (Tablero y Análisis) solo para el Administrador general y quien él marque ([DEC-051](../10_DECISIONES.md), [DEC-052](../10_DECISIONES.md)). Restauración diferida al reinicio con copia previa.
+SEG-001–007 en el [catálogo implementado](../06_REGLAS_NEGOCIO.md). Recuerdo de sesión: 30 días. Permisos efectivos según rol, configuración y exclusiones del catálogo. «Inteligencia de negocios» (Tablero, Análisis y Plano del casino) solo para el Administrador general y quien él marque ([DEC-051](../10_DECISIONES.md), [DEC-052](../10_DECISIONES.md), [DEC-053](../10_DECISIONES.md)); en el plano, el modo estructural además exige Administrador general, también en el servicio. Restauración diferida al reinicio con copia previa.
 
 Dependencias principales: Todos los módulos administrativos, Persistencia. [Matriz de impacto](../07_DEPENDENCIAS_MODULOS.md).
 

@@ -112,6 +112,7 @@ public class DashboardController {
     @FXML private Label lblGrupoBi;
     @FXML private Button btnBiTablero;
     @FXML private Button btnBiAnalisis;
+    @FXML private Button btnBiPlano;
     private boolean menuColapsado = false;
     /** Grupos del menú plegados (SISTEMA empieza plegado). Se reinicia en cada inicio de sesión. */
     private final Set<Label> gruposCerrados = new HashSet<>();
@@ -326,9 +327,10 @@ public class DashboardController {
                 sidebar.getChildren().remove(boton);
             }
         }
-        // «Análisis» comparte el permiso del Tablero de negocios (DEC-052)
+        // «Análisis» y «Plano del casino» comparten el permiso del Tablero de negocios (DEC-052, DEC-053)
         if (!permisos.contains(Ventana.BI_TABLERO)) {
             sidebar.getChildren().remove(btnBiAnalisis);
+            sidebar.getChildren().remove(btnBiPlano);
         }
         quitarGrupoSiVacio(lblGrupoGastos, "GASTOS");
         quitarGrupoSiVacio(lblGrupoPersonas, "PERSONAS");
@@ -593,6 +595,7 @@ public class DashboardController {
             sidebar.getChildren().remove(lblGrupoBi);
             sidebar.getChildren().remove(btnBiTablero);
             sidebar.getChildren().remove(btnBiAnalisis);
+            sidebar.getChildren().remove(btnBiPlano);
         }
     }
 
@@ -1182,6 +1185,16 @@ public class DashboardController {
         log.debug("Navegando a Análisis de negocios");
         establecerBotonActivo(btnBiAnalisis);
         cargarVista("/fxml/bi-analisis.fxml");
+    }
+
+    @FXML
+    public void handleBiPlano() {
+        if (sinPermiso(Ventana.BI_TABLERO)) {
+            return;
+        }
+        log.debug("Navegando a Plano del casino");
+        establecerBotonActivo(btnBiPlano);
+        cargarVista("/fxml/bi-plano.fxml");
     }
 
     @FXML

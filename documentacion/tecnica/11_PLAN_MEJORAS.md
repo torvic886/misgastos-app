@@ -579,7 +579,7 @@ Hecho: [V18](../../src/main/resources/db/migraciones/V18.sql) con seis columnas 
 - **Archivos y métodos:** [TableroBiService](../../src/main/java/com/misgastos/service/TableroBiService.java) · [BiTableroController](../../src/main/java/com/misgastos/controller/BiTableroController.java) · [bi-tablero.fxml](../../src/main/resources/fxml/bi-tablero.fxml) · [Ventana](../../src/main/java/com/misgastos/model/Ventana.java) · [DashboardController.handleBiTablero](../../src/main/java/com/misgastos/controller/DashboardController.java).
 - **Reglas a conservar:** CON-004, REP-003; nueva REP-005.
 - **Aceptación:** (a) utilidad idéntica al Informe Casino en cada mes y quincena — cumplido con datos sintéticos (`TableroBiServiceTest`); (b) ruleta en una línea fuera del ranking — cumplido en prueba; (c) reparto exacto y marcado como estimado — cumplido en prueba; (d) permiso solo marcado — cumplido (`PermisoBiTest`); (e) verlo en la app con datos reales y comparar contra Contadores — **pendiente**.
-- **Siguientes fases:** análisis en [TASK-040](#task-040); sin aprobar aún: exportar a PDF y Excel, plano del casino (V23).
+- **Siguientes fases:** análisis en [TASK-040](#task-040); plano del casino en [TASK-041](#task-041); sin aprobar aún: exportar a PDF y Excel.
 - **Documentación:** [03](03_INDICE_CLASES.md), [06](06_REGLAS_NEGOCIO.md), [08](08_PRUEBAS.md), [10](10_DECISIONES.md), [modulos/REPORTES](modulos/REPORTES.md).
 
 ### TASK-040
@@ -591,6 +591,17 @@ Hecho: [V18](../../src/main/resources/db/migraciones/V18.sql) con seis columnas 
 - **Reglas a conservar:** CON-004, REP-005; nueva REP-006.
 - **Aceptación:** (a) estadística igual a valores publicados (Anscombe r 0,8164 y p 0,0022; t de Student) — cumplido (`EstadisticaBiTest`); (b) alertas, mínimos y estados de correlación, elección del método y rango — cumplido con datos inventados (`AnalisisBiServiceTest`); (c) la historia por quincenas suma igual que el Informe Casino — cumplido (`TableroBiServiceTest`); (d) verlo en la app con datos reales — **pendiente**.
 - **Documentación:** [03](03_INDICE_CLASES.md), [06](06_REGLAS_NEGOCIO.md), [08](08_PRUEBAS.md), [10](10_DECISIONES.md), [modulos/REPORTES](modulos/REPORTES.md).
+
+### TASK-041
+
+**Inteligencia de negocios, fase 3: plano del casino.** P2 · esfuerzo alto · riesgo medio (migración) · Aprobada el 2026-12-16 ([DEC-053](10_DECISIONES.md)) · En progreso: 3a implementada, falta verla en la app; 3b sin empezar.
+
+- **Objetivo y cambio:** Entrada «Plano del casino» con plano esquemático, zonas de forma libre y la ubicación de las máquinas reales; después traslados, versiones e historia por fecha.
+- **Archivos y métodos (3a):** [V23](../../src/main/resources/db/migraciones/V23.sql) · [PlanoService](../../src/main/java/com/misgastos/service/PlanoService.java) · [GeometriaPlano](../../src/main/java/com/misgastos/service/GeometriaPlano.java) · [BiPlanoController](../../src/main/java/com/misgastos/controller/BiPlanoController.java) · [bi-plano.fxml](../../src/main/resources/fxml/bi-plano.fxml) · entidades y repositorios de V23 · [DashboardController.handleBiPlano](../../src/main/java/com/misgastos/controller/DashboardController.java).
+- **Reglas a conservar:** CON-004, REP-005, SEG-001; nueva REP-007.
+- **Aceptación 3a:** (a) V23 coincide con las entidades y se aplica sobre bases anteriores — cumplido (`EsquemaMigracionesTest`, `MigracionesActualizacionTest`); (b) formas cóncavas válidas y lados cruzados rechazados — cumplido (`GeometriaPlanoTest`); (c) plano inicial con A–F, contorno que deja fuera la esquina inferior derecha, zonas dentro del contorno, dos columnas, entrada y el área «NO TOCAR» sin zonas encima, un solo contorno y una sola ruleta, ninguna máquina en el área restringida, inventario real sin ruleta ni bajas, zona por punto dentro, todo o nada, estructura solo el general — cumplido con datos inventados (`PlanoServiceTest`); (d) editor revisado en captura con máquinas inventadas — cumplido; al abrir se crea el plano o se actualiza una vez un plano viejo sin máquinas, y uno con máquinas no se toca — cumplido en prueba; (e) crear el plano y ubicar las 28 tragamonedas en la app real — **pendiente**.
+- **Pendiente 3b:** traslados con motivo y lectura opcional, «sin ubicación asignada» sin lectura, versiones (borrador, simulación, oficial) e historia por fecha, dividir y unir zonas.
+- **Documentación:** [03](03_INDICE_CLASES.md), [04](04_BASE_DATOS.md), [05](05_MIGRACIONES.md), [06](06_REGLAS_NEGOCIO.md), [08](08_PRUEBAS.md), [10](10_DECISIONES.md), [modulos/REPORTES](modulos/REPORTES.md), [modulos/SEGURIDAD](modulos/SEGURIDAD.md).
 
 ## Estrategia de pruebas y autorización futura
 
