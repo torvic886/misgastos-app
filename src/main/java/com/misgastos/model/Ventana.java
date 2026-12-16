@@ -24,6 +24,8 @@ public enum Ventana {
     MODIFICAR_QUINCENAS("Modificar quincenas terminadas", "PERSONAS"),
     MAQUINAS("Máquinas", "MAQUINAS", "/fxml/gestion-maquinas.fxml"),
     CONTADORES("Contadores", "MAQUINAS", "/fxml/contadores.fxml"),
+    /** Tableros de inteligencia de negocios (fase 1). Solo el Administrador general y quien él marque. */
+    BI_TABLERO("Inteligencia de negocios", "BI", "/fxml/bi-tablero.fxml"),
     PRESUPUESTOS("Presupuestos", "SISTEMA", "/fxml/presupuestos.fxml"),
     REGISTRO_CAMBIOS("Registro de cambios", "SISTEMA", "/fxml/registro-cambios.fxml"),
     CORREGIR_DATOS("Corregir datos", "SISTEMA", "/fxml/corregir-datos.fxml"),
@@ -80,6 +82,8 @@ public enum Ventana {
             todas.remove(NOMINA);
             // Solo si el Administrador general lo marca (DEC-018)
             todas.remove(MODIFICAR_QUINCENAS);
+            // Utilidad por máquina y gastos: solo si el Administrador general lo marca (2026-12-16)
+            todas.remove(BI_TABLERO);
         }
         return todas;
     }
@@ -122,7 +126,7 @@ public enum Ventana {
      * incluidas las que se agreguen después, sin importar los permisos guardados.
      * Sin permisos guardados (null) los demás usan los de su rol.
      * Usuarios es exclusiva del Administrador general. Nómina viene desmarcada en todos los roles y
-     * solo la tiene quien el Administrador general marque (DEC-046).
+     * solo la tiene quien el Administrador general marque (DEC-046); lo mismo Inteligencia de negocios.
      */
     public static Set<Ventana> efectivas(String rol, String permisosGuardados) {
         if ("ADMIN_GENERAL".equals(rol)) {

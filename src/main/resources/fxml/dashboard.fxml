@@ -220,6 +220,18 @@
 					</graphic>
 				</Button>
 
+				<Label fx:id="lblGrupoBi" text="INTELIGENCIA DE NEGOCIOS"
+					styleClass="sidebar-group" />
+
+				<Button fx:id="btnBiTablero" text="Tablero de negocios"
+					styleClass="menu-button" onAction="#handleBiTablero"
+					maxWidth="Infinity">
+					<graphic>
+						<SVGPath styleClass="menu-icon"
+							content="M5 9.2h3V19H5V9.2zM10.6 5h2.8v14h-2.8V5zm5.6 8H19v6h-2.8v-6z" />
+					</graphic>
+				</Button>
+
 				<Label fx:id="lblGrupoSistema" text="SISTEMA"
 					styleClass="sidebar-group" />
 

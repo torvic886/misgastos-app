@@ -20,6 +20,8 @@ REP-001–004, CON-004/006/007 en el [catálogo implementado](../06_REGLAS_NEGOC
 
 Dependencias principales: Gastos, Clientes, Contadores, Nómina. [Matriz de impacto](../07_DEPENDENCIAS_MODULOS.md).
 
+**Inteligencia de negocios (fase 1, [DEC-051](../10_DECISIONES.md)).** [bi-tablero.fxml](../../../src/main/resources/fxml/bi-tablero.fxml) → [BiTableroController](../../../src/main/java/com/misgastos/controller/BiTableroController.java) → [TableroBiService](../../../src/main/java/com/misgastos/service/TableroBiService.java). Solo consulta; regla REP-005. La utilidad sale de `LecturaService.filas` y coincide con el Informe Casino. Puestos de la ruleta en `misgastos.bi.ruleta.codigos` (application.properties). Permiso `BI_TABLERO` ([Seguridad](SEGURIDAD.md)).
+
 ## Pruebas y hallazgos
 
 Sin prueba directa de conciliación general; PDF de nómina se cubre en su ficha. [Inventario de pruebas](../08_PRUEBAS.md).

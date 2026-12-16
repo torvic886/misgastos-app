@@ -27,7 +27,7 @@ import com.misgastos.util.Avisos;
 @Component
 public class GestionUsuariosController {
 
-	private static final String[] GRUPOS = { "GASTOS", "PERSONAS", "MAQUINAS", "SISTEMA" };
+	private static final String[] GRUPOS = { "GASTOS", "PERSONAS", "MAQUINAS", "BI", "SISTEMA" };
 
 	@FXML
 	private TextField txtUsername;
@@ -175,7 +175,7 @@ public class GestionUsuariosController {
 		casillas.clear();
 		for (String grupo : GRUPOS) {
 			VBox columna = new VBox(6);
-			Label titulo = new Label("MAQUINAS".equals(grupo) ? "MÁQUINAS" : grupo);
+			Label titulo = new Label("MAQUINAS".equals(grupo) ? "MÁQUINAS" : "BI".equals(grupo) ? "NEGOCIOS (BI)" : grupo);
 			titulo.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: -text-muted;");
 			columna.getChildren().add(titulo);
 			for (Ventana v : Ventana.values()) {

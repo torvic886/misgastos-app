@@ -1,0 +1,448 @@
+package com.misgastos.controller;
+
+import com.misgastos.diagnostico.CodigoError;
+import com.misgastos.service.EstadisticasService;
+import com.misgastos.service.EstadisticasService.Indicador;
+import com.misgastos.service.EstadisticasService.Puesto;
+import com.misgastos.service.EstadisticasService.Tono;
+import com.misgastos.service.TableroBiService;
+import com.misgastos.service.TableroBiService.FilaEquipo;
+import com.misgastos.service.TableroBiService.Periodo;
+import com.misgastos.service.TableroBiService.PuestoRuleta;
+import com.misgastos.service.TableroBiService.SerieEquipo;
+import com.misgastos.service.TableroBiService.Tablero;
+import com.misgastos.service.TableroBiService.Tendencias;
+import com.misgastos.util.Graficos;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.function.Function;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.collections.FXCollections;
+import javafx.concurrent.Task;
+import javafx.fxml.FXML;
+import javafx.scene.Node;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.VBox;
+import javafx.util.StringConverter;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+
+/**
+ * Inteligencia de negocios, fase 1: tablero ejecutivo, máquinas, comparativo y tendencias. Solo
+ * consulta. El cálculo corre fuera del hilo de la pantalla; aquí solo se pinta.
+ */
+@Slf4j
+@Component
+public class BiTableroController {
+
+    private static final String MES = "Mes completo";
+    private static final String QUINCENA = "Quincena";
+    private static final String[] QUINCENAS = { "1 al 16", "17 al fin de mes" };
+    private static final String NOTA_ESTIMADO = "* Estimado: los gastos del periodo se reparten en partes iguales "
+            + "por día activo de cada equipo; la ruleta cuenta como un solo equipo. No es un costo real por máquina.";
+    private static final int TOP = 5;
+
+    @FXML private ComboBox<String> cmbTipo;
+    @FXML private ComboBox<YearMonth> cmbMes;
+    @FXML private Label lblQuincena;
+    @FXML private ComboBox<String> cmbQuincena;
+    @FXML private Label lblActualizado;
+    @FXML private Label lblAviso;
+    @FXML private VBox boxEjecutivo;
+    @FXML private VBox boxMaquinas;
+    @FXML private VBox boxComparativo;
+    @FXML private VBox boxTendencias;
+
+    @Autowired
+    private TableroBiService tableroBiService;
+
+    /** Evita pintar un cálculo viejo si el usuario cambió el periodo mientras tanto. */
+    private int consulta;
+
+    private record Resultado(Tablero tablero, Tendencias tendencias) {
+    }
+
+    @FXML
+    public void initialize() {
+        log.debug("Inicializando tablero de inteligencia de negocios");
+        cmbTipo.setItems(FXCollections.observableArrayList(MES, QUINCENA));
+        cmbTipo.setValue(MES);
+        SelectorMes.configurar(cmbMes);
+        cmbQuincena.setItems(FXCollections.observableArrayList(QUINCENAS));
+        cmbQuincena.getSelectionModel().select(LocalDate.now().getDayOfMonth() <= 16 ? 0 : 1);
+        mostrarQuincena();
+        cmbTipo.valueProperty().addListener((o, a, b) -> {
+            mostrarQuincena();
+            cargar();
+        });
+        cmbMes.valueProperty().addListener((o, a, b) -> cargar());
+        cmbQuincena.valueProperty().addListener((o, a, b) -> cargar());
+        cargar();
+    }
+
+    @FXML
+    private void handleActualizar() {
+        cargar();
+    }
+
+    private void mostrarQuincena() {
+        boolean q = QUINCENA.equals(cmbTipo.getValue());
+        lblQuincena.setVisible(q);
+        lblQuincena.setManaged(q);
+        cmbQuincena.setVisible(q);
+        cmbQuincena.setManaged(q);
+    }
+
+    private Periodo periodoElegido() {
+        YearMonth mes = cmbMes.getValue();
+        if (mes == null) {
+            return null;
+        }
+        if (QUINCENA.equals(cmbTipo.getValue())) {
+            int q = cmbQuincena.getSelectionModel().getSelectedIndex();
+            return Periodo.quincena(mes, q <= 0 ? 1 : 2);
+        }
+        return Periodo.mes(mes);
+    }
+
+    private void cargar() {
+        Periodo periodo = periodoElegido();
+        if (periodo == null) {
+            return;
+        }
+        int esta = ++consulta;
+        lblActualizado.setText("Calculando…");
+        Task<Resultado> tarea = new Task<>() {
+            @Override
+            protected Resultado call() {
+                return new Resultado(tableroBiService.tablero(periodo), tableroBiService.tendencias(periodo));
+            }
+        };
+        tarea.setOnSucceeded(e -> {
+            if (esta == consulta) {
+                pintar(tarea.getValue());
+            }
+        });
+        tarea.setOnFailed(e -> {
+            if (esta != consulta) {
+                return;
+            }
+            Throwable error = tarea.getException();
+            log.warn("No se pudo calcular el tablero de negocios: {}", error == null ? "" : error.getMessage(), error);
+            limpiar();
+            lblActualizado.setText("");
+            mostrarAviso(CodigoError.texto(error));
+        });
+        Thread hilo = new Thread(tarea, "tablero-bi");
+        hilo.setDaemon(true);
+        hilo.start();
+    }
+
+    private void pintar(Resultado r) {
+        ocultarAviso();
+        Tablero t = r.tablero();
+        boxEjecutivo.getChildren().setAll(ejecutivo(t));
+        boxMaquinas.getChildren().setAll(maquinas(t));
+        boxComparativo.getChildren().setAll(comparativo(t));
+        boxTendencias.getChildren().setAll(tendencias(r.tendencias()));
+        lblActualizado.setText(t.periodo().etiqueta() + " · actualizado a las "
+                + LocalTime.now().format(DateTimeFormatter.ofPattern("h:mm a", Locale.US)).toLowerCase(Locale.ROOT));
+    }
+
+    private void limpiar() {
+        boxEjecutivo.getChildren().clear();
+        boxMaquinas.getChildren().clear();
+        boxComparativo.getChildren().clear();
+        boxTendencias.getChildren().clear();
+    }
+
+    // ==================== EJECUTIVO ====================
+
+    private List<Node> ejecutivo(Tablero t) {
+        List<FilaEquipo> conDatos = t.tragamonedas().stream().filter(f -> f.utilidadDia() != null).toList();
+        int totalSlots = t.tragamonedas().size();
+        List<Indicador> indicadores = List.of(
+                new Indicador("Utilidad del periodo", pesos(t.utilidadTotal()),
+                        variacion(t.utilidadTotal(), t.utilidadAnterior(), t.periodo().anterior().etiqueta()),
+                        tono(t.utilidadTotal(), t.utilidadAnterior())),
+                new Indicador("Tragamonedas", pesos(t.utilidadTragamonedas()),
+                        (totalSlots - t.tragamonedasSinLecturas()) + " de " + totalSlots + " con lecturas", Tono.NEUTRO),
+                new Indicador("Ruleta", t.ruleta() == null ? "—" : pesos(t.utilidadRuleta()),
+                        t.ruleta() == null ? "Sin puestos configurados" : t.ruleta().nombre(), Tono.NEUTRO),
+                new Indicador("Gastos del periodo", pesos(t.gastos()), "Los mismos del Informe de gestión", Tono.NEUTRO),
+                new Indicador("Resultado", pesos(t.resultadoEstimado()), "Utilidad menos gastos",
+                        tonoUtilidad(t.resultadoEstimado().signum())));
+
+        List<Puesto> mejores = new ArrayList<>();
+        for (int i = 0; i < Math.min(TOP, conDatos.size()); i++) {
+            mejores.add(puestoDia(conDatos.get(i)));
+        }
+        List<FilaEquipo> bajas = new ArrayList<>();
+        for (int i = conDatos.size() - 1; i >= Math.max(0, conDatos.size() - TOP); i--) {
+            bajas.add(conDatos.get(i));
+        }
+        return List.of(
+                Graficos.filaIndicadores(indicadores),
+                Graficos.columnas(2,
+                        Graficos.tarjeta("Más utilidad por día", "Tragamonedas, mismo periodo (sin la ruleta)",
+                                Graficos.ranking(mejores, Graficos.VERDE)),
+                        Graficos.tarjeta("Menos utilidad por día", "De la más baja hacia arriba",
+                                listaBajas(bajas))),
+                Graficos.conclusion(t.conclusion()));
+    }
+
+    /** Las más bajas, sin barras ni trofeo: código, nombre y utilidad por día (en rojo si es negativa). */
+    private static Node listaBajas(List<FilaEquipo> filas) {
+        if (filas.isEmpty()) {
+            return Graficos.vacio("Sin datos en este periodo");
+        }
+        GridPane g = new GridPane();
+        g.setHgap(12);
+        g.setVgap(7);
+        for (int i = 0; i < filas.size(); i++) {
+            FilaEquipo f = filas.get(i);
+            Label pos = new Label(String.valueOf(i + 1));
+            pos.setStyle("-fx-text-fill: #94A3B8; -fx-font-size: 11px;");
+            Label nombre = new Label(f.clave() + (f.nombre().isEmpty() ? "" : " · " + f.nombre()));
+            nombre.setStyle("-fx-font-size: 12.5px;");
+            GridPane.setHgrow(nombre, Priority.ALWAYS);
+            nombre.setMaxWidth(Double.MAX_VALUE);
+            Label valor = new Label(pesos(f.utilidadDia()) + " / día");
+            valor.setStyle("-fx-font-size: 12px; -fx-text-fill: "
+                    + (f.utilidadDia().signum() < 0 ? "#B91C1C" : "#475569") + ";");
+            g.addRow(i, pos, nombre, valor);
+        }
+        return g;
+    }
+
+    private static Puesto puestoDia(FilaEquipo f) {
+        return new Puesto(f.clave(), f.utilidadDia().doubleValue(), pesos(f.utilidadDia()) + " / día");
+    }
+
+    // ==================== MÁQUINAS ====================
+
+    private List<Node> maquinas(Tablero t) {
+        TableView<FilaEquipo> tabla = new TableView<>(FXCollections.observableArrayList(t.tragamonedas()));
+        tabla.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
+        tabla.getColumns().add(columna("#", f -> {
+            int i = t.tragamonedas().indexOf(f);
+            return f.utilidadDia() == null ? "" : String.valueOf(i + 1);
+        }, false));
+        tabla.getColumns().add(columna("Código", FilaEquipo::clave, false));
+        tabla.getColumns().add(columna("Nombre", FilaEquipo::nombre, false));
+        tabla.getColumns().add(columna("Juego", FilaEquipo::juego, false));
+        tabla.getColumns().add(columna("Den.", f -> f.denominacion() == null ? "" : pesos(f.denominacion()), true));
+        tabla.getColumns().add(columna("Días leídos", f -> String.valueOf(f.diasLeidos()), true));
+        tabla.getColumns().add(columna("Utilidad", f -> f.conLecturas() ? pesos(f.utilidad()) : "Sin lecturas", true));
+        tabla.getColumns().add(columna("Utilidad / día", f -> f.utilidadDia() == null ? "—" : pesos(f.utilidadDia()), true));
+        tabla.getColumns().add(columna("vs mediana", f -> frenteAMediana(f.utilidadDia(), t.medianaDia()), true));
+        tabla.getColumns().add(columna("Días activa", f -> String.valueOf(f.diasActivo()), true));
+        tabla.getColumns().add(columna("Gasto *", f -> pesos(f.gastoEstimado()), true));
+        tabla.getColumns().add(columna("Resultado *", f -> pesos(f.resultadoEstimado()), true));
+        tabla.setPrefHeight(altoTabla(t.tragamonedas().size()));
+        tabla.setMinHeight(200);
+
+        Label nota = nota(NOTA_ESTIMADO + " La mediana de utilidad por día es "
+                + (t.medianaDia() == null ? "—" : pesos(t.medianaDia())) + ".");
+
+        List<Node> nodos = new ArrayList<>();
+        nodos.add(Graficos.tarjeta("Tragamonedas en " + t.periodo().etiqueta(),
+                "Ordenadas por utilidad por día de operación (días entre lecturas)", tabla, nota));
+        nodos.add(fichaRuleta(t));
+        return nodos;
+    }
+
+    private Node fichaRuleta(Tablero t) {
+        FilaEquipo r = t.ruleta();
+        if (r == null) {
+            return Graficos.tarjeta("Ruleta", "Fuera del ranking de tragamonedas",
+                    Graficos.vacio("No hay puestos de ruleta configurados entre las máquinas"));
+        }
+        TableView<PuestoRuleta> tabla = new TableView<>(FXCollections.observableArrayList(t.puestosRuleta()));
+        tabla.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
+        tabla.getColumns().add(columnaPuesto("Puesto", p -> String.valueOf(p.codigo()), false));
+        tabla.getColumns().add(columnaPuesto("Nombre", PuestoRuleta::nombre, false));
+        tabla.getColumns().add(columnaPuesto("Días leídos", p -> String.valueOf(p.diasLeidos()), true));
+        tabla.getColumns().add(columnaPuesto("Utilidad", p -> p.conLecturas() ? pesos(p.utilidad()) : "Sin lecturas", true));
+        tabla.setPrefHeight(altoTabla(t.puestosRuleta().size()));
+        tabla.setMinHeight(120);
+
+        Label resumen = nota("Total ruleta: " + pesos(r.utilidad())
+                + (r.utilidadDia() == null ? "" : " · " + pesos(r.utilidadDia()) + " por día")
+                + " · gasto * " + pesos(r.gastoEstimado()) + " · resultado * " + pesos(r.resultadoEstimado())
+                + " · periodo anterior " + pesos(r.utilidadAnterior()));
+        return Graficos.tarjeta("Ruleta (" + r.nombre() + ")",
+                "Cuenta en los totales; queda fuera del ranking de tragamonedas", resumen, tabla);
+    }
+
+    // ==================== COMPARATIVO ====================
+
+    private List<Node> comparativo(Tablero t) {
+        String anterior = t.periodo().anterior().etiqueta();
+        TableView<FilaEquipo> tabla = new TableView<>(FXCollections.observableArrayList(t.tragamonedas()));
+        tabla.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
+        tabla.getColumns().add(columna("Código", FilaEquipo::clave, false));
+        tabla.getColumns().add(columna("Nombre", FilaEquipo::nombre, false));
+        tabla.getColumns().add(columna("Utilidad / día · " + anterior,
+                f -> f.utilidadDiaAnterior() == null ? "—" : pesos(f.utilidadDiaAnterior()), true));
+        tabla.getColumns().add(columna("Utilidad / día · " + t.periodo().etiqueta(),
+                f -> f.utilidadDia() == null ? "—" : pesos(f.utilidadDia()), true));
+        tabla.getColumns().add(columna("Cambio", f -> cambio(f.utilidadDia(), f.utilidadDiaAnterior()), true));
+        tabla.setPrefHeight(altoTabla(t.tragamonedas().size()));
+        tabla.setMinHeight(200);
+
+        List<Puesto> todas = t.tragamonedas().stream().filter(f -> f.utilidadDia() != null)
+                .map(BiTableroController::puestoDia).toList();
+        return List.of(
+                Graficos.tarjeta("Todas las tragamonedas, utilidad por día",
+                        t.periodo().etiqueta() + " · la barra más larga es la mejor; las negativas no tienen barra",
+                        Graficos.ranking(todas, Graficos.INDIGO)),
+                Graficos.tarjeta("Frente al periodo anterior", "Utilidad por día de cada máquina en los dos periodos",
+                        tabla));
+    }
+
+    // ==================== TENDENCIAS ====================
+
+    private List<Node> tendencias(Tendencias td) {
+        Node casino = td.casino().size() < 2
+                ? Graficos.vacio("Hacen falta al menos dos quincenas con lecturas")
+                : Graficos.tendencia(td.casino());
+
+        ComboBox<SerieEquipo> cmbEquipo = new ComboBox<>(FXCollections.observableArrayList(td.equipos()));
+        cmbEquipo.setPrefWidth(280);
+        cmbEquipo.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(SerieEquipo s) {
+                return s == null ? "" : s.nombre();
+            }
+
+            @Override
+            public SerieEquipo fromString(String texto) {
+                return null;
+            }
+        });
+        VBox serie = new VBox(8);
+        cmbEquipo.valueProperty().addListener((o, a, s) -> serie.getChildren().setAll(serieDe(s)));
+        if (!td.equipos().isEmpty()) {
+            cmbEquipo.getSelectionModel().select(0);
+        }
+        return List.of(
+                Graficos.tarjeta("Utilidad del casino por quincena",
+                        "Últimas " + TableroBiService.QUINCENAS_TENDENCIA + " quincenas, tragamonedas y ruleta", casino),
+                Graficos.tarjeta("Tendencia de una máquina", "Se muestra con al menos "
+                        + TableroBiService.MINIMO_TENDENCIA + " quincenas con lecturas (unos 3 meses)", cmbEquipo, serie));
+    }
+
+    private Node serieDe(SerieEquipo s) {
+        if (s == null) {
+            return Graficos.vacio("Elija una máquina");
+        }
+        if (!s.suficiente()) {
+            return Graficos.vacio("Pocos datos para tendencia: " + s.quincenasConDatos() + " de "
+                    + TableroBiService.MINIMO_TENDENCIA + " quincenas con lecturas");
+        }
+        return Graficos.tendencia(s.puntos());
+    }
+
+    // ==================== AYUDAS ====================
+
+    private static TableColumn<FilaEquipo, String> columna(String titulo, Function<FilaEquipo, String> valor,
+            boolean derecha) {
+        TableColumn<FilaEquipo, String> c = new TableColumn<>(titulo);
+        c.setCellValueFactory(d -> new SimpleStringProperty(valor.apply(d.getValue())));
+        c.setSortable(false);
+        if (derecha) {
+            c.setStyle("-fx-alignment: CENTER-RIGHT;");
+        }
+        return c;
+    }
+
+    private static TableColumn<PuestoRuleta, String> columnaPuesto(String titulo,
+            Function<PuestoRuleta, String> valor, boolean derecha) {
+        TableColumn<PuestoRuleta, String> c = new TableColumn<>(titulo);
+        c.setCellValueFactory(d -> new SimpleStringProperty(valor.apply(d.getValue())));
+        c.setSortable(false);
+        if (derecha) {
+            c.setStyle("-fx-alignment: CENTER-RIGHT;");
+        }
+        return c;
+    }
+
+    /** Alto para ver todas las filas sin barra (hasta 30), con el alto de fila del estilo de la app. */
+    private static double altoTabla(int filas) {
+        return Math.min(Math.max(filas, 1), 30) * 34 + 48;
+    }
+
+    private static Label nota(String texto) {
+        Label l = new Label(texto);
+        l.setWrapText(true);
+        l.setStyle("-fx-text-fill: #64748B; -fx-font-size: 11.5px;");
+        return l;
+    }
+
+    private static String pesos(BigDecimal valor) {
+        return valor == null ? "—" : EstadisticasService.pesos(valor.longValue());
+    }
+
+    private static String variacion(BigDecimal actual, BigDecimal anterior, String etiquetaAnterior) {
+        if (anterior == null || anterior.signum() == 0) {
+            return "Sin datos de " + etiquetaAnterior;
+        }
+        double cambio = actual.subtract(anterior).doubleValue() / anterior.abs().doubleValue() * 100;
+        return String.format(Locale.forLanguageTag("es-CO"), "%s%.1f %% vs %s", cambio >= 0 ? "+" : "−",
+                Math.abs(cambio), etiquetaAnterior);
+    }
+
+    private static Tono tono(BigDecimal actual, BigDecimal anterior) {
+        if (anterior == null || anterior.signum() == 0) {
+            return Tono.NEUTRO;
+        }
+        return tonoUtilidad(actual.compareTo(anterior));
+    }
+
+    /**
+     * En Graficos el tono SUBE se pinta en rojo y BAJA en verde porque se pensó para costos de nómina.
+     * Aquí más utilidad es bueno: positivo va en verde (BAJA) y negativo en rojo (SUBE).
+     */
+    private static Tono tonoUtilidad(int signo) {
+        return signo > 0 ? Tono.BAJA : signo < 0 ? Tono.SUBE : Tono.NEUTRO;
+    }
+
+    private static String cambio(BigDecimal actual, BigDecimal anterior) {
+        if (actual == null || anterior == null || anterior.signum() == 0) {
+            return "—";
+        }
+        double c = actual.subtract(anterior).doubleValue() / anterior.abs().doubleValue() * 100;
+        return String.format(Locale.forLanguageTag("es-CO"), "%s%.1f %%", c >= 0 ? "+" : "−", Math.abs(c));
+    }
+
+    private static String frenteAMediana(BigDecimal valor, BigDecimal mediana) {
+        if (valor == null || mediana == null || mediana.signum() == 0) {
+            return "—";
+        }
+        return cambio(valor, mediana);
+    }
+
+    private void mostrarAviso(String mensaje) {
+        lblAviso.setText("⚠ " + (mensaje == null ? "Error inesperado" : mensaje));
+        lblAviso.setVisible(true);
+        lblAviso.setManaged(true);
+    }
+
+    private void ocultarAviso() {
+        lblAviso.setVisible(false);
+        lblAviso.setManaged(false);
+    }
+}

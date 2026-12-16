@@ -109,6 +109,8 @@ public class DashboardController {
     @FXML private Label lblGrupoGastos;
     @FXML private Label lblGrupoPersonas;
     @FXML private Label lblGrupoSistema;
+    @FXML private Label lblGrupoBi;
+    @FXML private Button btnBiTablero;
     private boolean menuColapsado = false;
     /** Grupos del menú plegados (SISTEMA empieza plegado). Se reinicia en cada inicio de sesión. */
     private final Set<Label> gruposCerrados = new HashSet<>();
@@ -308,6 +310,7 @@ public class DashboardController {
             case CONTADORES -> btnContadores;
             case TURNOS -> btnTurnos;
             case NOMINA -> btnNomina;
+            case BI_TABLERO -> btnBiTablero;
             case MODIFICAR_QUINCENAS -> null; // permiso de acción, sin botón en el menú
         };
     }
@@ -326,6 +329,7 @@ public class DashboardController {
         quitarGrupoSiVacio(lblGrupoPersonas, "PERSONAS");
         quitarGrupoSiVacio(lblGrupoSistema, "SISTEMA");
         quitarGrupoSiVacio(lblGrupoMaquinas, "MAQUINAS");
+        quitarGrupoSiVacio(lblGrupoBi, "BI");
         
         if (!permisos.contains(Ventana.INICIO)) {
             abrirPrimeraVentanaPermitida();
@@ -384,6 +388,7 @@ public class DashboardController {
             case CONTADORES -> handleContadores();
             case TURNOS -> handleTurnos();
             case NOMINA -> handleNomina();
+            case BI_TABLERO -> handleBiTablero();
             case PRESUPUESTOS -> handlePresupuestos();
             case REGISTRO_CAMBIOS -> handleRegistroCambios();
             case CORREGIR_DATOS -> handleCorregirDatos();
@@ -577,6 +582,12 @@ public class DashboardController {
             btnNomina.getProperties().put(OCULTO_POR_ROL, Boolean.TRUE);
             log.debug("Opción Nómina oculta: el rol {} no es Administrador general", rol);
         }
+
+        // Inteligencia de negocios: sin permisos guardados solo la ve el Administrador general
+        if (!esAdministradorGeneral()) {
+            sidebar.getChildren().remove(lblGrupoBi);
+            sidebar.getChildren().remove(btnBiTablero);
+        }
     }
 
 
@@ -608,7 +619,7 @@ public class DashboardController {
     }
 
     private List<Label> titulosDeGrupo() {
-        return Stream.of(lblGrupoGastos, lblGrupoPersonas, lblGrupoMaquinas, lblGrupoSistema)
+        return Stream.of(lblGrupoGastos, lblGrupoPersonas, lblGrupoMaquinas, lblGrupoBi, lblGrupoSistema)
                 .filter(Objects::nonNull).toList();
     }
 
@@ -1145,6 +1156,16 @@ public class DashboardController {
         log.debug("Navegando a Contadores");
         establecerBotonActivo(btnContadores);
         cargarVista("/fxml/contadores.fxml");
+    }
+
+    @FXML
+    public void handleBiTablero() {
+        if (sinPermiso(Ventana.BI_TABLERO)) {
+            return;
+        }
+        log.debug("Navegando a Inteligencia de negocios");
+        establecerBotonActivo(btnBiTablero);
+        cargarVista("/fxml/bi-tablero.fxml");
     }
 
     @FXML

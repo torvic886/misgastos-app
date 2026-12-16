@@ -571,6 +571,17 @@ Hecho: [V18](../../src/main/resources/db/migraciones/V18.sql) con seis columnas 
 - **Aceptación:** La llave privada queda cifrada con frase en el celular y nunca pasa por un servidor público; los códigos generados en el celular validan igual que los del PC.
 - **Documentación:** [10](10_DECISIONES.md), [modulos/SEGURIDAD](modulos/SEGURIDAD.md).
 
+### TASK-039
+
+**Inteligencia de negocios, fase 1: tableros.** P2 · esfuerzo medio · riesgo bajo · Aprobada el 2026-12-16 ([DEC-051](10_DECISIONES.md)) · En progreso: implementada, falta verificación en la app.
+
+- **Objetivo y cambio:** Menú «Inteligencia de negocios» con tablero ejecutivo, por máquina (con ficha de la ruleta), comparativo y tendencias, sin cambiar la base.
+- **Archivos y métodos:** [TableroBiService](../../src/main/java/com/misgastos/service/TableroBiService.java) · [BiTableroController](../../src/main/java/com/misgastos/controller/BiTableroController.java) · [bi-tablero.fxml](../../src/main/resources/fxml/bi-tablero.fxml) · [Ventana](../../src/main/java/com/misgastos/model/Ventana.java) · [DashboardController.handleBiTablero](../../src/main/java/com/misgastos/controller/DashboardController.java).
+- **Reglas a conservar:** CON-004, REP-003; nueva REP-005.
+- **Aceptación:** (a) utilidad idéntica al Informe Casino en cada mes y quincena — cumplido con datos sintéticos (`TableroBiServiceTest`); (b) ruleta en una línea fuera del ranking — cumplido en prueba; (c) reparto exacto y marcado como estimado — cumplido en prueba; (d) permiso solo marcado — cumplido (`PermisoBiTest`); (e) verlo en la app con datos reales y comparar contra Contadores — **pendiente**.
+- **Siguientes fases (no aprobadas aún para implementar):** exportar a PDF y Excel, análisis (alertas, correlación, pronósticos), plano del casino (V23).
+- **Documentación:** [03](03_INDICE_CLASES.md), [06](06_REGLAS_NEGOCIO.md), [08](08_PRUEBAS.md), [10](10_DECISIONES.md), [modulos/REPORTES](modulos/REPORTES.md).
+
 ## Estrategia de pruebas y autorización futura
 
 ### Aislamiento verificable
