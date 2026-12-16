@@ -909,6 +909,7 @@ public class CalendarioTurnosController {
                     "Del " + desde.format(formato) + " al " + hasta.format(formato) + " (" + turno + ")\n\n"
                             + "Se borrarán " + conteo.turnos() + " turno(s) y " + conteo.descansos()
                             + " descanso(s). ¿Continuar?");
+            confirmar.setTitle("Borrar rango");
             confirmar.setHeaderText(null);
             if (confirmar.showAndWait().filter(b -> b == ButtonType.OK).isEmpty()) {
                 return;

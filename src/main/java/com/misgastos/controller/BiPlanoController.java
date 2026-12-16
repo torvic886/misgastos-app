@@ -95,6 +95,7 @@ public class BiPlanoController {
     @FXML private ToggleButton tglEstructural;
     @FXML private HBox boxEstructura;
     @FXML private ToggleButton tglMaximizar;
+    @FXML private javafx.scene.control.DatePicker dpFecha;
     @FXML private MenuButton mnuAgregarElemento;
     @FXML private CheckBox chkCuadricula;
     @FXML private CheckBox chkAjustar;
@@ -157,9 +158,16 @@ public class BiPlanoController {
         double rot;
         double ancho;
         double alto;
+        /** Desde cuándo está en su lugar y en qué zona estaba al abrir (para saber si es un traslado). */
+        java.time.LocalDate desde;
+        String zonaGuardada = "";
+        /** Zona a la que pasó, solo para la ventana de traslados. */
+        String zonaNueva;
 
         EMaq copia() {
             EMaq m = new EMaq();
+            m.desde = desde;
+            m.zonaGuardada = zonaGuardada;
             m.id = id;
             m.codigo = codigo;
             m.nombre = nombre;
@@ -260,6 +268,8 @@ public class BiPlanoController {
             e.consume();
         });
         tglMaximizar.selectedProperty().addListener((o, a, b) -> maximizar(b));
+        dpFecha.setPromptText("Hoy");
+        dpFecha.valueProperty().addListener((o, a, b) -> verFecha(b));
         raiz.sceneProperty().addListener((o, a, b) -> {
             if (b == null && tglMaximizar.isSelected()) {
                 tglMaximizar.setSelected(false);
@@ -389,6 +399,8 @@ public class BiPlanoController {
             em.rot = m.rotacion();
             em.ancho = m.ancho();
             em.alto = m.alto();
+            em.desde = m.ubicadaDesde();
+            em.zonaGuardada = m.zona();
             maqs.add(em);
         }
         sinUbicar = new ArrayList<>(e.sinUbicar());
@@ -400,8 +412,19 @@ public class BiPlanoController {
         tglEstructural.setManaged(e.puedeEditarEstructura());
         tglEstructural.setSelected(false);
         lblSubtitulo.setText(e.nombre() + " · vigente desde " + Periodo.fecha(e.vigenteDesde()) + " · ruleta con "
-                + e.puestosRuleta() + " puestos (fija)");
+                + e.puestosRuleta() + " puestos (fija)"
+                + (e.soloConsulta() ? " · SOLO CONSULTA: así estaba el " + Periodo.fecha(dpFecha.getValue()) : ""));
         mostrar(true, false);
+        boolean consulta = e.soloConsulta();
+        barra.setDisable(consulta);
+        btnGuardar.setDisable(consulta);
+        btnDescartar.setDisable(consulta);
+        plano.setMouseTransparent(consulta);
+        lstSinUbicar.setDisable(consulta);
+        if (consulta) {
+            tglEstructural.setVisible(false);
+            tglEstructural.setManaged(false);
+        }
         refrescar();
         javafx.application.Platform.runLater(this::handleAjustarVista);
     }
@@ -896,6 +919,32 @@ public class BiPlanoController {
             g.addRow(3, etiqueta("Ancho"), ancho);
             g.addRow(4, etiqueta("Alto"), alto);
             g.addRow(5, etiqueta("Rotación (°)"), rot);
+            g.addRow(6, etiqueta("En su lugar desde"), new Label(m.desde == null ? "Recién ubicada"
+                    : Periodo.fecha(m.desde)));
+            VBox historia = new VBox(3);
+            Label tituloHistoria = new Label("Traslados");
+            tituloHistoria.setStyle("-fx-font-weight: bold; -fx-padding: 6 0 0 0;");
+            historia.getChildren().add(new Label("Cargando…"));
+            Long idMaquina = m.id;
+            enSegundoPlano(() -> planoService.historial(idMaquina), eventos -> {
+                historia.getChildren().clear();
+                if (eventos.isEmpty()) {
+                    historia.getChildren().add(gris("Sin traslados registrados."));
+                }
+                for (PlanoService.EventoTraslado t : eventos) {
+                    Label l = new Label(Periodo.fecha(t.fecha()) + ": " + t.zonaAntes() + " → " + t.zonaDespues()
+                            + "\n" + t.motivo() + (t.conLectura() ? " · con lectura"
+                                    : " · sin lectura: tramo sin ubicación asignada"));
+                    l.setWrapText(true);
+                    l.setMinHeight(Region.USE_PREF_SIZE);
+                    l.setStyle("-fx-font-size: 11.5px;");
+                    historia.getChildren().add(l);
+                }
+            }, "No se pudo leer la historia");
+            if (base != null && base.soloConsulta()) {
+                boxPropiedades.getChildren().addAll(g, tituloHistoria, historia);
+                return;
+            }
             Button aplicar = new Button("Aplicar");
             aplicar.getStyleClass().addAll("toolbar-button", "toolbar-neutral");
             aplicar.setOnAction(e -> {
@@ -916,7 +965,7 @@ public class BiPlanoController {
                     mensaje("Escriba números en ancho, alto y rotación.", true);
                 }
             });
-            boxPropiedades.getChildren().addAll(g, aplicar);
+            boxPropiedades.getChildren().addAll(g, aplicar, tituloHistoria, historia);
         } else if (seleccion instanceof EElem el) {
             lblPropiedades.setText(PlanoService.TIPOS.getOrDefault(el.tipo, el.tipo));
             TextField etiqueta = new TextField(el.etiqueta == null ? "" : el.etiqueta);
@@ -962,6 +1011,57 @@ public class BiPlanoController {
             ayuda.setStyle("-fx-text-fill: #64748B; -fx-font-size: 11.5px;");
             boxPropiedades.getChildren().add(ayuda);
         }
+    }
+
+    private static Label gris(String texto) {
+        Label l = new Label(texto);
+        l.setWrapText(true);
+        l.setStyle("-fx-text-fill: #64748B; -fx-font-size: 11.5px;");
+        return l;
+    }
+
+    private String nombreZona(String codigo) {
+        return zonas.stream().filter(z -> z.codigo.equals(codigo)).map(z -> z.nombre).findFirst()
+                .orElse(codigo == null || codigo.isEmpty() ? "Sin zona" : "Zona " + codigo);
+    }
+
+    // ==================== VER EN UNA FECHA ====================
+
+    private boolean cambiandoFecha;
+
+    private void verFecha(java.time.LocalDate fecha) {
+        if (cambiandoFecha) {
+            return;
+        }
+        if (hayCambios) {
+            cambiandoFecha = true;
+            dpFecha.setValue(null);
+            cambiandoFecha = false;
+            mensaje("Guarde o descarte los cambios antes de ver otro día.", true);
+            return;
+        }
+        java.time.LocalDate hoy = java.time.LocalDate.now();
+        if (fecha == null || !fecha.isBefore(hoy)) {
+            cambiandoFecha = true;
+            dpFecha.setValue(null);
+            cambiandoFecha = false;
+            enSegundoPlano(() -> planoService.cargar().orElse(null), this::cargarEstado, "No se pudo abrir el plano");
+            mensaje(null, false);
+            return;
+        }
+        enSegundoPlano(() -> planoService.cargarEn(fecha).orElse(null), estado -> {
+            if (estado == null) {
+                mensaje("El " + Periodo.fecha(fecha) + " todavía no había plano guardado.", true);
+                return;
+            }
+            cargarEstado(estado);
+            mensaje("Así estaba el casino el " + Periodo.fecha(fecha) + ". Para editar, pulse «Hoy».", false);
+        }, "No se pudo abrir el plano de esa fecha");
+    }
+
+    @FXML
+    private void handleHoy() {
+        verFecha(null);
     }
 
     private static Label etiqueta(String texto) {
@@ -1343,14 +1443,35 @@ public class BiPlanoController {
         }
         List<MaquinaPlano> m = new ArrayList<>();
         for (EMaq x : maqs) {
-            m.add(new MaquinaPlano(x.id, x.codigo, x.nombre, x.juego, x.x, x.y, x.rot, x.ancho, x.alto, ""));
+            m.add(new MaquinaPlano(x.id, x.codigo, x.nombre, x.juego, x.x, x.y, x.rot, x.ancho, x.alto, "", x.desde));
+        }
+        // Máquinas ya ubicadas (de un día anterior) que cambiaron de zona: piden fecha, motivo y lectura
+        List<EMaq> movidas = new ArrayList<>();
+        java.time.LocalDate hoy = java.time.LocalDate.now();
+        for (EMaq x : maqs) {
+            EZona ahora = zonaDe(x);
+            String codigo = ahora == null ? "" : ahora.codigo;
+            if (x.desde != null && x.desde.isBefore(hoy) && !codigo.equals(x.zonaGuardada)) {
+                x.zonaNueva = codigo;
+                movidas.add(x);
+            }
+        }
+        List<PlanoService.TrasladoPedido> pedidos = new ArrayList<>();
+        if (!movidas.isEmpty()) {
+            List<PlanoService.TrasladoPedido> respuesta = DialogoTraslados.pedir(raiz, movidas, this::nombreZona);
+            if (respuesta == null) {
+                mensaje("No se guardó: los traslados necesitan fecha y motivo.", true);
+                return;
+            }
+            pedidos.addAll(respuesta);
         }
         Long version = base.versionId();
         btnGuardar.setDisable(true);
-        enSegundoPlano(() -> planoService.guardar(version, e, z, m), guardado -> {
+        enSegundoPlano(() -> planoService.guardar(version, e, z, m, pedidos), guardado -> {
             cargarEstado(guardado);
             mensaje("Plano guardado: " + guardado.maquinas().size() + " máquinas ubicadas, "
-                    + guardado.sinUbicar().size() + " sin ubicar.", false);
+                    + guardado.sinUbicar().size() + " sin ubicar"
+                    + (pedidos.isEmpty() ? "" : ", " + pedidos.size() + " traslados registrados") + ".", false);
         }, "No se guardó el plano");
     }
 

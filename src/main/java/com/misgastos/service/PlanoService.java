@@ -10,6 +10,8 @@ import com.misgastos.model.ZonaGeometria;
 import com.misgastos.repository.MaquinaRepository;
 import com.misgastos.repository.PlanoElementoRepository;
 import com.misgastos.repository.PlanoVersionRepository;
+import com.misgastos.repository.TrasladoMaquinaRepository;
+import com.misgastos.model.TrasladoMaquina;
 import com.misgastos.repository.UbicacionMaquinaRepository;
 import com.misgastos.repository.UsuarioRepository;
 import com.misgastos.repository.ZonaGeometriaRepository;
@@ -62,17 +64,33 @@ public class PlanoService {
     public record ZonaPlano(String codigo, String nombre, String color, Integer capacidad, List<Vertice> vertices) {
     }
 
-    /** x, y = centro de la máquina; zona = código de la zona que la contiene, o vacío. */
+    /**
+     * x, y = centro de la máquina; zona = código de la zona que la contiene, o vacío; ubicadaDesde = desde
+     * cuándo está en ese lugar (null si se acaba de poner en el editor).
+     */
     public record MaquinaPlano(Long maquinaId, long codigo, String nombre, String juego, double x, double y,
-            double rotacion, double ancho, double alto, String zona) {
+            double rotacion, double ancho, double alto, String zona, LocalDate ubicadaDesde) {
+    }
+
+    /**
+     * Traslado pedido al guardar (fase 3b, DEC-054): fecha, motivo y, si se toma, la lectura de ese
+     * momento (IN, OUT y PREM; los tres vacíos = sin lectura nueva).
+     */
+    public record TrasladoPedido(Long maquinaId, LocalDate fecha, String motivo, Long in, Long out, Long prem) {
+    }
+
+    /** Un traslado registrado, para la historia de la máquina. */
+    public record EventoTraslado(LocalDate fecha, String zonaAntes, String zonaDespues, String motivo,
+            String usuario, boolean conLectura) {
     }
 
     public record ItemInventario(Long maquinaId, long codigo, String nombre, String juego) {
     }
 
+    /** soloConsulta = plano de una fecha pasada, que no se edita. */
     public record EstadoPlano(Long versionId, String nombre, LocalDate vigenteDesde, List<ElementoPlano> elementos,
             List<ZonaPlano> zonas, List<MaquinaPlano> maquinas, List<ItemInventario> sinUbicar, int puestosRuleta,
-            boolean puedeEditarEstructura) {
+            boolean puedeEditarEstructura, boolean soloConsulta) {
     }
 
     private final PlanoVersionRepository versiones;
@@ -85,11 +103,15 @@ public class PlanoService {
     private final SesionActual sesion;
     private final TableroBiService tableroBiService;
     private final AuditoriaService auditoria;
+    private final TrasladoMaquinaRepository traslados;
+    private final LecturaService lecturaService;
 
     public PlanoService(PlanoVersionRepository versiones, PlanoElementoRepository elementos, ZonaRepository zonas,
             ZonaGeometriaRepository geometrias, UbicacionMaquinaRepository ubicaciones, MaquinaRepository maquinas,
             UsuarioRepository usuarios, SesionActual sesion, TableroBiService tableroBiService,
-            AuditoriaService auditoria) {
+            AuditoriaService auditoria, TrasladoMaquinaRepository traslados, LecturaService lecturaService) {
+        this.traslados = traslados;
+        this.lecturaService = lecturaService;
         this.versiones = versiones;
         this.elementos = elementos;
         this.zonas = zonas;
@@ -168,6 +190,11 @@ public class PlanoService {
             + MARCA_REFERENCIA;
 
     private EstadoPlano estado(PlanoVersion v) {
+        return estado(v, null);
+    }
+
+    /** fecha = null: el plano vigente, editable; si no, cómo estaba ese día (solo consulta). */
+    private EstadoPlano estado(PlanoVersion v, LocalDate fecha) {
         List<ElementoPlano> els = new ArrayList<>();
         for (PlanoElemento e : elementos.findByPlanoVersionIdOrderByIdAsc(v.getId())) {
             els.add(new ElementoPlano(e.getTipo(), e.getEtiqueta(), GeometriaPlano.desdeTexto(e.getVertices())));
@@ -188,27 +215,62 @@ public class PlanoService {
         maquinas.findAll().forEach(m -> todas.put(m.getId(), m));
         List<MaquinaPlano> ms = new ArrayList<>();
         Set<Long> ubicadas = new HashSet<>();
-        for (UbicacionMaquina u : ubicaciones.findByPlanoVersionIdAndVigenteHastaIsNullOrderByIdAsc(v.getId())) {
+        List<UbicacionMaquina> lugares = fecha == null
+                ? ubicaciones.findByPlanoVersionIdAndVigenteHastaIsNullOrderByIdAsc(v.getId())
+                : ubicaciones.findByPlanoVersionIdOrderByIdAsc(v.getId()).stream()
+                        .filter(u -> !u.getVigenteDesde().isAfter(fecha)
+                                && (u.getVigenteHasta() == null || !u.getVigenteHasta().isBefore(fecha)))
+                        .toList();
+        for (UbicacionMaquina u : lugares) {
             Maquina m = todas.get(u.getMaquinaId());
-            if (m == null) {
+            if (m == null || !ubicadas.add(m.getId())) {
                 continue;
             }
-            ubicadas.add(m.getId());
             ms.add(new MaquinaPlano(m.getId(), m.getCodigo(), texto(m.getNombre()), texto(m.getJuego()), u.getX(),
                     u.getY(), u.getRotacion(), u.getAncho(), u.getAlto(),
-                    u.getZonaId() == null ? "" : codigoZona.getOrDefault(u.getZonaId(), "")));
+                    u.getZonaId() == null ? "" : codigoZona.getOrDefault(u.getZonaId(), ""), u.getVigenteDesde()));
         }
         List<ItemInventario> sinUbicar = new ArrayList<>();
         int puestos = 0;
         for (Maquina m : maquinas.findByActivaTrueOrderByCodigoAsc()) {
             if (tableroBiService.esRuleta(m)) {
                 puestos++;
-            } else if (!ubicadas.contains(m.getId())) {
+            } else if (fecha == null && !ubicadas.contains(m.getId())) {
                 sinUbicar.add(new ItemInventario(m.getId(), m.getCodigo(), texto(m.getNombre()), texto(m.getJuego())));
             }
         }
         return new EstadoPlano(v.getId(), v.getNombre(), v.getVigenteDesde(), els, zs, ms, sinUbicar, puestos,
-                puedeEditarEstructura());
+                fecha == null && puedeEditarEstructura(), fecha != null);
+    }
+
+    // ==================== HISTORIA ====================
+
+    /**
+     * Cómo estaba el casino un día pasado: la versión del plano vigente ese día y las máquinas que estaban
+     * ubicadas ese día (DEC-054). Vacío si ese día todavía no había plano.
+     */
+    @Transactional(readOnly = true)
+    public Optional<EstadoPlano> cargarEn(LocalDate fecha) {
+        return versiones.findAll().stream()
+                .filter(v -> PlanoVersion.OFICIAL.equals(v.getEstado()) && !v.getVigenteDesde().isAfter(fecha)
+                        && (v.getVigenteHasta() == null || !v.getVigenteHasta().isBefore(fecha)))
+                .max(Comparator.comparing(PlanoVersion::getId)).map(v -> estado(v, fecha));
+    }
+
+    /** Traslados de una máquina, del más antiguo al más reciente. */
+    @Transactional(readOnly = true)
+    public List<EventoTraslado> historial(Long maquinaId) {
+        Map<Long, String> codigos = new HashMap<>();
+        zonas.findAll().forEach(z -> codigos.put(z.getId(), z.getCodigo()));
+        return traslados.findByMaquinaIdOrderByFechaAscIdAsc(maquinaId).stream()
+                .map(t -> new EventoTraslado(t.getFecha(), zonaTexto(codigos, t.getZonaAntesId()),
+                        zonaTexto(codigos, t.getZonaDespuesId()), t.getMotivo(), texto(t.getUsuario()),
+                        t.getLecturaId() != null))
+                .toList();
+    }
+
+    private static String zonaTexto(Map<Long, String> codigos, Long zonaId) {
+        return zonaId == null ? "Sin zona" : "Zona " + codigos.getOrDefault(zonaId, "?");
     }
 
     // ==================== PLANO INICIAL ====================
@@ -286,6 +348,19 @@ public class PlanoService {
     @Transactional
     public EstadoPlano guardar(Long versionId, List<ElementoPlano> nuevosElementos, List<ZonaPlano> nuevasZonas,
             List<MaquinaPlano> nuevasMaquinas) {
+        return guardar(versionId, nuevosElementos, nuevasZonas, nuevasMaquinas, List.of());
+    }
+
+    /**
+     * Guarda el plano todo o nada (fase 3b, DEC-054). Una máquina ya ubicada que cambia de zona necesita
+     * su traslado (fecha y motivo; la lectura es opcional y sin ella el tramo queda sin ubicación
+     * asignada), salvo el mismo día en que se ubicó, que es corrección. Si cambian la estructura o las
+     * zonas y el plano es de un día anterior, se crea una versión nueva desde hoy y la anterior queda en
+     * la historia.
+     */
+    @Transactional
+    public EstadoPlano guardar(Long versionId, List<ElementoPlano> nuevosElementos, List<ZonaPlano> nuevasZonas,
+            List<MaquinaPlano> nuevasMaquinas, List<TrasladoPedido> pedidos) {
         PlanoVersion v = versiones.findById(versionId)
                 .filter(x -> x.getVigenteHasta() == null && PlanoVersion.OFICIAL.equals(x.getEstado()))
                 .orElseThrow(() -> new IllegalStateException("El plano ya no es el vigente: vuelva a abrirlo"));
@@ -351,25 +426,50 @@ public class PlanoService {
             }
         }
 
-        if (cambiaEstructura) {
+        LocalDate hoy = LocalDate.now();
+        boolean cambiaZonas = !mismasZonas(v.getId(), nuevasZonas);
+        PlanoVersion destino = v;
+        if ((cambiaEstructura || cambiaZonas) && v.getVigenteDesde().isBefore(hoy)) {
+            // Historia por fecha: la versión anterior se cierra ayer y la nueva rige desde hoy
+            v.setVigenteHasta(hoy.minusDays(1));
+            versiones.saveAndFlush(v);
+            destino = new PlanoVersion();
+            destino.setNombre("Plano desde " + String.format("%02d/%02d/%d", hoy.getDayOfMonth(),
+                    hoy.getMonthValue(), hoy.getYear()));
+            destino.setEstado(PlanoVersion.OFICIAL);
+            destino.setVigenteDesde(hoy);
+            destino.setBasadaEnId(v.getId());
+            destino.setCreadoPor(sesion == null ? null : sesion.getUsername());
+            destino.setNota(v.getNota());
+            destino = versiones.save(destino);
+            for (ElementoPlano e : nuevosElementos) {
+                guardarElemento(destino.getId(), e);
+            }
+        } else if (cambiaEstructura) {
             elementos.deleteAll(actuales);
             elementos.flush();
             for (ElementoPlano e : nuevosElementos) {
                 guardarElemento(v.getId(), e);
             }
         }
+        boolean versionNueva = destino != v;
 
-        // Zonas: se guardan las de la lista; las que salen dejan de tener forma en esta versión
+        // Zonas: se guardan las de la lista; las que salen dejan de tener forma (y quedan inactivas)
         Map<String, Long> idZona = new HashMap<>();
         Set<Long> conservadas = new HashSet<>();
+        Set<Long> zonasNuevas = new HashSet<>();
         for (ZonaPlano z : nuevasZonas) {
-            ZonaGeometria g = guardarZona(v.getId(), z);
+            ZonaGeometria g = guardarZona(destino.getId(), z);
             idZona.put(z.codigo().trim().toUpperCase(), g.getZonaId());
             conservadas.add(g.getId());
+            zonasNuevas.add(g.getZonaId());
         }
         for (ZonaGeometria g : geometrias.findByPlanoVersionIdOrderByIdAsc(v.getId())) {
-            if (!conservadas.contains(g.getId())) {
-                geometrias.delete(g);
+            boolean sale = versionNueva ? !zonasNuevas.contains(g.getZonaId()) : !conservadas.contains(g.getId());
+            if (sale) {
+                if (!versionNueva) {
+                    geometrias.delete(g);
+                }
                 zonas.findById(g.getZonaId()).ifPresent(z -> {
                     z.setActiva(false);
                     zonas.save(z);
@@ -377,34 +477,150 @@ public class PlanoService {
             }
         }
 
-        // Máquinas: en armado se actualiza la ubicación vigente; las que salen del plano vuelven a «Sin ubicar»
+        Map<Long, TrasladoPedido> porMaquina = new HashMap<>();
+        for (TrasladoPedido p : pedidos) {
+            porMaquina.put(p.maquinaId(), p);
+        }
         Map<Long, UbicacionMaquina> previas = new HashMap<>();
         for (UbicacionMaquina u : ubicaciones.findByPlanoVersionIdAndVigenteHastaIsNullOrderByIdAsc(v.getId())) {
             previas.put(u.getMaquinaId(), u);
         }
+        int trasladadas = 0;
         for (MaquinaPlano m : nuevasMaquinas) {
-            UbicacionMaquina u = previas.remove(m.maquinaId());
-            if (u == null) {
-                u = new UbicacionMaquina();
-                u.setMaquinaId(m.maquinaId());
-                u.setPlanoVersionId(v.getId());
-                u.setVigenteDesde(LocalDate.now());
+            UbicacionMaquina previa = previas.remove(m.maquinaId());
+            Long zonaNueva = zonaQueContiene(nuevasZonas, idZona, m.x(), m.y());
+            if (previa == null) {
+                guardarUbicacion(nuevaUbicacion(m.maquinaId(), destino.getId(), hoy), m, zonaNueva);
+                continue;
             }
-            u.setX(m.x());
-            u.setY(m.y());
-            u.setRotacion(normalizarAngulo(m.rotacion()));
-            u.setAncho(m.ancho());
-            u.setAlto(m.alto());
-            u.setZonaId(zonaQueContiene(nuevasZonas, idZona, m.x(), m.y()));
-            ubicaciones.save(u);
+            boolean cambiaDeZona = !java.util.Objects.equals(previa.getZonaId(), zonaNueva);
+            boolean correccion = !previa.getVigenteDesde().isBefore(hoy);
+            if (cambiaDeZona && !correccion) {
+                TrasladoPedido p = porMaquina.get(m.maquinaId());
+                if (p == null) {
+                    throw new IllegalArgumentException("Falta la fecha y el motivo del traslado de la máquina "
+                            + m.codigo());
+                }
+                trasladar(previa, m, zonaNueva, destino.getId(), p);
+                trasladadas++;
+            } else if (!versionNueva) {
+                guardarUbicacion(previa, m, zonaNueva);
+            } else {
+                // Sin moverse de zona: sigue en su lugar desde la misma fecha, ahora en la versión nueva
+                previa.setVigenteHasta(hoy.minusDays(1));
+                ubicaciones.saveAndFlush(previa);
+                guardarUbicacion(nuevaUbicacion(m.maquinaId(), destino.getId(), previa.getVigenteDesde()), m,
+                        zonaNueva);
+            }
         }
-        ubicaciones.deleteAll(previas.values());
+        // Las que salen del plano vuelven a «Sin ubicar»; si llevaban días, su ubicación queda en la historia
+        for (UbicacionMaquina u : previas.values()) {
+            if (!u.getVigenteDesde().isBefore(hoy)) {
+                ubicaciones.delete(u);
+            } else {
+                u.setVigenteHasta(hoy.minusDays(1));
+                ubicaciones.save(u);
+            }
+        }
 
         auditoria.registrarCambio("PLANO_GUARDADO", "Plano del casino: " + nuevasZonas.size() + " zonas, "
-                + nuevasMaquinas.size() + " máquinas ubicadas" + (cambiaEstructura ? ", estructura cambiada" : ""));
-        log.info("Plano del casino guardado: {} zonas, {} máquinas, estructura {}", nuevasZonas.size(),
-                nuevasMaquinas.size(), cambiaEstructura ? "cambiada" : "igual");
-        return estado(v);
+                + nuevasMaquinas.size() + " máquinas ubicadas" + (trasladadas > 0 ? ", " + trasladadas
+                        + " traslados" : "") + (cambiaEstructura ? ", estructura cambiada" : "")
+                + (versionNueva ? ", versión nueva desde hoy" : ""));
+        log.info("Plano del casino guardado: {} zonas, {} máquinas, {} traslados, estructura {}, versión {}",
+                nuevasZonas.size(), nuevasMaquinas.size(), trasladadas, cambiaEstructura ? "cambiada" : "igual",
+                versionNueva ? "nueva" : "la misma");
+        return estado(destino);
+    }
+
+    private UbicacionMaquina nuevaUbicacion(Long maquinaId, Long versionId, LocalDate desde) {
+        UbicacionMaquina u = new UbicacionMaquina();
+        u.setMaquinaId(maquinaId);
+        u.setPlanoVersionId(versionId);
+        u.setVigenteDesde(desde);
+        return u;
+    }
+
+    private void guardarUbicacion(UbicacionMaquina u, MaquinaPlano m, Long zonaId) {
+        u.setX(m.x());
+        u.setY(m.y());
+        u.setRotacion(normalizarAngulo(m.rotacion()));
+        u.setAncho(m.ancho());
+        u.setAlto(m.alto());
+        u.setZonaId(zonaId);
+        ubicaciones.save(u);
+    }
+
+    /**
+     * Cierra la ubicación anterior en la fecha del traslado, abre la nueva y deja el registro. Con IN, OUT
+     * y PREM toma una lectura intermedia (no cambia el periodo, CON-002); sin ellos liga la lectura que ya
+     * tenga la máquina ese día, y si no hay, el tramo queda sin ubicación asignada (REP-007).
+     */
+    private void trasladar(UbicacionMaquina previa, MaquinaPlano m, Long zonaNueva, Long versionId,
+            TrasladoPedido p) {
+        LocalDate hoy = LocalDate.now();
+        if (p.fecha() == null || p.fecha().isAfter(hoy) || p.fecha().isBefore(previa.getVigenteDesde())) {
+            throw new IllegalArgumentException("La fecha del traslado de la máquina " + m.codigo()
+                    + " debe estar entre el " + previa.getVigenteDesde() + " y hoy");
+        }
+        String motivo = p.motivo() == null ? "" : p.motivo().trim();
+        if (motivo.isEmpty() || motivo.length() > 200) {
+            throw new IllegalArgumentException("Escriba el motivo del traslado de la máquina " + m.codigo()
+                    + " (hasta 200 letras)");
+        }
+        Long lecturaId = null;
+        boolean algunContador = p.in() != null || p.out() != null || p.prem() != null;
+        if (algunContador) {
+            if (p.in() == null || p.out() == null || p.prem() == null) {
+                throw new IllegalArgumentException("Para la lectura de la máquina " + m.codigo()
+                        + " escriba IN, OUT y PREM, o deje los tres vacíos");
+            }
+            try {
+                lecturaId = lecturaService.registrar(m.maquinaId(), p.fecha(), p.in(), p.out(), p.prem(), false,
+                        null, true).getId();
+            } catch (IllegalArgumentException | IllegalStateException e) {
+                throw e;
+            } catch (RuntimeException e) {
+                throw new IllegalArgumentException("Lectura de la máquina " + m.codigo() + ": " + e.getMessage());
+            }
+        } else {
+            lecturaId = lecturaService.historial(m.maquinaId()).stream()
+                    .filter(l -> p.fecha().equals(l.getFecha()) && !l.isAnulada()
+                            && !com.misgastos.model.Lectura.COPIA.equals(l.getTipo()))
+                    .map(com.misgastos.model.Lectura::getId).reduce((a, b) -> b).orElse(null);
+        }
+
+        TrasladoMaquina t = new TrasladoMaquina();
+        t.setMaquinaId(m.maquinaId());
+        t.setFecha(p.fecha());
+        t.setUsuario(sesion == null ? null : sesion.getUsername());
+        t.setMotivo(motivo);
+        t.setZonaAntesId(previa.getZonaId());
+        t.setZonaDespuesId(zonaNueva);
+        t.setXAntes(previa.getX());
+        t.setYAntes(previa.getY());
+        t.setXDespues(m.x());
+        t.setYDespues(m.y());
+        t.setLecturaId(lecturaId);
+        traslados.save(t);
+
+        previa.setVigenteHasta(p.fecha());
+        ubicaciones.saveAndFlush(previa);
+        guardarUbicacion(nuevaUbicacion(m.maquinaId(), versionId, p.fecha()), m, zonaNueva);
+        auditoria.registrarCambio("MAQUINA_TRASLADADA", "Máquina " + m.codigo() + " trasladada el " + p.fecha()
+                + (lecturaId == null ? " sin lectura (tramo sin ubicación asignada)" : " con lectura"));
+    }
+
+    /** true si las zonas (código, forma y capacidad) son las mismas que tiene la versión guardada. */
+    private boolean mismasZonas(Long versionId, List<ZonaPlano> nuevas) {
+        Map<Long, String> codigos = new HashMap<>();
+        zonas.findAll().forEach(z -> codigos.put(z.getId(), z.getCodigo()));
+        List<String> antes = geometrias.findByPlanoVersionIdOrderByIdAsc(versionId).stream()
+                .map(g -> codigos.get(g.getZonaId()) + "|" + g.getVertices() + "|" + g.getCapacidad()).sorted()
+                .toList();
+        List<String> despues = nuevas.stream().map(z -> z.codigo().trim().toUpperCase() + "|"
+                + GeometriaPlano.aTexto(z.vertices()) + "|" + z.capacidad()).sorted().toList();
+        return antes.equals(despues);
     }
 
     /** La primera zona (por código) que contiene el punto, o null. */

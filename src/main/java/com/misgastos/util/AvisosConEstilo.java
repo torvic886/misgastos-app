@@ -3,6 +3,8 @@ package com.misgastos.util;
 import java.text.Normalizer;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
@@ -115,19 +117,35 @@ public final class AvisosConEstilo {
         return Tipo.INFORMACION;
     }
 
-    /** Confirmación de borrar algo: lo dice el título, el encabezado o la pregunta. */
-    static boolean esDeEliminar(String... textos) {
-        for (String t : textos) {
-            if (t == null) {
-                continue;
-            }
-            String limpio = Normalizer.normalize(t, Normalizer.Form.NFD).replaceAll("\\p{M}", "")
-                    .toLowerCase(Locale.ROOT);
-            if (limpio.contains("elimin") || limpio.contains("borrar")) {
-                return true;
+    /**
+     * Confirmación de borrar algo: lo dice el título, el encabezado o la pregunta (lo que va entre
+     * «¿» y «?» en el texto). Las notas del texto no cuentan: «Después puede borrar cualquiera» en
+     * una confirmación de agregar no la convierte en una de eliminar.
+     */
+    static boolean esDeEliminar(String titulo, String encabezado, String contenido) {
+        if (mencionaEliminar(titulo) || mencionaEliminar(encabezado)) {
+            return true;
+        }
+        if (contenido != null) {
+            Matcher pregunta = PREGUNTA.matcher(contenido);
+            while (pregunta.find()) {
+                if (mencionaEliminar(pregunta.group())) {
+                    return true;
+                }
             }
         }
         return false;
+    }
+
+    private static final Pattern PREGUNTA = Pattern.compile("¿[^?]*\\?");
+
+    private static boolean mencionaEliminar(String texto) {
+        if (texto == null) {
+            return false;
+        }
+        String limpio = Normalizer.normalize(texto, Normalizer.Form.NFD).replaceAll("\\p{M}", "")
+                .toLowerCase(Locale.ROOT);
+        return limpio.contains("elimin") || limpio.contains("borrar");
     }
 
     private static Button boton(DialogPane panel, ButtonType... tipos) {

@@ -25,6 +25,9 @@
 		</HBox>
 		<Region HBox.hgrow="ALWAYS" />
 		<Label fx:id="lblCambios" text="" styleClass="card-hint" />
+		<Label text="Ver el plano del" style="-fx-text-fill: #64748B;" />
+		<DatePicker fx:id="dpFecha" prefWidth="130" />
+		<Button text="Hoy" styleClass="toolbar-button, toolbar-neutral" onAction="#handleHoy" />
 		<ToggleButton fx:id="tglMaximizar" text="Maximizar plano" styleClass="toolbar-button, toolbar-neutral" />
 		<Button fx:id="btnDescartar" text="Descartar cambios" styleClass="toolbar-button, toolbar-neutral"
 			onAction="#handleDescartar" />

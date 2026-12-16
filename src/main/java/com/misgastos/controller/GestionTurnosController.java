@@ -468,7 +468,7 @@ public class GestionTurnosController {
                         .append(f.nombre()).append("\n");
             }
             texto.append("\nSon los que da la ley. Confírmelos con quien lleva la nómina. "
-                    + "Después puede editar o borrar cualquiera.");
+                    + "Después puede editar o quitar cualquiera.");
 
             Alert confirmar = new Alert(Alert.AlertType.CONFIRMATION, texto.toString(),
                     ButtonType.YES, ButtonType.NO);

@@ -32,4 +32,21 @@ class AvisosConEstiloTest {
                 "Esta semana ya tiene turnos. ¿Quieres reemplazarlos?")).isFalse();
         assertThat(AvisosConEstilo.esDeEliminar(null, null, null)).isFalse();
     }
+
+    @Test
+    void unaNotaQueMencionaBorrarNoVuelveRojaUnaConfirmacionDeAgregar() {
+        assertThat(AvisosConEstilo.esDeEliminar("Generar festivos", null,
+                "Se van a agregar 18 festivos de 2026:\n\n01/01/2026  Jueves  -  Año Nuevo\n\n"
+                        + "Son los que da la ley. Después puede editar o borrar cualquiera.")).isFalse();
+        assertThat(AvisosConEstilo.esDeEliminar(null, null,
+                "Mañana ya tiene días programados, así que no se puede eliminar.\n¿Desactivarlo?")).isFalse();
+    }
+
+    @Test
+    void laPreguntaDelTextoSigueContando() {
+        assertThat(AvisosConEstilo.esDeEliminar("Confirmación", null,
+                "¿Eliminar a Ana?\nSolo se puede si no tiene turnos.")).isTrue();
+        assertThat(AvisosConEstilo.esDeEliminar("Borrar rango", null, "Se borrarán 3 turno(s). ¿Continuar?"))
+                .isTrue();
+    }
 }

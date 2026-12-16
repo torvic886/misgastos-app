@@ -4,7 +4,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import com.misgastos.MigracionesBase;
 import com.misgastos.model.LocalDateConverter;
@@ -12,6 +18,9 @@ import com.misgastos.model.Maquina;
 import com.misgastos.model.PlanoElemento;
 import com.misgastos.model.PlanoVersion;
 import com.misgastos.model.UbicacionMaquina;
+import com.misgastos.model.TrasladoMaquina;
+import com.misgastos.model.Lectura;
+import com.misgastos.repository.TrasladoMaquinaRepository;
 import com.misgastos.model.Usuario;
 import com.misgastos.model.Zona;
 import com.misgastos.model.ZonaGeometria;
@@ -56,6 +65,7 @@ class PlanoServiceTest {
     private SessionFactory fabrica;
     private EntityManager em;
     private SesionActual sesion;
+    private LecturaService lecturas;
     private PlanoService plano;
     private final List<Maquina> slots = new ArrayList<>();
     private Maquina puesto;
@@ -72,7 +82,8 @@ class PlanoServiceTest {
                 .addAnnotatedClass(Maquina.class).addAnnotatedClass(Usuario.class)
                 .addAnnotatedClass(PlanoVersion.class).addAnnotatedClass(PlanoElemento.class)
                 .addAnnotatedClass(Zona.class).addAnnotatedClass(ZonaGeometria.class)
-                .addAnnotatedClass(UbicacionMaquina.class)
+                .addAnnotatedClass(UbicacionMaquina.class).addAnnotatedClass(TrasladoMaquina.class)
+                .addAnnotatedClass(Lectura.class)
                 .addAttributeConverter(LocalDateConverter.class)
                 .setProperty("hibernate.connection.url", "jdbc:sqlite:" + db.toString().replace('\\', '/'))
                 .setProperty("hibernate.dialect", "org.hibernate.community.dialect.SQLiteDialect")
@@ -97,12 +108,14 @@ class PlanoServiceTest {
 
         sesion = new SesionActual();
         sesion.iniciar(1L, "bi_sintetico_general");
+        lecturas = mock(LecturaService.class);
         TableroBiService tablero = new TableroBiService(null, null, null, "9052,9053");
         plano = new PlanoService(repos.getRepository(PlanoVersionRepository.class),
                 repos.getRepository(PlanoElementoRepository.class), repos.getRepository(ZonaRepository.class),
                 repos.getRepository(ZonaGeometriaRepository.class),
                 repos.getRepository(UbicacionMaquinaRepository.class), repos.getRepository(MaquinaRepository.class),
-                repos.getRepository(UsuarioRepository.class), sesion, tablero, mock(AuditoriaService.class));
+                repos.getRepository(UsuarioRepository.class), sesion, tablero, mock(AuditoriaService.class),
+                repos.getRepository(TrasladoMaquinaRepository.class), lecturas);
     }
 
     @AfterEach
@@ -151,7 +164,7 @@ class PlanoServiceTest {
 
     private static MaquinaPlano en(Maquina m, double x, double y) {
         return new MaquinaPlano(m.getId(), m.getCodigo(), "", "", x, y, 0, PlanoService.ANCHO_MAQUINA,
-                PlanoService.ALTO_MAQUINA, "");
+                PlanoService.ALTO_MAQUINA, "", null);
     }
 
     @Test
@@ -354,6 +367,126 @@ class PlanoServiceTest {
         EstadoPlano abierto = enTransaccion(plano::cargar).orElseThrow();
         assertEquals(5, contorno(abierto).size(), "conserva el contorno viejo");
         assertEquals(1, abierto.maquinas().size());
+    }
+
+    // ==================== FASE 3b: TRASLADOS E HISTORIA (DEC-054) ====================
+
+    private static final LocalDate HOY = LocalDate.now();
+
+    /** Simula que el plano y las ubicaciones guardadas son de hace unos días. */
+    private void atrasar(int dias) {
+        enTransaccion(() -> {
+            em.createQuery("from PlanoVersion", PlanoVersion.class).getResultList()
+                    .forEach(v -> v.setVigenteDesde(HOY.minusDays(dias)));
+            em.createQuery("from UbicacionMaquina", UbicacionMaquina.class).getResultList()
+                    .forEach(u -> u.setVigenteDesde(HOY.minusDays(dias)));
+            return null;
+        });
+    }
+
+    private EstadoPlano conUnaEnD() {
+        EstadoPlano e = enTransaccion(plano::crearPlanoInicial);
+        enTransaccion(() -> plano.guardar(e.versionId(), e.elementos(), e.zonas(), List.of(en(slots.get(0), 100, 675))));
+        atrasar(10);
+        return plano.cargar().orElseThrow();
+    }
+
+    @Test
+    void unTrasladoDeZonaPideMotivoYDejaRegistroYLaUbicacionAnteriorCerrada() {
+        EstadoPlano e = conUnaEnD();
+        assertEquals(HOY.minusDays(10), e.maquinas().get(0).ubicadaDesde());
+        List<MaquinaPlano> aE = List.of(en(slots.get(0), 560, 300));
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> enTransaccion(() -> plano.guardar(e.versionId(), e.elementos(), e.zonas(), aE)));
+        assertTrue(ex.getMessage().contains("motivo"), ex.getMessage());
+        assertThrows(IllegalArgumentException.class, () -> enTransaccion(() -> plano.guardar(e.versionId(),
+                e.elementos(), e.zonas(), aE, List.of(new PlanoService.TrasladoPedido(slots.get(0).getId(),
+                        HOY.minusDays(20), "Antes de ubicarse", null, null, null)))));
+
+        when(lecturas.historial(anyLong())).thenReturn(List.of());
+        EstadoPlano g = enTransaccion(() -> plano.guardar(e.versionId(), e.elementos(), e.zonas(), aE,
+                List.of(new PlanoService.TrasladoPedido(slots.get(0).getId(), HOY.minusDays(2), "Reorganización",
+                        null, null, null))));
+        assertEquals("E", g.maquinas().get(0).zona());
+        assertEquals(HOY.minusDays(2), g.maquinas().get(0).ubicadaDesde());
+        assertEquals(e.versionId(), g.versionId(), "mover máquinas no crea versión");
+        List<PlanoService.EventoTraslado> historia = plano.historial(slots.get(0).getId());
+        assertEquals(1, historia.size());
+        assertEquals("Zona D", historia.get(0).zonaAntes());
+        assertEquals("Zona E", historia.get(0).zonaDespues());
+        assertFalse(historia.get(0).conLectura(), "sin lectura: tramo sin ubicación asignada");
+        // Hace 5 días estaba en D; hoy en E
+        assertEquals("D", plano.cargarEn(HOY.minusDays(5)).orElseThrow().maquinas().get(0).zona());
+        assertTrue(plano.cargarEn(HOY.minusDays(5)).orElseThrow().soloConsulta());
+    }
+
+    @Test
+    void moverElMismoDiaEnQueSeUbicoEsCorreccionSinTraslado() {
+        EstadoPlano e = enTransaccion(plano::crearPlanoInicial);
+        EstadoPlano g = enTransaccion(() -> plano.guardar(e.versionId(), e.elementos(), e.zonas(),
+                List.of(en(slots.get(0), 100, 675))));
+        EstadoPlano h = enTransaccion(() -> plano.guardar(e.versionId(), g.elementos(), g.zonas(),
+                List.of(en(slots.get(0), 560, 300))));
+        assertEquals("E", h.maquinas().get(0).zona());
+        assertTrue(plano.historial(slots.get(0).getId()).isEmpty());
+    }
+
+    @Test
+    void conIinOutYPremSeTomaUnaLecturaIntermediaYQuedaLigada() {
+        EstadoPlano e = conUnaEnD();
+        when(lecturas.registrar(eq(slots.get(0).getId()), eq(HOY), eq(100L), eq(40L), eq(5L), eq(false), isNull(),
+                eq(true))).thenAnswer(i -> {
+                    // Una lectura real de la máquina, para que el traslado la pueda ligar
+                    Lectura nueva = new Lectura();
+                    nueva.setMaquina(em.find(Maquina.class, slots.get(0).getId()));
+                    nueva.setFecha(HOY);
+                    nueva.setPeriodo(1);
+                    nueva.setContadorIn(100);
+                    nueva.setContadorOut(40);
+                    nueva.setContadorPrem(5);
+                    nueva.setDenominacion(BigDecimal.ONE);
+                    em.persist(nueva);
+                    return nueva;
+                });
+        enTransaccion(() -> plano.guardar(e.versionId(), e.elementos(), e.zonas(), List.of(en(slots.get(0), 560, 300)),
+                List.of(new PlanoService.TrasladoPedido(slots.get(0).getId(), HOY, "Cambio de lugar", 100L, 40L,
+                        5L))));
+        verify(lecturas).registrar(eq(slots.get(0).getId()), eq(HOY), eq(100L), eq(40L), eq(5L), eq(false),
+                isNull(), eq(true));
+        assertTrue(plano.historial(slots.get(0).getId()).get(0).conLectura());
+        // Solo uno o dos contadores: se rechaza
+        EstadoPlano f = plano.cargar().orElseThrow();
+        atrasar(10);
+        assertThrows(IllegalArgumentException.class, () -> enTransaccion(() -> plano.guardar(f.versionId(),
+                f.elementos(), f.zonas(), List.of(en(slots.get(0), 100, 675)), List.of(new PlanoService.TrasladoPedido(
+                        slots.get(0).getId(), HOY, "Vuelve", 100L, null, null)))));
+    }
+
+    @Test
+    void cambiarZonasOtroDiaCreaUnaVersionNuevaYLaAnteriorQuedaEnLaHistoria() {
+        EstadoPlano e = conUnaEnD();
+        List<ZonaPlano> otras = new ArrayList<>(e.zonas());
+        ZonaPlano d = otras.stream().filter(z -> z.codigo().equals("D")).findFirst().orElseThrow();
+        otras.set(otras.indexOf(d), new ZonaPlano("D", d.nombre(), d.color(), 10, d.vertices()));
+        EstadoPlano g = enTransaccion(() -> plano.guardar(e.versionId(), e.elementos(), otras, e.maquinas()));
+        assertTrue(g.versionId() > e.versionId(), "versión nueva");
+        assertEquals(HOY, g.vigenteDesde());
+        assertEquals(HOY.minusDays(10), g.maquinas().get(0).ubicadaDesde(), "la máquina conserva su fecha");
+        EstadoPlano ayer = plano.cargarEn(HOY.minusDays(1)).orElseThrow();
+        assertEquals(e.versionId(), ayer.versionId());
+        assertEquals(8, ayer.zonas().stream().filter(z -> z.codigo().equals("D")).findFirst().orElseThrow()
+                .capacidad());
+        assertEquals(1, ayer.maquinas().size());
+        assertTrue(plano.cargarEn(HOY.minusDays(30)).isEmpty(), "antes del plano no hay nada");
+    }
+
+    @Test
+    void sacarDelPlanoUnaMaquinaConDiasLaDejaEnLaHistoria() {
+        EstadoPlano e = conUnaEnD();
+        EstadoPlano g = enTransaccion(() -> plano.guardar(e.versionId(), e.elementos(), e.zonas(), List.of()));
+        assertTrue(g.maquinas().isEmpty());
+        assertEquals(4, g.sinUbicar().size());
+        assertEquals(1, plano.cargarEn(HOY.minusDays(3)).orElseThrow().maquinas().size());
     }
 
     @Test
