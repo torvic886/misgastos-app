@@ -232,6 +232,23 @@ public class BiPlanoController {
     @FXML
     public void initialize() {
         configurarExportar();
+        configurarModos();
+        configurarLienzo();
+        configurarZoomConRueda();
+        configurarMaximizar();
+        configurarAnalisis();
+        fijarAnchoDeBotones();
+        configurarFecha();
+        configurarCentrado();
+        ajustarAlCambiarTamano();
+        configurarListaZonas();
+        configurarListaSinUbicar();
+        configurarAtajos();
+        cargarPlano();
+    }
+
+    /** Seleccionar o Vértices (siempre uno activo), modo estructural con su menú «Agregar elemento» y cuadrícula. */
+    private void configurarModos() {
         ToggleGroup modos = new ToggleGroup();
         tglSeleccionar.setToggleGroup(modos);
         tglVertices.setToggleGroup(modos);
@@ -258,7 +275,10 @@ public class BiPlanoController {
             dibujar();
         });
         chkCuadricula.selectedProperty().addListener((o, a, b) -> dibujar());
+    }
 
+    /** Tamaño fijo del lienzo, escala de zoom, clic en el fondo y soltar máquinas desde «Sin ubicar». */
+    private void configurarLienzo() {
         plano.setPrefSize(GeometriaPlano.ANCHO, GeometriaPlano.ALTO);
         plano.setMinSize(GeometriaPlano.ANCHO, GeometriaPlano.ALTO);
         plano.setMaxSize(GeometriaPlano.ANCHO, GeometriaPlano.ALTO);
@@ -284,7 +304,10 @@ public class BiPlanoController {
             e.setDropCompleted(hecho);
             e.consume();
         });
-        // Rueda del mouse = zoom, manteniendo fijo el punto bajo el cursor
+    }
+
+    /** Rueda del mouse = zoom, manteniendo fijo el punto bajo el cursor. */
+    private void configurarZoomConRueda() {
         scrollPlano.addEventFilter(javafx.scene.input.ScrollEvent.SCROLL, e -> {
             if (e.getDeltaY() == 0 || boxEditor == null || !boxEditor.isVisible()) {
                 return;
@@ -292,24 +315,41 @@ public class BiPlanoController {
             zoomEnPunto(e.getDeltaY() > 0 ? 1.15 : 1 / 1.15, e.getSceneX(), e.getSceneY());
             e.consume();
         });
+    }
+
+    /** «Maximizar plano», que se apaga solo al salir de la pantalla. */
+    private void configurarMaximizar() {
         tglMaximizar.selectedProperty().addListener((o, a, b) -> maximizar(b));
-        configurarAnalisis();
-        for (Node n : List.of(tglAnalisis, tglSimulacion, tglMaximizar, btnDescartar, btnGuardar)) {
-            ((Region) n).setMinWidth(Region.USE_PREF_SIZE);
-        }
-        dpFecha.setPromptText("Plano de hoy");
-        dpFecha.valueProperty().addListener((o, a, b) -> verFecha(b));
         raiz.sceneProperty().addListener((o, a, b) -> {
             if (b == null && tglMaximizar.isSelected()) {
                 tglMaximizar.setSelected(false);
             }
         });
+    }
+
+    /** Los botones del encabezado no se encogen hasta cortar su texto. */
+    private void fijarAnchoDeBotones() {
+        for (Node n : List.of(tglAnalisis, tglSimulacion, tglMaximizar, btnDescartar, btnGuardar)) {
+            ((Region) n).setMinWidth(Region.USE_PREF_SIZE);
+        }
+    }
+
+    /** Fecha para ver el plano de un día pasado. */
+    private void configurarFecha() {
+        dpFecha.setPromptText("Plano de hoy");
+        dpFecha.valueProperty().addListener((o, a, b) -> verFecha(b));
+    }
+
+    private void configurarCentrado() {
         // El margen que centra el plano se calcula al ajustar, no se ata al área visible: atarlo hacía
         // aparecer y desaparecer las barras de desplazamiento sin fin con la escala de Windows al 125 %.
         centrado = new StackPane(new Group(plano));
         centrado.setAlignment(Pos.TOP_LEFT);
         centrado.setPadding(new javafx.geometry.Insets(10));
         scrollPlano.setContent(centrado);
+    }
+
+    private void ajustarAlCambiarTamano() {
         // Mientras el usuario no haga zoom a mano, el plano se ajusta solo cuando cambia el tamaño de la ventana
         // Se mira el tamaño del recuadro (no el área visible, que cambia al aparecer las barras de
         // desplazamiento): así el ajuste no se dispara a sí mismo.
@@ -329,7 +369,10 @@ public class BiPlanoController {
         };
         scrollPlano.widthProperty().addListener(alCambiarTamano);
         scrollPlano.heightProperty().addListener(alCambiarTamano);
+    }
 
+    /** Cada zona con su color y «máquinas / capacidad», en rojo si se pasa. */
+    private void configurarListaZonas() {
         lstZonas.setCellFactory(l -> new ListCell<>() {
             @Override
             protected void updateItem(EZona z, boolean vacio) {
@@ -359,6 +402,10 @@ public class BiPlanoController {
                 seleccionar(z);
             }
         });
+    }
+
+    /** Máquinas sin ubicar, que se arrastran al plano. */
+    private void configurarListaSinUbicar() {
         lstSinUbicar.setCellFactory(l -> {
             ListCell<ItemInventario> celda = new ListCell<>() {
                 @Override
@@ -381,7 +428,10 @@ public class BiPlanoController {
             });
             return celda;
         });
+    }
 
+    /** Ctrl+Z, Ctrl+Y, Supr y R (rotar; con Mayús al revés). */
+    private void configurarAtajos() {
         raiz.setOnKeyPressed(e -> {
             if (e.getTarget() instanceof TextField) {
                 return;
@@ -398,7 +448,10 @@ public class BiPlanoController {
                 rotar(e.isShiftDown() ? -15 : 15);
             }
         });
+    }
 
+    /** Abre el plano guardado en un hilo aparte; sin plano, muestra el aviso. */
+    private void cargarPlano() {
         mostrar(false, false);
         enSegundoPlano(() -> planoService.cargar().orElse(null), estado -> {
             if (estado == null) {

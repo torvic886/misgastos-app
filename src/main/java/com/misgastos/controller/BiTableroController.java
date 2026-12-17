@@ -84,19 +84,28 @@ public class BiTableroController {
     public void initialize() {
         configurarExportar();
         log.debug("Inicializando tablero de inteligencia de negocios");
+        configurarPeriodo();
+        mostrarQuincena();
+        escucharCambiosDePeriodo();
+        cargar();
+    }
+
+    /** Por defecto el mes actual y la quincena en curso. */
+    private void configurarPeriodo() {
         cmbTipo.setItems(FXCollections.observableArrayList(MES, QUINCENA));
         cmbTipo.setValue(MES);
         SelectorMes.configurar(cmbMes);
         cmbQuincena.setItems(FXCollections.observableArrayList(QUINCENAS));
         cmbQuincena.getSelectionModel().select(LocalDate.now().getDayOfMonth() <= 16 ? 0 : 1);
-        mostrarQuincena();
+    }
+
+    private void escucharCambiosDePeriodo() {
         cmbTipo.valueProperty().addListener((o, a, b) -> {
             mostrarQuincena();
             cargar();
         });
         cmbMes.valueProperty().addListener((o, a, b) -> cargar());
         cmbQuincena.valueProperty().addListener((o, a, b) -> cargar());
-        cargar();
     }
 
     @FXML

@@ -6,8 +6,8 @@
 
     <!-- Usuario y pantalla en cada línea ("{owner · Informes} ") y código en cada ERROR con excepción
          ("[E-7F3A2] "), el mismo que ve el usuario en el aviso. Ver ContextoLog y CodigoError. -->
-    <conversionRule conversionWord="contexto" converterClass="com.misgastos.diagnostico.ConvertidorContexto"/>
-    <conversionRule conversionWord="codigo" converterClass="com.misgastos.diagnostico.ConvertidorCodigo"/>
+    <conversionRule conversionWord="contexto" class="com.misgastos.diagnostico.ConvertidorContexto"/>
+    <conversionRule conversionWord="codigo" class="com.misgastos.diagnostico.ConvertidorCodigo"/>
 
     <!-- Formato fijo: la pantalla "Diagnóstico y registros" lo lee (LectorLogs.CABECERA).
          Si lo cambias, cambia también esa expresión; las líneas viejas, sin {contexto}, se siguen leyendo. -->

@@ -79,10 +79,17 @@ public class BiAnalisisController {
     public void initialize() {
         configurarExportar();
         log.debug("Inicializando análisis de negocios");
+        configurarPeriodo();
+        mostrarQuincena();
+        escucharCambiosDePeriodo();
+        cargar();
+    }
+
+    /** Por defecto la última quincena ya terminada. */
+    private void configurarPeriodo() {
         cmbTipo.setItems(FXCollections.observableArrayList(MES, QUINCENA));
         cmbTipo.setValue(QUINCENA);
         SelectorMes.configurar(cmbMes);
-        // Por defecto la última quincena ya terminada
         LocalDate hoy = LocalDate.now();
         if (hoy.getDayOfMonth() <= 16) {
             cmbMes.setValue(YearMonth.from(hoy).minusMonths(1));
@@ -92,14 +99,15 @@ public class BiAnalisisController {
             cmbQuincena.setItems(FXCollections.observableArrayList(QUINCENAS));
             cmbQuincena.getSelectionModel().select(0);
         }
-        mostrarQuincena();
+    }
+
+    private void escucharCambiosDePeriodo() {
         cmbTipo.valueProperty().addListener((o, a, b) -> {
             mostrarQuincena();
             cargar();
         });
         cmbMes.valueProperty().addListener((o, a, b) -> cargar());
         cmbQuincena.valueProperty().addListener((o, a, b) -> cargar());
-        cargar();
     }
 
     @FXML

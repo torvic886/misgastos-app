@@ -102,7 +102,7 @@ public class ModalExportarRecibosController {
 	@FXML
 	public void initialize() {
 		log.debug("Inicializando modal de exportar recibos");
-		unico = null;
+		olvidarArchivoAnterior();
 		olvidarCarpetaAnterior();
 		configurarFechas();
 		cargarOpcionesEmpleado();
@@ -111,6 +111,11 @@ public class ModalExportarRecibosController {
 
 	/** Clave de la última carpeta usada para recibos (se recuerda entre aperturas del programa). */
 	private static final String CLAVE_CARPETA = "carpetaRecibos";
+
+	/** Sin el recibo exportado en la apertura anterior. */
+	private void olvidarArchivoAnterior() {
+		unico = null;
+	}
 
 	private void olvidarCarpetaAnterior() {
 		// Propone la última carpeta usada para recibos (o el Escritorio); «Cambiar…» la reemplaza

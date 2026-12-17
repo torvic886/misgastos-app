@@ -86,9 +86,14 @@ public class ModalExportarHorasDiaController {
 
     @FXML
     public void initialize() {
+        empezarSinSeleccion();
+        ocultarError();
+    }
+
+    /** El controlador puede reutilizarse: sin casillas ni archivo de la apertura anterior. */
+    private void empezarSinSeleccion() {
         casillas.clear();
         exportado = null;
-        ocultarError();
     }
 
     private void preparar(LocalDate desde, LocalDate hasta, List<Empleado> empleados, Set<Long> marcados) {

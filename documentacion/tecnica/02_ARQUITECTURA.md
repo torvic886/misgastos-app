@@ -2,6 +2,8 @@
 
 Monolito de escritorio por capas con MVC en presentación. `controller` recibe eventos y muestra resultados. `service` aplica reglas y transacciones. `repository` accede mediante Spring Data JPA. `model` contiene entidades y objetos auxiliares. `service.diseno` centraliza piezas de Excel y PDF.
 
+**Convención de controladores ([DEC-059](10_DECISIONES.md)):** `initialize()` solo llama métodos con nombre (por ejemplo `configurarTabla(); escucharCambios(); cargarDatos();`), en el orden en que deben ocurrir; listeners, combos, celdas y cálculos van en esos métodos privados.
+
 ```mermaid
 flowchart LR
   FXML --> Controlador --> Servicio --> Repositorio --> Hibernate --> SQLite
