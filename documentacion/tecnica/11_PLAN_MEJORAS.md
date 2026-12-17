@@ -579,7 +579,7 @@ Hecho: [V18](../../src/main/resources/db/migraciones/V18.sql) con seis columnas 
 - **Archivos y métodos:** [TableroBiService](../../src/main/java/com/misgastos/service/TableroBiService.java) · [BiTableroController](../../src/main/java/com/misgastos/controller/BiTableroController.java) · [bi-tablero.fxml](../../src/main/resources/fxml/bi-tablero.fxml) · [Ventana](../../src/main/java/com/misgastos/model/Ventana.java) · [DashboardController.handleBiTablero](../../src/main/java/com/misgastos/controller/DashboardController.java).
 - **Reglas a conservar:** CON-004, REP-003; nueva REP-005.
 - **Aceptación:** (a) utilidad idéntica al Informe Casino en cada mes y quincena — cumplido con datos sintéticos (`TableroBiServiceTest`); (b) ruleta en una línea fuera del ranking — cumplido en prueba; (c) reparto exacto y marcado como estimado — cumplido en prueba; (d) permiso solo marcado — cumplido (`PermisoBiTest`); (e) verlo en la app con datos reales y comparar contra Contadores — **pendiente**.
-- **Siguientes fases:** análisis en [TASK-040](#task-040); plano del casino en [TASK-041](#task-041); sin aprobar aún: exportar a PDF y Excel.
+- **Siguientes fases:** análisis en [TASK-040](#task-040); plano del casino en [TASK-041](#task-041); exportar a PDF y Excel en [TASK-044](#task-044).
 - **Documentación:** [03](03_INDICE_CLASES.md), [06](06_REGLAS_NEGOCIO.md), [08](08_PRUEBAS.md), [10](10_DECISIONES.md), [modulos/REPORTES](modulos/REPORTES.md).
 
 ### TASK-040
@@ -622,6 +622,16 @@ Hecho: [V18](../../src/main/resources/db/migraciones/V18.sql) con seis columnas 
 - **Reglas a conservar:** REP-007, REP-008; nueva REP-009.
 - **Aceptación:** (a) estimación con factor limitado, casos sin estimado y misma zona — cumplido (`SimulacionBiServiceTest`); (b) la simulación no llama a guardar el plano — cumplido; (c) escenarios se guardan y se leen igual — cumplido; (d) las tres reglas, sin duplicados, con decisión conservada y pendientes primero — cumplido (`DiagnosticoBiServiceTest`); (e) datos insuficientes avisados — cumplido; (f) V24 en instalación limpia y actualizaciones — cumplido (`EsquemaMigracionesTest`, `MigracionesActualizacionTest`); (g) capturas revisadas — cumplido; (h) verlo en la app con datos reales — **pendiente**. Pendiente aparte: informe gerencial y pruebas espaciales.
 - **Documentación:** [03](03_INDICE_CLASES.md), [04](04_BASE_DATOS.md), [05](05_MIGRACIONES.md), [06](06_REGLAS_NEGOCIO.md), [08](08_PRUEBAS.md), [10](10_DECISIONES.md), [modulos/REPORTES](modulos/REPORTES.md).
+
+### TASK-044
+
+**Informe de negocios en PDF y Excel.** P2 · esfuerzo medio · riesgo bajo · Aprobada el 2026-12-16 ([DEC-057](10_DECISIONES.md)) · En progreso: implementada, falta verificación en la app.
+
+- **Objetivo y cambio:** Botón «Exportar» en Tablero, Análisis y Plano (modo análisis) con el informe completo del periodo en PDF o Excel; sin cambiar la base.
+- **Archivos y métodos:** [InformeBiService](../../src/main/java/com/misgastos/service/InformeBiService.java) (`reunir`, `escribirPdf`, `escribirExcel`, `grafico`, `plano`) · [ExportarInformeBi](../../src/main/java/com/misgastos/controller/ExportarInformeBi.java) · `configurarExportar` en [BiTableroController](../../src/main/java/com/misgastos/controller/BiTableroController.java), [BiAnalisisController](../../src/main/java/com/misgastos/controller/BiAnalisisController.java) y [BiPlanoController](../../src/main/java/com/misgastos/controller/BiPlanoController.java) · `bi-tablero.fxml`, `bi-analisis.fxml`, `bi-plano.fxml` · `styles.css` (texto blanco del botón con menú azul).
+- **Reglas a conservar:** REP-005 a REP-009; nueva REP-010.
+- **Aceptación:** (a) el PDF trae todas las secciones y las cifras — cumplido con datos inventados (`InformeBiServiceTest`); (b) el Excel trae una hoja por sección y el total de zonas por fórmula es igual al Informe Casino — cumplido; (c) revisión visual del PDF (tablas, gráfico de tendencia y plano coloreado) y del botón a escala 150 % — cumplido con capturas; (d) exportar desde la app con datos reales — pendiente.
+- **Documentación:** [03](03_INDICE_CLASES.md), [06](06_REGLAS_NEGOCIO.md), [08](08_PRUEBAS.md), [10](10_DECISIONES.md), [modulos/REPORTES](modulos/REPORTES.md).
 
 ## Estrategia de pruebas y autorización futura
 

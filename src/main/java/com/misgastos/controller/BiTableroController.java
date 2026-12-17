@@ -76,6 +76,7 @@ public class BiTableroController {
 
     @FXML
     public void initialize() {
+        configurarExportar();
         log.debug("Inicializando tablero de inteligencia de negocios");
         cmbTipo.setItems(FXCollections.observableArrayList(MES, QUINCENA));
         cmbTipo.setValue(MES);
@@ -103,6 +104,15 @@ public class BiTableroController {
         lblQuincena.setManaged(q);
         cmbQuincena.setVisible(q);
         cmbQuincena.setManaged(q);
+    }
+
+    @FXML private javafx.scene.control.MenuButton mnuExportar;
+    @Autowired
+    private com.misgastos.service.InformeBiService informeBiService;
+
+    /** Botón «Exportar»: el informe de negocios completo del periodo elegido (DEC-057). */
+    private void configurarExportar() {
+        ExportarInformeBi.configurar(mnuExportar, informeBiService, this::periodoElegido);
     }
 
     private Periodo periodoElegido() {

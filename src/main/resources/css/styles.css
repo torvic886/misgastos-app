@@ -1888,6 +1888,15 @@
 	-fx-fill: white;
 }
 
+/* Botón con menú azul («Exportar» de BI): texto y flecha en blanco */
+.menu-button.toolbar-blue > .label {
+	-fx-text-fill: white;
+}
+
+.menu-button.toolbar-blue > .arrow-button > .arrow {
+	-fx-background-color: white;
+}
+
 .toolbar-button:pressed {
 	-fx-scale-x: 0.98;
 	-fx-scale-y: 0.98;

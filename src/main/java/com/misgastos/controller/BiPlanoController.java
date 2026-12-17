@@ -231,6 +231,7 @@ public class BiPlanoController {
 
     @FXML
     public void initialize() {
+        configurarExportar();
         ToggleGroup modos = new ToggleGroup();
         tglSeleccionar.setToggleGroup(modos);
         tglVertices.setToggleGroup(modos);
@@ -1668,6 +1669,15 @@ public class BiPlanoController {
         lblQuincena.setManaged(q);
         cmbQuincena.setVisible(q);
         cmbQuincena.setManaged(q);
+    }
+
+    @FXML private javafx.scene.control.MenuButton mnuExportar;
+    @Autowired
+    private com.misgastos.service.InformeBiService informeBiService;
+
+    /** Botón «Exportar»: el informe de negocios completo del periodo elegido (DEC-057). */
+    private void configurarExportar() {
+        ExportarInformeBi.configurar(mnuExportar, informeBiService, this::periodoElegido);
     }
 
     private TableroBiService.Periodo periodoElegido() {

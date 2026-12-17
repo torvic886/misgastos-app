@@ -122,6 +122,7 @@
 			<Label fx:id="lblQuincena" text="Quincena:" styleClass="field-caption" minWidth="-Infinity" />
 			<ComboBox fx:id="cmbQuincena" prefWidth="170" minWidth="-Infinity" />
 		</HBox>
+		<MenuButton fx:id="mnuExportar" text="Exportar" styleClass="toolbar-button, toolbar-blue" />
 		<HBox fx:id="boxLeyenda" spacing="8" alignment="CENTER_LEFT" style="-fx-padding: 0 0 0 16;" />
 	</FlowPane>
 

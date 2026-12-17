@@ -24,6 +24,7 @@
 			</VBox>
 		</HBox>
 		<Region HBox.hgrow="ALWAYS" />
+		<MenuButton fx:id="mnuExportar" text="Exportar" styleClass="toolbar-button, toolbar-blue" />
 		<Button text="Actualizar" styleClass="toolbar-button, toolbar-neutral" onAction="#handleActualizar">
 			<graphic>
 				<SVGPath styleClass="toolbar-icon"
