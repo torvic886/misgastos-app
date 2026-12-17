@@ -28,7 +28,6 @@ import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
-import javafx.scene.control.ColorPicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
@@ -73,6 +72,8 @@ import org.springframework.stereotype.Component;
  */
 @Slf4j
 @Component
+// Una instancia nueva cada vez que se abre la pantalla: el plano, el zoom y los modos no pasan de una vez a otra
+@org.springframework.context.annotation.Scope("prototype")
 public class BiPlanoController {
 
     private static final double REJILLA = 25;
@@ -95,7 +96,7 @@ public class BiPlanoController {
     @FXML private ToggleButton tglVertices;
     @FXML private ToggleButton tglEstructural;
     @FXML private HBox boxEstructura;
-    @FXML private VBox panelDerecho;
+    @FXML private ScrollPane panelDerecho;
     @FXML private ToggleButton tglMaximizar;
     @FXML private javafx.scene.control.DatePicker dpFecha;
     @FXML private ToggleButton tglAnalisis;
@@ -260,7 +261,8 @@ public class BiPlanoController {
         plano.setPrefSize(GeometriaPlano.ANCHO, GeometriaPlano.ALTO);
         plano.setMinSize(GeometriaPlano.ANCHO, GeometriaPlano.ALTO);
         plano.setMaxSize(GeometriaPlano.ANCHO, GeometriaPlano.ALTO);
-        plano.getTransforms().add(escala);
+        // setAll y no add: si la misma instancia se volviera a usar, el zoom no se aplicaría dos veces
+        plano.getTransforms().setAll(escala);
         plano.setOnMousePressed(e -> {
             if (e.getTarget() == plano || e.getTarget() instanceof Line) {
                 seleccionar(null);
@@ -294,7 +296,7 @@ public class BiPlanoController {
         for (Node n : List.of(tglAnalisis, tglSimulacion, tglMaximizar, btnDescartar, btnGuardar)) {
             ((Region) n).setMinWidth(Region.USE_PREF_SIZE);
         }
-        dpFecha.setPromptText("Hoy");
+        dpFecha.setPromptText("Plano de hoy");
         dpFecha.valueProperty().addListener((o, a, b) -> verFecha(b));
         raiz.sceneProperty().addListener((o, a, b) -> {
             if (b == null && tglMaximizar.isSelected()) {
@@ -475,7 +477,12 @@ public class BiPlanoController {
             tglEstructural.setManaged(false);
         }
         refrescar();
-        javafx.application.Platform.runLater(this::handleAjustarVista);
+        // Al guardar, descartar o cambiar de fecha se respeta el zoom que el usuario puso a mano
+        javafx.application.Platform.runLater(() -> {
+            if (!zoomManual) {
+                ajustarAlContenido();
+            }
+        });
     }
 
     /** Fechas «16/12/2026» en el subtítulo. */
@@ -608,8 +615,25 @@ public class BiPlanoController {
                 }
                 return;
             }
-            seleccionar(e);
+            if (seleccion != e) {
+                // Solo se vuelve a dibujar al cambiar de elegido: así el doble clic llega a este mismo nodo
+                seleccionar(e);
+            }
             empezarArrastre(ev);
+            ev.consume();
+        });
+        // Doble clic en el borde con «Vértices»: agrega un punto, igual que en las zonas
+        g.setOnMouseClicked(ev -> {
+            if (ev.getClickCount() != 2 || ev.getButton() != MouseButton.PRIMARY || !estructural
+                    || seleccion != e || !tglVertices.isSelected()) {
+                return;
+            }
+            if ("RULETA".equals(e.tipo)) {
+                mensaje("La ruleta es redonda: su tamaño se cambia con «Radio» en Propiedades.", false);
+            } else {
+                Point2D q = plano.sceneToLocal(ev.getSceneX(), ev.getSceneY());
+                agregarVertice(e.pts, q, "el elemento");
+            }
             ev.consume();
         });
         g.setOnMouseDragged(ev -> {
@@ -640,7 +664,9 @@ public class BiPlanoController {
             if (ev.getButton() != MouseButton.PRIMARY) {
                 return;
             }
-            seleccionar(z);
+            if (seleccion != z) {
+                seleccionar(z);
+            }
             empezarArrastre(ev);
             ev.consume();
         });
@@ -936,7 +962,7 @@ public class BiPlanoController {
         if (seleccion instanceof EZona z) {
             lblPropiedades.setText("Propiedades de " + z.nombre);
             TextField nombre = new TextField(z.nombre);
-            ColorPicker color = new ColorPicker(Color.web(z.color));
+            javafx.scene.control.ComboBox<String> color = selectorColor(z.color);
             TextField capacidad = new TextField(z.capacidad == null ? "" : String.valueOf(z.capacidad));
             capacidad.setPromptText("Sin límite");
             g.addRow(0, etiqueta("Código"), new Label(z.codigo));
@@ -960,7 +986,7 @@ public class BiPlanoController {
                 }
                 registrar(foto());
                 z.nombre = nombre.getText().trim();
-                z.color = aHex(color.getValue());
+                z.color = color.getValue();
                 z.capacidad = cap;
                 refrescar();
             });
@@ -1062,7 +1088,7 @@ public class BiPlanoController {
             boxPropiedades.getChildren().addAll(g, aplicar);
         } else {
             lblPropiedades.setText("Propiedades");
-            Label ayuda = new Label("Elija una zona o una máquina en el plano. Con «Editar vértices», arrastre los "
+            Label ayuda = new Label("Elija una zona o una máquina en el plano. Con «Vértices», arrastre los "
                     + "puntos de la zona elegida, doble clic sobre su borde para agregar uno y clic derecho sobre "
                     + "un punto para quitarlo. Teclas: R rota, Supr quita del plano, Ctrl+Z deshace.");
             ayuda.setWrapText(true);
@@ -1142,7 +1168,7 @@ public class BiPlanoController {
         z.pts = aPuntos(GeometriaPlano.rectangulo(440, 330, 120, 80));
         zonas.add(z);
         seleccion = z;
-        mensaje("Zona " + z.codigo + " agregada en el centro: muévala y use «Editar vértices» para darle forma.", false);
+        mensaje("Zona " + z.codigo + " agregada en el centro: muévala y use «Vértices» para darle forma.", false);
         refrescar();
     }
 
@@ -1207,7 +1233,7 @@ public class BiPlanoController {
         registrar(foto());
         elems.add(e);
         seleccion = e;
-        mensaje(PlanoService.TIPOS.get(tipo) + " agregado en el centro: arrástrelo a su lugar y use «Editar vértices» "
+        mensaje(PlanoService.TIPOS.get(tipo) + " agregado en el centro: arrástrelo a su lugar y use «Vértices» "
                 + "para darle forma.", false);
         refrescar();
     }
@@ -2324,9 +2350,52 @@ public class BiPlanoController {
         return c;
     }
 
-    private static String aHex(Color c) {
-        return String.format("#%02X%02X%02X", (int) Math.round(c.getRed() * 255), (int) Math.round(c.getGreen() * 255),
-                (int) Math.round(c.getBlue() * 255));
+    /** Colores de zona con nombre (los de las zonas A–F y algunos más). */
+    private static final java.util.LinkedHashMap<String, String> COLORES_ZONA = new java.util.LinkedHashMap<>();
+    static {
+        COLORES_ZONA.put("#6366F1", "Índigo");
+        COLORES_ZONA.put("#06B6D4", "Turquesa");
+        COLORES_ZONA.put("#10B981", "Verde");
+        COLORES_ZONA.put("#64748B", "Gris pizarra");
+        COLORES_ZONA.put("#8B5CF6", "Violeta");
+        COLORES_ZONA.put("#F97316", "Naranja");
+        COLORES_ZONA.put("#0EA5E9", "Azul cielo");
+        COLORES_ZONA.put("#EAB308", "Amarillo");
+        COLORES_ZONA.put("#EC4899", "Rosa");
+        COLORES_ZONA.put("#EF4444", "Rojo");
+        COLORES_ZONA.put("#84CC16", "Lima");
+        COLORES_ZONA.put("#A16207", "Café");
+    }
+
+    private static javafx.scene.control.ComboBox<String> selectorColor(String actual) {
+        String hex = actual == null ? "#6366F1" : actual.toUpperCase(java.util.Locale.ROOT);
+        List<String> opciones = new ArrayList<>(COLORES_ZONA.keySet());
+        if (!opciones.contains(hex)) {
+            opciones.add(0, hex);
+        }
+        javafx.scene.control.ComboBox<String> cb = new javafx.scene.control.ComboBox<>(
+                FXCollections.observableArrayList(opciones));
+        javafx.util.Callback<javafx.scene.control.ListView<String>, ListCell<String>> celdas = l -> new ListCell<>() {
+            @Override
+            protected void updateItem(String c, boolean vacio) {
+                super.updateItem(c, vacio);
+                if (vacio || c == null) {
+                    setText(null);
+                    setGraphic(null);
+                    return;
+                }
+                Rectangle muestra = new Rectangle(16, 16, Color.web(c));
+                muestra.setArcWidth(4);
+                muestra.setArcHeight(4);
+                setGraphic(muestra);
+                setText(COLORES_ZONA.getOrDefault(c, "Personalizado"));
+            }
+        };
+        cb.setCellFactory(celdas);
+        cb.setButtonCell(celdas.call(null));
+        cb.setValue(hex);
+        cb.setMaxWidth(Double.MAX_VALUE);
+        return cb;
     }
 
     private static String numero(double d) {

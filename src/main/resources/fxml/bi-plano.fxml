@@ -20,7 +20,7 @@
 			<VBox spacing="2">
 				<Label text="Plano del casino" styleClass="panel-title" minWidth="-Infinity" />
 				<Label fx:id="lblSubtitulo" text="Zonas y ubicación de las máquinas, sin medidas reales"
-					styleClass="panel-subtitle" wrapText="true" minHeight="-Infinity" />
+					styleClass="panel-subtitle" wrapText="true" minHeight="-Infinity" maxWidth="340" />
 			</VBox>
 		</HBox>
 		<FlowPane fx:id="accionesEncabezado" hgap="10" vgap="8" alignment="CENTER_RIGHT" HBox.hgrow="ALWAYS"
@@ -28,13 +28,8 @@
 		<Label fx:id="lblCambios" text="" styleClass="card-hint" />
 		<ToggleButton fx:id="tglAnalisis" text="Modo análisis" styleClass="toolbar-button, toolbar-neutral" />
 		<ToggleButton fx:id="tglSimulacion" text="Modo simulación" styleClass="toolbar-button, toolbar-neutral" />
-		<HBox fx:id="boxFecha" spacing="8" alignment="CENTER_LEFT">
-			<Label text="Ver el plano del" style="-fx-text-fill: #64748B;" />
-			<DatePicker fx:id="dpFecha" prefWidth="130" />
-			<Button text="Hoy" styleClass="toolbar-button, toolbar-neutral" onAction="#handleHoy" />
-		</HBox>
 		<ToggleButton fx:id="tglMaximizar" text="Maximizar plano" styleClass="toolbar-button, toolbar-neutral" />
-		<Button fx:id="btnDescartar" text="Descartar cambios" styleClass="toolbar-button, toolbar-neutral"
+		<Button fx:id="btnDescartar" text="Descartar" styleClass="toolbar-button, toolbar-neutral"
 			onAction="#handleDescartar" />
 		<Button fx:id="btnGuardar" text="Guardar plano" styleClass="toolbar-button, toolbar-blue"
 			onAction="#handleGuardar">
@@ -48,8 +43,12 @@
 
 	<!-- ============ HERRAMIENTAS ============ -->
 	<FlowPane fx:id="barra" hgap="8" vgap="8" alignment="CENTER_LEFT" styleClass="table-card, filter-bar">
-		<ToggleButton fx:id="tglSeleccionar" text="Seleccionar y mover" styleClass="toolbar-button, toolbar-neutral" selected="true" />
-		<ToggleButton fx:id="tglVertices" text="Editar vértices" styleClass="toolbar-button, toolbar-neutral" />
+		<ToggleButton fx:id="tglSeleccionar" text="Seleccionar" styleClass="toolbar-button, toolbar-neutral" selected="true">
+			<tooltip><Tooltip text="Elegir y mover máquinas y zonas" /></tooltip>
+		</ToggleButton>
+		<ToggleButton fx:id="tglVertices" text="Vértices" styleClass="toolbar-button, toolbar-neutral">
+			<tooltip><Tooltip text="Editar los puntos de la zona o del elemento elegido: arrastrar mueve, doble clic en el borde agrega, clic derecho quita" /></tooltip>
+		</ToggleButton>
 		<ToggleButton fx:id="tglEstructural" text="Modo estructural" styleClass="toolbar-button, toolbar-neutral" />
 		<HBox fx:id="boxEstructura" spacing="8" alignment="CENTER_LEFT" visible="false" managed="false">
 			<MenuButton fx:id="mnuAgregarElemento" text="Agregar elemento" styleClass="toolbar-button, toolbar-neutral" />
@@ -57,22 +56,59 @@
 			<Button text="Usar plano de referencia" styleClass="toolbar-button, toolbar-neutral" onAction="#handleUsarReferencia" />
 		</HBox>
 		<Separator orientation="VERTICAL" />
-		<Button text="Agregar zona" styleClass="toolbar-button, toolbar-neutral" onAction="#handleAgregarZona" />
-		<Button text="Duplicar zona" styleClass="toolbar-button, toolbar-neutral" onAction="#handleDuplicarZona" />
-		<Button text="Eliminar zona" styleClass="toolbar-button, toolbar-neutral" onAction="#handleEliminarZona" />
+		<MenuButton text="Zonas" styleClass="toolbar-button, toolbar-neutral">
+			<items>
+				<MenuItem text="Agregar zona" onAction="#handleAgregarZona" />
+				<MenuItem text="Duplicar zona elegida" onAction="#handleDuplicarZona" />
+				<MenuItem text="Eliminar zona elegida" onAction="#handleEliminarZona" />
+			</items>
+		</MenuButton>
+		<MenuButton text="Máquina" styleClass="toolbar-button, toolbar-neutral">
+			<items>
+				<MenuItem text="Rotar −15°  (Mayús + R)" onAction="#handleRotarIzquierda" />
+				<MenuItem text="Rotar +15°  (R)" onAction="#handleRotarDerecha" />
+				<MenuItem text="Quitar del plano  (Supr)" onAction="#handleQuitar" />
+			</items>
+		</MenuButton>
+		<MenuButton text="Vista" styleClass="toolbar-button, toolbar-neutral">
+			<items>
+				<CustomMenuItem hideOnClick="false">
+					<content><CheckBox fx:id="chkCuadricula" text="Cuadrícula" selected="true" /></content>
+				</CustomMenuItem>
+				<CustomMenuItem hideOnClick="false">
+					<content><CheckBox fx:id="chkAjustar" text="Ajustar a la cuadrícula" selected="true" /></content>
+				</CustomMenuItem>
+				<SeparatorMenuItem />
+				<MenuItem text="Ajustar a la ventana" onAction="#handleAjustarVista" />
+			</items>
+		</MenuButton>
+		<Button text="−" styleClass="toolbar-button, toolbar-neutral" onAction="#handleAlejar">
+			<tooltip><Tooltip text="Alejar (también con la rueda del mouse)" /></tooltip>
+		</Button>
+		<Button text="+" styleClass="toolbar-button, toolbar-neutral" onAction="#handleAcercar">
+			<tooltip><Tooltip text="Acercar (también con la rueda del mouse)" /></tooltip>
+		</Button>
 		<Separator orientation="VERTICAL" />
-		<Button text="Rotar −15°" styleClass="toolbar-button, toolbar-neutral" onAction="#handleRotarIzquierda" />
-		<Button text="Rotar +15°" styleClass="toolbar-button, toolbar-neutral" onAction="#handleRotarDerecha" />
-		<Button text="Quitar del plano" styleClass="toolbar-button, toolbar-neutral" onAction="#handleQuitar" />
-		<Separator orientation="VERTICAL" />
-		<CheckBox fx:id="chkCuadricula" text="Cuadrícula" selected="true" />
-		<CheckBox fx:id="chkAjustar" text="Ajustar a la cuadrícula" selected="true" />
-		<Button text="−" styleClass="toolbar-button, toolbar-neutral" onAction="#handleAlejar" />
-		<Button text="+" styleClass="toolbar-button, toolbar-neutral" onAction="#handleAcercar" />
-		<Button text="Ajustar a la ventana" styleClass="toolbar-button, toolbar-neutral" onAction="#handleAjustarVista" />
-		<Separator orientation="VERTICAL" />
-		<Button fx:id="btnDeshacer" text="Deshacer" styleClass="toolbar-button, toolbar-neutral" onAction="#handleDeshacer" />
-		<Button fx:id="btnRehacer" text="Rehacer" styleClass="toolbar-button, toolbar-neutral" onAction="#handleRehacer" />
+		<Button fx:id="btnDeshacer" styleClass="toolbar-button, toolbar-neutral" onAction="#handleDeshacer">
+			<graphic>
+				<SVGPath styleClass="toolbar-icon" style="-fx-fill: #334155;"
+					content="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z" />
+			</graphic>
+			<tooltip><Tooltip text="Deshacer (Ctrl + Z)" /></tooltip>
+		</Button>
+		<Button fx:id="btnRehacer" styleClass="toolbar-button, toolbar-neutral" onAction="#handleRehacer">
+			<graphic>
+				<SVGPath styleClass="toolbar-icon" style="-fx-fill: #334155;"
+					content="M18.4 10.6C16.55 8.99 14.15 8 11.5 8c-4.65 0-8.58 3.03-9.96 7.22L3.9 16c1.05-3.19 4.05-5.5 7.6-5.5 1.95 0 3.73.72 5.12 1.88L13 16h9V7l-3.6 3.6z" />
+			</graphic>
+			<tooltip><Tooltip text="Rehacer (Ctrl + Y)" /></tooltip>
+		</Button>
+		<HBox fx:id="boxFecha" spacing="8" alignment="CENTER_LEFT">
+			<DatePicker fx:id="dpFecha" prefWidth="135">
+				<tooltip><Tooltip text="Ver cómo estaba el plano en una fecha pasada (solo consulta)" /></tooltip>
+			</DatePicker>
+			<Button text="Hoy" styleClass="toolbar-button, toolbar-neutral" onAction="#handleHoy" />
+		</HBox>
 	</FlowPane>
 
 	<!-- ============ MODO ANÁLISIS (fase 4, DEC-055) ============ -->
@@ -99,18 +135,21 @@
 				<ScrollPane fx:id="scrollPlano" VBox.vgrow="ALWAYS" pannable="false"
 					style="-fx-background-color: transparent; -fx-background: #EEF0F6;" />
 			</VBox>
-			<VBox fx:id="panelDerecho" spacing="10" prefWidth="310" minWidth="290" styleClass="table-card">
+			<ScrollPane fx:id="panelDerecho" fitToWidth="true" prefWidth="320" minWidth="300" hbarPolicy="NEVER"
+				styleClass="table-card" style="-fx-background-color: white; -fx-background: white;">
+			<VBox spacing="10" style="-fx-padding: 2 6 6 2;">
 				<Label text="Zonas del casino" style="-fx-font-weight: bold; -fx-font-size: 13px;" />
-				<ListView fx:id="lstZonas" prefHeight="200" />
+				<ListView fx:id="lstZonas" prefHeight="190" minHeight="150" />
 				<Label fx:id="lblPropiedades" text="Propiedades" style="-fx-font-weight: bold; -fx-font-size: 13px;" />
 				<VBox fx:id="boxPropiedades" spacing="6" />
 				<Label fx:id="lblSinUbicar" text="Sin ubicar" style="-fx-font-weight: bold; -fx-font-size: 13px;" />
 				<Label text="Arrastre cada máquina al plano, o elija una zona y pulse «Ubicar en la zona elegida»."
 					wrapText="true" minHeight="-Infinity" style="-fx-text-fill: #64748B; -fx-font-size: 11.5px;" />
-				<ListView fx:id="lstSinUbicar" VBox.vgrow="ALWAYS" prefHeight="200" />
-				<Button text="Ubicar en la zona elegida" styleClass="toolbar-button, toolbar-neutral"
-					maxWidth="Infinity" onAction="#handleUbicarEnZona" />
+				<ListView fx:id="lstSinUbicar" VBox.vgrow="ALWAYS" prefHeight="240" minHeight="180" />
+				<Button text="Ubicar en la zona elegida" styleClass="toolbar-button, toolbar-blue"
+					maxWidth="Infinity" minHeight="-Infinity" onAction="#handleUbicarEnZona" />
 			</VBox>
+			</ScrollPane>
 			<ScrollPane fx:id="panelAnalisis" fitToWidth="true" prefWidth="380" minWidth="340" styleClass="table-card"
 				visible="false" managed="false" style="-fx-background-color: white; -fx-background: white;">
 				<VBox fx:id="boxAnalisis" spacing="8" style="-fx-padding: 4 8 8 4;" />

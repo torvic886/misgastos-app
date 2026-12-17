@@ -160,4 +160,50 @@ class BiPlanoVistaTest {
             enFx(() -> ventana.get().close());
         }
     }
+
+    @Test
+    void abrirLaPantallaOtraVezNoAchicaElPlano() throws Exception {
+        assumeTrue(javafx, "JavaFX no disponible en este equipo");
+        org.springframework.context.annotation.Scope alcance =
+                BiPlanoController.class.getAnnotation(org.springframework.context.annotation.Scope.class);
+        assertTrue(alcance != null && "prototype".equals(alcance.value()),
+                "cada vez que se abre la pantalla debe usar un controlador nuevo");
+        PlanoService servicio = mock(PlanoService.class);
+        when(servicio.cargar()).thenReturn(Optional.of(new EstadoPlano(1L, "Plano inicial", LocalDate.of(2026, 12, 1),
+                PlanoService.elementosIniciales(), PlanoService.zonasIniciales(), List.of(), List.of(), 8, true, false)));
+        // Aun si se reusara la misma instancia (como pasaba), el plano debe tener un solo zoom
+        BiPlanoController ctl = new BiPlanoController();
+        ReflectionTestUtils.setField(ctl, "planoService", servicio);
+        AtomicReference<Stage> ventana = new AtomicReference<>();
+        double[] escalaEnPantalla = new double[3];
+        for (int vez = 0; vez < 3; vez++) {
+            int v = vez;
+            enFx(() -> {
+                try {
+                    FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/bi-plano.fxml"));
+                    loader.setControllerFactory(c -> ctl);
+                    Parent raiz = loader.load();
+                    if (ventana.get() == null) {
+                        Stage st = new Stage();
+                        st.setScene(new Scene(raiz, 1300, 850));
+                        st.show();
+                        ventana.set(st);
+                    } else {
+                        ventana.get().getScene().setRoot(raiz);
+                    }
+                } catch (Exception e) {
+                    throw new IllegalStateException(e);
+                }
+            });
+            Thread.sleep(1500);
+            enFx(() -> {
+                javafx.scene.layout.Pane plano = (javafx.scene.layout.Pane) ReflectionTestUtils.getField(ctl, "plano");
+                assertEquals(1, plano.getTransforms().size(), "el plano tiene el zoom repetido");
+                escalaEnPantalla[v] = plano.localToScene(0, 0).distance(plano.localToScene(100, 0));
+            });
+        }
+        assertEquals(escalaEnPantalla[0], escalaEnPantalla[1], 0.5, "el plano se achicó al abrir la pantalla otra vez");
+        assertEquals(escalaEnPantalla[0], escalaEnPantalla[2], 0.5, "el plano se achicó al abrir la pantalla otra vez");
+        enFx(() -> ventana.get().close());
+    }
 }
