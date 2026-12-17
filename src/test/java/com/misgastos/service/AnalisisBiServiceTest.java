@@ -129,6 +129,19 @@ class AnalisisBiServiceTest {
         assertTrue(enCurso.alertas().isEmpty());
     }
 
+    /** DEC-058: una máquina fuera de servicio en la quincena no dispara «sin lecturas». */
+    @Test
+    void fueraDeServicioNoAvisaSinLecturas() {
+        Double[] v = new Double[13];
+        v[11] = 100.0;
+        historia(Q, equipo("101", false, true, v), equipo("102", false, true, v));
+        org.mockito.Mockito.when(tablero.fueraDeServicio(org.mockito.ArgumentMatchers.any()))
+                .thenReturn(java.util.Set.of("101"));
+        ResultadoAlertas r = analisis.alertas(Q, DESPUES);
+        assertTrue(tipos(r, "101").isEmpty());
+        assertEquals(List.of(TipoAlerta.SIN_LECTURAS), tipos(r, "102"));
+    }
+
     @Test
     void unMesSeAnalizaPorSuSegundaQuincena() {
         assertEquals(Q, AnalisisBiService.quincenaDe(Periodo.mes(YearMonth.of(2026, 6))));
@@ -146,7 +159,7 @@ class AnalisisBiServiceTest {
         return new FilaEquipo(String.valueOf(codigo), "", juego, BigDecimal.valueOf(den), false, true, dia != null,
                 d == null ? BigDecimal.ZERO : d.multiply(BigDecimal.valueOf(diasLeidos)), dia == null ? 0 : diasLeidos,
                 d, 30, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO,
-                diaAnterior == null ? null : BigDecimal.valueOf(diaAnterior));
+                diaAnterior == null ? null : BigDecimal.valueOf(diaAnterior), 0, BigDecimal.ZERO);
     }
 
     private void tablero(List<FilaEquipo> filas) {

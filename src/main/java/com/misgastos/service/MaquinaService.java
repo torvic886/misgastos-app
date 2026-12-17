@@ -28,6 +28,54 @@ public class MaquinaService {
     @Autowired
     private AuditoriaService auditoriaService;
 
+    /**
+     * Revisa la ficha (V25, DEC-058) antes de guardar nada: todo es opcional, textos de hasta 60 caracteres,
+     * compra no posterior a hoy y valor no negativo.
+     */
+    public static void validarFicha(String marca, String modelo, String fabricante, LocalDate fechaCompra,
+            BigDecimal valorCompra, LocalDate hoy) {
+        for (String[] t : new String[][] { { "La marca", marca }, { "El modelo", modelo },
+                { "El fabricante", fabricante } }) {
+            if (t[1] != null && t[1].trim().length() > 60) {
+                throw new IllegalArgumentException(t[0] + " admite hasta 60 caracteres.");
+            }
+        }
+        if (fechaCompra != null && fechaCompra.isAfter(hoy)) {
+            throw new IllegalArgumentException("La fecha de compra no puede ser posterior a hoy.");
+        }
+        if (valorCompra != null && valorCompra.signum() < 0) {
+            throw new IllegalArgumentException("El valor de compra no puede ser negativo.");
+        }
+    }
+
+    /** Guarda la ficha de la máquina: marca, modelo, fabricante, fecha y valor de compra (DEC-058). */
+    public Maquina guardarFicha(Long id, String marca, String modelo, String fabricante, LocalDate fechaCompra,
+            BigDecimal valorCompra) {
+        validarFicha(marca, modelo, fabricante, fechaCompra, valorCompra, LocalDate.now());
+        Maquina m = obtener(id);
+        boolean cambia = !java.util.Objects.equals(m.getMarca(), vacioANulo(marca))
+                || !java.util.Objects.equals(m.getModelo(), vacioANulo(modelo))
+                || !java.util.Objects.equals(m.getFabricante(), vacioANulo(fabricante))
+                || !java.util.Objects.equals(m.getFechaCompra(), fechaCompra)
+                || (m.getValorCompra() == null ? valorCompra != null
+                        : valorCompra == null || m.getValorCompra().compareTo(valorCompra) != 0);
+        if (!cambia) {
+            return m;
+        }
+        m.setMarca(vacioANulo(marca));
+        m.setModelo(vacioANulo(modelo));
+        m.setFabricante(vacioANulo(fabricante));
+        m.setFechaCompra(fechaCompra);
+        m.setValorCompra(valorCompra);
+        Maquina guardada = maquinaRepository.save(m);
+        auditoriaService.registrarCambio("MAQUINA_FICHA", "Máquina " + m.getCodigo() + ": ficha actualizada");
+        return guardada;
+    }
+
+    private static String vacioANulo(String s) {
+        return s == null || s.isBlank() ? null : s.trim();
+    }
+
     public Maquina crear(Long codigo, BigDecimal denominacion, String nombre, String serial, String juego,
                          Long contadorIn, Long contadorOut, Long contadorPrem, LocalDate fechaAlta) {
         validarDatos(codigo, denominacion, nombre, serial, juego);

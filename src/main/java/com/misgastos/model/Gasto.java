@@ -38,6 +38,12 @@ public class Gasto {
     
     @Column(nullable = false, length = 100)
     private String producto;
+
+    /** Máquina a la que se carga el gasto (V25, DEC-058); vacío = gasto general del casino. */
+    @ManyToOne
+    @JoinTable(name = "gasto_maquina", joinColumns = @JoinColumn(name = "gasto_id"),
+            inverseJoinColumns = @JoinColumn(name = "maquina_id"))
+    private Maquina maquina;
     
     @Column(nullable = false)
     private Integer cantidad;

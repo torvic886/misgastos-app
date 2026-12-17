@@ -131,6 +131,12 @@
 				<TextArea fx:id="txtNotas" prefRowCount="6"
 					promptText="Observaciones del gasto..." styleClass="notas" />
 
+				<Label text="Máquina (opcional):" styleClass="form-label, campo-sep" />
+				<ComboBox fx:id="cmbMaquina" maxWidth="Infinity"
+					promptText="Gasto general del casino" />
+				<Label text="Elija la máquina si el gasto es solo de ella (repuesto, arreglo)."
+					wrapText="true" style="-fx-font-size: 11px; -fx-text-fill: -text-subtle;" />
+
 			</VBox>
 		</ScrollPane>
 

@@ -12,6 +12,8 @@ Gestionar máquinas, lecturas y billeteros. Importar Excel y calcular utilidad, 
 
 **Repositorios.** [MaquinaRepository](../../../src/main/java/com/misgastos/repository/MaquinaRepository.java), [LecturaRepository](../../../src/main/java/com/misgastos/repository/LecturaRepository.java), [BilleteroRepository](../../../src/main/java/com/misgastos/repository/BilleteroRepository.java). El acceso directo y los recorridos por servicio figuran en el [mapa FXML](../03_INDICE_CLASES.md#fxml--controlador--servicio--datos).
 
+**Inteligencia de negocios (DEC-058).** «Editar máquina» guarda la ficha (marca, modelo, fabricante, fecha y valor de compra) y el botón «Fuera de servicio» de Gestión de Máquinas abre [DialogoFueraServicio](../../../src/main/java/com/misgastos/controller/DialogoFueraServicio.java) → [FueraServicioService](../../../src/main/java/com/misgastos/service/FueraServicioService.java) (`maquina_fuera_servicio`, V25). Lo usan el reparto y la rentabilidad de [Reportes](REPORTES.md) (REP-011).
+
 **Entidades y tablas.** [Maquina](../../../src/main/java/com/misgastos/model/Maquina.java) → `maquinas`, [Lectura](../../../src/main/java/com/misgastos/model/Lectura.java) → `lecturas`, [Billetero](../../../src/main/java/com/misgastos/model/Billetero.java) → `billeteros`. [Esquema y relaciones](../04_BASE_DATOS.md).
 
 ## Reglas, fórmulas y dependencias

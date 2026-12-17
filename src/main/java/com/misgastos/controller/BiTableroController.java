@@ -50,8 +50,9 @@ public class BiTableroController {
     private static final String MES = "Mes completo";
     private static final String QUINCENA = "Quincena";
     private static final String[] QUINCENAS = { "1 al 16", "17 al fin de mes" };
-    private static final String NOTA_ESTIMADO = "* Estimado: los gastos del periodo se reparten en partes iguales "
-            + "por día activo de cada equipo; la ruleta cuenta como un solo equipo. No es un costo real por máquina.";
+    private static final String NOTA_ESTIMADO = "* Los gastos cargados a una máquina van enteros a ella; el resto se "
+            + "reparte en partes iguales por día en servicio de cada equipo (los días fuera de servicio no cuentan); "
+            + "la ruleta cuenta como un solo equipo. Esa parte repartida es un estimado.";
     private static final int TOP = 5;
 
     @FXML private ComboBox<String> cmbTipo;
@@ -67,11 +68,16 @@ public class BiTableroController {
 
     @Autowired
     private TableroBiService tableroBiService;
+    @Autowired
+    private com.misgastos.service.RentabilidadBiService rentabilidadBiService;
+    @FXML private VBox boxRentabilidad;
 
     /** Evita pintar un cálculo viejo si el usuario cambió el periodo mientras tanto. */
     private int consulta;
 
-    private record Resultado(Tablero tablero, Tendencias tendencias) {
+    private record Resultado(Tablero tablero, Tendencias tendencias,
+            List<com.misgastos.service.RentabilidadBiService.GrupoMarca> marcas,
+            List<com.misgastos.service.RentabilidadBiService.Recuperacion> compras) {
     }
 
     @FXML
@@ -137,7 +143,9 @@ public class BiTableroController {
         Task<Resultado> tarea = new Task<>() {
             @Override
             protected Resultado call() {
-                return new Resultado(tableroBiService.tablero(periodo), tableroBiService.tendencias(periodo));
+                Tablero t = tableroBiService.tablero(periodo);
+                return new Resultado(t, tableroBiService.tendencias(periodo), rentabilidadBiService.porMarca(t),
+                        rentabilidadBiService.recuperacion(java.time.LocalDate.now()));
             }
         };
         tarea.setOnSucceeded(e -> {
@@ -167,6 +175,7 @@ public class BiTableroController {
         boxMaquinas.getChildren().setAll(maquinas(t));
         boxComparativo.getChildren().setAll(comparativo(t));
         boxTendencias.getChildren().setAll(tendencias(r.tendencias()));
+        boxRentabilidad.getChildren().setAll(rentabilidad(t, r.marcas(), r.compras()));
         lblActualizado.setText(t.periodo().etiqueta() + " · actualizado a las "
                 + LocalTime.now().format(DateTimeFormatter.ofPattern("h:mm a", Locale.US)).toLowerCase(Locale.ROOT));
     }
@@ -176,6 +185,87 @@ public class BiTableroController {
         boxMaquinas.getChildren().clear();
         boxComparativo.getChildren().clear();
         boxTendencias.getChildren().clear();
+        boxRentabilidad.getChildren().clear();
+    }
+
+    // ==================== RENTABILIDAD (fase 6, DEC-058) ====================
+
+    private List<Node> rentabilidad(Tablero t, List<com.misgastos.service.RentabilidadBiService.GrupoMarca> marcas,
+            List<com.misgastos.service.RentabilidadBiService.Recuperacion> compras) {
+        List<Node> nodos = new ArrayList<>();
+        boolean sinMarcas = marcas.stream()
+                .allMatch(g -> com.misgastos.service.RentabilidadBiService.SIN_MARCA.equals(g.marca()));
+        if (marcas.isEmpty() || sinMarcas) {
+            nodos.add(Graficos.tarjeta("Por marca", "Tragamonedas de " + t.periodo().etiqueta(),
+                    Graficos.vacio("Todavía no hay marcas: escríbalas al editar cada máquina en Gestión de Máquinas")));
+        } else {
+            TableView<com.misgastos.service.RentabilidadBiService.GrupoMarca> tm =
+                    new TableView<>(FXCollections.observableArrayList(marcas));
+            tm.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
+            tm.getColumns().add(col("Marca", g -> g.marca(), false));
+            tm.getColumns().add(col("Máquinas", g -> String.valueOf(g.maquinas()), true));
+            tm.getColumns().add(col("Con lecturas", g -> String.valueOf(g.conLecturas()), true));
+            tm.getColumns().add(col("Utilidad", g -> pesos(g.utilidad()), true));
+            tm.getColumns().add(col("Mediana / día", g -> g.medianaDia() == null ? "—" : pesos(g.medianaDia()), true));
+            tm.getColumns().add(col("En servicio", g -> porcentaje(g.disponibilidad()), true));
+            tm.getColumns().add(col("Gastos cargados", g -> pesos(g.gastoDirecto()), true));
+            anchoSegunTexto(tm);
+            tm.setPrefHeight(altoTabla(marcas.size()));
+            tm.setMinHeight(120);
+            nodos.add(Graficos.tarjeta("Por marca", "Tragamonedas de " + t.periodo().etiqueta()
+                    + ", la marca con mejor mediana por día primero", tm,
+                    nota("La mediana evita que una sola máquina muy alta o muy baja cambie el resultado de su marca.")));
+        }
+        if (compras.isEmpty()) {
+            nodos.add(Graficos.tarjeta("Recuperación de la compra", "Desde la fecha de compra hasta hoy",
+                    Graficos.vacio("Todavía no hay valores de compra: escríbalos al editar cada máquina")));
+        } else {
+            TableView<com.misgastos.service.RentabilidadBiService.Recuperacion> tc =
+                    new TableView<>(FXCollections.observableArrayList(compras));
+            tc.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
+            tc.getColumns().add(col("Código", c -> c.clave(), false));
+            tc.getColumns().add(col("Marca", c -> c.marca(), false));
+            tc.getColumns().add(col("Desde", c -> c.desde() == null ? "—" : Periodo.fechaCorta(c.desde()), false));
+            tc.getColumns().add(col("Valor de compra", c -> pesos(c.valorCompra()), true));
+            tc.getColumns().add(col("Utilidad", c -> pesos(c.utilidad()), true));
+            tc.getColumns().add(col("Gastos cargados", c -> pesos(c.gastoDirecto()), true));
+            tc.getColumns().add(col("Recuperado", c -> String.format(Locale.forLanguageTag("es-CO"), "%.1f %%",
+                    c.porcentaje()), true));
+            tc.getColumns().add(col("Estado", BiTableroController::estadoCompra, false));
+            anchoSegunTexto(tc);
+            tc.setPrefHeight(altoTabla(compras.size()));
+            tc.setMinHeight(120);
+            nodos.add(Graficos.tarjeta("Recuperación de la compra",
+                    "Utilidad de sus lecturas desde la compra menos los gastos cargados a ella", tc,
+                    nota("No incluye los gastos generales del casino. «Faltan» es una proyección al ritmo que lleva "
+                            + "desde la compra, no una promesa.")));
+        }
+        return nodos;
+    }
+
+    static String estadoCompra(com.misgastos.service.RentabilidadBiService.Recuperacion c) {
+        if (c.fechaRecuperada() != null) {
+            return "Recuperada el " + Periodo.fechaCorta(c.fechaRecuperada())
+                    + (c.mesesParaRecuperar() == null ? "" : " (" + c.mesesParaRecuperar() + " meses)");
+        }
+        if (c.mesesRestantes() == null) {
+            return c.neto().signum() <= 0 ? "Sin recuperar: lleva pérdida" : "Sin datos para proyectar";
+        }
+        return String.format(Locale.forLanguageTag("es-CO"), "Faltan unos %.0f meses", Math.ceil(c.mesesRestantes()));
+    }
+
+    private static String porcentaje(Double v) {
+        return v == null ? "—" : String.format(Locale.forLanguageTag("es-CO"), "%.0f %%", v);
+    }
+
+    private static <T> TableColumn<T, String> col(String titulo, Function<T, String> valor, boolean derecha) {
+        TableColumn<T, String> c = new TableColumn<>(titulo);
+        c.setCellValueFactory(d -> new SimpleStringProperty(valor.apply(d.getValue())));
+        c.setSortable(false);
+        if (derecha) {
+            c.setStyle("-fx-alignment: CENTER-RIGHT;");
+        }
+        return c;
     }
 
     // ==================== EJECUTIVO ====================
@@ -259,6 +349,8 @@ public class BiTableroController {
         tabla.getColumns().add(columna("Utilidad / día", f -> f.utilidadDia() == null ? "—" : pesos(f.utilidadDia()), true));
         tabla.getColumns().add(columna("vs mediana", f -> frenteAMediana(f.utilidadDia(), t.medianaDia()), true));
         tabla.getColumns().add(columna("Días activa", f -> String.valueOf(f.diasActivo()), true));
+        tabla.getColumns().add(columna("En servicio", f -> porcentaje(f.disponibilidad()), true));
+        tabla.getColumns().add(columna("Gasto cargado", f -> pesos(f.gastoDirecto()), true));
         tabla.getColumns().add(columna("Gasto *", f -> pesos(f.gastoEstimado()), true));
         tabla.getColumns().add(columna("Resultado *", f -> pesos(f.resultadoEstimado()), true));
         anchoSegunTexto(tabla);

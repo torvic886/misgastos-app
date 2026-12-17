@@ -67,6 +67,7 @@ public class BuscarEditarGastosController {
     private FiltroExcel<Gasto> filtro;
 
     @Autowired private GastoService gastoService;
+    @Autowired private com.misgastos.service.MaquinaService maquinaService;
     @Autowired private CategoriaService categoriaService;
 
     private List<Gasto> gastosActuales;
@@ -483,6 +484,35 @@ public class BuscarEditarGastosController {
         grid.add(new Label("Notas:"), 0, row);
         grid.add(txtNotas, 1, row++);
 
+        // Máquina a la que se carga el gasto (DEC-058); la primera opción deja el gasto general
+        ComboBox<com.misgastos.model.Maquina> cmbMaquina = new ComboBox<>();
+        cmbMaquina.setMaxWidth(Double.MAX_VALUE);
+        java.util.List<com.misgastos.model.Maquina> opciones = new java.util.ArrayList<>();
+        opciones.add(null);
+        java.util.List<com.misgastos.model.Maquina> activas = new java.util.ArrayList<>(maquinaService.listarActivas());
+        activas.sort(java.util.Comparator.comparing(com.misgastos.model.Maquina::getCodigo));
+        opciones.addAll(activas);
+        if (gasto.getMaquina() != null && activas.stream().noneMatch(m -> m.getId().equals(gasto.getMaquina().getId()))) {
+            opciones.add(gasto.getMaquina());
+        }
+        cmbMaquina.getItems().setAll(opciones);
+        cmbMaquina.setConverter(new javafx.util.StringConverter<>() {
+            @Override
+            public String toString(com.misgastos.model.Maquina m) {
+                return m == null ? "Gasto general del casino"
+                        : m.getCodigo() + (m.getNombre() == null || m.getNombre().isBlank() ? "" : " · " + m.getNombre());
+            }
+
+            @Override
+            public com.misgastos.model.Maquina fromString(String s) {
+                return null;
+            }
+        });
+        cmbMaquina.setValue(gasto.getMaquina() == null ? null : opciones.stream()
+                .filter(m -> m != null && m.getId().equals(gasto.getMaquina().getId())).findFirst().orElse(null));
+        grid.add(new Label("Máquina:"), 0, row);
+        grid.add(cmbMaquina, 1, row++);
+
         dialog.getDialogPane().setContent(grid);
 
         dialog.setResultConverter(dialogButton -> {
@@ -501,6 +531,8 @@ public class BuscarEditarGastosController {
                         dpFecha.getValue(),
                         hora
                     );
+                    gastoService.asignarMaquina(gasto.getId(),
+                            cmbMaquina.getValue() == null ? null : cmbMaquina.getValue().getId());
                    
                     
                     return gasto;

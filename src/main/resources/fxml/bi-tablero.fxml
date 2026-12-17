@@ -84,6 +84,14 @@
 						</ScrollPane>
 					</content>
 				</Tab>
+				<Tab text="Rentabilidad">
+					<content>
+						<ScrollPane fitToWidth="true"
+							style="-fx-background-color: transparent; -fx-background: #EEF0F6; -fx-background-radius: 10;">
+							<VBox fx:id="boxRentabilidad" spacing="10" style="-fx-padding: 10;" />
+						</ScrollPane>
+					</content>
+				</Tab>
 			</tabs>
 		</TabPane>
 	</VBox>

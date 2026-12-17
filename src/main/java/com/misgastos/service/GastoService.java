@@ -50,6 +50,9 @@ public class GastoService {
     private GastoRepository gastoRepository;
 
     @Autowired
+    private com.misgastos.repository.MaquinaRepository maquinaRepository;
+
+    @Autowired
     private UsuarioRepository usuarioRepository;
 
     @Autowired
@@ -70,6 +73,38 @@ public class GastoService {
             Integer cantidad, BigDecimal valorUnitario, String notas, String cedula, String nombrePersona) {
         return registrarGasto(usuarioId, categoriaId, subcategoriaId, producto, cantidad, valorUnitario,
                 notas, cedula, nombrePersona, null);
+    }
+
+    /**
+     * Igual que el registro normal, y carga el gasto a una máquina (DEC-058); maquinaId null = gasto general.
+     */
+    public Gasto registrarGasto(Long usuarioId, Long categoriaId, Long subcategoriaId, String producto,
+            Integer cantidad, BigDecimal valorUnitario, String notas, String cedula, String nombrePersona,
+            LocalDate fecha, Long maquinaId) {
+        Gasto gasto = registrarGasto(usuarioId, categoriaId, subcategoriaId, producto, cantidad, valorUnitario,
+                notas, cedula, nombrePersona, fecha);
+        if (maquinaId != null) {
+            gasto.setMaquina(maquinaRepository.findById(maquinaId)
+                    .orElseThrow(() -> new IllegalArgumentException("La máquina ya no existe.")));
+            gasto = gastoRepository.save(gasto);
+        }
+        return gasto;
+    }
+
+    /** Carga el gasto a una máquina o lo deja como gasto general (maquinaId null), DEC-058. */
+    public Gasto asignarMaquina(Long gastoId, Long maquinaId) {
+        Gasto gasto = gastoRepository.findById(gastoId)
+                .orElseThrow(() -> new IllegalArgumentException("El gasto ya no existe."));
+        Long actual = gasto.getMaquina() == null ? null : gasto.getMaquina().getId();
+        if (java.util.Objects.equals(actual, maquinaId)) {
+            return gasto;
+        }
+        gasto.setMaquina(maquinaId == null ? null : maquinaRepository.findById(maquinaId)
+                .orElseThrow(() -> new IllegalArgumentException("La máquina ya no existe.")));
+        Gasto guardado = gastoRepository.save(gasto);
+        auditoriaService.registrarCambioGasto("GASTO_MAQUINA", "Gasto " + gastoId + ": "
+                + (maquinaId == null ? "gasto general" : "cargado a la máquina " + guardado.getMaquina().getCodigo()));
+        return guardado;
     }
 
     /** Si fecha es null se usa hoy; si no, el gasto queda con esa fecha (la hora sigue siendo la real). */

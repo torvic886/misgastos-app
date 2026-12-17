@@ -63,12 +63,12 @@ class InformeBiServiceTest {
             long dia = 90000 - i * 15000L;
             maquinas.add(new FilaEquipo(String.valueOf(9001 + i), "Sintética " + i, "Juego " + (i % 3), BigDecimal.ONE,
                     false, true, true, b(dia * 14), 14, b(dia), 14, b(400000), b(dia * 14 - 400000), b(dia * 13),
-                    b(dia - 5000)));
+                    b(dia - 5000), i == 5 ? 3 : 0, i == 0 ? b(150000) : BigDecimal.ZERO));
         }
         maquinas.add(new FilaEquipo("9007", "Sintética sin lecturas", "Juego 1", BigDecimal.ONE, false, true, false,
-                BigDecimal.ZERO, 0, null, 14, b(400000), b(-400000), null, null));
+                BigDecimal.ZERO, 0, null, 14, b(400000), b(-400000), null, null, 0, BigDecimal.ZERO));
         FilaEquipo ruleta = new FilaEquipo("Ruleta", "Ruleta", "", null, true, true, true, b(1400000), 14, b(100000), 14,
-                b(400000), b(1000000), null, null);
+                b(400000), b(1000000), null, null, 0, BigDecimal.ZERO);
         List<PuestoRuleta> puestos = new ArrayList<>();
         for (int i = 0; i < 8; i++) {
             puestos.add(new PuestoRuleta(9052 + i, "Puesto " + (i + 1), true, b(175000), 14));
@@ -108,7 +108,13 @@ class InformeBiServiceTest {
                 new Recomendacion(1L, DiagnosticoBiService.MAQUINA_BAJA, "Máquina baja sostenida",
                         "La máquina 9006 estuvo en el 20 % más bajo 3 quincenas seguidas.", LocalDate.of(2026, 12, 16),
                         "2026-11-2", "PENDIENTE", null, null, 15000L, 15000L)));
-        return new Datos(P, t, new Tendencias(serie, List.of()), mapa, efectos, alertas, corr, pron, diag);
+        List<RentabilidadBiService.GrupoMarca> marcas = RentabilidadBiService.agrupar(maquinas,
+                clave -> Integer.parseInt(clave) % 2 == 0 ? "Marca Par" : "Marca Impar");
+        List<RentabilidadBiService.Recuperacion> compras = List.of(new RentabilidadBiService.Recuperacion("9001",
+                "Sintética 0", "Marca Impar", LocalDate.of(2026, 1, 10), b(20000000), b(24000000), b(1000000),
+                b(23000000), 115.0, LocalDate.of(2026, 9, 2), 7L, null));
+        return new Datos(P, t, new Tendencias(serie, List.of()), mapa, efectos, alertas, corr, pron, diag, marcas,
+                compras);
     }
 
     @Test
@@ -128,7 +134,8 @@ class InformeBiServiceTest {
         assertTrue(paginas >= 3, "páginas: " + paginas);
         for (String s : List.of("Informe de negocios", "MÁQUINAS POR UTILIDAD POR DÍA", "RULETA", "FRENTE AL PERIODO ANTERIOR",
                 "TENDENCIA DEL CASINO", "UTILIDAD POR ZONA", "EFECTO DE LOS TRASLADOS", "RECOMENDACIONES Y SEGUIMIENTO",
-                "CORRELACIÓN ENTRE MÁQUINAS", "PRONÓSTICO DE LA PRÓXIMA QUINCENA", "$6.650.000", "Zona A", "9006")) {
+                "CORRELACIÓN ENTRE MÁQUINAS", "PRONÓSTICO DE LA PRÓXIMA QUINCENA", "$6.650.000", "Zona A", "9006",
+                "RENTABILIDAD POR MARCA", "Marca Impar", "RECUPERACIÓN DE LA COMPRA", "Recuperada el")) {
             assertTrue(t.contains(s), "falta en el PDF: " + s);
         }
     }
@@ -143,7 +150,8 @@ class InformeBiServiceTest {
             for (int i = 0; i < libro.getNumberOfSheets(); i++) {
                 hojas.add(libro.getSheetName(i));
             }
-            assertEquals(List.of("Resumen", "Máquinas", "Ruleta", "Comparativo", "Tendencia", "Zonas", "Traslados",
+            assertEquals(List.of("Resumen", "Máquinas", "Ruleta", "Comparativo", "Tendencia", "Por marca",
+                    "Recuperación", "Zonas", "Traslados",
                     "Alertas", "Recomendaciones", "Correlación", "Pronósticos"), hojas);
             libro.getCreationHelper().createFormulaEvaluator().evaluateAll();
             Sheet zonas = libro.getSheet("Zonas");

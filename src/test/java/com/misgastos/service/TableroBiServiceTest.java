@@ -316,6 +316,38 @@ class TableroBiServiceTest {
         assertEquals(0, t.utilidadTotal().subtract(t.gastos()).compareTo(t.resultadoEstimado()));
     }
 
+    /**
+     * Fase 6 (DEC-058): un gasto cargado a 101 va entero a ella y 102 estuvo 11 días fuera de servicio en marzo; el
+     * resto de los gastos se reparte por día en servicio y la suma sigue siendo exacta.
+     */
+    @Test
+    void elGastoCargadoVaALaMaquinaYLosDiasFueraNoCuentan() {
+        MaquinaRepository repo = (MaquinaRepository) ReflectionTestUtils.getField(maquinaService, "maquinaRepository");
+        Maquina m101 = repo.findByCodigo(101L).orElseThrow();
+        Maquina m102 = repo.findByCodigo(102L).orElseThrow();
+        Gasto arreglo = gasto(LocalDate.of(2026, 3, 12), 200_000);
+        arreglo.setMaquina(m101);
+        gastos.add(arreglo);
+        FueraServicioService fuera = mock(FueraServicioService.class);
+        when(fuera.diasFuera(any(), any(), any())).thenReturn(java.util.Map.of(m102.getId(), 11));
+        tablero.setFueraServicio(fuera);
+
+        Tablero t = tablero.tablero(Periodo.mes(YearMonth.of(2026, 3)));
+        assertEquals(0, new BigDecimal("1200000").compareTo(t.gastos()));
+        BigDecimal suma = t.tragamonedas().stream().map(FilaEquipo::gastoEstimado).reduce(BigDecimal.ZERO,
+                BigDecimal::add).add(t.ruleta().gastoEstimado());
+        assertEquals(0, t.gastos().compareTo(suma), "el reparto suma exacto");
+        // General 1.000.000 entre 31 + 20 + 31 + 10 + 31 = 123 días en servicio
+        assertEquals(0, new BigDecimal("200000").compareTo(fila(t, "101").gastoDirecto()));
+        assertEquals(0, new BigDecimal("452033").compareTo(fila(t, "101").gastoEstimado()));
+        assertEquals(0, new BigDecimal("162602").compareTo(fila(t, "102").gastoEstimado()));
+        assertEquals(31, fila(t, "102").diasActivo());
+        assertEquals(11, fila(t, "102").diasFuera());
+        assertEquals(20.0 / 31 * 100, fila(t, "102").disponibilidad(), 0.001);
+        assertEquals(100.0, fila(t, "101").disponibilidad(), 0.001);
+        assertTrue(tablero.fueraDeServicio(Periodo.mes(YearMonth.of(2026, 3))).contains("102"));
+    }
+
     @Test
     void repartirSumaExactoYSinDiasNoReparte() {
         List<BigDecimal> partes = TableroBiService.repartir(new BigDecimal("100"), List.of(1, 1, 1));

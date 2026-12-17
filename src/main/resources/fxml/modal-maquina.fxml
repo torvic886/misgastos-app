@@ -29,6 +29,8 @@
 		</HBox>
 
 		<!-- ============ FORMULARIO ============ -->
+		<ScrollPane fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS"
+			style="-fx-background-color: transparent; -fx-background: transparent;">
 		<VBox spacing="4" styleClass="form-fields">
 
 			<Label text="Código:" styleClass="form-label" />
@@ -81,13 +83,33 @@
 			</Label>
 			<DatePicker fx:id="dpFechaAlta"
 				promptText="Seleccione fecha" maxWidth="Infinity" />
+
+			<!-- Ficha para inteligencia de negocios (opcional, DEC-058) -->
+			<Label text="Ficha (opcional)" styleClass="form-label, campo-sep"
+				style="-fx-font-weight: bold; -fx-padding: 8 0 0 0;" />
+			<Label text="Sirve para comparar por marca y ver cuánto ha recuperado de su compra."
+				wrapText="true" style="-fx-font-size: 11px; -fx-text-fill: -text-subtle;" />
+
+			<Label text="Marca:" styleClass="form-label, campo-sep" />
+			<TextField fx:id="txtMarca" promptText="Ej: Aristocrat" styleClass="search-field" />
+
+			<Label text="Modelo:" styleClass="form-label, campo-sep" />
+			<TextField fx:id="txtModelo" promptText="Ej: Helix" styleClass="search-field" />
+
+			<Label text="Fabricante:" styleClass="form-label, campo-sep" />
+			<TextField fx:id="txtFabricante" promptText="Ej: Aristocrat Leisure" styleClass="search-field" />
+
+			<Label text="Fecha de compra:" styleClass="form-label, campo-sep" />
+			<DatePicker fx:id="dpFechaCompra" promptText="Seleccione fecha" maxWidth="Infinity" />
+
+			<Label text="Valor de compra:" styleClass="form-label, campo-sep" />
+			<TextField fx:id="txtValorCompra" promptText="Ej: 25.000.000" styleClass="search-field" />
 		</VBox>
+		</ScrollPane>
 
 		<!-- Mensaje de error -->
 		<Label fx:id="lblError" text="" styleClass="error-message"
 			managed="false" visible="false" wrapText="true" />
-
-		<Region VBox.vgrow="ALWAYS" />
 
 		<!-- ============ BOTONES ============ -->
 		<HBox spacing="10" alignment="CENTER">

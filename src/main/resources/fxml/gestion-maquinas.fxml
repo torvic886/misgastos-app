@@ -52,6 +52,9 @@
 		<Button text="Cambiar fecha de alta"
 			styleClass="toolbar-button, toolbar-neutral"
 			onAction="#handleCambiarFecha" />
+		<Button text="Fuera de servicio"
+			styleClass="toolbar-button, toolbar-neutral"
+			onAction="#handleFueraServicio" />
 		<Button text="Actualizar"
 			styleClass="toolbar-button, toolbar-neutral"
 			onAction="#handleRefresh">

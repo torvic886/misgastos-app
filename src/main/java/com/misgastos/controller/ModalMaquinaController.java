@@ -46,6 +46,11 @@ public class ModalMaquinaController {
     @FXML private Label lblNotaContadores;
     @FXML private Label lblDiferencia;
     @FXML private DatePicker dpFechaAlta;
+    @FXML private TextField txtMarca;
+    @FXML private TextField txtModelo;
+    @FXML private TextField txtFabricante;
+    @FXML private DatePicker dpFechaCompra;
+    @FXML private TextField txtValorCompra;
     @FXML private Label lblError;
     @FXML private Button btnGuardar;
 
@@ -99,6 +104,8 @@ public class ModalMaquinaController {
         aplicarFormatoMiles(txtContadorIn, 15);
         aplicarFormatoMiles(txtContadorOut, 15);
         aplicarFormatoMiles(txtContadorPrem, 15);
+        aplicarFormatoMiles(txtValorCompra, 13);
+        SelectorFecha.configurar(dpFechaCompra);
     }
 
     private void configurarCalculoDiferencia() {
@@ -231,6 +238,12 @@ public class ModalMaquinaController {
             txtContadorOut.setText(maquina.getContadorOut() == null ? "" : plainFormat.format(maquina.getContadorOut()));
             txtContadorPrem.setText(maquina.getContadorPrem() == null ? "" : plainFormat.format(maquina.getContadorPrem()));
             dpFechaAlta.setValue(maquina.getFechaAlta());
+            txtMarca.setText(maquina.getMarca() == null ? "" : maquina.getMarca());
+            txtModelo.setText(maquina.getModelo() == null ? "" : maquina.getModelo());
+            txtFabricante.setText(maquina.getFabricante() == null ? "" : maquina.getFabricante());
+            dpFechaCompra.setValue(maquina.getFechaCompra());
+            txtValorCompra.setText(maquina.getValorCompra() == null ? ""
+                    : plainFormat.format(maquina.getValorCompra().longValue()));
             // La fecha de alta no se edita
             dpFechaAlta.setDisable(true);
         } else {
@@ -263,11 +276,18 @@ public class ModalMaquinaController {
             Long contadorIn = contadorOCero(txtContadorIn);
             Long contadorOut = contadorOCero(txtContadorOut);
             Long contadorPrem = contadorOCero(txtContadorPrem);
+            Long valor = leerEntero(txtValorCompra);
+            BigDecimal valorCompra = valor == null ? null : BigDecimal.valueOf(valor);
+            // La ficha se revisa antes de guardar nada, para no dejar la máquina a medias
+            MaquinaService.validarFicha(txtMarca.getText(), txtModelo.getText(), txtFabricante.getText(),
+                    dpFechaCompra.getValue(), valorCompra, LocalDate.now());
 
+            Long id;
             if (maquina == null) {
-                maquinaService.crear(codigo, denominacion, txtNombre.getText(), txtSerial.getText(),
-                        txtJuego.getText(), contadorIn, contadorOut, contadorPrem, dpFechaAlta.getValue());
+                id = maquinaService.crear(codigo, denominacion, txtNombre.getText(), txtSerial.getText(),
+                        txtJuego.getText(), contadorIn, contadorOut, contadorPrem, dpFechaAlta.getValue()).getId();
             } else {
+                id = maquina.getId();
                 LocalDate desde = null; // null = corregir todo el historial
                 if (maquina.getDenominacion().compareTo(denominacion) != 0) {
                     Optional<Alcance> alcance = preguntarAlcance(maquina.getDenominacion(), denominacion);
@@ -279,6 +299,8 @@ public class ModalMaquinaController {
                 maquinaService.actualizar(maquina.getId(), codigo, denominacion, txtNombre.getText(),
                         txtSerial.getText(), txtJuego.getText(), contadorIn, contadorOut, contadorPrem, desde);
             }
+            maquinaService.guardarFicha(id, txtMarca.getText(), txtModelo.getText(), txtFabricante.getText(),
+                    dpFechaCompra.getValue(), valorCompra);
 
             log.info("Máquina guardada correctamente");
 

@@ -132,6 +132,8 @@ public class AnalisisBiService {
         boolean cerrada = quincena.hasta().isBefore(hoy);
         List<Alerta> alertas = new ArrayList<>();
         List<String> sinHistoria = new ArrayList<>();
+        // Fuera de servicio algún día de la quincena: no es una falta de lecturas (DEC-058)
+        java.util.Set<String> fuera = tableroBiService.fueraDeServicio(quincena);
         int revisados = 0;
         for (HistoriaEquipo e : h.equipos()) {
             Medida actual = e.porQuincena().get(ultima);
@@ -140,7 +142,7 @@ public class AnalisisBiService {
                 continue;
             }
             revisados++;
-            if (e.activa() && cerrada && (actual == null || !actual.conLecturas())) {
+            if (e.activa() && cerrada && (actual == null || !actual.conLecturas()) && !fuera.contains(e.clave())) {
                 alertas.add(new Alerta(TipoAlerta.SIN_LECTURAS, e.clave(), e.nombre(),
                         "No tiene lecturas entre el " + Periodo.fechaCorta(quincena.desde()) + " y el "
                                 + Periodo.fechaCorta(quincena.hasta()) + "."));

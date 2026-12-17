@@ -38,7 +38,9 @@ import org.springframework.stereotype.Service;
  * fuera del ranking de tragamonedas.
  *
  * <p>Costos (decisión C): los gastos del periodo se reparten como estimado, en partes iguales por día
- * activo de cada equipo; la ruleta cuenta como un solo equipo.
+ * activo de cada equipo; la ruleta cuenta como un solo equipo. Desde la fase 6 (DEC-058, REP-011): un gasto
+ * cargado a una máquina va entero a ella (a la ruleta si es uno de sus puestos) y solo el resto se reparte;
+ * los días fuera de servicio no cuentan como activos.
  */
 @Service
 public class TableroBiService {
@@ -118,7 +120,12 @@ public class TableroBiService {
     public record FilaEquipo(String clave, String nombre, String juego, BigDecimal denominacion,
             boolean ruleta, boolean activa, boolean conLecturas, BigDecimal utilidad, int diasLeidos,
             BigDecimal utilidadDia, int diasActivo, BigDecimal gastoEstimado, BigDecimal resultadoEstimado,
-            BigDecimal utilidadAnterior, BigDecimal utilidadDiaAnterior) {
+            BigDecimal utilidadAnterior, BigDecimal utilidadDiaAnterior, int diasFuera, BigDecimal gastoDirecto) {
+
+        /** Porcentaje de días activos en servicio (0 a 100); null sin días activos. */
+        public Double disponibilidad() {
+            return diasActivo <= 0 ? null : 100.0 * (diasActivo - diasFuera) / diasActivo;
+        }
     }
 
     /** Un puesto de la ruleta, para su ficha. */
@@ -150,6 +157,36 @@ public class TableroBiService {
     private final MaquinaService maquinaService;
     private final GastoService gastoService;
     private final Set<Long> codigosRuleta;
+
+    private FueraServicioService fueraServicio;
+
+    /** Opcional: sin él (pruebas viejas) no hay días fuera de servicio. */
+    @Autowired(required = false)
+    public void setFueraServicio(FueraServicioService fueraServicio) {
+        this.fueraServicio = fueraServicio;
+    }
+
+    /** Días fuera de servicio por máquina en el periodo; un periodo abierto llega al final del periodo. */
+    public Map<Long, Integer> diasFuera(Periodo p) {
+        return fueraServicio == null ? Map.of() : fueraServicio.diasFuera(p.desde(), p.hasta(), p.hasta());
+    }
+
+    /** Claves de los equipos (código o «Ruleta») que estuvieron fuera de servicio algún día del periodo. */
+    public Set<String> fueraDeServicio(Periodo p) {
+        Map<Long, Integer> dias = diasFuera(p);
+        Set<String> claves = new java.util.HashSet<>();
+        if (dias.isEmpty()) {
+            return claves;
+        }
+        List<Maquina> maquinas = new ArrayList<>(maquinaService.listarActivas());
+        maquinas.addAll(maquinaService.listarBajas());
+        for (Maquina m : maquinas) {
+            if (dias.getOrDefault(m.getId(), 0) > 0) {
+                claves.add(esRuleta(m) ? "Ruleta" : String.valueOf(m.getCodigo()));
+            }
+        }
+        return claves;
+    }
 
     @Autowired
     public TableroBiService(LecturaService lecturaService, MaquinaService maquinaService,
@@ -194,30 +231,54 @@ public class TableroBiService {
         maquinas.addAll(maquinaService.listarBajas());
         maquinas.sort(Comparator.comparing(Maquina::getCodigo));
 
-        BigDecimal gastos = sumarGastos(periodo);
+        List<Gasto> listaGastos = gastoService.listarPorPeriodo(periodo.desde(), periodo.hasta());
+        BigDecimal gastos = sumarGastos(listaGastos);
+        Map<Long, BigDecimal> directos = gastosDirectos(listaGastos);
+        Map<Long, Integer> fuera = diasFuera(periodo);
 
         List<Maquina> slots = new ArrayList<>();
         List<Maquina> puestos = new ArrayList<>();
         for (Maquina m : maquinas) {
             Medida med = actual.getOrDefault(m.getId(), Medida.VACIA);
             // Igual que el Informe Casino: las de baja solo cuentan si tuvieron lecturas en el periodo
-            boolean cuenta = m.isActiva() || med.conLecturas() || diasActivo(m, periodo) > 0;
+            // (o un gasto cargado a ella, para que el gasto no se pierda)
+            boolean cuenta = m.isActiva() || med.conLecturas() || diasActivo(m, periodo) > 0
+                    || directos.containsKey(m.getId());
             if (!cuenta) {
                 continue;
             }
             (esRuleta(m) ? puestos : slots).add(m);
         }
 
-        // Días activos por equipo para repartir los gastos (la ruleta es un solo equipo)
+        // Días activos en servicio por equipo para repartir los gastos generales (la ruleta es un solo equipo,
+        // fuera de servicio solo los días en que lo están todos sus puestos: se toma el menor)
         List<Integer> dias = new ArrayList<>();
+        List<Integer> diasFueraEquipo = new ArrayList<>();
+        BigDecimal totalDirecto = BigDecimal.ZERO;
+        List<BigDecimal> directoEquipo = new ArrayList<>();
         for (Maquina m : slots) {
-            dias.add(diasActivo(m, periodo));
+            int activo = diasActivo(m, periodo);
+            int f = Math.min(activo, fuera.getOrDefault(m.getId(), 0));
+            dias.add(activo - f);
+            diasFueraEquipo.add(f);
+            BigDecimal d = directos.getOrDefault(m.getId(), BigDecimal.ZERO);
+            directoEquipo.add(d);
+            totalDirecto = totalDirecto.add(d);
         }
         int diasRuleta = puestos.stream().mapToInt(m -> diasActivo(m, periodo)).max().orElse(0);
         if (!puestos.isEmpty()) {
-            dias.add(diasRuleta);
+            int f = Math.min(diasRuleta, puestos.stream().mapToInt(m -> fuera.getOrDefault(m.getId(), 0)).min().orElse(0));
+            dias.add(diasRuleta - f);
+            diasFueraEquipo.add(f);
+            BigDecimal d = puestos.stream().map(m -> directos.getOrDefault(m.getId(), BigDecimal.ZERO))
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            directoEquipo.add(d);
+            totalDirecto = totalDirecto.add(d);
         }
-        List<BigDecimal> reparto = repartir(gastos, dias);
+        List<BigDecimal> reparto = repartir(gastos.subtract(totalDirecto), dias);
+        for (int i = 0; i < reparto.size(); i++) {
+            reparto.set(i, reparto.get(i).add(directoEquipo.get(i)));
+        }
 
         List<FilaEquipo> filasSlots = new ArrayList<>();
         BigDecimal totalSlots = BigDecimal.ZERO;
@@ -229,7 +290,8 @@ public class TableroBiService {
             BigDecimal gasto = reparto.get(i);
             filasSlots.add(new FilaEquipo(String.valueOf(m.getCodigo()), texto(m.getNombre()), texto(m.getJuego()),
                     m.getDenominacion(), false, m.isActiva(), med.conLecturas(), med.utilidad(), med.diasLeidos(),
-                    porDia(med), dias.get(i), gasto, med.utilidad().subtract(gasto), ant.utilidad(), porDia(ant)));
+                    porDia(med), dias.get(i) + diasFueraEquipo.get(i), gasto, med.utilidad().subtract(gasto),
+                    ant.utilidad(), porDia(ant), diasFueraEquipo.get(i), directoEquipo.get(i)));
             totalSlots = totalSlots.add(med.utilidad());
             if (!med.conLecturas()) {
                 sinLecturas++;
@@ -262,7 +324,8 @@ public class TableroBiService {
             BigDecimal gasto = reparto.get(reparto.size() - 1);
             ruleta = new FilaEquipo("Ruleta", puestos.size() + " puestos", "", null, true, activa, con, totalRuleta,
                     leidos, porDia(new Medida(totalRuleta, leidos, con)), diasRuleta, gasto,
-                    totalRuleta.subtract(gasto), utilAnt, porDia(new Medida(utilAnt, leidosAnt, leidosAnt > 0)));
+                    totalRuleta.subtract(gasto), utilAnt, porDia(new Medida(utilAnt, leidosAnt, leidosAnt > 0)),
+                    diasFueraEquipo.get(diasFueraEquipo.size() - 1), directoEquipo.get(directoEquipo.size() - 1));
         }
 
         BigDecimal total = totalSlots.add(totalRuleta);
@@ -517,15 +580,26 @@ public class TableroBiService {
         return orden.get(n / 2 - 1).add(orden.get(n / 2)).divide(BigDecimal.valueOf(2), 0, RoundingMode.HALF_UP);
     }
 
-    private BigDecimal sumarGastos(Periodo p) {
+    private static BigDecimal sumarGastos(List<Gasto> lista) {
         // La misma lista que usa el Informe de gestión para los gastos del rango
         BigDecimal total = BigDecimal.ZERO;
-        for (Gasto g : gastoService.listarPorPeriodo(p.desde(), p.hasta())) {
+        for (Gasto g : lista) {
             if (g.getValorTotal() != null) {
                 total = total.add(g.getValorTotal());
             }
         }
         return total;
+    }
+
+    /** Gastos cargados a una máquina, por id de máquina (DEC-058). */
+    static Map<Long, BigDecimal> gastosDirectos(List<Gasto> lista) {
+        Map<Long, BigDecimal> r = new HashMap<>();
+        for (Gasto g : lista) {
+            if (g.getMaquina() != null && g.getMaquina().getId() != null && g.getValorTotal() != null) {
+                r.merge(g.getMaquina().getId(), g.getValorTotal(), BigDecimal::add);
+            }
+        }
+        return r;
     }
 
     /** Solo hechos del periodo, sin causas: qué cambió, cuántas faltan y quién va primero. */

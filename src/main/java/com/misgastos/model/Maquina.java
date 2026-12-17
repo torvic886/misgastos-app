@@ -52,6 +52,37 @@ public class Maquina {
     @Column(name = "motivo_baja", length = 200)
     private String motivoBaja;
 
+    // Ficha (V25, DEC-058): datos opcionales para comparar por marca y ver la recuperación de la compra
+    @Column(length = 60)
+    private String marca;
+
+    @Column(length = 60)
+    private String modelo;
+
+    @Column(length = 60)
+    private String fabricante;
+
+    @Column(name = "fecha_compra")
+    private LocalDate fechaCompra;
+
+    @Column(name = "valor_compra", precision = 14, scale = 2)
+    private BigDecimal valorCompra;
+
+    public String getMarca() { return marca; }
+    public void setMarca(String marca) { this.marca = marca; }
+
+    public String getModelo() { return modelo; }
+    public void setModelo(String modelo) { this.modelo = modelo; }
+
+    public String getFabricante() { return fabricante; }
+    public void setFabricante(String fabricante) { this.fabricante = fabricante; }
+
+    public LocalDate getFechaCompra() { return fechaCompra; }
+    public void setFechaCompra(LocalDate fechaCompra) { this.fechaCompra = fechaCompra; }
+
+    public BigDecimal getValorCompra() { return valorCompra; }
+    public void setValorCompra(BigDecimal valorCompra) { this.valorCompra = valorCompra; }
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 

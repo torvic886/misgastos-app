@@ -1,6 +1,6 @@
 # Migraciones SQLite
 
-V1 es línea base implícita. Los 23 scripts V2–V24 son consecutivos. El launcher copia la plantilla para una base ausente o vacía, intenta respaldo diario, aplica un reemplazo pendiente y ejecuta migraciones antes de Spring. La [base de datos](04_BASE_DATOS.md) registra el esquema esperado.
+V1 es línea base implícita. Los 24 scripts V2–V25 son consecutivos. El launcher copia la plantilla para una base ausente o vacía, intenta respaldo diario, aplica un reemplazo pendiente y ejecuta migraciones antes de Spring. La [base de datos](04_BASE_DATOS.md) registra el esquema esperado.
 
 | Versión | Cambio y dependencias | Riesgo conocido |
 |---|---|---|
@@ -28,6 +28,7 @@ V1 es línea base implícita. Los 23 scripts V2–V24 son consecutivos. El launc
 | [V22](../../src/main/resources/db/migraciones/V22.sql) | `empleado.orden_nomina` integer, nulo (DEC-041): posición en Horas por quincena, Recibos y la exportación de recibos | Nace vacía en todos: el orden sigue siendo alfabético hasta llenarla. Aditiva, sin backfill |
 | [V23](../../src/main/resources/db/migraciones/V23.sql) | Plano del casino (DEC-053): tablas `plano_version`, `plano_elemento`, `zona`, `zona_geometria`, `ubicacion_maquina` (una vigente por máquina y versión, índice parcial) y `traslado_maquina` | Seis tablas nuevas y vacías; no cambia tablas ni datos existentes. El plano se crea desde la pantalla |
 | [V24](../../src/main/resources/db/migraciones/V24.sql) | Inteligencia de negocios, fase 5 (DEC-056): tablas `bi_seguimiento` (recomendación por regla, equipo o zona y quincena, con la decisión del administrador; índice único) y `escenario` (simulaciones guardadas, separadas del plano oficial) | Dos tablas nuevas y vacías; no cambia tablas ni datos existentes |
+| [V25](../../src/main/resources/db/migraciones/V25.sql) | Inteligencia de negocios, fase 6 (DEC-058): columnas opcionales de la ficha en `maquinas` (marca, modelo, fabricante, fecha y valor de compra), tabla `gasto_maquina` (gasto cargado a una máquina) y tabla `maquina_fuera_servicio` | Columnas nuevas vacías y dos tablas nuevas; no cambia datos ni la tabla `gastos` (una primera versión con `gastos.maquina_id` falló en `MigracionesActualizacionTest` porque V8 reconstruye `gastos` en bases V1–V7) |
 
 El historial guarda versión, descripción y fecha. Se lee MAX(version), se recorre hasta el primer recurso ausente y se confirman script e historial en la misma transacción. Un fallo revierte la versión actual; las previas permanecen. Se tolera el mensaje de columna duplicada sin verificar su definición. La línea base se registra fuera de la transacción del script. No hay checksums ni validación de huecos o versión futura. El divisor por punto y coma no reconoce literales, bloques o triggers.
 

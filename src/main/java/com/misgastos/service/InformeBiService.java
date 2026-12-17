@@ -33,6 +33,8 @@ import com.misgastos.service.PlanoService.ElementoPlano;
 import com.misgastos.service.PlanoService.EstadoPlano;
 import com.misgastos.service.PlanoService.MaquinaPlano;
 import com.misgastos.service.PlanoService.ZonaPlano;
+import com.misgastos.service.RentabilidadBiService.GrupoMarca;
+import com.misgastos.service.RentabilidadBiService.Recuperacion;
 import com.misgastos.service.TableroBiService.FilaEquipo;
 import com.misgastos.service.TableroBiService.Periodo;
 import com.misgastos.service.TableroBiService.PuestoRuleta;
@@ -66,19 +68,28 @@ public class InformeBiService {
     /** Paleta térmica del plano, la misma de la pantalla (azul oscuro → amarillo). */
     private static final String[] TERMICO = { "#440154", "#3B528B", "#21918C", "#5EC962", "#FDE725" };
     private static final int[] SIN_DATOS = { 203, 213, 225 };
-    private static final String NOTA_COSTOS = "* Gasto y resultado por máquina son estimados: los gastos del periodo "
-            + "se reparten en partes iguales por día activo; la ruleta cuenta como un equipo.";
+    private static final String NOTA_COSTOS = "* Los gastos cargados a una máquina van enteros a ella; el resto se "
+            + "reparte en partes iguales por día en servicio (los días fuera de servicio no cuentan); la ruleta cuenta "
+            + "como un equipo. Esa parte repartida es un estimado.";
 
     /** Todo lo que lleva el informe, reunido de una vez. */
     public record Datos(Periodo periodo, Tablero tablero, Tendencias tendencias, MapaCalor mapa,
             List<EfectoTraslado> efectos, ResultadoAlertas alertas, ResultadoCorrelacion correlacion,
-            ResultadoPronosticos pronosticos, Diagnostico diagnostico) {
+            ResultadoPronosticos pronosticos, Diagnostico diagnostico, List<GrupoMarca> marcas,
+            List<Recuperacion> compras) {
     }
 
     private final TableroBiService tableroBiService;
     private final AnalisisBiService analisisBiService;
     private final MapaCalorService mapaCalorService;
     private final DiagnosticoBiService diagnosticoBiService;
+    private RentabilidadBiService rentabilidadBiService;
+
+    /** Opcional: sin él el informe sale sin la sección de rentabilidad. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setRentabilidadBiService(RentabilidadBiService rentabilidadBiService) {
+        this.rentabilidadBiService = rentabilidadBiService;
+    }
 
     public InformeBiService(TableroBiService tableroBiService, AnalisisBiService analisisBiService,
             MapaCalorService mapaCalorService, DiagnosticoBiService diagnosticoBiService) {
@@ -89,10 +100,13 @@ public class InformeBiService {
     }
 
     public Datos reunir(Periodo periodo) {
-        return new Datos(periodo, tableroBiService.tablero(periodo), tableroBiService.tendencias(periodo),
+        Tablero t = tableroBiService.tablero(periodo);
+        return new Datos(periodo, t, tableroBiService.tendencias(periodo),
                 mapaCalorService.mapa(periodo), mapaCalorService.efectos(),
                 analisisBiService.alertas(periodo, LocalDate.now()), analisisBiService.correlacion(periodo),
-                analisisBiService.pronosticos(periodo), diagnosticoBiService.evaluar(periodo));
+                analisisBiService.pronosticos(periodo), diagnosticoBiService.evaluar(periodo),
+                rentabilidadBiService == null ? List.of() : rentabilidadBiService.porMarca(t),
+                rentabilidadBiService == null ? List.of() : rentabilidadBiService.recuperacion(LocalDate.now()));
     }
 
     public void exportarPdf(Periodo periodo, String ruta) throws IOException {
@@ -126,9 +140,10 @@ public class InformeBiService {
             if (t.tragamonedas().isEmpty()) {
                 pdf.nota("No hay tragamonedas con lecturas en este periodo.");
             } else {
-                Table tabla = pdf.tabla(0.5f, 0.9f, 1.8f, 1.4f, 0.8f, 1.3f, 1.2f, 1f, 1.2f, 1.3f);
+                Table tabla = pdf.tabla(0.5f, 0.9f, 1.8f, 1.4f, 0.8f, 1.3f, 1.2f, 1f, 0.9f, 1.2f, 1.3f);
                 pdf.encabezado(tabla, new String[] { "#", "Código", "Nombre", "Juego", "Días leídos", "Utilidad",
-                        "Utilidad / día", "vs mediana", "Gasto *", "Resultado *" }, alinear("CCLLRRRRRR"));
+                        "Utilidad / día", "vs mediana", "En servicio", "Gasto *", "Resultado *" },
+                        alinear("CCLLRRRRRRR"));
                 int i = 0;
                 for (FilaEquipo f : t.tragamonedas()) {
                     Fila tipo = i % 2 == 0 ? Fila.DATO : Fila.ZEBRA;
@@ -144,6 +159,7 @@ public class InformeBiService {
                             signo(f.utilidadDia())));
                     tabla.addCell(pdf.celda(textoCambio(cambio(t.medianaDia(), f.utilidadDia())), TextAlignment.RIGHT,
                             tipo));
+                    tabla.addCell(pdf.celda(porcentaje(f.disponibilidad()), TextAlignment.RIGHT, tipo));
                     tabla.addCell(pdf.celda(Diseno.moneda(f.gastoEstimado()), TextAlignment.RIGHT, tipo));
                     tabla.addCell(pdf.celda(Diseno.moneda(f.resultadoEstimado()), TextAlignment.RIGHT, tipo,
                             signo(f.resultadoEstimado())));
@@ -207,6 +223,53 @@ public class InformeBiService {
             } else {
                 doc.add(new Image(grafico(pdfDoc, serie, normal)).setAutoScale(false)
                         .scaleToFit(doc.getPdfDocument().getDefaultPageSize().getWidth() - 90, 190));
+            }
+
+            // Rentabilidad (fase 6, DEC-058)
+            pdf.seccion("Rentabilidad por marca");
+            List<GrupoMarca> marcas = d.marcas() == null ? List.of() : d.marcas();
+            if (marcas.isEmpty() || marcas.stream().allMatch(g -> RentabilidadBiService.SIN_MARCA.equals(g.marca()))) {
+                pdf.nota("Todavía no hay marcas en la ficha de las máquinas.");
+            } else {
+                Table tm = pdf.tabla(2f, 0.8f, 0.9f, 1.4f, 1.3f, 1f, 1.3f);
+                pdf.encabezado(tm, new String[] { "Marca", "Máquinas", "Con lecturas", "Utilidad", "Mediana / día",
+                        "En servicio", "Gastos cargados" }, alinear("LRRRRRR"));
+                int im = 0;
+                for (GrupoMarca g : marcas) {
+                    Fila tipo = im++ % 2 == 0 ? Fila.DATO : Fila.ZEBRA;
+                    tm.addCell(pdf.celda(g.marca(), TextAlignment.LEFT, tipo));
+                    tm.addCell(pdf.celda(String.valueOf(g.maquinas()), TextAlignment.RIGHT, tipo));
+                    tm.addCell(pdf.celda(String.valueOf(g.conLecturas()), TextAlignment.RIGHT, tipo));
+                    tm.addCell(pdf.celda(Diseno.moneda(g.utilidad()), TextAlignment.RIGHT, tipo, signo(g.utilidad())));
+                    tm.addCell(pdf.celda(Diseno.moneda(g.medianaDia()), TextAlignment.RIGHT, tipo));
+                    tm.addCell(pdf.celda(porcentaje(g.disponibilidad()), TextAlignment.RIGHT, tipo));
+                    tm.addCell(pdf.celda(Diseno.moneda(g.gastoDirecto()), TextAlignment.RIGHT, tipo));
+                }
+                pdf.agregar(tm);
+            }
+            pdf.seccion("Recuperación de la compra (hasta hoy)");
+            List<Recuperacion> compras = d.compras() == null ? List.of() : d.compras();
+            if (compras.isEmpty()) {
+                pdf.nota("Todavía no hay valores de compra en la ficha de las máquinas.");
+            } else {
+                Table tr = pdf.tabla(0.8f, 1.4f, 1f, 1.3f, 1.3f, 1.2f, 0.9f, 2.2f);
+                pdf.encabezado(tr, new String[] { "Código", "Marca", "Desde", "Valor de compra", "Utilidad",
+                        "Gastos cargados", "Recuperado", "Estado" }, alinear("CLCRRRRL"));
+                int ir = 0;
+                for (Recuperacion c : compras) {
+                    Fila tipo = ir++ % 2 == 0 ? Fila.DATO : Fila.ZEBRA;
+                    tr.addCell(pdf.celda(c.clave(), TextAlignment.CENTER, tipo));
+                    tr.addCell(pdf.celda(c.marca(), TextAlignment.LEFT, tipo));
+                    tr.addCell(pdf.celda(Diseno.fecha(c.desde()), TextAlignment.CENTER, tipo));
+                    tr.addCell(pdf.celda(Diseno.moneda(c.valorCompra()), TextAlignment.RIGHT, tipo));
+                    tr.addCell(pdf.celda(Diseno.moneda(c.utilidad()), TextAlignment.RIGHT, tipo, signo(c.utilidad())));
+                    tr.addCell(pdf.celda(Diseno.moneda(c.gastoDirecto()), TextAlignment.RIGHT, tipo));
+                    tr.addCell(pdf.celda(Diseno.porcentaje(c.porcentaje()), TextAlignment.RIGHT, tipo));
+                    tr.addCell(pdf.celda(estadoCompra(c), TextAlignment.LEFT, tipo));
+                }
+                pdf.agregar(tr);
+                pdf.nota("Utilidad de sus lecturas desde la compra (o el alta) menos los gastos cargados a ella; no "
+                        + "incluye los gastos generales del casino. «Faltan» es una proyección al ritmo actual.");
             }
 
             // Plano y zonas
@@ -611,11 +674,11 @@ public class InformeBiService {
         resumen.indicadorEntero("Tragamonedas sin lecturas", t.tragamonedasSinLecturas());
         resumen.terminar(false, false);
 
-        HojaExcel maq = new HojaExcel(estilos, "Máquinas", 10, true);
+        HojaExcel maq = new HojaExcel(estilos, "Máquinas", 13, true);
         maq.titulo("Máquinas por utilidad por día", sub);
         maq.encabezado(new String[] { "#", "Código", "Nombre", "Juego", "Días leídos", "Utilidad", "Utilidad por día",
-                "vs mediana", "Gasto *", "Resultado *" },
-                new HorizontalAlignment[] { cen, cen, izq, izq, der, der, der, der, der, der });
+                "vs mediana", "Días activa", "Días fuera de servicio", "Gasto cargado", "Gasto *", "Resultado *" },
+                new HorizontalAlignment[] { cen, cen, izq, izq, der, der, der, der, der, der, der, der, der });
         int i = 0;
         for (FilaEquipo f : t.tragamonedas()) {
             i++;
@@ -630,6 +693,8 @@ public class InformeBiService {
             monedaOVacio(fila, f.utilidadDia());
             fila.pctSigno(cambio(t.medianaDia(), f.utilidadDia()) == null ? null
                     : cambio(t.medianaDia(), f.utilidadDia()) / 100);
+            fila.entero(f.diasActivo()).entero(f.diasFuera());
+            monedaOVacio(fila, f.gastoDirecto());
             monedaOVacio(fila, f.gastoEstimado());
             monedaOVacio(fila, f.resultadoEstimado());
         }
@@ -675,6 +740,46 @@ public class InformeBiService {
             ten.fila(Rol.DATO).texto(p.etiqueta()).moneda(BigDecimal.valueOf(p.valor()));
         }
         ten.terminar(false, true);
+
+        HojaExcel mar = new HojaExcel(estilos, "Por marca", 7, false);
+        mar.titulo("Rentabilidad por marca", sub);
+        mar.encabezado(new String[] { "Marca", "Máquinas", "Con lecturas", "Utilidad", "Mediana por día", "En servicio",
+                "Gastos cargados" }, new HorizontalAlignment[] { izq, der, der, der, der, der, der });
+        for (GrupoMarca g : d.marcas() == null ? List.<GrupoMarca>of() : d.marcas()) {
+            HojaExcel.FilaExcel fila = mar.fila(Rol.DATO).texto(g.marca()).entero(g.maquinas()).entero(g.conLecturas())
+                    .moneda(g.utilidad());
+            monedaOVacio(fila, g.medianaDia());
+            if (g.disponibilidad() == null) {
+                fila.vacio();
+            } else {
+                fila.pct(g.disponibilidad() / 100);
+            }
+            fila.moneda(g.gastoDirecto());
+        }
+        mar.terminar(true, true);
+
+        HojaExcel rec0 = new HojaExcel(estilos, "Recuperación", 10, true);
+        rec0.titulo("Recuperación de la compra (hasta hoy)", sub);
+        rec0.encabezado(new String[] { "Código", "Nombre", "Marca", "Desde", "Valor de compra", "Utilidad",
+                "Gastos cargados", "Neto", "Recuperado", "Estado" },
+                new HorizontalAlignment[] { cen, izq, izq, cen, der, der, der, der, der, izq });
+        int pr0 = rec0.siguienteFila();
+        for (Recuperacion c : d.compras() == null ? List.<Recuperacion>of() : d.compras()) {
+            int filaN = rec0.siguienteFila();
+            HojaExcel.FilaExcel fila = rec0.fila(Rol.DATO).centro(c.clave()).texto(c.nombre()).texto(c.marca());
+            if (c.desde() == null) {
+                fila.vacio();
+            } else {
+                fila.fecha(c.desde());
+            }
+            fila.moneda(c.valorCompra()).moneda(c.utilidad()).moneda(c.gastoDirecto())
+                    .formulaMoneda(HojaExcel.ref(5, filaN) + "-" + HojaExcel.ref(6, filaN))
+                    .pct(c.porcentaje() / 100).texto(estadoCompra(c));
+        }
+        if (rec0.siguienteFila() > pr0) {
+            rec0.nota("Neto = utilidad − gastos cargados; no incluye los gastos generales del casino.");
+        }
+        rec0.terminar(true, true);
 
         HojaExcel zon = new HojaExcel(estilos, "Zonas", 6, false);
         zon.titulo("Utilidad por zona", sub);
@@ -803,6 +908,21 @@ public class InformeBiService {
             return null;
         }
         return (despues.doubleValue() - antes.doubleValue()) / Math.abs(antes.doubleValue()) * 100;
+    }
+
+    private static String porcentaje(Double v) {
+        return v == null ? "—" : String.format(new java.util.Locale("es", "CO"), "%.0f %%", v);
+    }
+
+    static String estadoCompra(Recuperacion c) {
+        if (c.fechaRecuperada() != null) {
+            return "Recuperada el " + Diseno.fecha(c.fechaRecuperada())
+                    + (c.mesesParaRecuperar() == null ? "" : " (" + c.mesesParaRecuperar() + " meses)");
+        }
+        if (c.mesesRestantes() == null) {
+            return c.neto().signum() <= 0 ? "Sin recuperar: lleva pérdida" : "Sin datos para proyectar";
+        }
+        return "Faltan unos " + (long) Math.ceil(c.mesesRestantes()) + " meses";
     }
 
     private static String textoCambio(Double c) {

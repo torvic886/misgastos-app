@@ -88,6 +88,9 @@ public class GestionMaquinasController {
     
     @Autowired
     private MaquinaService maquinaService;
+
+    @Autowired
+    private com.misgastos.service.FueraServicioService fueraServicioService;
     
     @Autowired
     private LecturaService lecturaService;
@@ -407,6 +410,16 @@ public class GestionMaquinasController {
         fin.showAndWait();
     }
     
+    @FXML
+    private void handleFueraServicio() {
+        List<Maquina> seleccion = new ArrayList<>(tablaActivas.getSelectionModel().getSelectedItems());
+        if (seleccion.size() != 1) {
+            mostrarError("Fuera de servicio", "Elija una sola máquina en la lista de activas.");
+            return;
+        }
+        DialogoFueraServicio.abrir(tablaActivas, seleccion.get(0), fueraServicioService);
+    }
+
     @FXML
     private void handleCambiarFecha() {
         List<Maquina> seleccion = new ArrayList<>(tablaActivas.getSelectionModel().getSelectedItems());

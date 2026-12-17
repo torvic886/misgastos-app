@@ -93,6 +93,9 @@ public class RegistroGastoController {
     @FXML private TextField txtValorUnitario;
     @FXML private TextField txtValorTotal;
     @FXML private TextArea txtNotas;
+    @FXML private ComboBox<com.misgastos.model.Maquina> cmbMaquina;
+    @Autowired
+    private com.misgastos.service.MaquinaService maquinaService;
     @FXML private TableView<Gasto> tblUltimosGastos;
     @FXML private DatePicker dpDesde;
     @FXML private DatePicker dpHasta;
@@ -153,6 +156,7 @@ public class RegistroGastoController {
 
     @FXML
     public void initialize() {
+        configurarMaquina();
         configurarCalculoAutomatico();
         configurarProductoAutocomplete();
         configurarGuardarConEnter();
@@ -556,7 +560,8 @@ public class RegistroGastoController {
                 txtNotas.getText(),
                 cedula,
                 nombrePersona,
-                fechaParaGuardar()
+                fechaParaGuardar(),
+                cmbMaquina.getValue() == null ? null : cmbMaquina.getValue().getId()
             );
 
             log.info("Gasto guardado exitosamente");
@@ -585,6 +590,38 @@ public class RegistroGastoController {
         }
     }
 
+    /** Máquinas activas para cargarles el gasto (DEC-058); vacío = gasto general del casino. */
+    private void configurarMaquina() {
+        try {
+            List<com.misgastos.model.Maquina> activas = new java.util.ArrayList<>(maquinaService.listarActivas());
+            activas.sort(java.util.Comparator.comparing(com.misgastos.model.Maquina::getCodigo));
+            cmbMaquina.getItems().setAll(activas);
+        } catch (Exception e) {
+            log.warn("No se pudieron cargar las máquinas para el gasto", e);
+        }
+        javafx.util.StringConverter<com.misgastos.model.Maquina> texto = new javafx.util.StringConverter<>() {
+            @Override
+            public String toString(com.misgastos.model.Maquina m) {
+                if (m == null) {
+                    return "";
+                }
+                return m.getCodigo() + (m.getNombre() == null || m.getNombre().isBlank() ? "" : " · " + m.getNombre());
+            }
+
+            @Override
+            public com.misgastos.model.Maquina fromString(String s) {
+                return null;
+            }
+        };
+        cmbMaquina.setConverter(texto);
+        // Botón para dejarlo otra vez como gasto general
+        cmbMaquina.setOnKeyPressed(e -> {
+            if (e.getCode() == javafx.scene.input.KeyCode.DELETE || e.getCode() == javafx.scene.input.KeyCode.BACK_SPACE) {
+                cmbMaquina.setValue(null);
+            }
+        });
+    }
+
     @FXML
     public void handleLimpiar() {
         cmbCategoria.setValue(null);
@@ -610,6 +647,7 @@ public class RegistroGastoController {
         txtValorUnitario.clear();
         txtValorTotal.setText("$ 0");
         txtNotas.clear();
+        cmbMaquina.setValue(null);
         txtCedula.clear();
         txtNombre.clear();
         txtNombre.setEditable(true);
