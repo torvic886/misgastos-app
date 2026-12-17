@@ -25,7 +25,8 @@ import java.util.List;
 
 /**
  * Exporta las máquinas a Excel: hoja "Activas" (primera, con los mismos títulos que lee
- * "Importar Excel") y hoja "Bajas". Solo lee; no cambia ningún dato.
+ * "Importar Excel", y la ficha de BI: marca, modelo, fabricante, fecha y valor de compra) y hoja "Bajas".
+ * Solo lee; no cambia ningún dato.
  */
 @Service
 public class MaquinaExportService {
@@ -33,8 +34,9 @@ public class MaquinaExportService {
     private static final Logger log = LoggerFactory.getLogger(MaquinaExportService.class);
 
     private static final String[] COLUMNAS_ACTIVAS = {"Código", "Nombre", "Serial", "Juego", "Denominación",
-            "Contador_In", "Contador_Out", "Prem(Jackpot)", "Fecha de alta"};
-    private static final int[] ANCHOS_ACTIVAS = {10, 22, 16, 28, 14, 18, 18, 16, 14};
+            "Contador_In", "Contador_Out", "Prem(Jackpot)", "Fecha de alta",
+            "Marca", "Modelo", "Fabricante", "Fecha de compra", "Valor de compra"};
+    private static final int[] ANCHOS_ACTIVAS = {10, 22, 16, 28, 14, 18, 18, 16, 14, 18, 18, 22, 16, 18};
 
     private static final String[] COLUMNAS_BAJAS = {"Código", "Nombre", "Juego", "Denominación",
             "Fecha de baja", "Contador_In", "Contador_Out", "Prem(Jackpot)", "Motivo"};
@@ -63,6 +65,13 @@ public class MaquinaExportService {
             numero(r, 6, contador(u, 1), estilo.estilo(Rol.DATO, zebra, Fmt.MONEDA));
             numero(r, 7, contador(u, 2), estilo.estilo(Rol.DATO, zebra, Fmt.MONEDA));
             fecha(r, 8, m.getFechaAlta(), estilo.estilo(Rol.DATO, zebra, Fmt.FECHA));
+            // Ficha de BI (DEC-058): se puede llenar aquí y volver a importar
+            texto(r, 9, m.getMarca(), estilo.estilo(Rol.DATO, zebra, Fmt.TEXTO));
+            texto(r, 10, m.getModelo(), estilo.estilo(Rol.DATO, zebra, Fmt.TEXTO));
+            texto(r, 11, m.getFabricante(), estilo.estilo(Rol.DATO, zebra, Fmt.TEXTO));
+            fecha(r, 12, m.getFechaCompra(), estilo.estilo(Rol.DATO, zebra, Fmt.FECHA));
+            numero(r, 13, m.getValorCompra() == null ? null : m.getValorCompra().doubleValue(),
+                    estilo.estilo(Rol.DATO, zebra, Fmt.MONEDA));
             fila++;
         }
 

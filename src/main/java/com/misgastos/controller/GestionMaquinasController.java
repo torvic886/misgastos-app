@@ -334,12 +334,57 @@ public class GestionMaquinasController {
                        .collect(Collectors.joining(", ")));
         }
 
+        int fichas = vista.fichas().size();
         String resumen = "Máquinas nuevas: " + vista.nuevas().size() + "\n"
-            + "Ya existen (se omiten): " + vista.yaExisten().size() + "\n"
+            + "Ya existen (se omiten): " + vista.yaExisten().size()
+            + (fichas > 0 ? " · de ellas, fichas a actualizar: " + fichas : "") + "\n"
             + "Filas con problema (no se importan): " + vista.problemas().size() + "\n"
             + (vista.traeContadores()
                 ? "El archivo trae contadores: se guardan como lectura inicial."
                 : "El archivo no trae contadores: quedan en cero.");
+
+        if (vista.nuevas().isEmpty() && fichas > 0) {
+            // Solo fichas de máquinas que ya existen (DEC-058): una celda vacía no borra lo que ya tienen
+            Dialog<ButtonType> soloFichas = new Dialog<>();
+            soloFichas.setTitle("Importar máquinas");
+            soloFichas.setHeaderText("Archivo: " + archivo.getName());
+            Label texto = new Label(resumen + "\n\nSe actualiza la ficha (marca, modelo, fabricante, fecha y valor "
+                + "de compra) de " + fichas + (fichas == 1 ? " máquina" : " máquinas")
+                + ". Una celda vacía no borra lo que ya tienen.");
+            texto.setWrapText(true);
+            texto.setMaxWidth(460);
+            VBox caja = new VBox(texto);
+            caja.setPadding(new Insets(10));
+            soloFichas.getDialogPane().setContent(caja);
+            if (detalle.length() > 0) {
+                TextArea area = new TextArea(detalle.toString());
+                area.setEditable(false);
+                area.setPrefRowCount(8);
+                soloFichas.getDialogPane().setExpandableContent(area);
+            }
+            ButtonType actualizar = new ButtonType("Actualizar fichas", ButtonBar.ButtonData.OK_DONE);
+            soloFichas.getDialogPane().getButtonTypes().addAll(actualizar, ButtonType.CANCEL);
+            Optional<ButtonType> r = soloFichas.showAndWait();
+            if (r.isEmpty() || r.get() != actualizar) {
+                return;
+            }
+            MaquinaImportService.Resultado res = importService.aplicar(vista, LocalDate.now());
+            cargarDatos();
+            Alert fin = new Alert(res.errores().isEmpty() ? Alert.AlertType.INFORMATION : Alert.AlertType.WARNING);
+            fin.setTitle("Importación lista");
+            fin.setHeaderText(null);
+            fin.setContentText("Fichas actualizadas: " + res.fichas()
+                + (res.errores().isEmpty() ? "" : "\nCon error: " + res.errores().size()));
+            if (!res.errores().isEmpty()) {
+                TextArea area = new TextArea(String.join("\n", res.errores()));
+                area.setEditable(false);
+                area.setPrefRowCount(8);
+                fin.getDialogPane().setExpandableContent(area);
+                fin.getDialogPane().setExpanded(true);
+            }
+            fin.showAndWait();
+            return;
+        }
 
         if (vista.nuevas().isEmpty()) {
             Alert nada = new Alert(Alert.AlertType.INFORMATION);
@@ -399,6 +444,7 @@ public class GestionMaquinasController {
         fin.setTitle("Importación lista");
         fin.setHeaderText(null);
         fin.setContentText("Máquinas creadas: " + resultado.creadas()
+            + (resultado.fichas() > 0 ? "\nFichas guardadas: " + resultado.fichas() : "")
             + (resultado.errores().isEmpty() ? "" : "\nCon error: " + resultado.errores().size()));
         if (!resultado.errores().isEmpty()) {
             TextArea area = new TextArea(String.join("\n", resultado.errores()));
