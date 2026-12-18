@@ -68,8 +68,71 @@ public class PlanoService {
      * x, y = centro de la máquina; zona = código de la zona que la contiene, o vacío; ubicadaDesde = desde
      * cuándo está en ese lugar (null si se acaba de poner en el editor).
      */
+    /** puestoRuleta = puesto de la ruleta: va sobre el borde de la rueda y solo se mueve alrededor de ella (DEC-066). */
     public record MaquinaPlano(Long maquinaId, long codigo, String nombre, String juego, double x, double y,
-            double rotacion, double ancho, double alto, String zona, LocalDate ubicadaDesde) {
+            double rotacion, double ancho, double alto, String zona, LocalDate ubicadaDesde, boolean puestoRuleta) {
+
+        public MaquinaPlano(Long maquinaId, long codigo, String nombre, String juego, double x, double y,
+                double rotacion, double ancho, double alto, String zona, LocalDate ubicadaDesde) {
+            this(maquinaId, codigo, nombre, juego, x, y, rotacion, ancho, alto, zona, ubicadaDesde, false);
+        }
+    }
+
+    // ==================== PUESTOS DE LA RULETA (DEC-066) ====================
+
+    /** Tamaño de cada puesto dibujado alrededor de la rueda. */
+    public static final double PUESTO_ANCHO = 34;
+    public static final double PUESTO_ALTO = 24;
+    /** Distancia del borde de la rueda al centro de cada puesto. */
+    static final double PUESTO_SEPARACION = 16;
+    /** Margen al validar que un puesto guardado sigue sobre la rueda (por redondeo o un radio cambiado). */
+    static final double PUESTO_TOLERANCIA = 30;
+
+    /** Centro y radio de la ruleta del plano ({cx, cy, radio}), o null si no hay ruleta. */
+    public static double[] ruleta(List<ElementoPlano> els) {
+        for (ElementoPlano e : els) {
+            if ("RULETA".equals(e.tipo()) && e.vertices().size() >= 3) {
+                Vertice c = GeometriaPlano.centro(e.vertices());
+                double r = 0;
+                for (Vertice v : e.vertices()) {
+                    r = Math.max(r, Math.hypot(v.x() - c.x(), v.y() - c.y()));
+                }
+                return new double[] { c.x(), c.y(), r };
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Lugar de un puesto en el ángulo dado (grados, 0 = derecha, 90 = abajo): {x, y, rotación}. Queda
+     * tangente a la rueda y la rotación nunca deja el número de cabeza.
+     */
+    public static double[] lugarEnRuleta(double[] ruleta, double angulo) {
+        double a = Math.toRadians(angulo);
+        double d = ruleta[2] + PUESTO_SEPARACION;
+        double rot = ((angulo + 90) % 360 + 360) % 360; // 0 a 360
+        if (rot > 270) {
+            rot -= 360;
+        }
+        if (rot > 90) {
+            rot -= 180; // así el número nunca queda de cabeza
+        }
+        return new double[] { ruleta[0] + d * Math.cos(a), ruleta[1] + d * Math.sin(a), rot };
+    }
+
+    /** Ángulo (grados) de un punto visto desde el centro de la ruleta. */
+    public static double anguloEnRuleta(double[] ruleta, double x, double y) {
+        return Math.toDegrees(Math.atan2(y - ruleta[1], x - ruleta[0]));
+    }
+
+    /** Ángulo del puesto número i de n, repartidos desde arriba en el sentido del reloj. */
+    public static double anguloInicial(int i, int n) {
+        return -90 + 360.0 * i / Math.max(1, n);
+    }
+
+    static boolean sobreLaRuleta(double[] ruleta, double x, double y) {
+        double d = Math.hypot(x - ruleta[0], y - ruleta[1]);
+        return d >= ruleta[2] - PUESTO_TOLERANCIA && d <= ruleta[2] + PUESTO_SEPARACION + PUESTO_TOLERANCIA;
     }
 
     /**
@@ -228,19 +291,46 @@ public class PlanoService {
             }
             ms.add(new MaquinaPlano(m.getId(), m.getCodigo(), texto(m.getNombre()), texto(m.getJuego()), u.getX(),
                     u.getY(), u.getRotacion(), u.getAncho(), u.getAlto(),
-                    u.getZonaId() == null ? "" : codigoZona.getOrDefault(u.getZonaId(), ""), u.getVigenteDesde()));
+                    u.getZonaId() == null ? "" : codigoZona.getOrDefault(u.getZonaId(), ""), u.getVigenteDesde(),
+                    tableroBiService.esRuleta(m)));
         }
         List<ItemInventario> sinUbicar = new ArrayList<>();
+        List<Maquina> puestosSinLugar = new ArrayList<>();
         int puestos = 0;
         for (Maquina m : maquinas.findByActivaTrueOrderByCodigoAsc()) {
             if (tableroBiService.esRuleta(m)) {
                 puestos++;
+                if (!ubicadas.contains(m.getId())) {
+                    puestosSinLugar.add(m);
+                }
             } else if (fecha == null && !ubicadas.contains(m.getId())) {
                 sinUbicar.add(new ItemInventario(m.getId(), m.getCodigo(), texto(m.getNombre()), texto(m.getJuego())));
             }
         }
+        ms.addAll(puestosAlrededor(els, puestosSinLugar, puestos, v.getVigenteDesde()));
         return new EstadoPlano(v.getId(), v.getNombre(), v.getVigenteDesde(), els, zs, ms, sinUbicar, puestos,
                 fecha == null && puedeEditarEstructura(), fecha != null);
+    }
+
+    /**
+     * Los puestos que todavía no tienen lugar guardado se dibujan alrededor de la rueda, repartidos desde
+     * arriba en orden de código; quedan guardados al guardar el plano. Sin ruleta en el plano, no se dibujan.
+     */
+    static List<MaquinaPlano> puestosAlrededor(List<ElementoPlano> els, List<Maquina> sinLugar, int total,
+            LocalDate desde) {
+        double[] r = ruleta(els);
+        if (r == null || sinLugar.isEmpty()) {
+            return List.of();
+        }
+        List<MaquinaPlano> lista = new ArrayList<>();
+        int n = Math.max(total, sinLugar.size());
+        int i = n - sinLugar.size();
+        for (Maquina m : sinLugar) {
+            double[] l = lugarEnRuleta(r, anguloInicial(i++, n));
+            lista.add(new MaquinaPlano(m.getId(), m.getCodigo(), texto(m.getNombre()), texto(m.getJuego()), l[0], l[1],
+                    l[2], PUESTO_ANCHO, PUESTO_ALTO, "", desde, true));
+        }
+        return lista;
     }
 
     // ==================== HISTORIA ====================
@@ -412,7 +502,12 @@ public class PlanoService {
                 throw new IllegalArgumentException("La máquina " + real.getCodigo() + " está dada de baja");
             }
             if (tableroBiService.esRuleta(real)) {
-                throw new IllegalArgumentException("Los puestos de la ruleta van en el elemento Ruleta, no uno por uno");
+                double[] r = ruleta(nuevosElementos);
+                if (r == null || !sobreLaRuleta(r, m.x(), m.y())) {
+                    throw new IllegalArgumentException("El puesto " + real.getCodigo()
+                            + " de la ruleta tiene que quedar alrededor de la rueda");
+                }
+                continue;
             }
             if (m.x() < 0 || m.y() < 0 || m.x() > GeometriaPlano.ANCHO || m.y() > GeometriaPlano.ALTO) {
                 throw new IllegalArgumentException("La máquina " + real.getCodigo() + " quedó fuera del plano");
@@ -486,16 +581,20 @@ public class PlanoService {
             previas.put(u.getMaquinaId(), u);
         }
         int trasladadas = 0;
+        double[] rueda = ruleta(nuevosElementos);
         for (MaquinaPlano m : nuevasMaquinas) {
             UbicacionMaquina previa = previas.remove(m.maquinaId());
-            Long zonaNueva = zonaQueContiene(nuevasZonas, idZona, m.x(), m.y());
+            boolean puesto = esPuesto(m.maquinaId());
+            // Un puesto de la ruleta es de la zona donde está la rueda y nunca pide traslado (DEC-066)
+            Long zonaNueva = puesto ? zonaQueContiene(nuevasZonas, idZona, rueda[0], rueda[1])
+                    : zonaQueContiene(nuevasZonas, idZona, m.x(), m.y());
             if (previa == null) {
                 guardarUbicacion(nuevaUbicacion(m.maquinaId(), destino.getId(), hoy), m, zonaNueva);
                 continue;
             }
             boolean cambiaDeZona = !java.util.Objects.equals(previa.getZonaId(), zonaNueva);
             boolean correccion = !previa.getVigenteDesde().isBefore(hoy);
-            if (cambiaDeZona && !correccion) {
+            if (cambiaDeZona && !correccion && !puesto) {
                 TrasladoPedido p = porMaquina.get(m.maquinaId());
                 if (p == null) {
                     throw new IllegalArgumentException("Falta la fecha y el motivo del traslado de la máquina "
@@ -531,6 +630,10 @@ public class PlanoService {
                 nuevasZonas.size(), nuevasMaquinas.size(), trasladadas, cambiaEstructura ? "cambiada" : "igual",
                 versionNueva ? "nueva" : "la misma");
         return estado(destino);
+    }
+
+    private boolean esPuesto(Long maquinaId) {
+        return maquinas.findById(maquinaId).map(tableroBiService::esRuleta).orElse(false);
     }
 
     private UbicacionMaquina nuevaUbicacion(Long maquinaId, Long versionId, LocalDate desde) {

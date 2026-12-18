@@ -1,6 +1,7 @@
 package com.misgastos.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -161,6 +162,45 @@ class PlanoServiceTest {
         }
     }
 
+    /** DEC-066: el puesto de la ruleta aparece alrededor de la rueda aunque no se haya guardado. */
+    @Test
+    void elPuestoDeLaRuletaVaAlrededorDeLaRuedaYSoloSeGuardaAhi() {
+        EstadoPlano e = enTransaccion(plano::crearPlanoInicial);
+        double[] rueda = PlanoService.ruleta(e.elementos());
+        MaquinaPlano p = e.maquinas().stream().filter(MaquinaPlano::puestoRuleta).findFirst().orElseThrow();
+        assertEquals(9052, p.codigo());
+        double d = Math.hypot(p.x() - rueda[0], p.y() - rueda[1]);
+        assertEquals(rueda[2] + PlanoService.PUESTO_SEPARACION, d, 0.01, "va sobre el borde de la rueda");
+        assertEquals(-90, PlanoService.anguloEnRuleta(rueda, p.x(), p.y()), 0.01, "el primero va arriba");
+        assertTrue(e.sinUbicar().stream().noneMatch(i -> i.codigo() == 9052), "no está en «Sin ubicar»");
+
+        // Lejos de la rueda se rechaza
+        MaquinaPlano lejos = new MaquinaPlano(puesto.getId(), 9052, "", "", 700, 500, 0, 34, 24, "", null);
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () -> enTransaccion(
+                () -> plano.guardar(e.versionId(), e.elementos(), e.zonas(), List.of(lejos))));
+        assertTrue(ex.getMessage().contains("alrededor de la rueda"), ex.getMessage());
+
+        // A la derecha de la rueda se guarda, y al abrir sigue ahí
+        double[] l = PlanoService.lugarEnRuleta(rueda, 0);
+        MaquinaPlano derecha = new MaquinaPlano(puesto.getId(), 9052, "", "", l[0], l[1], l[2], 34, 24, "", null,
+                true);
+        EstadoPlano g = enTransaccion(() -> plano.guardar(e.versionId(), e.elementos(), e.zonas(), List.of(derecha)));
+        MaquinaPlano guardado = g.maquinas().stream().filter(MaquinaPlano::puestoRuleta).findFirst().orElseThrow();
+        assertEquals(0, PlanoService.anguloEnRuleta(rueda, guardado.x(), guardado.y()), 0.01);
+        assertNotNull(guardado.ubicadaDesde());
+    }
+
+    @Test
+    void elLugarEnLaRuedaNuncaDejaElNumeroDeCabeza() {
+        double[] rueda = { 200, 200, 50 };
+        for (int a = -180; a <= 180; a += 15) {
+            double rot = PlanoService.lugarEnRuleta(rueda, a)[2];
+            assertTrue(rot >= -90 && rot <= 90, "ángulo " + a + " → rotación " + rot);
+        }
+        assertEquals(-90, PlanoService.anguloInicial(0, 8), 1e-9);
+        assertEquals(-45, PlanoService.anguloInicial(1, 8), 1e-9);
+    }
+
     private static MaquinaPlano en(Maquina m, double x, double y) {
         return new MaquinaPlano(m.getId(), m.getCodigo(), "", "", x, y, 0, PlanoService.ANCHO_MAQUINA,
                 PlanoService.ALTO_MAQUINA, "", null);
@@ -173,7 +213,7 @@ class PlanoServiceTest {
         assertEquals(List.of("A", "B", "C", "D", "E", "F"), e.zonas().stream().map(ZonaPlano::codigo).toList());
         assertEquals(List.of(3, 4, 8, 8, 3, 4), e.zonas().stream().map(ZonaPlano::capacidad).toList());
         assertTrue(e.elementos().stream().anyMatch(x -> x.tipo().equals("RULETA")));
-        assertTrue(e.maquinas().isEmpty());
+        assertTrue(e.maquinas().stream().filter(mq -> !mq.puestoRuleta()).toList().isEmpty());
         // Inventario real: las 4 tragamonedas activas; ni el puesto de ruleta ni la de baja
         assertEquals(List.of(9000L, 9001L, 9002L, 9003L),
                 e.sinUbicar().stream().map(PlanoService.ItemInventario::codigo).toList());
@@ -191,20 +231,20 @@ class PlanoServiceTest {
         // (100, 675) cae en la zona D; (700, 500) en ninguna
         EstadoPlano g = enTransaccion(() -> plano.guardar(e.versionId(), e.elementos(), e.zonas(),
                 List.of(en(slots.get(0), 100, 675), en(slots.get(1), 700, 500))));
-        assertEquals(2, g.maquinas().size());
-        assertEquals("D", g.maquinas().get(0).zona());
-        assertEquals("", g.maquinas().get(1).zona());
+        assertEquals(2, g.maquinas().stream().filter(mq -> !mq.puestoRuleta()).toList().size());
+        assertEquals("D", g.maquinas().stream().filter(mq -> !mq.puestoRuleta()).toList().get(0).zona());
+        assertEquals("", g.maquinas().stream().filter(mq -> !mq.puestoRuleta()).toList().get(1).zona());
         assertEquals(2, g.sinUbicar().size());
 
         // Mover una y quitar la otra: la quitada vuelve a «Sin ubicar»
         EstadoPlano h = enTransaccion(() -> plano.guardar(e.versionId(), g.elementos(), g.zonas(),
                 List.of(en(slots.get(0), 560, 300))));
-        assertEquals(1, h.maquinas().size());
-        assertEquals("E", h.maquinas().get(0).zona());
+        assertEquals(1, h.maquinas().stream().filter(mq -> !mq.puestoRuleta()).toList().size());
+        assertEquals("E", h.maquinas().stream().filter(mq -> !mq.puestoRuleta()).toList().get(0).zona());
         assertEquals(3, h.sinUbicar().size());
         assertEquals(e, e); // sin efectos sobre el estado anterior
         EstadoPlano recargado = plano.cargar().orElseThrow();
-        assertEquals(h.maquinas(), recargado.maquinas());
+        assertEquals(h.maquinas().stream().filter(mq -> !mq.puestoRuleta()).toList(), recargado.maquinas().stream().filter(mq -> !mq.puestoRuleta()).toList());
     }
 
     @Test
@@ -228,7 +268,7 @@ class PlanoServiceTest {
         assertThrows(IllegalArgumentException.class,
                 () -> enTransaccion(() -> plano.guardar(e.versionId(), e.elementos(), repetida, List.of())));
         // Nada de lo rechazado quedó guardado
-        assertTrue(plano.cargar().orElseThrow().maquinas().isEmpty());
+        assertTrue(plano.cargar().orElseThrow().maquinas().stream().filter(mq -> !mq.puestoRuleta()).toList().isEmpty());
     }
 
     @Test
@@ -250,10 +290,10 @@ class PlanoServiceTest {
                 740, 420, 740, 360, 660, 360)));
         EstadoPlano g = enTransaccion(() -> plano.guardar(e.versionId(), e.elementos(), zonas,
                 List.of(en(slots.get(2), 680, 330))));
-        assertEquals("G", g.maquinas().get(0).zona());
+        assertEquals("G", g.maquinas().stream().filter(mq -> !mq.puestoRuleta()).toList().get(0).zona());
 
         sesion.iniciar(1L, "bi_sintetico_general");
-        EstadoPlano h = enTransaccion(() -> plano.guardar(e.versionId(), movida, g.zonas(), g.maquinas()));
+        EstadoPlano h = enTransaccion(() -> plano.guardar(e.versionId(), movida, g.zonas(), g.maquinas().stream().filter(mq -> !mq.puestoRuleta()).toList()));
         Vertice primero = h.elementos().stream().filter(x -> x.tipo().equals("COLUMNA")).findFirst().orElseThrow()
                 .vertices().get(0);
         assertEquals(600, primero.x(), 1e-9);
@@ -265,9 +305,9 @@ class PlanoServiceTest {
         EstadoPlano g = enTransaccion(() -> plano.guardar(e.versionId(), e.elementos(), e.zonas(),
                 List.of(en(slots.get(0), 100, 675))));
         List<ZonaPlano> sinD = g.zonas().stream().filter(z -> !z.codigo().equals("D")).toList();
-        EstadoPlano h = enTransaccion(() -> plano.guardar(e.versionId(), g.elementos(), sinD, g.maquinas()));
+        EstadoPlano h = enTransaccion(() -> plano.guardar(e.versionId(), g.elementos(), sinD, g.maquinas().stream().filter(mq -> !mq.puestoRuleta()).toList()));
         assertEquals(5, h.zonas().size());
-        assertEquals("", h.maquinas().get(0).zona());
+        assertEquals("", h.maquinas().stream().filter(mq -> !mq.puestoRuleta()).toList().get(0).zona());
     }
 
     @Test
@@ -326,7 +366,7 @@ class PlanoServiceTest {
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () -> enTransaccion(
                 () -> plano.guardar(e.versionId(), e.elementos(), e.zonas(), List.of(en(slots.get(0), 480, 80)))));
         assertTrue(ex.getMessage().contains("área restringida"), ex.getMessage());
-        assertTrue(plano.cargar().orElseThrow().maquinas().isEmpty());
+        assertTrue(plano.cargar().orElseThrow().maquinas().stream().filter(mq -> !mq.puestoRuleta()).toList().isEmpty());
     }
 
     private void volverViejo(EstadoPlano e, List<MaquinaPlano> maquinas) {
@@ -365,7 +405,7 @@ class PlanoServiceTest {
         volverViejo(e, List.of(en(slots.get(0), 100, 675)));
         EstadoPlano abierto = enTransaccion(plano::cargar).orElseThrow();
         assertEquals(5, contorno(abierto).size(), "conserva el contorno viejo");
-        assertEquals(1, abierto.maquinas().size());
+        assertEquals(1, abierto.maquinas().stream().filter(mq -> !mq.puestoRuleta()).toList().size());
     }
 
     // ==================== FASE 3b: TRASLADOS E HISTORIA (DEC-054) ====================
@@ -393,7 +433,7 @@ class PlanoServiceTest {
     @Test
     void unTrasladoDeZonaPideMotivoYDejaRegistroYLaUbicacionAnteriorCerrada() {
         EstadoPlano e = conUnaEnD();
-        assertEquals(HOY.minusDays(10), e.maquinas().get(0).ubicadaDesde());
+        assertEquals(HOY.minusDays(10), e.maquinas().stream().filter(mq -> !mq.puestoRuleta()).toList().get(0).ubicadaDesde());
         List<MaquinaPlano> aE = List.of(en(slots.get(0), 560, 300));
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
                 () -> enTransaccion(() -> plano.guardar(e.versionId(), e.elementos(), e.zonas(), aE)));
@@ -406,8 +446,8 @@ class PlanoServiceTest {
         EstadoPlano g = enTransaccion(() -> plano.guardar(e.versionId(), e.elementos(), e.zonas(), aE,
                 List.of(new PlanoService.TrasladoPedido(slots.get(0).getId(), HOY.minusDays(2), "Reorganización",
                         null, null, null))));
-        assertEquals("E", g.maquinas().get(0).zona());
-        assertEquals(HOY.minusDays(2), g.maquinas().get(0).ubicadaDesde());
+        assertEquals("E", g.maquinas().stream().filter(mq -> !mq.puestoRuleta()).toList().get(0).zona());
+        assertEquals(HOY.minusDays(2), g.maquinas().stream().filter(mq -> !mq.puestoRuleta()).toList().get(0).ubicadaDesde());
         assertEquals(e.versionId(), g.versionId(), "mover máquinas no crea versión");
         List<PlanoService.EventoTraslado> historia = plano.historial(slots.get(0).getId());
         assertEquals(1, historia.size());
@@ -415,7 +455,7 @@ class PlanoServiceTest {
         assertEquals("Zona E", historia.get(0).zonaDespues());
         assertFalse(historia.get(0).conLectura(), "sin lectura: tramo sin ubicación asignada");
         // Hace 5 días estaba en D; hoy en E
-        assertEquals("D", plano.cargarEn(HOY.minusDays(5)).orElseThrow().maquinas().get(0).zona());
+        assertEquals("D", plano.cargarEn(HOY.minusDays(5)).orElseThrow().maquinas().stream().filter(mq -> !mq.puestoRuleta()).toList().get(0).zona());
         assertTrue(plano.cargarEn(HOY.minusDays(5)).orElseThrow().soloConsulta());
     }
 
@@ -426,7 +466,7 @@ class PlanoServiceTest {
                 List.of(en(slots.get(0), 100, 675))));
         EstadoPlano h = enTransaccion(() -> plano.guardar(e.versionId(), g.elementos(), g.zonas(),
                 List.of(en(slots.get(0), 560, 300))));
-        assertEquals("E", h.maquinas().get(0).zona());
+        assertEquals("E", h.maquinas().stream().filter(mq -> !mq.puestoRuleta()).toList().get(0).zona());
         assertTrue(plano.historial(slots.get(0).getId()).isEmpty());
     }
 
@@ -467,15 +507,15 @@ class PlanoServiceTest {
         List<ZonaPlano> otras = new ArrayList<>(e.zonas());
         ZonaPlano d = otras.stream().filter(z -> z.codigo().equals("D")).findFirst().orElseThrow();
         otras.set(otras.indexOf(d), new ZonaPlano("D", d.nombre(), d.color(), 10, d.vertices()));
-        EstadoPlano g = enTransaccion(() -> plano.guardar(e.versionId(), e.elementos(), otras, e.maquinas()));
+        EstadoPlano g = enTransaccion(() -> plano.guardar(e.versionId(), e.elementos(), otras, e.maquinas().stream().filter(mq -> !mq.puestoRuleta()).toList()));
         assertTrue(g.versionId() > e.versionId(), "versión nueva");
         assertEquals(HOY, g.vigenteDesde());
-        assertEquals(HOY.minusDays(10), g.maquinas().get(0).ubicadaDesde(), "la máquina conserva su fecha");
+        assertEquals(HOY.minusDays(10), g.maquinas().stream().filter(mq -> !mq.puestoRuleta()).toList().get(0).ubicadaDesde(), "la máquina conserva su fecha");
         EstadoPlano ayer = plano.cargarEn(HOY.minusDays(1)).orElseThrow();
         assertEquals(e.versionId(), ayer.versionId());
         assertEquals(8, ayer.zonas().stream().filter(z -> z.codigo().equals("D")).findFirst().orElseThrow()
                 .capacidad());
-        assertEquals(1, ayer.maquinas().size());
+        assertEquals(1, ayer.maquinas().stream().filter(mq -> !mq.puestoRuleta()).toList().size());
         assertTrue(plano.cargarEn(HOY.minusDays(30)).isEmpty(), "antes del plano no hay nada");
     }
 
@@ -483,9 +523,9 @@ class PlanoServiceTest {
     void sacarDelPlanoUnaMaquinaConDiasLaDejaEnLaHistoria() {
         EstadoPlano e = conUnaEnD();
         EstadoPlano g = enTransaccion(() -> plano.guardar(e.versionId(), e.elementos(), e.zonas(), List.of()));
-        assertTrue(g.maquinas().isEmpty());
+        assertTrue(g.maquinas().stream().filter(mq -> !mq.puestoRuleta()).toList().isEmpty());
         assertEquals(4, g.sinUbicar().size());
-        assertEquals(1, plano.cargarEn(HOY.minusDays(3)).orElseThrow().maquinas().size());
+        assertEquals(1, plano.cargarEn(HOY.minusDays(3)).orElseThrow().maquinas().stream().filter(mq -> !mq.puestoRuleta()).toList().size());
     }
 
     @Test

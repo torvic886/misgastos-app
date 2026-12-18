@@ -369,6 +369,67 @@ public class MapaCalorService {
         return porDia(u, d);
     }
 
+    // ==================== ESCALA DE COLOR (DEC-064) ====================
+
+    /**
+     * Mínimo, mediana y máximo de la utilidad por día. La mediana es la de las máquinas (si no hay ninguna con
+     * datos, la de las zonas); mínimo y máximo cubren también las zonas, que usan la misma escala.
+     */
+    public static double[] escala(MapaCalor m) {
+        List<BigDecimal> maquinasDia = m.maquinas().stream().map(CeldaMaquina::porDia).filter(v -> v != null).toList();
+        List<BigDecimal> zonasDia = m.zonas().stream().map(CeldaZona::porDia).filter(v -> v != null).toList();
+        List<BigDecimal> todos = new ArrayList<>(maquinasDia);
+        todos.addAll(zonasDia);
+        if (todos.isEmpty()) {
+            return new double[] { 0, 0, 0 };
+        }
+        double min = todos.stream().mapToDouble(BigDecimal::doubleValue).min().orElse(0);
+        double max = todos.stream().mapToDouble(BigDecimal::doubleValue).max().orElse(0);
+        BigDecimal med = TableroBiService.mediana(maquinasDia.isEmpty() ? zonasDia : maquinasDia);
+        return new double[] { min, med == null ? (min + max) / 2 : med.doubleValue(), max };
+    }
+
+    /**
+     * Posición en la escala, de 0 a 1: la mitad baja va del mínimo a la mediana y la alta de la mediana al
+     * máximo, así la mediana siempre cae en el color del medio (0,5).
+     */
+    public static double posicion(double valor, double[] escala) {
+        double min = escala[0];
+        double med = escala[1];
+        double max = escala[2];
+        if (valor <= med) {
+            return med <= min ? 0.5 : 0.5 * Math.max(0, (valor - min) / (med - min));
+        }
+        return max <= med ? 0.5 : 0.5 + 0.5 * Math.min(1, (valor - med) / (max - med));
+    }
+
+    /** Color (rojo, verde y azul de 0 a 255) para una posición de 0 a 1, con la paleta vigente (DEC-065). */
+    public static int[] color(double posicion) {
+        return color(posicion, PaletaMapaCalor.actual());
+    }
+
+    /** Color para una posición de 0 a 1 con los colores dados (baja, media en 0,5 y alta). */
+    public static int[] color(double posicion, String[] colores) {
+        double x = Math.max(0, Math.min(1, posicion)) * (colores.length - 1);
+        int i = Math.min(colores.length - 2, (int) Math.floor(x));
+        double f = x - i;
+        int[] a = rgb(colores[i]);
+        int[] b = rgb(colores[i + 1]);
+        return new int[] { (int) Math.round(a[0] + (b[0] - a[0]) * f), (int) Math.round(a[1] + (b[1] - a[1]) * f),
+                (int) Math.round(a[2] + (b[2] - a[2]) * f) };
+    }
+
+    /** true si sobre ese fondo el texto se lee mejor oscuro (fondos claros). */
+    public static boolean textoOscuro(int[] fondo) {
+        double luz = (0.299 * fondo[0] + 0.587 * fondo[1] + 0.114 * fondo[2]) / 255;
+        return luz > 0.6;
+    }
+
+    static int[] rgb(String hex) {
+        int v = Integer.parseInt(hex.substring(1), 16);
+        return new int[] { (v >> 16) & 0xFF, (v >> 8) & 0xFF, v & 0xFF };
+    }
+
     static BigDecimal porDia(BigDecimal utilidad, int dias) {
         return dias <= 0 ? null : utilidad.divide(BigDecimal.valueOf(dias), 0, RoundingMode.HALF_UP);
     }

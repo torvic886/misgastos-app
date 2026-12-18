@@ -28,6 +28,8 @@ import javafx.scene.Cursor;
 import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
@@ -187,9 +189,14 @@ public class BiPlanoController implements SalidaConCambios {
         String zonaGuardada = "";
         /** Zona a la que pasó, solo para la ventana de traslados. */
         String zonaNueva;
+        /** Puesto de la ruleta: va sobre la rueda, en este ángulo (grados), y solo se mueve alrededor (DEC-066). */
+        boolean puesto;
+        double angulo;
 
         EMaq copia() {
             EMaq m = new EMaq();
+            m.puesto = puesto;
+            m.angulo = angulo;
             m.desde = desde;
             m.zonaGuardada = zonaGuardada;
             m.id = id;
@@ -507,8 +514,10 @@ public class BiPlanoController implements SalidaConCambios {
             em.alto = m.alto();
             em.desde = m.ubicadaDesde();
             em.zonaGuardada = m.zona();
+            em.puesto = m.puestoRuleta();
             maqs.add(em);
         }
+        tomarAngulosDePuestos();
         sinUbicar = new ArrayList<>(e.sinUbicar());
         pilaDeshacer.clear();
         pilaRehacer.clear();
@@ -518,7 +527,7 @@ public class BiPlanoController implements SalidaConCambios {
         tglEstructural.setManaged(e.puedeEditarEstructura());
         tglEstructural.setSelected(false);
         lblSubtitulo.setText(e.nombre() + " · vigente desde " + Periodo.fecha(e.vigenteDesde()) + " · ruleta con "
-                + e.puestosRuleta() + " puestos (fija)"
+                + e.puestosRuleta() + " puestos"
                 + (e.soloConsulta() ? " · SOLO CONSULTA: así estaba el " + Periodo.fecha(dpFecha.getValue()) : ""));
         mostrar(true, false);
         boolean consulta = e.soloConsulta();
@@ -579,6 +588,7 @@ public class BiPlanoController implements SalidaConCambios {
             }
             return;
         }
+        acomodarPuestos();
         List<Node> nodos = new ArrayList<>();
         Rectangle fondo = new Rectangle(GeometriaPlano.ANCHO, GeometriaPlano.ALTO, Color.WHITE);
         fondo.setMouseTransparent(true);
@@ -644,7 +654,8 @@ public class BiPlanoController implements SalidaConCambios {
             Vertice centro = GeometriaPlano.centro(aVertices(e.pts));
             double radio = Math.hypot(e.pts.get(0)[0] - centro.x(), e.pts.get(0)[1] - centro.y());
             Text t = textoCentrado(e.etiqueta + (base == null ? "" : " · " + base.puestosRuleta() + " puestos"),
-                    new Vertice(centro.x(), centro.y() + radio + 14), 13, FontWeight.BOLD, "#374151");
+                    new Vertice(centro.x(), centro.y() + radio + PlanoService.PUESTO_ALTO + 18), 13, FontWeight.BOLD,
+                    "#374151");
             t.setMouseTransparent(true);
             g.getChildren().add(t);
         } else if (e.etiqueta != null && !e.etiqueta.isBlank()) {
@@ -798,6 +809,9 @@ public class BiPlanoController implements SalidaConCambios {
     }
 
     private Node nodoMaquina(EMaq m) {
+        if (m.puesto) {
+            return nodoPuesto(m);
+        }
         Rectangle r = new Rectangle(m.x - m.ancho / 2, m.y - m.alto / 2, m.ancho, m.alto);
         r.setArcWidth(8);
         r.setArcHeight(8);
@@ -842,6 +856,123 @@ public class BiPlanoController implements SalidaConCambios {
         });
         return g;
     }
+
+    // ==================== PUESTOS DE LA RULETA (DEC-066) ====================
+
+    /** Centro y radio de la ruleta que está en el editor, o null. */
+    private double[] ruletaEditor() {
+        List<ElementoPlano> lista = new ArrayList<>();
+        for (EElem e : elems) {
+            if ("RULETA".equals(e.tipo)) {
+                lista.add(new ElementoPlano(e.tipo, e.etiqueta, aVertices(e.pts)));
+            }
+        }
+        return PlanoService.ruleta(lista);
+    }
+
+    /** Al abrir o importar: el ángulo de cada puesto según dónde está respecto a la rueda. */
+    private void tomarAngulosDePuestos() {
+        double[] r = ruletaEditor();
+        if (r == null) {
+            return;
+        }
+        for (EMaq m : maqs) {
+            if (m.puesto) {
+                m.angulo = PlanoService.anguloEnRuleta(r, m.x, m.y);
+            }
+        }
+    }
+
+    /** Pone cada puesto sobre la rueda en su ángulo: si la ruleta se mueve o cambia de radio, la siguen. */
+    private void acomodarPuestos() {
+        double[] r = ruletaEditor();
+        if (r == null) {
+            return;
+        }
+        for (EMaq m : maqs) {
+            if (m.puesto) {
+                double[] l = PlanoService.lugarEnRuleta(r, m.angulo);
+                m.x = l[0];
+                m.y = l[1];
+                m.rot = l[2];
+                m.ancho = PlanoService.PUESTO_ANCHO;
+                m.alto = PlanoService.PUESTO_ALTO;
+            }
+        }
+    }
+
+    /** Reparte los puestos alrededor de la rueda, en orden de código y desde arriba. */
+    private void repartirPuestos() {
+        List<EMaq> puestos = maqs.stream().filter(m -> m.puesto).sorted(Comparator.comparingLong(m -> m.codigo))
+                .toList();
+        if (puestos.isEmpty()) {
+            mensaje("No hay puestos de la ruleta para repartir.", true);
+            return;
+        }
+        registrar(foto());
+        for (int i = 0; i < puestos.size(); i++) {
+            puestos.get(i).angulo = PlanoService.anguloInicial(i, puestos.size());
+        }
+        refrescar();
+        mensaje("Puestos repartidos alrededor de la ruleta.", false);
+    }
+
+    /** Un puesto: color de ruleta y su número; al arrastrarlo se desliza solo alrededor de la rueda. */
+    private Node nodoPuesto(EMaq m) {
+        Rectangle r = new Rectangle(m.x - m.ancho / 2, m.y - m.alto / 2, m.ancho, m.alto);
+        r.setArcWidth(6);
+        r.setArcHeight(6);
+        r.setFill(Color.web(COLOR_PUESTO));
+        r.setStroke(seleccion == m ? Color.web("#F59E0B") : Color.web("#111827"));
+        r.setStrokeWidth(seleccion == m ? 3 : 1);
+        Text t = textoCentrado(String.valueOf(m.codigo), new Vertice(m.x, m.y), 10, FontWeight.BOLD, "#FFFFFF");
+        t.setMouseTransparent(true);
+        Group g = new Group(r, t);
+        Rotate giro = new Rotate(m.rot, m.x, m.y);
+        g.getTransforms().add(giro);
+        javafx.scene.control.Tooltip.install(g, new javafx.scene.control.Tooltip(m.codigo
+                + (m.nombre.isEmpty() ? "" : " · " + m.nombre) + "\nPuesto de la ruleta: se mueve alrededor de la rueda"));
+        if (simulando) {
+            g.setOnMousePressed(ev -> {
+                seleccionar(m);
+                mensaje("Los puestos de la ruleta no se mueven en la simulación.", false);
+                ev.consume();
+            });
+            return g;
+        }
+        g.setCursor(Cursor.HAND);
+        double[] angulo = { m.angulo };
+        g.setOnMousePressed(ev -> {
+            seleccionar(m);
+            empezarArrastre(ev);
+            ev.consume();
+        });
+        g.setOnMouseDragged(ev -> {
+            double[] rueda = ruletaEditor();
+            if (inicioArrastre == null || rueda == null) {
+                return;
+            }
+            Point2D q = plano.sceneToLocal(ev.getSceneX(), ev.getSceneY());
+            angulo[0] = PlanoService.anguloEnRuleta(rueda, q.getX(), q.getY());
+            double[] l = PlanoService.lugarEnRuleta(rueda, angulo[0]);
+            g.setTranslateX(l[0] - m.x);
+            g.setTranslateY(l[1] - m.y);
+            giro.setAngle(l[2]);
+            movido = true;
+            ev.consume();
+        });
+        g.setOnMouseReleased(ev -> {
+            if (movido) {
+                registrar(fotoAntesDeArrastrar);
+                m.angulo = angulo[0];
+            }
+            terminarArrastre();
+            refrescar();
+        });
+        return g;
+    }
+
+    private static final String COLOR_PUESTO = "#7F1D1D";
 
     private List<Node> manijas(List<double[]> pts, Color color) {
         List<Node> lista = new ArrayList<>();
@@ -1046,6 +1177,14 @@ public class BiPlanoController implements SalidaConCambios {
                 refrescar();
             });
             boxPropiedades.getChildren().addAll(g, aplicar);
+        } else if (seleccion instanceof EMaq m && m.puesto) {
+            lblPropiedades.setText("Puesto " + m.codigo + " de la ruleta");
+            g.addRow(0, etiqueta("Nombre"), new Label(m.nombre));
+            g.addRow(1, etiqueta("Juego"), new Label(m.juego));
+            Label ayuda = gris("Va sobre la rueda: arrástrelo alrededor de ella para cambiar su lugar. Si la ruleta "
+                    + "se mueve o cambia de radio, sus puestos la siguen.");
+            ayuda.setWrapText(true);
+            boxPropiedades.getChildren().addAll(g, ayuda);
         } else if (seleccion instanceof EMaq m) {
             lblPropiedades.setText("Máquina " + m.codigo);
             EZona z = zonaDe(m);
@@ -1141,6 +1280,15 @@ public class BiPlanoController implements SalidaConCambios {
                 refrescar();
             });
             boxPropiedades.getChildren().addAll(g, aplicar);
+            if (ruleta && !(base != null && base.soloConsulta())) {
+                Button repartir = new Button("Repartir puestos alrededor");
+                repartir.getStyleClass().addAll("toolbar-button", "toolbar-neutral");
+                repartir.setOnAction(e -> repartirPuestos());
+                Label ayuda = gris("Pone los puestos en orden de código, a la misma distancia, desde arriba. Cada "
+                        + "puesto se puede mover después arrastrándolo alrededor de la rueda.");
+                ayuda.setWrapText(true);
+                boxPropiedades.getChildren().addAll(repartir, ayuda);
+            }
         } else {
             lblPropiedades.setText("Propiedades");
             Label ayuda = new Label("Elija una zona o una máquina en el plano. Con «Vértices», arrastre los "
@@ -1324,7 +1472,7 @@ public class BiPlanoController implements SalidaConCambios {
         }
         int devueltas = 0;
         for (EMaq m : new ArrayList<>(maqs)) {
-            if (enRestringida(m.x, m.y)) {
+            if (!m.puesto && enRestringida(m.x, m.y)) {
                 maqs.remove(m);
                 sinUbicar.add(new ItemInventario(m.id, m.codigo, m.nombre, m.juego));
                 devueltas++;
@@ -1384,6 +1532,10 @@ public class BiPlanoController implements SalidaConCambios {
             mensaje("Elija primero una máquina para rotarla.", true);
             return;
         }
+        if (m.puesto) {
+            mensaje("Los puestos de la ruleta se giran solos según su lugar en la rueda.", false);
+            return;
+        }
         registrar(foto());
         m.rot = ((m.rot + grados) % 360 + 360) % 360;
         refrescar();
@@ -1393,6 +1545,10 @@ public class BiPlanoController implements SalidaConCambios {
     private void handleQuitar() {
         if (!(seleccion instanceof EMaq m)) {
             mensaje("Elija primero una máquina para quitarla del plano.", true);
+            return;
+        }
+        if (m.puesto) {
+            mensaje("Los puestos de la ruleta no se quitan: van siempre alrededor de la rueda.", true);
             return;
         }
         registrar(foto());
@@ -1655,11 +1811,15 @@ public class BiPlanoController implements SalidaConCambios {
         }
         List<MaquinaPlano> m = new ArrayList<>();
         for (EMaq x : maqs) {
-            m.add(new MaquinaPlano(x.id, x.codigo, x.nombre, x.juego, x.x, x.y, x.rot, x.ancho, x.alto, "", x.desde));
+            m.add(new MaquinaPlano(x.id, x.codigo, x.nombre, x.juego, x.x, x.y, x.rot, x.ancho, x.alto, "", x.desde,
+                    x.puesto));
         }
         List<EMaq> movidas = new ArrayList<>();
         java.time.LocalDate hoy = java.time.LocalDate.now();
         for (EMaq x : maqs) {
+            if (x.puesto) {
+                continue; // un puesto de la ruleta nunca pide traslado (DEC-066)
+            }
             EZona ahora = zonaDe(x);
             String codigo = ahora == null ? "" : ahora.codigo;
             if (x.desde != null && x.desde.isBefore(hoy) && !codigo.equals(x.zonaGuardada)) {
@@ -1926,15 +2086,20 @@ public class BiPlanoController implements SalidaConCambios {
         maqs = nuevas;
         sinUbicar = new ArrayList<>(libres.values());
         for (EMaq m : ubicadas.values()) {
-            sinUbicar.add(new ItemInventario(m.id, m.codigo, m.nombre, m.juego));
+            if (m.puesto) {
+                maqs.add(m); // los puestos que el archivo no trae siguen alrededor de la rueda
+            } else {
+                sinUbicar.add(new ItemInventario(m.id, m.codigo, m.nombre, m.juego));
+            }
         }
+        tomarAngulosDePuestos();
         seleccion = null;
         faltan.sort(null);
         log.info("Plano del casino importado al editor: {} zonas, {} máquinas puestas, {} no encontradas",
                 zonas.size(), nuevas.size(), faltan.size());
         refrescar();
         javafx.application.Platform.runLater(this::ajustarAlContenido);
-        return faltan.isEmpty() ? "" : " No están activas aquí (o son de la ruleta) y no se pusieron: "
+        return faltan.isEmpty() ? "" : " No están activas aquí y no se pusieron: "
                 + faltan.stream().map(String::valueOf).collect(java.util.stream.Collectors.joining(", ")) + ".";
     }
 
@@ -1943,8 +2108,6 @@ public class BiPlanoController implements SalidaConCambios {
     private static final String MES = "Mes completo";
     private static final String QUINCENA = "Quincena";
     private static final String[] QUINCENAS = { "1 al 16", "17 al fin de mes" };
-    /** Paleta térmica (azul oscuro → amarillo), distinta del verde y rojo de ganancia y pérdida. */
-    private static final String[] TERMICO = { "#440154", "#3B528B", "#21918C", "#5EC962", "#FDE725" };
     private static final String SIN_DATOS = "#CBD5E1";
 
     private com.misgastos.service.MapaCalorService.MapaCalor mapaActual;
@@ -2284,35 +2447,22 @@ public class BiPlanoController implements SalidaConCambios {
         refrescar();
     }
 
-    /** Valor entre 0 y 1 → color de la paleta térmica. */
+    /** Valor entre 0 y 1 → color de la escala (morado, azul en la mediana, verde). */
     static Color termico(double t) {
-        double x = Math.max(0, Math.min(1, t)) * (TERMICO.length - 1);
-        int i = Math.min(TERMICO.length - 2, (int) Math.floor(x));
-        return Color.web(TERMICO[i]).interpolate(Color.web(TERMICO[i + 1]), x - i);
+        int[] c = com.misgastos.service.MapaCalorService.color(t);
+        return Color.rgb(c[0], c[1], c[2]);
     }
 
-    /** Escala común de máquinas y zonas (utilidad por día). */
-    private record Escala(double min, double max) {
+    /** Escala común de máquinas y zonas (utilidad por día), con el color del medio en la mediana (DEC-064). */
+    private record Escala(double min, double mediana, double max) {
         double t(java.math.BigDecimal v) {
-            return max <= min ? 0.5 : (v.doubleValue() - min) / (max - min);
+            return com.misgastos.service.MapaCalorService.posicion(v.doubleValue(), new double[] { min, mediana, max });
         }
     }
 
     private static Escala escala(com.misgastos.service.MapaCalorService.MapaCalor m) {
-        List<Double> valores = new ArrayList<>();
-        m.maquinas().forEach(c -> {
-            if (c.porDia() != null) {
-                valores.add(c.porDia().doubleValue());
-            }
-        });
-        m.zonas().forEach(z -> {
-            if (z.porDia() != null) {
-                valores.add(z.porDia().doubleValue());
-            }
-        });
-        double min = valores.stream().mapToDouble(Double::doubleValue).min().orElse(0);
-        double max = valores.stream().mapToDouble(Double::doubleValue).max().orElse(0);
-        return new Escala(min, max);
+        double[] e = com.misgastos.service.MapaCalorService.escala(m);
+        return new Escala(e[0], e[1], e[2]);
     }
 
     private void dibujarAnalisis(com.misgastos.service.MapaCalorService.MapaCalor m) {
@@ -2335,7 +2485,7 @@ public class BiPlanoController implements SalidaConCambios {
             if ("RULETA".equals(e.tipo) && m.ruletaPorDia() != null) {
                 Vertice c = GeometriaPlano.centro(el.vertices());
                 double r = Math.hypot(el.vertices().get(0).x() - c.x(), el.vertices().get(0).y() - c.y());
-                Text t = textoCentrado(pesos(m.ruletaPorDia()) + "/día", new Vertice(c.x(), c.y() + r + 30), 12,
+                Text t = textoCentrado(pesos(m.ruletaPorDia()) + "/día", new Vertice(c.x(), c.y() + r + PlanoService.PUESTO_ALTO + 36), 12,
                         FontWeight.BOLD, "#374151");
                 t.setMouseTransparent(true);
                 nodos.add(t);
@@ -2385,8 +2535,10 @@ public class BiPlanoController implements SalidaConCambios {
                 r.getStrokeDashArray().setAll(4.0, 3.0);
                 r.setStrokeWidth(1.5);
             }
+            boolean oscuro = conDatos && com.misgastos.service.MapaCalorService.textoOscuro(
+                    com.misgastos.service.MapaCalorService.color(t));
             Text tx = textoCentrado(String.valueOf(mp.codigo()), new Vertice(mp.x(), mp.y()), 11, FontWeight.BOLD,
-                    conDatos && t > 0.55 ? "#111827" : (conDatos ? "#FFFFFF" : "#334155"));
+                    oscuro ? "#111827" : (conDatos ? "#FFFFFF" : "#334155"));
             tx.setMouseTransparent(true);
             Group g = new Group(r, tx);
             g.getTransforms().add(new Rotate(mp.rotacion(), mp.x(), mp.y()));
@@ -2426,8 +2578,9 @@ public class BiPlanoController implements SalidaConCambios {
     private void leyenda(Escala esc, boolean hayEstimado) {
         Rectangle barraColor = new Rectangle(140, 12);
         List<javafx.scene.paint.Stop> stops = new ArrayList<>();
-        for (int i = 0; i < TERMICO.length; i++) {
-            stops.add(new javafx.scene.paint.Stop((double) i / (TERMICO.length - 1), Color.web(TERMICO[i])));
+        String[] colores = com.misgastos.service.PaletaMapaCalor.actual();
+        for (int i = 0; i < colores.length; i++) {
+            stops.add(new javafx.scene.paint.Stop((double) i / (colores.length - 1), Color.web(colores[i])));
         }
         barraColor.setFill(new javafx.scene.paint.LinearGradient(0, 0, 1, 0, true,
                 javafx.scene.paint.CycleMethod.NO_CYCLE, stops));
@@ -2436,16 +2589,96 @@ public class BiPlanoController implements SalidaConCambios {
         Rectangle gris = new Rectangle(12, 12, Color.web(SIN_DATOS));
         boxLeyenda.getChildren().setAll(gris("Utilidad por día:"),
                 gris(pesos(java.math.BigDecimal.valueOf(Math.round(esc.min())))), barraColor,
-                gris(pesos(java.math.BigDecimal.valueOf(Math.round(esc.max())))), gris, gris("sin datos"));
+                gris(pesos(java.math.BigDecimal.valueOf(Math.round(esc.max())))),
+                gris("· color del medio = mediana " + pesos(java.math.BigDecimal.valueOf(Math.round(esc.mediana())))),
+                gris, gris("sin datos"));
         if (hayEstimado) {
             boxLeyenda.getChildren().add(gris("· borde punteado y ≈ = estimado"));
         }
+        Button colores2 = new Button("Colores");
+        colores2.setTooltip(new javafx.scene.control.Tooltip("Escoger los colores de baja, media y alta"));
+        colores2.setMinWidth(Region.USE_PREF_SIZE);
+        colores2.setOnAction(e -> escogerColores());
+        boxLeyenda.getChildren().add(colores2);
         for (Node n : boxLeyenda.getChildren()) {
             if (n instanceof Label l) {
                 l.setWrapText(false);
                 l.setMinWidth(Region.USE_PREF_SIZE);
             }
         }
+    }
+
+    /**
+     * Ventana para escoger los colores de baja, media (la mediana) y alta (DEC-065). Se guardan en este equipo;
+     * al guardar se vuelve a pintar el plano. Restablecer pone los predeterminados sin cerrar la ventana.
+     */
+    private void escogerColores() {
+        String[] actuales = com.misgastos.service.PaletaMapaCalor.actual();
+        String[] nombres = { "Baja", "Media (mediana)", "Alta" };
+        javafx.scene.control.ColorPicker[] selectores = new javafx.scene.control.ColorPicker[3];
+        Rectangle muestra = new Rectangle(330, 18);
+        muestra.setArcWidth(8);
+        muestra.setArcHeight(8);
+        Runnable pintarMuestra = () -> {
+            List<javafx.scene.paint.Stop> stops = new ArrayList<>();
+            for (int i = 0; i < 3; i++) {
+                stops.add(new javafx.scene.paint.Stop(i / 2.0, selectores[i].getValue()));
+            }
+            muestra.setFill(new javafx.scene.paint.LinearGradient(0, 0, 1, 0, true,
+                    javafx.scene.paint.CycleMethod.NO_CYCLE, stops));
+        };
+        GridPane grilla = new GridPane();
+        grilla.setHgap(12);
+        grilla.setVgap(10);
+        for (int i = 0; i < 3; i++) {
+            selectores[i] = new javafx.scene.control.ColorPicker(Color.web(actuales[i]));
+            selectores[i].setPrefWidth(200);
+            selectores[i].setOnAction(e -> pintarMuestra.run());
+            grilla.addRow(i, new Label(nombres[i] + ":"), selectores[i]);
+        }
+        pintarMuestra.run();
+        Label nota = gris("Entre un color y otro se mezclan poco a poco. Se guardan en este equipo y valen también "
+                + "para el informe PDF.");
+        nota.setWrapText(true);
+        nota.setMaxWidth(330);
+        VBox contenido = new VBox(12, grilla, muestra, nota);
+
+        javafx.scene.control.Dialog<ButtonType> d = new javafx.scene.control.Dialog<>();
+        d.setTitle("Colores del plano");
+        d.setHeaderText("Colores de la utilidad por día");
+        ButtonType guardar = new ButtonType("Guardar", ButtonBar.ButtonData.OK_DONE);
+        ButtonType restablecer = new ButtonType("Restablecer", ButtonBar.ButtonData.LEFT);
+        d.getDialogPane().getButtonTypes().addAll(restablecer, guardar, ButtonType.CANCEL);
+        d.getDialogPane().setContent(contenido);
+        d.getDialogPane().lookupButton(restablecer).addEventFilter(javafx.event.ActionEvent.ACTION, e -> {
+            e.consume();
+            for (int i = 0; i < 3; i++) {
+                selectores[i].setValue(Color.web(com.misgastos.service.PaletaMapaCalor.PREDETERMINADA[i]));
+            }
+            pintarMuestra.run();
+        });
+        estilo(d);
+        if (d.showAndWait().orElse(ButtonType.CANCEL) != guardar) {
+            return;
+        }
+        String[] hex = new String[3];
+        for (int i = 0; i < 3; i++) {
+            hex[i] = aHex(selectores[i].getValue());
+        }
+        if (java.util.Arrays.equals(hex, com.misgastos.service.PaletaMapaCalor.PREDETERMINADA)) {
+            com.misgastos.service.PaletaMapaCalor.restablecer();
+        } else {
+            com.misgastos.service.PaletaMapaCalor.guardar(hex[0], hex[1], hex[2]);
+        }
+        if (mapaActual != null) {
+            dibujarAnalisis(mapaActual);
+        }
+        mensaje("Colores guardados en este equipo.", false);
+    }
+
+    static String aHex(Color c) {
+        return String.format("#%02X%02X%02X", (int) Math.round(c.getRed() * 255), (int) Math.round(c.getGreen() * 255),
+                (int) Math.round(c.getBlue() * 255));
     }
 
     private void panelAnalisis(com.misgastos.service.MapaCalorService.MapaCalor m,
@@ -2621,7 +2854,7 @@ public class BiPlanoController implements SalidaConCambios {
     private int maquinasEn(EZona z) {
         int n = 0;
         for (EMaq m : maqs) {
-            if (zonaDe(m) == z) {
+            if (!m.puesto && zonaDe(m) == z) {
                 n++;
             }
         }

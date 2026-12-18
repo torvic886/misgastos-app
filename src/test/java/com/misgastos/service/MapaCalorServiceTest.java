@@ -21,6 +21,7 @@ import com.misgastos.repository.TrasladoMaquinaRepository;
 import com.misgastos.repository.UbicacionMaquinaRepository;
 import com.misgastos.repository.ZonaRepository;
 import com.misgastos.service.MapaCalorService.Atribucion;
+import com.misgastos.service.MapaCalorService.CeldaMaquina;
 import com.misgastos.service.MapaCalorService.CeldaZona;
 import com.misgastos.service.MapaCalorService.Destino;
 import com.misgastos.service.MapaCalorService.EfectoTraslado;
@@ -92,6 +93,38 @@ class MapaCalorServiceTest {
                 planoConRuleta(GeometriaPlano.circulo(60, 60, 3, 12)), ids, false).destino());
         assertNull(MapaCalorService.zonaDeLaRuleta(planoConRuleta(GeometriaPlano.circulo(60, 60, 3, 12))));
         assertEquals(Destino.SIN_UBICACION, MapaCalorService.lugarDeLaRuleta(null, ids, false).destino());
+    }
+
+    /** DEC-064: los colores del propietario: morado #9333EA lo más bajo, azul #3B82F6 la mediana y verde #10B981 lo más alto. */
+    @Test
+    void laEscalaPoneElColorDelMedioEnLaMedianaDeLasMaquinas() {
+        // Por día: 10, 20, 30 y 200 → mediana 25 (no la mitad entre 10 y 200)
+        List<CeldaMaquina> ms = List.of(new CeldaMaquina(1L, 9001, BigDecimal.ONE, 1, new BigDecimal("10"), false),
+                new CeldaMaquina(2L, 9002, BigDecimal.ONE, 1, new BigDecimal("20"), false),
+                new CeldaMaquina(3L, 9003, BigDecimal.ONE, 1, new BigDecimal("30"), false),
+                new CeldaMaquina(4L, 9004, BigDecimal.ONE, 1, new BigDecimal("200"), false),
+                new CeldaMaquina(5L, 9005, BigDecimal.ONE, 1, null, false));
+        MapaCalor m = new MapaCalor(Periodo.mes(YearMonth.of(2026, 10)), null, false, ms,
+                List.of(new CeldaZona("A", "Zona A", "#6366F1", 2, BigDecimal.TEN, 2, new BigDecimal("-5"), false)),
+                BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, null, BigDecimal.ZERO, false);
+        double[] e = MapaCalorService.escala(m);
+        assertEquals(-5, e[0], 1e-9, "el mínimo incluye las zonas");
+        assertEquals(25, e[1], 1e-9, "la mediana es de las máquinas");
+        assertEquals(200, e[2], 1e-9);
+        assertEquals(0.5, MapaCalorService.posicion(25, e), 1e-9);
+        assertEquals(0.0, MapaCalorService.posicion(-5, e), 1e-9);
+        assertEquals(1.0, MapaCalorService.posicion(200, e), 1e-9);
+        assertTrue(MapaCalorService.posicion(20, e) < 0.5 && MapaCalorService.posicion(30, e) > 0.5);
+
+        assertEquals(List.of(0x93, 0x33, 0xEA), java.util.Arrays.stream(MapaCalorService.color(0, PaletaMapaCalor.PREDETERMINADA)).boxed().toList(),
+                "bajo = morado");
+        assertEquals(List.of(0x3B, 0x82, 0xF6), java.util.Arrays.stream(MapaCalorService.color(0.5, PaletaMapaCalor.PREDETERMINADA)).boxed().toList(),
+                "mediana = azul");
+        assertEquals(List.of(0x10, 0xB9, 0x81), java.util.Arrays.stream(MapaCalorService.color(1, PaletaMapaCalor.PREDETERMINADA)).boxed().toList(),
+                "alto = verde esmeralda");
+        assertFalse(MapaCalorService.textoOscuro(MapaCalorService.color(0.5, PaletaMapaCalor.PREDETERMINADA)), "sobre azul, texto blanco");
+        assertFalse(MapaCalorService.textoOscuro(MapaCalorService.color(0, PaletaMapaCalor.PREDETERMINADA)), "sobre morado, texto blanco");
+        assertFalse(MapaCalorService.textoOscuro(MapaCalorService.color(1, PaletaMapaCalor.PREDETERMINADA)), "sobre verde, texto blanco");
     }
 
     private static Zona zona(Long id, String codigo) {

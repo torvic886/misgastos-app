@@ -65,8 +65,7 @@ import org.springframework.stereotype.Service;
 public class InformeBiService {
 
     public static final String TITULO = "Informe de negocios";
-    /** Paleta térmica del plano, la misma de la pantalla (azul oscuro → amarillo). */
-    private static final String[] TERMICO = { "#440154", "#3B528B", "#21918C", "#5EC962", "#FDE725" };
+    /** Paleta térmica del plano, la misma de la pantalla (morado → azul → verde). */
     private static final int[] SIN_DATOS = { 203, 213, 225 };
     private static final String NOTA_COSTOS = "* Los gastos cargados a una máquina van enteros a ella; el resto se "
             + "reparte en partes iguales por día en servicio (los días fuera de servicio no cuentan); cada puesto de la "
@@ -287,8 +286,9 @@ public class InformeBiService {
                 doc.add(new Image(plano(pdfDoc, m, normal, negrita)).scaleToFit(
                         doc.getPdfDocument().getDefaultPageSize().getWidth() - 90, 300));
                 double[] esc = escala(m);
-                pdf.nota("Color por utilidad por día: de azul oscuro (" + Diseno.moneda(BigDecimal.valueOf(Math.round(esc[0])))
-                        + ") a amarillo (" + Diseno.moneda(BigDecimal.valueOf(Math.round(esc[1])))
+                pdf.nota("Color por utilidad por día: el color de baja para lo más bajo (" + Diseno.moneda(BigDecimal.valueOf(Math.round(esc[0])))
+                        + "), el del medio para la mediana de las máquinas (" + Diseno.moneda(BigDecimal.valueOf(Math.round(esc[1])))
+                        + ") y el de alta para lo más alto (" + Diseno.moneda(BigDecimal.valueOf(Math.round(esc[2])))
                         + "); gris = sin datos" + (m.hayEstimado() ? "; borde punteado = estimado" : "") + ".");
             }
             if (m != null) {
@@ -505,34 +505,14 @@ public class InformeBiService {
         return x;
     }
 
-    /** Valores mínimo y máximo de la escala de color (por día de máquinas y zonas). */
+    /** Mínimo, mediana y máximo de la escala de color, los mismos de la pantalla (DEC-064). */
     static double[] escala(MapaCalor m) {
-        double min = Double.MAX_VALUE;
-        double max = -Double.MAX_VALUE;
-        for (CeldaMaquina c : m.maquinas()) {
-            if (c.porDia() != null) {
-                min = Math.min(min, c.porDia().doubleValue());
-                max = Math.max(max, c.porDia().doubleValue());
-            }
-        }
-        for (CeldaZona z : m.zonas()) {
-            if (z.porDia() != null) {
-                min = Math.min(min, z.porDia().doubleValue());
-                max = Math.max(max, z.porDia().doubleValue());
-            }
-        }
-        return min > max ? new double[] { 0, 0 } : new double[] { min, max };
+        return MapaCalorService.escala(m);
     }
 
-    /** Color térmico para t entre 0 y 1, el mismo de la pantalla. */
+    /** Color para t entre 0 y 1 (morado, azul en la mediana, verde), el mismo de la pantalla. */
     static int[] termico(double t) {
-        double x = Math.max(0, Math.min(1, t)) * (TERMICO.length - 1);
-        int i = Math.min(TERMICO.length - 2, (int) Math.floor(x));
-        double f = x - i;
-        int[] a = rgb(TERMICO[i]);
-        int[] b = rgb(TERMICO[i + 1]);
-        return new int[] { (int) Math.round(a[0] + (b[0] - a[0]) * f), (int) Math.round(a[1] + (b[1] - a[1]) * f),
-                (int) Math.round(a[2] + (b[2] - a[2]) * f) };
+        return MapaCalorService.color(t);
     }
 
     /** El plano coloreado, dibujado con las mismas formas de la pantalla (lienzo de 1000 × 750). */
@@ -543,7 +523,7 @@ public class InformeBiService {
         PdfCanvas cv = new PdfCanvas(x, pdfDoc);
         EstadoPlano e = m.plano();
         double[] esc = escala(m);
-        java.util.function.DoubleUnaryOperator t = v -> esc[1] <= esc[0] ? 0.5 : (v - esc[0]) / (esc[1] - esc[0]);
+        java.util.function.DoubleUnaryOperator t = v -> MapaCalorService.posicion(v, esc);
 
         for (ElementoPlano el : e.elementos()) {
             boolean contorno = "CONTORNO".equals(el.tipo());
@@ -611,7 +591,8 @@ public class InformeBiService {
             cv.fillStroke();
             cv.setLineDash(new float[0], 0);
             texto(cv, negrita, 10, String.valueOf(mp.codigo()), 0, -3.5f, false,
-                    datos && tt <= 0.55 ? new int[] { 255, 255, 255 } : new int[] { 17, 24, 39 }, true);
+                    datos && !MapaCalorService.textoOscuro(termico(tt)) ? new int[] { 255, 255, 255 }
+                            : new int[] { 17, 24, 39 }, true);
             cv.restoreState();
         }
         cv.release();

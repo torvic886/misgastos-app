@@ -126,6 +126,9 @@ public class SimulacionBiService {
         // Ocupación de las zonas con las máquinas movidas
         Map<String, Integer> ocupacion = new HashMap<>();
         for (MaquinaPlano mp : plano.maquinas()) {
+            if (mp.puestoRuleta()) {
+                continue; // los puestos de la ruleta no ocupan capacidad de la zona (DEC-066)
+            }
             Movimiento mov = porMaquina.get(mp.maquinaId());
             String zona = mov == null ? mp.zona() : zonaDe(plano.zonas(), mov.x(), mov.y());
             if (!zona.isEmpty()) {
