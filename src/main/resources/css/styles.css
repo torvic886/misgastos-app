@@ -3492,3 +3492,54 @@
 .punto-tarde { -fx-fill: #DC2626; }
 .punto-pendiente { -fx-fill: #CBD5E1; }
 .tarea-icono-fija { -fx-fill: #4F46E5; }
+
+/* Calendario (DEC-069) */
+.cal-periodo { -fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: -text-main; }
+.cal-dia-semana { -fx-font-size: 11px; -fx-text-fill: -text-subtle; -fx-padding: 2 0 2 0; }
+.cal-celda { -fx-background-color: white; -fx-border-color: #E2E8F0; -fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 4 5 4 5; -fx-cursor: hand; }
+.cal-celda:hover { -fx-border-color: #A5B4FC; }
+.cal-fuera { -fx-opacity: 0.5; }
+.cal-hoy .cal-numero { -fx-text-fill: #4F46E5; -fx-font-weight: bold; }
+.cal-elegido { -fx-border-color: #4F46E5; -fx-border-width: 1.5; }
+.cal-numero { -fx-font-size: 12px; -fx-text-fill: #64748B; }
+.cal-ev { -fx-font-size: 11px; -fx-padding: 1 5 1 5; -fx-background-radius: 4; }
+.cal-tarea { -fx-background-color: #EEEDFE; -fx-text-fill: #3C3489; }
+.cal-fija { -fx-background-color: #E1F5EE; -fx-text-fill: #085041; }
+.cal-futura { -fx-background-color: #F1F5F9; -fx-text-fill: #64748B; }
+.cal-vencida { -fx-background-color: #FCEBEB; -fx-text-fill: #791F1F; }
+.cal-hecha { -fx-background-color: #F1F5F9; -fx-text-fill: #94A3B8; -fx-strikethrough: true; }
+.cal-pago { -fx-background-color: #FAEEDA; -fx-text-fill: #633806; }
+.cal-festivo { -fx-background-color: #EFEFEF; -fx-text-fill: #444444; }
+.cal-licencia { -fx-background-color: #FBEAF0; -fx-text-fill: #72243E; }
+.cal-mas { -fx-font-size: 11px; -fx-text-fill: #4F46E5; }
+.cal-panel-dia { -fx-background-color: white; -fx-border-color: #E2E8F0; -fx-border-radius: 12; -fx-background-radius: 12; -fx-padding: 12; }
+.cal-dia-titulo { -fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: -text-main; }
+.cal-scroll, .cal-scroll > .viewport { -fx-background-color: transparent; -fx-background: transparent; }
+.cal-vacio { -fx-text-fill: #94A3B8; -fx-font-size: 12px; }
+.cal-detalle { -fx-padding: 6 8 6 10; -fx-border-color: transparent transparent transparent #CBD5E1; -fx-border-width: 0 0 0 3; -fx-background-color: #F8FAFC; }
+.cal-tarea-borde { -fx-border-color: transparent transparent transparent #7F77DD; }
+.cal-fija-borde { -fx-border-color: transparent transparent transparent #1D9E75; }
+.cal-futura-borde { -fx-border-color: transparent transparent transparent #CBD5E1; }
+.cal-vencida-borde { -fx-border-color: transparent transparent transparent #E24B4A; }
+.cal-hecha-borde { -fx-border-color: transparent transparent transparent #CBD5E1; }
+.cal-pago-borde { -fx-border-color: transparent transparent transparent #BA7517; }
+.cal-festivo-borde { -fx-border-color: transparent transparent transparent #878787; }
+.cal-licencia-borde { -fx-border-color: transparent transparent transparent #D4537E; }
+.cal-detalle-titulo { -fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: -text-main; }
+.cal-detalle-sub { -fx-font-size: 11px; -fx-text-fill: #64748B; }
+.cal-boton-chico { -fx-font-size: 11px; -fx-padding: 3 10 3 10; }
+
+
+/* Notas del día (DEC-072) */
+.cal-nota-naranja { -fx-background-color: #FAEEDA; -fx-text-fill: #633806; }
+.cal-nota-azul { -fx-background-color: #E6F1FB; -fx-text-fill: #0C447C; }
+.cal-nota-verde { -fx-background-color: #EAF3DE; -fx-text-fill: #27500A; }
+.cal-nota-rosa { -fx-background-color: #FBEAF0; -fx-text-fill: #72243E; }
+.cal-nota-gris { -fx-background-color: #EFEFEF; -fx-text-fill: #444444; }
+.cal-nota-naranja-borde { -fx-border-color: transparent transparent transparent #BA7517; }
+.cal-nota-azul-borde { -fx-border-color: transparent transparent transparent #378ADD; }
+.cal-nota-verde-borde { -fx-border-color: transparent transparent transparent #639922; }
+.cal-nota-rosa-borde { -fx-border-color: transparent transparent transparent #D4537E; }
+.cal-nota-gris-borde { -fx-border-color: transparent transparent transparent #878787; }
+.cal-color { -fx-background-radius: 14; -fx-border-radius: 14; -fx-border-color: transparent; -fx-border-width: 2; -fx-padding: 0; }
+.cal-color:selected { -fx-border-color: #1E293B; }

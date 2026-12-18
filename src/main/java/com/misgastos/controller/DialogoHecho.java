@@ -39,6 +39,20 @@ final class DialogoHecho {
     private DialogoHecho() {
     }
 
+    /**
+     * «Ya lo hice» de cualquier tarea: si viene de una tarea fija que es un pago, pregunta por el gasto; si no,
+     * responde «solo marcar hecho» sin preguntar. Vacío si se canceló. Lo usan Tareas y Calendario.
+     */
+    static Optional<Respuesta> preguntar(Window dueno, List<String> hojasDeEstilo, com.misgastos.model.Tarea t,
+            com.misgastos.service.TareaFijaService fijaService, com.misgastos.service.CategoriaService categorias) {
+        TareaFija fija = t.getTareaFijaId() == null ? null : fijaService.buscar(t.getTareaFijaId()).orElse(null);
+        if (fija == null || !fija.esPago()) {
+            return Optional.of(new Respuesta(null));
+        }
+        return pedir(dueno, hojasDeEstilo, t.getTitulo(), fija, fijaService.valorAnterior(fija.getId()),
+                categorias.listarCategorias(), categorias::listarSubcategoriasPorCategoria);
+    }
+
     /** Vacío si se canceló. */
     static Optional<Respuesta> pedir(Window dueno, List<String> hojasDeEstilo, String tituloTarea, TareaFija fija,
             Optional<BigDecimal> valorAnterior, List<Categoria> categorias,

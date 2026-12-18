@@ -129,6 +129,36 @@ class MigracionesActualizacionTest {
         }
     }
 
+    /** V30 copia los días de pago (V28 y V29) como notas del día, con el mismo texto (DEC-072). */
+    @Test
+    void v30ConvierteLosDiasDePagoEnNotas() throws Exception {
+        Path db = baseEnVersion(29, "v29.db");
+        try (Connection c = conectar(db); Statement st = c.createStatement()) {
+            st.execute("INSERT INTO calendario_pago (texto, dias) VALUES ('Nomina', '1,16')");
+            st.execute("INSERT INTO calendario_pago_fecha (fecha) VALUES ('2026-12-20')");
+        }
+        MigracionesBase.aplicar(db);
+        try (Connection c = conectar(db)) {
+            assertThat(filas(c, "SELECT texto, fecha, repeticion FROM nota_calendario ORDER BY fecha"))
+                    .extracting(f -> f.values().stream().toList())
+                    .containsExactly(List.of("Nomina", "2026-01-01", "MES"), List.of("Nomina", "2026-01-16", "MES"),
+                            List.of("Nomina", "2026-12-20", "UNA"));
+        }
+    }
+
+    /** Sin días de pago guardados, V30 deja los de siempre: «Día de pagos» el 1 y el 16 de cada mes. */
+    @Test
+    void v30SinDiasGuardadosDejaElUnoYElDieciseis() throws Exception {
+        Path db = baseEnVersion(29, "v29-vacia.db");
+        MigracionesBase.aplicar(db);
+        try (Connection c = conectar(db)) {
+            assertThat(filas(c, "SELECT texto, fecha, repeticion FROM nota_calendario ORDER BY fecha"))
+                    .extracting(f -> f.values().stream().toList())
+                    .containsExactly(List.of("Día de pagos", "2026-01-01", "MES"),
+                            List.of("Día de pagos", "2026-01-16", "MES"));
+        }
+    }
+
     // ==================== Comprobación común ====================
 
     private void comprobarActualizacion(Path db) throws Exception {

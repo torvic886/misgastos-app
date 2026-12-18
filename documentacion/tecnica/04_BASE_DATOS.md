@@ -1,6 +1,6 @@
 # Esquema esperado y persistencia
 
-Reconstrucción estática de **28 tablas**. El esquema real y el de la plantilla quedan pendientes. Los nombres de entidad enlazados tienen un repositorio del mismo nombre seguido de `Repository`. El [inventario](03_INDICE_CLASES.md) contiene las rutas.
+Reconstrucción estática de **31 tablas**. El esquema real y el de la plantilla quedan pendientes. Los nombres de entidad enlazados tienen un repositorio del mismo nombre seguido de `Repository`. El [inventario](03_INDICE_CLASES.md) contiene las rutas.
 
 **Convención** `i` INTEGER, `b` BIGINT, `v(n)` VARCHAR, `n(p,s)` NUMERIC, `t` TIMESTAMP, `bool` BOOLEAN, `?` nullable, `id*` PK INTEGER AUTOINCREMENT. En filas JPA los tipos son esperados, sujetos al dialecto. UQ indica unicidad.
 
@@ -25,6 +25,9 @@ Reconstrucción estática de **28 tablas**. El esquema real y el de la plantilla
 | gasto_maquina · (Gasto.maquina, @JoinTable) · V25 | gasto_id b* , maquina_id b | PK gasto_id; FK gasto CASCADE, máquina CASCADE; sin fila = gasto general del casino. Tabla aparte para no tocar `gastos`, que V8 reconstruye en bases viejas (DEC-058) |
 | maquina_fuera_servicio · FueraServicio · V25 | id*, maquina_id b, desde v(255), hasta v(255)? (vacío = sigue), motivo v(200), registrado_por v(50)?, registrado_en t | FK máquina CASCADE; periodos de una máquina sin cruces (validado en el servicio, DEC-058) |
 | tarea · Tarea · V26 | id*, titulo v(120), detalle v(1000)?, responsable_id b, creada_por_id b, fecha_limite v(255), hora_limite v(5)? «HH:mm», prioridad v(10) ALTA/MEDIA/NORMAL, aviso_dias i, estado v(10) PENDIENTE/HECHA, hecha_por_id b?, hecha_en t?, creada_en t | FK usuarios (responsable, creador, quien la hizo); índices (responsable_id, estado, fecha_limite) y (estado, fecha_limite). V27: tarea_fija_id b?, periodo v(12)?, gasto_id b?; índice único (tarea_fija_id, periodo) solo si tarea_fija_id no es nulo. Reglas TAR (DEC-067, DEC-068) |
+| nota_calendario · NotaCalendario · V30 | id*, texto v(120), fecha v(255), repeticion v(10) UNA/MES/ANIO, color v(10), creada_por_id b?, creada_en t | FK usuarios (autor; vacío en las que vienen de los días de pago); índice por fecha. Reglas TAR-030 a TAR-032 (DEC-072) |
+| calendario_pago_fecha · sin clase · V29 | id*, fecha v(255) única, creado_en t? | **Sin uso desde V30 (DEC-072).** Pagos de un solo día; índice único por fecha. Regla TAR-028 (DEC-071) |
+| calendario_pago · sin clase · V28 | id*, texto v(60), dias v(100) «1,16», actualizado_en t? | **Sin uso desde V30 (DEC-072).** Una sola fila; sin fila se usa «Día de pagos» el 1 y el 16. Regla TAR-026 (DEC-070) |
 | tarea_fija · TareaFija · V27 | id*, nombre v(120), detalle v(1000)?, frecuencia v(10) SEMANA/QUINCENA/MES/ANIO, dia i, mes i?, responsable_id b, creada_por_id b, prioridad v(10), aviso_dias i, categoria_id b?, subcategoria_id b?, activa bool, creada_en t | FK usuarios, categorias, subcategorias. Cada periodo es una fila de `tarea`. Reglas TAR-011 a TAR-018 (DEC-068) |
 | escenario · EscenarioBi · V24 | id*, nombre v(100), plano_version_id i?, cambios v(4000) «máquina,x,y;…», creado_por v(50)?, creado_en t, nota v(300)? | FK versión SET NULL; separada del plano oficial (DEC-056) |
 | maquinas · Maquina · V6 | id i, activa bool, codigo b, denominacion n(12,2), fecha_alta v(255), fecha_baja v(255)?, motivo_baja v(200)?, contador_in/contador_out/contador_prem b?, juego/nombre/serial v(100)?; V25: marca/modelo/fabricante v(60)?, fecha_compra v(255)?, valor_compra n(14,2)? (ficha, DEC-058) | PK id, UQ codigo |

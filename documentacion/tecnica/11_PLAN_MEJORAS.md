@@ -684,7 +684,7 @@ Hecho: [V18](../../src/main/resources/db/migraciones/V18.sql) con seis columnas 
 - **Archivos y métodos:** [V26](../../src/main/resources/db/migraciones/V26.sql) · [Tarea](../../src/main/java/com/misgastos/model/Tarea.java) · [TareaService](../../src/main/java/com/misgastos/service/TareaService.java) · [TareasController](../../src/main/java/com/misgastos/controller/TareasController.java) + [tareas.fxml](../../src/main/resources/fxml/tareas.fxml) · [DialogoTarea](../../src/main/java/com/misgastos/controller/DialogoTarea.java) · [AvisoTareas](../../src/main/java/com/misgastos/controller/AvisoTareas.java) · `DashboardController` (`handleTareas`, `iniciarAvisoTareas`, `revisarTareas`, `mostrarVentanaTareas`) · `InicioController.mostrarTareas` · `Ventana.TAREAS`.
 - **Reglas:** nuevas TAR-001 a TAR-009.
 - **Aceptación:** (a) aviso de lunes a jueves — cumplido (`TareaServiceTest.elAvisoCaeSiempreDeLunesAJueves`); (b) obligatorios y responsable por defecto — cumplido; (c) permisos de editar, borrar, cerrar y reabrir — cumplido; (d) avisos propios, Alta de otros y vencidas para el Administrador general — cumplido; (e) Tareas para todos, también con permisos guardados — cumplido (`VentanaTareasTest`); (f) V26 sobre bases anteriores — cumplido (`MigracionesActualizacionTest`); (g) usar la pantalla, el número del menú, Inicio y la ventana al entrar en la app — pendiente.
-- **Siguientes fases:** las tareas repetidas se hicieron en [TASK-050](#task-050); el aviso de Windows, el calendario y las automáticas siguen sin aprobar.
+- **Siguientes fases:** las tareas repetidas se hicieron en [TASK-050](#task-050) y el calendario en [TASK-051](#task-051); el aviso de Windows y las automáticas siguen sin aprobar.
 - **Documentación:** [03](03_INDICE_CLASES.md), [04](04_BASE_DATOS.md), [05](05_MIGRACIONES.md), [06](06_REGLAS_NEGOCIO.md), [08](08_PRUEBAS.md), [10](10_DECISIONES.md), [13](13_HISTORIAL_CAMBIOS.md), [modulos/TAREAS](modulos/TAREAS.md).
 
 ### TASK-050
@@ -696,6 +696,20 @@ Hecho: [V18](../../src/main/resources/db/migraciones/V18.sql) con seis columnas 
 - **Reglas:** nuevas TAR-011 a TAR-018.
 - **Aceptación:** (a) fechas por frecuencia con días que no existen y bisiesto — cumplido (`TareaFijaServiceTest.laFechaLimiteDeCadaFrecuenciaYLosDiasQueNoExisten`); (b) un periodo una sola vez, solo el actual, pausada no crea — cumplido; (c) gasto registrado y, si falla, la tarea sigue pendiente — cumplido; (d) editar no toca lo creado y borrar con historial pausa — cumplido; (e) archivo ida y vuelta e importación sin duplicar, con usuario y categoría inexistentes — cumplido; (f) V27 sobre bases anteriores — cumplido (`MigracionesActualizacionTest`); (g) usar la pestaña, «Ya lo hice» con gasto real en Mis Gastos y exportar o importar en la app — pendiente.
 - **Documentación:** [03](03_INDICE_CLASES.md), [04](04_BASE_DATOS.md), [05](05_MIGRACIONES.md), [06](06_REGLAS_NEGOCIO.md), [08](08_PRUEBAS.md), [10](10_DECISIONES.md), [13](13_HISTORIAL_CAMBIOS.md), [modulos/TAREAS](modulos/TAREAS.md).
+
+### TASK-051
+
+**Calendario del negocio, fase 3 de Tareas.** P2 · esfuerzo medio · riesgo bajo (solo lee; sin migración) · Aprobada el 2026-12-18 ([DEC-069](10_DECISIONES.md)) · **Implementada; falta verla en la app.**
+
+- **Objetivo y cambio:** ver día por día las tareas, las fijas y sus pagos, los días de pago y los festivos, y actuar desde el día.
+- **Archivos y métodos:** [CalendarioService](../../src/main/java/com/misgastos/service/CalendarioService.java) · [CalendarioController](../../src/main/java/com/misgastos/controller/CalendarioController.java) + [calendario.fxml](../../src/main/resources/fxml/calendario.fxml) · `Ventana.CALENDARIO` · `DashboardController.handleCalendario` · `DialogoTarea.pedir` con fecha · `DialogoHecho.preguntar`.
+- **Reglas:** nuevas TAR-019 a TAR-025.
+- **Aceptación:** (a) tareas en su día, altas primero y vencidas sin moverse — cumplido (`CalendarioServiceTest`); (b) días de pago el 1 y el 16, festivos y licencia solo para el Administrador general — cumplido; (c) periodos futuros sin repetir los creados y sin pasar de 12 meses — cumplido; (d) vistas de mes y semana dibujadas en memoria — revisado; (e) usarlo en la app — pendiente.
+- **Ajuste DEC-070:** texto y días de pago editables por administradores (V28) y festivos de Colombia calculados cuando no están cargados — cumplido (`CalendarioServiceTest`, 5/5); verlo en la app — pendiente.
+- **Ajuste DEC-071:** clic derecho en días y tareas, pago desde el día (cada mes o solo esa fecha, V29), sin «Editar pagos» y nombres en dos líneas — cumplido (`CalendarioServiceTest`, 6/6, y dibujo en memoria); usar el clic derecho en la app — pendiente.
+- **Ajuste DEC-072:** notas del día (solo ese día, cada mes o cada año, con color) en lugar de días de pago; conversión de los pagos guardados (V30); nombres sin cortarse — cumplido (`CalendarioServiceTest` 6/6, pruebas de V30 y dibujo en memoria); escribir, editar y borrar notas en la app — pendiente.
+- **Abierto:** decidir si TAR-007 (aviso corrido al jueves por los pagos del viernes) cambia ahora que los pagos son el 1 y el 16.
+- **Documentación:** [03](03_INDICE_CLASES.md), [06](06_REGLAS_NEGOCIO.md), [08](08_PRUEBAS.md), [10](10_DECISIONES.md), [13](13_HISTORIAL_CAMBIOS.md), [modulos/TAREAS](modulos/TAREAS.md).
 
 ## Estrategia de pruebas y autorización futura
 

@@ -1,6 +1,6 @@
 # Tareas
 
-**Decisiones:** [DEC-067](../10_DECISIONES.md) y DEC-068 · **Reglas:** TAR-001 a TAR-018 en el [catálogo](../06_REGLAS_NEGOCIO.md) · **Migraciones:** [V26 y V27](../05_MIGRACIONES.md) · **Propuestas:** [fase 1](../propuestas/PROPUESTA_TAREAS_FASE1.md) y [tareas fijas](../propuestas/PROPUESTA_TAREAS_FIJAS.md)
+**Decisiones:** [DEC-067](../10_DECISIONES.md) a DEC-072 · **Reglas:** TAR-001 a TAR-032 en el [catálogo](../06_REGLAS_NEGOCIO.md) · **Migraciones:** [V26 a V30](../05_MIGRACIONES.md) · **Propuestas:** [fase 1](../propuestas/PROPUESTA_TAREAS_FASE1.md) y [tareas fijas](../propuestas/PROPUESTA_TAREAS_FIJAS.md)
 
 ## Qué hace
 
@@ -24,6 +24,10 @@ Anota las tareas del negocio con responsable, fecha límite, prioridad y aviso p
 4. **Historial:** puntos verdes y rojos de los últimos periodos (TAR-017). Pausar, editar desde el periodo siguiente y borrar (con historial solo pausa) (TAR-016).
 5. **Exportar o importar:** archivo `.tareas` con las tareas fijas y las pendientes ([ArchivoTareas](../../../src/main/java/com/misgastos/service/ArchivoTareas.java), TAR-018). El historial queda en la base y su respaldo.
 
+## Calendario (DEC-069)
+
+Menú «Calendario» ([CalendarioController](../../../src/main/java/com/misgastos/controller/CalendarioController.java), [CalendarioService](../../../src/main/java/com/misgastos/service/CalendarioService.java)): vistas de mes y semana con tareas, tareas fijas y sus periodos futuros (12 meses), notas del día con texto libre, color y repetición (solo ese día, cada mes o cada año; TAR-030 a TAR-032), que reemplazan los días de pago, festivos (guardados y, si faltan, los de Colombia calculados, TAR-027) y, para el Administrador general, la renovación de la licencia. Al elegir un día: su detalle con «Ya lo hice» y «Nueva tarea este día». Clic derecho en un día, una tarea o una nota para sus acciones (TAR-029); «Agregar nota» en el panel. Turnos y nómina no van: tienen su propio calendario. Solo lee, salvo las notas (`nota_calendario`, V30; las tablas de días de pago de V28 y V29 quedan sin uso).
+
 ## Fecha de aviso (TAR-007)
 
 Es la fecha límite menos los días de aviso (0, 1, 3 o 7; 3 por defecto). Si cae viernes (día de pagos), sábado o domingo, se corre al jueves anterior. Así el aviso llega siempre de lunes a jueves.
@@ -35,9 +39,10 @@ Es la fecha límite menos los días de aviso (0, 1, 3 o 7; 3 por defecto). Si ca
 
 ## Pruebas
 
-`TareaServiceTest`, `TareaFijaServiceTest`, `AvisoTareasTest`, `VentanaTareasTest` y `MigracionesActualizacionTest` (V26, V27). Ver [pruebas](../08_PRUEBAS.md).
+`TareaServiceTest`, `TareaFijaServiceTest`, `CalendarioServiceTest`, `AvisoTareasTest`, `VentanaTareasTest` y `MigracionesActualizacionTest` (V26, V27). Ver [pruebas](../08_PRUEBAS.md).
 
 ## Pendiente
 
 - Verlo en la app.
-- Fases siguientes sin aprobar: el aviso de Windows, el calendario y las tareas automáticas.
+- Fases siguientes sin aprobar: el aviso de Windows y las tareas automáticas.
+- Decidir si TAR-007 cambia ahora que los pagos son el 1 y el 16.

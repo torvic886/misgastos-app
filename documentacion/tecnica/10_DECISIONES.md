@@ -43,6 +43,40 @@ Actual: se truncan fracciones antes de sumar billeteros y después de agregar ga
 
 La aprobación de DEC-001–008 y DEC-010 sigue pendiente. Las políticas operativas de autorización, revocación y límites de importación se precisan en los criterios de DT-015–019. Cualquier cambio de contrato se registra antes de implementarlo.
 
+### DEC-072 · Notas del día en lugar de días de pago
+**Aprobado por el propietario el 2026-12-18.** Le pareció pérdida de tiempo una funcionalidad aparte para el texto de los pagos: lo que quería era escribir cualquier texto en un día. Eligió la opción B: **las notas reemplazan los días de pago**.
+- Clic derecho en un día o botón «Agregar nota» en el panel: texto libre (hasta 120 caracteres), si se ve **solo ese día, cada mes o cada año**, y un color (naranja, azul, verde, rosa o gris).
+- Cualquier usuario escribe notas y todos las ven; editar o borrar: quien la escribió o un administrador. Las que vienen de los días de pago no tienen autor: solo un administrador las cambia.
+- En cada mes, un día que no existe pasa al último; en cada año, el 29 de febrero pasa al 28 si no es bisiesto. Borrar una nota que se repite la quita de todos los meses o años.
+- **Conversión (V30):** los días de pago de V28 y V29 se copian como notas con el mismo texto (la «Nomina» del 1 y el 16 queda como dos notas de cada mes); sin nada guardado, quedan «Día de pagos» el 1 y el 16. Las tablas `calendario_pago` y `calendario_pago_fecha` quedan sin uso y sin clases.
+- Se quitan «Marcar como día de pago», «Quitar día de pago», «Cambiar el texto de los pagos…» y la casilla «Días de pago» (ahora «Notas»). Los nombres largos del mes ya no se cortan.
+
+Reglas TAR-030 a TAR-032; TAR-020, TAR-026 y TAR-028 quedan reemplazadas. DEC-070 y DEC-071 quedan reemplazadas en lo de los días de pago; siguen vigentes los festivos de Colombia (TAR-027) y el clic derecho (TAR-029).
+
+### DEC-071 · Editar desde el día: clic derecho y pagos de un solo día
+**Aprobado por el propietario el 2026-12-18.** Dijo que «Editar pagos» arriba no se entendía y que lo que se edita debe ser del día, también con clic derecho. Eligió la recomendación:
+- **Clic derecho en un día:** «Nueva tarea este día» y, para administradores, «Marcar como día de pago…» o «Quitar día de pago» y «Cambiar el texto de los pagos…».
+- **Clic derecho en una tarea** (en el mes, la semana o el detalle): «Ya lo hice», «Editar tarea» y «Borrar tarea», según los permisos de Tareas.
+- **Panel del día:** botón «Marcar como día de pago» o «Quitar día de pago» para administradores.
+- **Al marcar, el programa pregunta:** cada mes ese día (como el 1 y el 16) o solo esa fecha (por ejemplo, una prima). Las fechas sueltas se guardan en `calendario_pago_fecha` (V29). Se pueden quitar todos los días de cada mes.
+- Se quitó el botón «Editar pagos» de la barra. En el mes, los nombres largos ocupan hasta dos líneas.
+
+Reglas TAR-028 y TAR-029; TAR-026 sigue para el texto y los días de cada mes.
+
+### DEC-070 · Días de pago editables y festivos de Colombia en el Calendario
+**Aprobado por el propietario el 2026-12-18.** Dijo que «Día de pagos» se lee feo y eligió poder **editar el texto y los días**: botón «Editar pagos» en el Calendario, solo para administradores, guardado en la base (tabla `calendario_pago`, V28) para que valga para todos y viaje en el respaldo. Sin cambios sigue «Día de pagos» el 1 y el 16; un día que no existe en el mes pasa al último. Sobre los festivos pidió **solo verlos** (no editarlos desde el Calendario), porque no veía el 25 de diciembre: el Calendario solo mostraba la lista guardada de festivos. Ahora muestra también los festivos de Colombia calculados (`FestivosColombia`) que no estén en la lista, con la aclaración de que no cuentan para la nómina hasta cargarlos en Turnos. Reglas TAR-026 y TAR-027; TAR-020 queda reemplazada por TAR-026.
+
+### DEC-069 · Calendario del negocio (fase 3 de Tareas)
+**Aprobado por el propietario el 2026-12-18**, sobre la [propuesta](propuestas/PROPUESTA_CALENDARIO.md). Reglas TAR-019 a TAR-025:
+- Ventana «Calendario» de todos los usuarios, con vista de mes y de semana y el detalle del día elegido.
+- Muestra tareas, tareas fijas (también sus periodos futuros sin crear, hasta 12 meses), días de pago, festivos y, solo para el Administrador general, la renovación de la licencia.
+- **Turnos y nómina no van:** el propietario indicó que ya tienen su propio calendario.
+- **Días de pago:** el propietario indicó que los pagos se hacen **el 1 y el 16 de cada mes**; se marcan esos días.
+- Desde el detalle: «Ya lo hice» (con el gasto si es un pago) y «Nueva tarea este día», con los mismos permisos de Tareas. Sin migración: solo lee.
+- **Divergencia abierta:** TAR-007 corre el aviso al jueves cuando cae viernes porque «el viernes son los pagos» (DEC-067). Con los pagos el 1 y el 16, esa regla queda igual hasta que el propietario decida si cambiarla.
+
+[CalendarioService](../../src/main/java/com/misgastos/service/CalendarioService.java), [CalendarioController](../../src/main/java/com/misgastos/controller/CalendarioController.java), `Ventana.CALENDARIO`.
+
 ### DEC-068 · Tareas fijas (fase 2 de Tareas)
 **Aprobado por el propietario el 2026-12-18**, sobre la [propuesta](propuestas/PROPUESTA_TAREAS_FIJAS.md). Reglas TAR-011 a TAR-018:
 - Una tarea fija se anota una vez (por ejemplo «Pagar arriendo», cada mes, día 5) y el programa crea sola la tarea de cada periodo, que después es una tarea normal con sus avisos.
@@ -63,7 +97,7 @@ La aprobación de DEC-001–008 y DEC-010 sigue pendiente. Las políticas operat
 - El aviso llega 3 días antes por defecto (0, 1, 3 o 7). Si cae viernes (día de pagos), sábado o domingo, se corre al jueves anterior.
 - Avisos: número en el menú (rojo con vencidas, naranja con las que están en aviso), tarjeta «Tareas de hoy» en Inicio y ventana al iniciar sesión con «Recordarme en 1 hora». Incluyen las tareas propias, las de prioridad Alta de los demás y, para el Administrador general, las vencidas de todos.
 - **Ajuste del 2026-12-18 (TAR-010):** el círculo del menú muestra siempre cuántas tareas pendientes tiene el usuario, no solo las que avisan: rojo si alguna está vencida, naranja si alguna está en aviso, azul si todas son para más adelante. Lo eligió el propietario entre esta opción y dejarlo solo con avisos pero más grande.
-- Queda para fases siguientes: el aviso de Windows, el calendario y las tareas automáticas. Las repetidas se hicieron en [DEC-068](#dec-068--tareas-fijas-fase-2-de-tareas).
+- Queda para fases siguientes: el aviso de Windows y las tareas automáticas. Las repetidas se hicieron en [DEC-068](#dec-068--tareas-fijas-fase-2-de-tareas) y el calendario en [DEC-069](#dec-069--calendario-del-negocio-fase-3-de-tareas).
 
 Tabla nueva `tarea` (V26). [TareaService](../../src/main/java/com/misgastos/service/TareaService.java), [TareasController](../../src/main/java/com/misgastos/controller/TareasController.java), [DialogoTarea](../../src/main/java/com/misgastos/controller/DialogoTarea.java), [AvisoTareas](../../src/main/java/com/misgastos/controller/AvisoTareas.java).
 

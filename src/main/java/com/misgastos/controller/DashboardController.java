@@ -90,6 +90,7 @@ public class DashboardController {
     // Referencias a los botones del menú
     @FXML private Button btnInicio;
     @FXML private Button btnTareas;
+    @FXML private Button btnCalendario;
     @FXML private Button btnGastos;
     @FXML private Button btnInformes;
     @FXML private Button btnUsuarios;
@@ -312,6 +313,7 @@ public class DashboardController {
         return switch (ventana) {
             case INICIO -> btnInicio;
             case TAREAS -> btnTareas;
+            case CALENDARIO -> btnCalendario;
             case GASTOS -> btnGastos;
             case INFORMES -> btnInformes;
             case CONSULTAS -> btnConsultas;
@@ -955,6 +957,16 @@ public class DashboardController {
         log.debug("Navegando a Tareas");
         establecerBotonActivo(btnTareas);
         cargarVista("/fxml/tareas.fxml");
+    }
+
+    @FXML
+    public void handleCalendario() {
+        if (sinPermiso(Ventana.CALENDARIO)) {
+            return;
+        }
+        log.debug("Navegando a Calendario");
+        establecerBotonActivo(btnCalendario);
+        cargarVista("/fxml/calendario.fxml");
     }
 
     // ==================== AVISOS DE TAREAS (DEC-067, TAR-008, TAR-009) ====================

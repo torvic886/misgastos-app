@@ -343,13 +343,7 @@ public class TareasController {
 
     /** Si viene de una tarea fija que es un pago, pregunta si registrar el gasto (TAR-015). */
     private void yaLoHice(Tarea t) {
-        TareaFija fija = t.getTareaFijaId() == null ? null : fijaService.buscar(t.getTareaFijaId()).orElse(null);
-        if (fija == null || !fija.esPago()) {
-            hacer(() -> fijaService.hacer(t.getId(), null), "No se pudo marcar como hecha");
-            return;
-        }
-        DialogoHecho.pedir(ventana(), estilos(), t.getTitulo(), fija, fijaService.valorAnterior(fija.getId()),
-                categoriaService.listarCategorias(), categoriaService::listarSubcategoriasPorCategoria)
+        DialogoHecho.preguntar(ventana(), estilos(), t, fijaService, categoriaService)
                 .ifPresent(r -> hacer(() -> fijaService.hacer(t.getId(), r.gasto()), r.gasto() == null
                         ? "No se pudo marcar como hecha" : "No se pudo registrar el gasto"));
     }

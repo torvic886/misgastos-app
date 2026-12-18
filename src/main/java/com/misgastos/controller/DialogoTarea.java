@@ -44,6 +44,12 @@ final class DialogoTarea {
     /** null en existente = nueva. Devuelve los datos escritos, o vacío si se canceló. */
     static Optional<Datos> pedir(Window dueno, List<String> hojasDeEstilo, List<Usuario> responsables,
             Long usuarioActual, Tarea existente) {
+        return pedir(dueno, hojasDeEstilo, responsables, usuarioActual, existente, LocalDate.now());
+    }
+
+    /** fechaNueva: la fecha que trae una tarea nueva (el Calendario pone el día elegido). */
+    static Optional<Datos> pedir(Window dueno, List<String> hojasDeEstilo, List<Usuario> responsables,
+            Long usuarioActual, Tarea existente, LocalDate fechaNueva) {
         TextField titulo = new TextField(existente == null ? "" : existente.getTitulo());
         titulo.setPromptText("Pagar arriendo");
         titulo.setPrefColumnCount(32);
@@ -71,7 +77,7 @@ final class DialogoTarea {
                 .ifPresent(responsable::setValue);
         responsable.setMaxWidth(Double.MAX_VALUE);
 
-        DatePicker fecha = new DatePicker(existente == null ? LocalDate.now() : existente.getFechaLimite());
+        DatePicker fecha = new DatePicker(existente == null ? fechaNueva : existente.getFechaLimite());
         TextField hora = new TextField(existente == null || existente.getHoraLimite() == null ? ""
                 : existente.getHoraLimite().toString());
         hora.setPromptText("Sin hora (HH:mm)");
