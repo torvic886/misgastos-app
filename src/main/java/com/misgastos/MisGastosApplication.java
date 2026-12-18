@@ -171,6 +171,8 @@ public class MisGastosApplication extends Application {
         double loginHeight = screenBounds.getHeight() * 0.90;
 
         Scene scene = new Scene(root, loginWidth, loginHeight);
+        // Mismo tono que el borde del fondo del login: sin franjas blancas al redimensionar
+        scene.setFill(javafx.scene.paint.Color.web("#121214"));
 
         SceneManager.applyStyles(scene);
 

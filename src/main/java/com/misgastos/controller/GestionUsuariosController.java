@@ -9,7 +9,8 @@ import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
-import javafx.scene.layout.HBox;
+import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -66,7 +67,7 @@ public class GestionUsuariosController {
 	@FXML
 	private ComboBox<String> cmbPlantilla;
 	@FXML
-	private HBox boxPermisos;
+	private FlowPane boxPermisos;
 
 	private final Map<Ventana, CheckBox> casillas = new EnumMap<>(Ventana.class);
 
@@ -112,16 +113,25 @@ public class GestionUsuariosController {
 		colId.setCellValueFactory(new PropertyValueFactory<>("id"));
 		colUsername.setCellValueFactory(new PropertyValueFactory<>("username"));
 		colRol.setCellValueFactory(new PropertyValueFactory<>("rol"));
+		colRol.setCellFactory(col -> new TableCell<Usuario, String>() {
+			@Override
+			protected void updateItem(String item, boolean empty) {
+				super.updateItem(item, empty);
+				setText(empty || item == null ? null : nombreDeRol(item));
+			}
+		});
 
 		colActivo.setCellValueFactory(new PropertyValueFactory<>("activo"));
 		colActivo.setCellFactory(col -> new TableCell<Usuario, Boolean>() {
 			@Override
 			protected void updateItem(Boolean item, boolean empty) {
 				super.updateItem(item, empty);
+				getStyleClass().removeAll("usr-estado-activo", "usr-estado-inactivo");
 				if (empty || item == null) {
 					setText(null);
 				} else {
-					setText(item ? "✅ Sí" : "❌ No");
+					setText(item ? "Activo" : "Inactivo");
+					getStyleClass().add(item ? "usr-estado-activo" : "usr-estado-inactivo");
 				}
 			}
 		});
@@ -138,6 +148,15 @@ public class GestionUsuariosController {
 				}
 			}
 		});
+	}
+
+	/** «ADMIN_GENERAL» → «Administrador general»; un rol desconocido se muestra tal cual. */
+	private static String nombreDeRol(String rol) {
+		try {
+			return Rol.valueOf(rol).getDisplayName();
+		} catch (IllegalArgumentException desconocido) {
+			return rol;
+		}
 	}
 
 	private void configurarSeleccionTabla() {
@@ -174,14 +193,17 @@ public class GestionUsuariosController {
 		boxPermisos.getChildren().clear();
 		casillas.clear();
 		for (String grupo : GRUPOS) {
-			VBox columna = new VBox(6);
+			VBox columna = new VBox(8);
+			// Nunca más angosta que su texto: así los nombres no se cortan con «…»
+			columna.setMinWidth(Region.USE_PREF_SIZE);
 			Label titulo = new Label("MAQUINAS".equals(grupo) ? "MÁQUINAS" : "BI".equals(grupo) ? "NEGOCIOS (BI)" : grupo);
-			titulo.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: -text-muted;");
+			titulo.getStyleClass().add("usr-grupo-permisos");
 			columna.getChildren().add(titulo);
 			for (Ventana v : Ventana.values()) {
 				if (grupo.equals(v.getGrupo())) {
 					CheckBox casilla = new CheckBox(v.getEtiqueta());
-					casilla.setStyle("-fx-font-size: 12px;");
+					casilla.getStyleClass().add("usr-permiso");
+					casilla.setMinWidth(Region.USE_PREF_SIZE);
 					casillas.put(v, casilla);
 					columna.getChildren().add(casilla);
 				}

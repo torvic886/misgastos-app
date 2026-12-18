@@ -1,7 +1,19 @@
 package com.misgastos.controller;
 
+import com.misgastos.model.Ventana;
 import com.misgastos.service.GastoService;
 import com.misgastos.service.PresupuestoService;
+import com.misgastos.service.ResumenInicioService;
+import com.misgastos.service.ResumenInicioService.Destino;
+import com.misgastos.service.ResumenInicioService.Negocio;
+import com.misgastos.service.ResumenInicioService.Pendiente;
+import com.misgastos.service.TableroBiService.FilaEquipo;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
+import javafx.scene.Cursor;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
@@ -91,6 +103,34 @@ public class InicioController {
 
     @Autowired
     private PresupuestoService presupuestoService;
+
+    @Autowired
+    private ResumenInicioService resumenInicioService;
+
+    // ===== El negocio de un vistazo y pendientes (DEC-060): solo con el permiso de negocios =====
+    @FXML private VBox cardHoy;
+    @FXML private VBox cardSemana;
+    @FXML private VBox cardAnio;
+    @FXML private VBox cardUtilidad;
+    @FXML private VBox cardResultado;
+    @FXML private VBox cardAlertas;
+    @FXML private Label lblTituloMes;
+    @FXML private Label lblSubtitulo;
+    @FXML private Label lblDetalleGastos;
+    @FXML private Label lblUtilidad;
+    @FXML private Label lblCambioUtilidad;
+    @FXML private HBox hboxCambioUtilidad;
+    @FXML private Label lblResultado;
+    @FXML private Label lblAlertas;
+    @FXML private Label lblDetalleAlertas;
+    @FXML private VBox panelPendientes;
+    @FXML private VBox vboxPendientes;
+    @FXML private VBox cardUltimosDias;
+    @FXML private HBox leyendaTendencia;
+    @FXML private TabPane tabsListas;
+    private XYChart.Series<String, Number> serieGastos;
+    private Predicate<Ventana> permitida = v -> false;
+    private Consumer<Destino> abrir = d -> { };
 
     @FXML
     public void initialize() {
@@ -484,6 +524,7 @@ public class InicioController {
         ejeTendencia.setMinorTickVisible(false);
 
         chartTendencia.getData().add(serie);
+        serieGastos = serie;
 
         Platform.runLater(() -> {
             int n = serie.getData().size();
@@ -498,6 +539,219 @@ public class InicioController {
                 idx++;
             }
         });
+    }
+
+    // ==================== EL NEGOCIO DE UN VISTAZO (DEC-060) ====================
+
+    /**
+     * Lo llama el Dashboard después de cargar Inicio. Con el permiso de negocios, la fila de arriba muestra la
+     * utilidad de las máquinas, los gastos, el resultado y las alertas; los pendientes reemplazan los últimos
+     * 7 días; la tendencia suma la utilidad y aparece «Top máquinas». Sin el permiso, Inicio queda como antes.
+     */
+    public void mostrarNegocio(Predicate<Ventana> permitida, Consumer<Destino> abrir) {
+        this.permitida = permitida;
+        this.abrir = abrir;
+        if (!permitida.test(Ventana.BI_TABLERO)) {
+            return;
+        }
+        cambiarAVistaDeNegocio();
+        calcularNegocioEnSegundoPlano();
+    }
+
+    private void cambiarAVistaDeNegocio() {
+        for (VBox oculta : List.of(cardHoy, cardSemana, cardAnio, cardUltimosDias)) {
+            mostrar(oculta, false);
+        }
+        for (Node visible : List.of(cardUtilidad, cardResultado, cardAlertas, panelPendientes, lblDetalleGastos,
+                leyendaTendencia)) {
+            mostrar(visible, true);
+        }
+        lblTituloMes.setText("Gastos del mes");
+        lblSubtitulo.setText("Tu negocio y tus gastos");
+        lblDetalleGastos.setText("hoy " + lblTotalHoy.getText() + " · semana " + lblTotalSemana.getText()
+                + " · año " + lblTotalAnio.getText());
+        cardAlertas.setCursor(Cursor.HAND);
+        cardAlertas.setOnMouseClicked(e -> abrir.accept(Destino.ANALISIS));
+        Tooltip.install(cardAlertas, new Tooltip("Ver las alertas en Análisis de negocios"));
+        vboxPendientes.getChildren().setAll(notaGris("Revisando…"));
+    }
+
+    private static void mostrar(Node nodo, boolean ver) {
+        nodo.setVisible(ver);
+        nodo.setManaged(ver);
+    }
+
+    /** Lee lecturas y gastos de varios meses: fuera del hilo de la pantalla. */
+    private void calcularNegocioEnSegundoPlano() {
+        LocalDate hoy = LocalDate.now();
+        Thread hilo = new Thread(() -> {
+            try {
+                Negocio n = resumenInicioService.negocio(hoy);
+                List<Pendiente> p = resumenInicioService.pendientes(hoy, n);
+                Platform.runLater(() -> mostrarResultadoNegocio(n, p));
+            } catch (Exception e) {
+                log.warn("No se pudo calcular el resumen del negocio en Inicio", e);
+                Platform.runLater(this::mostrarErrorNegocio);
+            }
+        }, "inicio-negocio");
+        hilo.setDaemon(true);
+        hilo.start();
+    }
+
+    private void mostrarResultadoNegocio(Negocio n, List<Pendiente> pendientes) {
+        cargarTarjetasNegocio(n);
+        cargarPendientes(pendientes);
+        agregarUtilidadALaTendencia(n.utilidadPorMes());
+        agregarTopMaquinas(n.topMaquinas());
+    }
+
+    private void mostrarErrorNegocio() {
+        lblUtilidad.setText("—");
+        lblResultado.setText("—");
+        lblAlertas.setText("—");
+        lblCambioUtilidad.setText("No se pudo calcular");
+        vboxPendientes.getChildren().setAll(notaGris("No se pudieron revisar los pendientes."));
+    }
+
+    private void cargarTarjetasNegocio(Negocio n) {
+        lblUtilidad.setText(formatearMonto(n.utilidadMes()));
+        hboxCambioUtilidad.getStyleClass().removeAll("stat-change-positive", "stat-change-negative",
+                "stat-change-neutral");
+        Double cambio = n.cambioUtilidad();
+        if (cambio == null) {
+            lblCambioUtilidad.setText("Sin mes anterior");
+            hboxCambioUtilidad.getStyleClass().add("stat-change-neutral");
+        } else {
+            // Más utilidad = verde (al revés que en los gastos)
+            lblCambioUtilidad.setText(String.format(CO, "%s %.1f%% vs. anterior", cambio >= 0 ? "\u2191" : "\u2193",
+                    Math.abs(cambio)));
+            hboxCambioUtilidad.getStyleClass().add(cambio >= 0 ? "stat-change-positive" : "stat-change-negative");
+        }
+        lblResultado.setText(formatearMonto(n.resultadoMes()));
+        lblResultado.getStyleClass().removeAll("ini-valor-positivo", "ini-valor-negativo");
+        lblResultado.getStyleClass().add(n.resultadoMes().signum() < 0 ? "ini-valor-negativo" : "ini-valor-positivo");
+        lblAlertas.setText(String.valueOf(n.alertas()));
+        lblAlertas.getStyleClass().removeAll("ini-valor-aviso", "ini-valor-positivo");
+        lblAlertas.getStyleClass().add(n.alertas() > 0 ? "ini-valor-aviso" : "ini-valor-positivo");
+        lblDetalleAlertas.setText("quincena " + n.quincenaAlertas().etiquetaCorta());
+    }
+
+    private void cargarPendientes(List<Pendiente> pendientes) {
+        vboxPendientes.getChildren().clear();
+        for (Pendiente p : pendientes) {
+            if (permitida.test(ventanaDe(p.destino()))) {
+                vboxPendientes.getChildren().add(filaPendiente(p));
+            }
+        }
+        if (vboxPendientes.getChildren().isEmpty()) {
+            Label todo = new Label("Todo al día: no hay pendientes.");
+            todo.getStyleClass().add("ini-pendiente-ok");
+            vboxPendientes.getChildren().add(todo);
+        }
+    }
+
+    /** Cada pendiente lleva a la pantalla donde se resuelve. */
+    private HBox filaPendiente(Pendiente p) {
+        Region punto = new Region();
+        punto.getStyleClass().addAll("ini-pendiente-punto",
+                p.nivel() == ResumenInicioService.Nivel.URGENTE ? "ini-pendiente-urgente" : "ini-pendiente-aviso");
+        Label texto = new Label(p.texto());
+        texto.getStyleClass().add("ini-pendiente-texto");
+        texto.setWrapText(true);
+        texto.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(texto, Priority.ALWAYS);
+        Label ir = new Label("Ver →");
+        ir.getStyleClass().add("ini-pendiente-ir");
+        ir.setMinWidth(Region.USE_PREF_SIZE);
+        HBox fila = new HBox(10, punto, texto, ir);
+        fila.setAlignment(Pos.CENTER_LEFT);
+        fila.getStyleClass().add("ini-pendiente");
+        fila.setCursor(Cursor.HAND);
+        fila.setOnMouseClicked(e -> abrir.accept(p.destino()));
+        return fila;
+    }
+
+    private static Ventana ventanaDe(Destino d) {
+        return switch (d) {
+            case CONTADORES -> Ventana.CONTADORES;
+            case ANALISIS -> Ventana.BI_TABLERO;
+            case PRESUPUESTOS -> Ventana.PRESUPUESTOS;
+            case NOMINA -> Ventana.NOMINA;
+        };
+    }
+
+    private static Label notaGris(String texto) {
+        Label l = new Label(texto);
+        l.setStyle("-fx-text-fill: -text-subtle; -fx-font-style: italic; -fx-font-size: 11px;");
+        return l;
+    }
+
+    /** Línea punteada con la utilidad de cada mes, sobre los mismos meses de los gastos. */
+    private void agregarUtilidadALaTendencia(List<BigDecimal> utilidadPorMes) {
+        if (serieGastos == null || utilidadPorMes.size() != serieGastos.getData().size()) {
+            return;
+        }
+        XYChart.Series<String, Number> utilidad = new XYChart.Series<>();
+        double max = 0;
+        double min = 0;
+        for (int i = 0; i < utilidadPorMes.size(); i++) {
+            double v = utilidadPorMes.get(i).doubleValue();
+            utilidad.getData().add(new XYChart.Data<>(serieGastos.getData().get(i).getXValue(), v));
+            max = Math.max(max, v);
+            min = Math.min(min, v);
+        }
+        for (XYChart.Data<String, Number> d : serieGastos.getData()) {
+            max = Math.max(max, d.getYValue().doubleValue());
+        }
+        double tope = max <= 0 ? 100 : max * 1.15;
+        double paso = Math.pow(10, Math.floor(Math.log10(tope / 4)));
+        paso = Math.ceil((tope / 4) / paso) * paso;
+        ejeTendencia.setLowerBound(min < 0 ? -Math.ceil(-min / paso) * paso : 0);
+        ejeTendencia.setUpperBound(paso * 4);
+        ejeTendencia.setTickUnit(paso);
+        chartTendencia.getData().add(utilidad);
+        Platform.runLater(() -> {
+            for (XYChart.Data<String, Number> d : utilidad.getData()) {
+                if (d.getNode() != null) {
+                    Tooltip.install(d.getNode(), new Tooltip(d.getXValue().replace("*", "") + "\nUtilidad máquinas: "
+                            + formatearMonto(BigDecimal.valueOf(d.getYValue().doubleValue()))));
+                }
+            }
+        });
+    }
+
+    /** Pestaña con las máquinas (y la ruleta) que más dejaron en el mes. */
+    private void agregarTopMaquinas(List<FilaEquipo> top) {
+        VBox lista = new VBox(4);
+        lista.getStyleClass().add("ini-caja-4");
+        int posicion = 1;
+        for (FilaEquipo f : top) {
+            Label lblPosicion = new Label(posicion++ + ".");
+            lblPosicion.setMinWidth(22);
+            lblPosicion.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: -text-subtle;");
+            String nombre = f.ruleta() ? "Ruleta" : f.clave() + (f.nombre().isBlank() ? "" : " · " + f.nombre());
+            Label lblNombre = new Label(nombre);
+            lblNombre.setMaxWidth(Double.MAX_VALUE);
+            lblNombre.setStyle("-fx-font-size: 11px; -fx-text-fill: -text-label;");
+            HBox.setHgrow(lblNombre, Priority.ALWAYS);
+            Label lblTotal = new Label(formatearMonto(f.utilidad()));
+            lblTotal.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: -text-body;");
+            HBox fila = new HBox(8, lblPosicion, lblNombre, lblTotal);
+            fila.setAlignment(Pos.CENTER_LEFT);
+            lista.getChildren().add(fila);
+        }
+        if (top.isEmpty()) {
+            lista.getChildren().add(notaGris("Sin lecturas este mes"));
+        }
+        ScrollPane desplazable = new ScrollPane(lista);
+        desplazable.getStyleClass().add("ini-desplazable");
+        desplazable.setFitToWidth(true);
+        desplazable.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        Region icono = new Region();
+        icono.getStyleClass().addAll("icono", "icono-tendencia");
+        Tab tab = new Tab("Top máquinas", desplazable);
+        tab.setGraphic(icono);
+        tabsListas.getTabs().add(tab);
     }
 
     /** Pesos colombianos sin decimales: $ 1.234.567 */

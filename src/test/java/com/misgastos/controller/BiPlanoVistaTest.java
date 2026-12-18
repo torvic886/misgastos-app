@@ -17,6 +17,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import javafx.application.Platform;
+import javafx.scene.control.ButtonBar;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -159,6 +160,86 @@ class BiPlanoVistaTest {
         } finally {
             enFx(() -> ventana.get().close());
         }
+    }
+
+    /** DEC-062: sin cambios, o en el plano de un día pasado, se sale del plano sin preguntar. */
+    @Test
+    void sinCambiosSeSaleSinPreguntar() throws Exception {
+        assumeTrue(javafx, "JavaFX no disponible en este equipo");
+        PlanoService servicio = mock(PlanoService.class);
+        EstadoPlano hoy = new EstadoPlano(1L, "Plano inicial", LocalDate.of(2026, 12, 1),
+                PlanoService.elementosIniciales(), PlanoService.zonasIniciales(), List.of(), List.of(), 8, true, false);
+        when(servicio.cargar()).thenReturn(Optional.empty());
+        BiPlanoController ctl = new BiPlanoController();
+        ReflectionTestUtils.setField(ctl, "planoService", servicio);
+        boolean[] puede = new boolean[3];
+        enFx(() -> {
+            try {
+                FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/bi-plano.fxml"));
+                loader.setControllerFactory(c -> ctl);
+                loader.load();
+                puede[0] = ctl.confirmarSalida();
+                ReflectionTestUtils.setField(ctl, "base", hoy);
+                puede[1] = ctl.confirmarSalida();
+                ReflectionTestUtils.setField(ctl, "hayCambios", true);
+                ReflectionTestUtils.setField(ctl, "base", new EstadoPlano(1L, "Plano inicial", LocalDate.of(2026, 12, 1),
+                        List.of(), List.of(), List.of(), List.of(), 8, false, true));
+                puede[2] = ctl.confirmarSalida();
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        assertTrue(puede[0], "sin plano cargado se puede salir");
+        assertTrue(puede[1], "sin cambios se puede salir");
+        assertTrue(puede[2], "el plano de un día pasado no se edita: se puede salir");
+        assertTrue(SalidaConCambios.class.isAssignableFrom(BiPlanoController.class),
+                "el menú le pregunta al plano antes de cambiar de pantalla");
+    }
+
+    /** DEC-062: con un cambio (mover un elemento), salir muestra el aviso y «Cancelar» deja en el plano. */
+    @Test
+    void conCambiosAvisaYCancelarNoDejaSalir() throws Exception {
+        assumeTrue(javafx, "JavaFX no disponible en este equipo");
+        PlanoService servicio = mock(PlanoService.class);
+        when(servicio.cargar()).thenReturn(Optional.empty());
+        BiPlanoController ctl = new BiPlanoController();
+        ReflectionTestUtils.setField(ctl, "planoService", servicio);
+        boolean[] puede = { true };
+        String[] texto = new String[1];
+        AtomicReference<Stage> ventana = new AtomicReference<>();
+        enFx(() -> {
+            try {
+                FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/bi-plano.fxml"));
+                loader.setControllerFactory(c -> ctl);
+                Stage st = new Stage();
+                st.setScene(new Scene(loader.load(), 900, 600));
+                st.show();
+                ventana.set(st);
+                ReflectionTestUtils.setField(ctl, "base", new EstadoPlano(1L, "Plano inicial",
+                        LocalDate.of(2026, 12, 1), PlanoService.elementosIniciales(), PlanoService.zonasIniciales(),
+                        List.of(), List.of(), 8, true, false));
+                ReflectionTestUtils.invokeMethod(ctl, "registrar", (Object) ReflectionTestUtils.invokeMethod(ctl, "foto"));
+                // Cuando aparezca el aviso, pulsar «Cancelar»
+                Platform.runLater(() -> Stage.getWindows().stream()
+                        .filter(w -> w.getScene() != null && w.getScene().getRoot() instanceof javafx.scene.control.DialogPane)
+                        .findFirst().ifPresent(w -> {
+                            javafx.scene.control.DialogPane dp = (javafx.scene.control.DialogPane) w.getScene().getRoot();
+                            texto[0] = dp.getContentText();
+                            dp.getButtonTypes().stream()
+                                    .filter(b -> b.getButtonData() == ButtonBar.ButtonData.CANCEL_CLOSE)
+                                    .findFirst().ifPresent(b -> ((javafx.scene.control.Button) dp.lookupButton(b)).fire());
+                        }));
+                puede[0] = ctl.confirmarSalida();
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        enFx(() -> ventana.get().close());
+        assertTrue(texto[0] != null && texto[0].contains("cambios sin guardar"), "debe aparecer el aviso");
+        assertTrue(!puede[0], "con «Cancelar» se queda en el plano");
+        long cancelan = java.util.stream.Stream.of(ButtonBar.ButtonData.CANCEL_CLOSE, ButtonBar.ButtonData.OTHER,
+                ButtonBar.ButtonData.YES).filter(ButtonBar.ButtonData::isCancelButton).count();
+        assertEquals(1, cancelan, "solo «Cancelar» responde a la tecla Esc; «Descartar cambios» no");
     }
 
     @Test

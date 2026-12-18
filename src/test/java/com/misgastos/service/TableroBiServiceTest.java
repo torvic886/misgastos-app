@@ -241,17 +241,24 @@ class TableroBiServiceTest {
 
     // ==================== RULETA ====================
 
+    /** DEC-063: cada puesto es una máquina más; «Ruleta (total)» solo resume y no se suma otra vez. */
     @Test
-    void laRuletaEsUnaSolaLineaFueraDelRanking() {
+    void losPuestosDeLaRuletaVanComoMaquinasYLaRuletaEsResumen() {
         Tablero t = tablero.tablero(Periodo.mes(YearMonth.of(2026, 5)));
-        assertTrue(t.tragamonedas().stream().noneMatch(f -> f.clave().startsWith("905")));
+        assertNotNull(fila(t, "9052"));
+        assertNotNull(fila(t, "9053"));
+        assertTrue(t.tragamonedas().stream().noneMatch(FilaEquipo::ruleta));
         assertNotNull(t.ruleta());
         assertTrue(t.ruleta().ruleta());
         assertEquals(2, t.puestosRuleta().size());
         // 9052 gana 300 por tramo (2 tramos en mayo); 9053 gana 0
         assertEquals(0, new BigDecimal("600").compareTo(t.utilidadRuleta()));
-        assertEquals(0, t.ruleta().utilidad().compareTo(t.utilidadRuleta()));
+        assertEquals(0, t.ruleta().utilidad().compareTo(fila(t, "9052").utilidad().add(fila(t, "9053").utilidad())));
         assertEquals(31, t.ruleta().diasLeidos());
+        // El total es la suma de las máquinas (puestos incluidos), sin sumar la ruleta dos veces
+        BigDecimal suma = t.tragamonedas().stream().map(FilaEquipo::utilidad).reduce(BigDecimal.ZERO, BigDecimal::add);
+        assertEquals(0, suma.compareTo(t.utilidadTotal()));
+        assertEquals(0, t.utilidadTragamonedas().add(t.utilidadRuleta()).compareTo(t.utilidadTotal()));
     }
 
     @Test
@@ -288,13 +295,14 @@ class TableroBiServiceTest {
     void ordenaPorUtilidadPorDiaYDejaAlFinalLasSinLecturas() {
         Tablero t = tablero.tablero(Periodo.mes(YearMonth.of(2026, 2)));
         List<String> orden = t.tragamonedas().stream().map(FilaEquipo::clave).toList();
-        assertEquals(List.of("101", "102", "104", "103"), orden);
+        // El puesto 9052 entra en el ranking (600 / 28 = 21 por día); 9053 aún no tenía lecturas (DEC-063)
+        assertEquals(List.of("101", "9052", "102", "104", "103", "9053"), orden);
         FilaEquipo sin = fila(t, "103");
         assertFalse(sin.conLecturas());
         assertNull(sin.utilidadDia());
-        assertEquals(1, t.tragamonedasSinLecturas());
-        // Mediana de 143, 3 (102: 80 / 28) y -36 (104: -1.000 / 28)
-        assertEquals(0, new BigDecimal("3").compareTo(t.medianaDia()));
+        assertEquals(2, t.tragamonedasSinLecturas());
+        // Mediana de 143, 21 (9052), 3 (102: 80 / 28) y -36 (104: -1.000 / 28): (21 + 3) / 2
+        assertEquals(0, new BigDecimal("12").compareTo(t.medianaDia()));
     }
 
     // ==================== REPARTO ESTIMADO DE GASTOS ====================
@@ -304,11 +312,18 @@ class TableroBiServiceTest {
         Tablero t = tablero.tablero(Periodo.mes(YearMonth.of(2026, 3)));
         assertEquals(0, new BigDecimal("1000000").compareTo(t.gastos()));
         BigDecimal suma = t.tragamonedas().stream().map(FilaEquipo::gastoEstimado).reduce(BigDecimal.ZERO,
-                BigDecimal::add).add(t.ruleta().gastoEstimado());
+                BigDecimal::add);
         assertEquals(0, t.gastos().compareTo(suma), "el reparto suma exacto");
-        // Días: 101, 102, 103 y ruleta 31 cada uno; 104 diez (baja el 10 de marzo). Total 134
+        assertEquals(0, t.ruleta().gastoEstimado().compareTo(fila(t, "9052").gastoEstimado()
+                .add(fila(t, "9053").gastoEstimado())), "la ruleta resume el gasto de sus puestos");
+        // Días: 101, 102, 103 y el puesto 9052 31 cada uno; 104 diez (baja el 10 de marzo); 9053 ninguno (alta en
+        // abril). Total 134: cada puesto recibe su parte como una máquina (DEC-063)
         assertEquals(10, fila(t, "104").diasActivo());
-        assertEquals(31, t.ruleta().diasActivo());
+        assertEquals(31, fila(t, "9052").diasActivo());
+        assertEquals(0, fila(t, "9053").diasActivo());
+        // Mismos días que 101: la misma parte (el último con días recibe el ajuste del redondeo, a lo sumo 1 peso)
+        assertTrue(fila(t, "101").gastoEstimado().subtract(fila(t, "9052").gastoEstimado()).abs()
+                .compareTo(BigDecimal.ONE) <= 0);
         assertEquals(0, new BigDecimal("231343").compareTo(fila(t, "101").gastoEstimado()));
         assertEquals(0, new BigDecimal("74627").compareTo(fila(t, "104").gastoEstimado()));
         assertEquals(0, fila(t, "101").utilidad().subtract(fila(t, "101").gastoEstimado())
@@ -335,8 +350,10 @@ class TableroBiServiceTest {
         Tablero t = tablero.tablero(Periodo.mes(YearMonth.of(2026, 3)));
         assertEquals(0, new BigDecimal("1200000").compareTo(t.gastos()));
         BigDecimal suma = t.tragamonedas().stream().map(FilaEquipo::gastoEstimado).reduce(BigDecimal.ZERO,
-                BigDecimal::add).add(t.ruleta().gastoEstimado());
+                BigDecimal::add);
         assertEquals(0, t.gastos().compareTo(suma), "el reparto suma exacto");
+        assertEquals(0, t.ruleta().gastoEstimado().compareTo(fila(t, "9052").gastoEstimado()
+                .add(fila(t, "9053").gastoEstimado())), "la ruleta resume el gasto de sus puestos");
         // General 1.000.000 entre 31 + 20 + 31 + 10 + 31 = 123 días en servicio
         assertEquals(0, new BigDecimal("200000").compareTo(fila(t, "101").gastoDirecto()));
         assertEquals(0, new BigDecimal("452033").compareTo(fila(t, "101").gastoEstimado()));
@@ -393,8 +410,9 @@ class TableroBiServiceTest {
     void laHistoriaPorQuincenasSumaLoMismoQueElInformeCasino() {
         TableroBiService.Historia h = tablero.historia(Periodo.quincena(YearMonth.of(2026, 7), 1), 16);
         assertEquals(16, h.quincenas().size());
-        assertEquals("Ruleta", h.equipos().get(0).clave());
-        assertTrue(h.equipos().get(0).ruleta());
+        // Cada puesto es una máquina; no hay línea de ruleta sumada que se cuente dos veces (DEC-063)
+        assertTrue(h.equipos().stream().noneMatch(TableroBiService.HistoriaEquipo::ruleta));
+        assertTrue(h.equipos().stream().anyMatch(e -> e.clave().equals("9052")));
         for (int i = 0; i < h.quincenas().size(); i++) {
             Periodo q = h.quincenas().get(i);
             BigDecimal suma = BigDecimal.ZERO;

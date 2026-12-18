@@ -13,11 +13,13 @@ import javafx.scene.control.CheckBox;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.CustomMenuItem;
 import javafx.scene.control.Label;
+import javafx.application.Platform;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 import java.util.ArrayList;
@@ -79,9 +81,26 @@ public class FiltroExcel<T> {
         caja.setAlignment(Pos.CENTER);
         col.setText("");
         col.setGraphic(caja);
+        noCortarTitulo(col, caja, lbl, btn);
 
         extractores.put(col, extractor);
         botones.put(col, btn);
+    }
+
+    /**
+     * La columna nunca queda más angosta que su título y su ▼: así no se ve «Denominaci…». Si no caben todas,
+     * la tabla muestra la barra de desplazamiento horizontal en vez de cortar los títulos.
+     */
+    private static void noCortarTitulo(TableColumn<?, ?> col, HBox caja, Label lbl, Button btn) {
+        lbl.setMinWidth(Region.USE_PREF_SIZE);
+        btn.setMinWidth(Region.USE_PREF_SIZE);
+        caja.setMinWidth(Region.USE_PREF_SIZE);
+        // El ancho del texto se conoce cuando el encabezado ya tiene su estilo (fuente y escala de Windows)
+        caja.sceneProperty().addListener((obs, antes, escena) -> {
+            if (escena != null) {
+                Platform.runLater(() -> col.setMinWidth(Math.max(col.getMinWidth(), caja.prefWidth(-1) + 20)));
+            }
+        });
     }
 
     /** Carga los datos completos (borra los filtros activos). */

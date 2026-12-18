@@ -28,6 +28,13 @@
 		<Label fx:id="lblCambios" text="" styleClass="card-hint" />
 		<ToggleButton fx:id="tglAnalisis" text="Modo análisis" styleClass="toolbar-button, toolbar-neutral" />
 		<ToggleButton fx:id="tglSimulacion" text="Modo simulación" styleClass="toolbar-button, toolbar-neutral" />
+		<MenuButton fx:id="mnuArchivoPlano" text="Exportar o importar" styleClass="toolbar-button, toolbar-neutral">
+			<tooltip><Tooltip text="Guardar el plano en un archivo o cargarlo desde uno (por ejemplo, al actualizar el programa)" /></tooltip>
+			<items>
+				<MenuItem text="Exportar plano a un archivo" onAction="#handleExportarPlano" />
+				<MenuItem text="Importar plano desde un archivo" onAction="#handleImportarPlano" />
+			</items>
+		</MenuButton>
 		<ToggleButton fx:id="tglMaximizar" text="Maximizar plano" styleClass="toolbar-button, toolbar-neutral" />
 		<Button fx:id="btnDescartar" text="Descartar" styleClass="toolbar-button, toolbar-neutral"
 			onAction="#handleDescartar" />

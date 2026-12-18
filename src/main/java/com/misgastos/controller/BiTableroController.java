@@ -51,8 +51,8 @@ public class BiTableroController {
     private static final String QUINCENA = "Quincena";
     private static final String[] QUINCENAS = { "1 al 16", "17 al fin de mes" };
     private static final String NOTA_ESTIMADO = "* Los gastos cargados a una máquina van enteros a ella; el resto se "
-            + "reparte en partes iguales por día en servicio de cada equipo (los días fuera de servicio no cuentan); "
-            + "la ruleta cuenta como un solo equipo. Esa parte repartida es un estimado.";
+            + "reparte en partes iguales por día en servicio de cada máquina (los días fuera de servicio no cuentan); "
+            + "cada puesto de la ruleta cuenta como una máquina. Esa parte repartida es un estimado.";
     private static final int TOP = 5;
 
     @FXML private ComboBox<String> cmbTipo;
@@ -205,7 +205,7 @@ public class BiTableroController {
         boolean sinMarcas = marcas.stream()
                 .allMatch(g -> com.misgastos.service.RentabilidadBiService.SIN_MARCA.equals(g.marca()));
         if (marcas.isEmpty() || sinMarcas) {
-            nodos.add(Graficos.tarjeta("Por marca", "Tragamonedas de " + t.periodo().etiqueta(),
+            nodos.add(Graficos.tarjeta("Por marca", "Máquinas de " + t.periodo().etiqueta(),
                     Graficos.vacio("Todavía no hay marcas: escríbalas al editar cada máquina en Gestión de Máquinas")));
         } else {
             TableView<com.misgastos.service.RentabilidadBiService.GrupoMarca> tm =
@@ -221,7 +221,7 @@ public class BiTableroController {
             anchoSegunTexto(tm);
             tm.setPrefHeight(altoTabla(marcas.size()));
             tm.setMinHeight(120);
-            nodos.add(Graficos.tarjeta("Por marca", "Tragamonedas de " + t.periodo().etiqueta()
+            nodos.add(Graficos.tarjeta("Por marca", "Máquinas de " + t.periodo().etiqueta()
                     + ", la marca con mejor mediana por día primero", tm,
                     nota("La mediana evita que una sola máquina muy alta o muy baja cambie el resultado de su marca.")));
         }
@@ -281,15 +281,18 @@ public class BiTableroController {
 
     private List<Node> ejecutivo(Tablero t) {
         List<FilaEquipo> conDatos = t.tragamonedas().stream().filter(f -> f.utilidadDia() != null).toList();
-        int totalSlots = t.tragamonedas().size();
+        int totalMaquinas = t.tragamonedas().size();
+        int puestos = t.puestosRuleta().size();
         List<Indicador> indicadores = List.of(
                 new Indicador("Utilidad del periodo", pesos(t.utilidadTotal()),
                         variacion(t.utilidadTotal(), t.utilidadAnterior(), t.periodo().anterior().etiqueta()),
                         tono(t.utilidadTotal(), t.utilidadAnterior())),
                 new Indicador("Tragamonedas", pesos(t.utilidadTragamonedas()),
-                        (totalSlots - t.tragamonedasSinLecturas()) + " de " + totalSlots + " con lecturas", Tono.NEUTRO),
-                new Indicador("Ruleta", t.ruleta() == null ? "—" : pesos(t.utilidadRuleta()),
-                        t.ruleta() == null ? "Sin puestos configurados" : t.ruleta().nombre(), Tono.NEUTRO),
+                        "Sin la ruleta · " + (totalMaquinas - t.tragamonedasSinLecturas()) + " de " + totalMaquinas
+                                + " máquinas con lecturas", Tono.NEUTRO),
+                new Indicador("Ruleta (total)", t.ruleta() == null ? "—" : pesos(t.utilidadRuleta()),
+                        t.ruleta() == null ? "Sin puestos configurados"
+                                : puestos + " puestos, cada uno como máquina", Tono.NEUTRO),
                 new Indicador("Gastos del periodo", pesos(t.gastos()), "Los mismos del Informe de gestión", Tono.NEUTRO),
                 new Indicador("Resultado", pesos(t.resultadoEstimado()), "Utilidad menos gastos",
                         tonoUtilidad(t.resultadoEstimado().signum())));
@@ -305,7 +308,7 @@ public class BiTableroController {
         return List.of(
                 Graficos.filaIndicadores(indicadores),
                 Graficos.columnas(2,
-                        Graficos.tarjeta("Más utilidad por día", "Tragamonedas, mismo periodo (sin la ruleta)",
+                        Graficos.tarjeta("Más utilidad por día", "Máquinas, mismo periodo (con los puestos de la ruleta)",
                                 Graficos.ranking(mejores, Graficos.VERDE)),
                         Graficos.tarjeta("Menos utilidad por día", "De la más baja hacia arriba",
                                 listaBajas(bajas))),
@@ -370,8 +373,9 @@ public class BiTableroController {
                 + (t.medianaDia() == null ? "—" : pesos(t.medianaDia())) + ".");
 
         List<Node> nodos = new ArrayList<>();
-        nodos.add(Graficos.tarjeta("Tragamonedas en " + t.periodo().etiqueta(),
-                "Ordenadas por utilidad por día de operación (días entre lecturas)", tabla, nota));
+        nodos.add(Graficos.tarjeta("Máquinas en " + t.periodo().etiqueta(),
+                "Ordenadas por utilidad por día de operación (días entre lecturas); los puestos de la ruleta van "
+                        + "como máquinas", tabla, nota));
         nodos.add(fichaRuleta(t));
         return nodos;
     }
@@ -379,7 +383,7 @@ public class BiTableroController {
     private Node fichaRuleta(Tablero t) {
         FilaEquipo r = t.ruleta();
         if (r == null) {
-            return Graficos.tarjeta("Ruleta", "Fuera del ranking de tragamonedas",
+            return Graficos.tarjeta("Ruleta (total)", "Resumen de sus puestos",
                     Graficos.vacio("No hay puestos de ruleta configurados entre las máquinas"));
         }
         TableView<PuestoRuleta> tabla = new TableView<>(FXCollections.observableArrayList(t.puestosRuleta()));
@@ -392,12 +396,12 @@ public class BiTableroController {
         tabla.setPrefHeight(altoTabla(t.puestosRuleta().size()));
         tabla.setMinHeight(120);
 
-        Label resumen = nota("Total ruleta: " + pesos(r.utilidad())
+        Label resumen = nota("Total de la ruleta: " + pesos(r.utilidad())
                 + (r.utilidadDia() == null ? "" : " · " + pesos(r.utilidadDia()) + " por día")
                 + " · gasto * " + pesos(r.gastoEstimado()) + " · resultado * " + pesos(r.resultadoEstimado())
                 + " · periodo anterior " + pesos(r.utilidadAnterior()));
-        return Graficos.tarjeta("Ruleta (" + r.nombre() + ")",
-                "Cuenta en los totales; queda fuera del ranking de tragamonedas", resumen, tabla);
+        return Graficos.tarjeta(r.nombre(),
+                "Solo resumen: cada puesto ya va como máquina en la tabla de arriba y en los totales", resumen, tabla);
     }
 
     // ==================== COMPARATIVO ====================
@@ -420,7 +424,7 @@ public class BiTableroController {
         List<Puesto> todas = t.tragamonedas().stream().filter(f -> f.utilidadDia() != null)
                 .map(BiTableroController::puestoDia).toList();
         return List.of(
-                Graficos.tarjeta("Todas las tragamonedas, utilidad por día",
+                Graficos.tarjeta("Todas las máquinas, utilidad por día",
                         t.periodo().etiqueta() + " · la barra más larga es la mejor; las negativas no tienen barra",
                         Graficos.ranking(todas, Graficos.INDIGO)),
                 Graficos.tarjeta("Frente al periodo anterior", "Utilidad por día de cada máquina en los dos periodos",
@@ -492,6 +496,31 @@ public class BiTableroController {
                 }
             }
             c.setMinWidth(Math.ceil(ancho) + 20);
+        }
+        // Con «ajustar al ancho» JavaFX no muestra la barra horizontal: si las columnas no caben, la última
+        // quedaba fuera de la vista. Se ajusta al ancho solo cuando caben; si no, aparece la barra.
+        tabla.widthProperty().addListener((o, antes, ahora) -> elegirAjuste(tabla));
+        elegirAjuste(tabla);
+    }
+
+    /** true si las columnas, cada una en su ancho mínimo, caben en la tabla sin barra horizontal. */
+    static <T> boolean columnasCaben(TableView<T> tabla) {
+        double total = 0;
+        for (TableColumn<T, ?> c : tabla.getColumns()) {
+            total += c.getMinWidth();
+        }
+        // Bordes de la tabla y lugar por si aparece la barra vertical
+        return total <= tabla.getWidth() - tabla.snappedLeftInset() - tabla.snappedRightInset() - 18;
+    }
+
+    private static <T> void elegirAjuste(TableView<T> tabla) {
+        if (tabla.getWidth() <= 0) {
+            return;
+        }
+        javafx.util.Callback<TableView.ResizeFeatures, Boolean> ajuste = columnasCaben(tabla)
+                ? TableView.CONSTRAINED_RESIZE_POLICY : TableView.UNCONSTRAINED_RESIZE_POLICY;
+        if (tabla.getColumnResizePolicy() != ajuste) {
+            tabla.setColumnResizePolicy(ajuste);
         }
     }
 

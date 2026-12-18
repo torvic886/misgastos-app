@@ -75,6 +75,25 @@ class MapaCalorServiceTest {
         when(versiones.findAll()).thenReturn(List.of());
     }
 
+    private static EstadoPlano planoConRuleta(List<GeometriaPlano.Vertice> ruleta) {
+        return new EstadoPlano(1L, "Plano", D1, List.of(new PlanoService.ElementoPlano("RULETA", "RULETA", ruleta)),
+                List.of(new PlanoService.ZonaPlano("A", "Zona A", "#6366F1", 3, GeometriaPlano.rectangulo(0, 0, 10, 10)),
+                        new PlanoService.ZonaPlano("B", "Zona B", "#06B6D4", 3, GeometriaPlano.rectangulo(20, 0, 10, 10))),
+                List.of(), List.of(), 1, false, true);
+    }
+
+    /** DEC-063: ruleta fuera de toda zona → «fuera de las zonas»; sin ruleta en el plano → sin ubicación. */
+    @Test
+    void losPuestosVanDondeEstaLaRuleta() {
+        java.util.Map<String, Long> ids = java.util.Map.of("A", 1L, "B", 2L);
+        assertEquals(2L, MapaCalorService.lugarDeLaRuleta(planoConRuleta(GeometriaPlano.circulo(25, 5, 3, 12)), ids,
+                false).zonaId());
+        assertEquals(Destino.FUERA_DE_ZONAS, MapaCalorService.lugarDeLaRuleta(
+                planoConRuleta(GeometriaPlano.circulo(60, 60, 3, 12)), ids, false).destino());
+        assertNull(MapaCalorService.zonaDeLaRuleta(planoConRuleta(GeometriaPlano.circulo(60, 60, 3, 12))));
+        assertEquals(Destino.SIN_UBICACION, MapaCalorService.lugarDeLaRuleta(null, ids, false).destino());
+    }
+
     private static Zona zona(Long id, String codigo) {
         Zona z = new Zona();
         z.setId(id);
@@ -181,7 +200,8 @@ class MapaCalorServiceTest {
         Maquina a = maquina(1, 9001);
         Maquina b = maquina(2, 9002);
         Maquina c = maquina(3, 9003); // nunca ubicada
-        Maquina r = maquina(4, 9052); // ruleta
+        Maquina r = maquina(4, 9052); // puesto de la ruleta, dibujada dentro de la Zona B
+        when(plano.cargarEn(any())).thenReturn(Optional.of(planoConRuleta(GeometriaPlano.circulo(25, 5, 3, 12))));
         for (Maquina m : List.of(a, b, c, r)) {
             lectura(m, D1.minusDays(1), null);
         }
@@ -201,14 +221,17 @@ class MapaCalorServiceTest {
         assertEquals(15, zA.diasMaquina());
         assertEquals(new BigDecimal("100"), zA.porDia());
         assertEquals(2, zA.maquinas());
+        // DEC-063: el puesto de la ruleta es una máquina de la zona donde está la ruleta
         CeldaZona zB = m.zonas().stream().filter(z -> z.codigo().equals("B")).findFirst().orElseThrow();
-        assertNull(zB.porDia(), "sin datos");
+        assertEquals(new BigDecimal("700"), zB.utilidad());
+        assertEquals(1, zB.maquinas());
+        assertEquals("B", MapaCalorService.zonaDeLaRuleta(m.plano()));
         assertEquals(new BigDecimal("300"), m.sinUbicacion());
-        assertEquals(new BigDecimal("700"), m.ruleta());
+        assertEquals(new BigDecimal("700"), m.ruleta(), "resumen de la ruleta");
         BigDecimal suma = m.zonas().stream().map(CeldaZona::utilidad).reduce(BigDecimal.ZERO, BigDecimal::add)
-                .add(m.fueraDeZonas()).add(m.sinUbicacion()).add(m.ruleta());
-        assertEquals(m.total(), suma);
-        assertEquals(3, m.maquinas().size(), "la ruleta no va como máquina del plano");
+                .add(m.fueraDeZonas()).add(m.sinUbicacion());
+        assertEquals(m.total(), suma, "la ruleta ya está en su zona: no se suma aparte");
+        assertEquals(4, m.maquinas().size(), "el puesto de la ruleta cuenta como máquina");
         assertEquals(new BigDecimal("100"), m.maquinas().stream().filter(x -> x.codigo() == 9002).findFirst()
                 .orElseThrow().porDia());
         assertFalse(m.hayEstimado());

@@ -89,42 +89,43 @@
                 </Button>
 
                 <!-- Guardar Cambios -->
-                <Button styleClass="usr-boton-guardar" text="Guardar Cambios" 
+                <Button styleClass="usr-boton-secundario" text="Guardar Cambios" 
                         onAction="#handleActualizar"
                         maxWidth="Infinity"
-                        prefHeight="32">
+                        prefHeight="34">
                 	<graphic>
                 		<Region styleClass="icono, icono-guardar" />
                 	</graphic>
                 </Button>
 
-                <!-- Cambiar Contraseña -->
-                <Button styleClass="usr-boton-clave" text="Cambiar Contraseña" 
-                        onAction="#handleCambiarPassword"
-                        maxWidth="Infinity"
-                        prefHeight="32">
-                	<graphic>
-                		<Region styleClass="icono, icono-contrasena" />
-                	</graphic>
-                </Button>
+                <!-- Cambiar Contraseña y Eliminar: acciones sobre el usuario elegido -->
+                <HBox spacing="8">
+                    <Button styleClass="usr-boton-clave" text="Contraseña" 
+                            onAction="#handleCambiarPassword"
+                            maxWidth="Infinity" HBox.hgrow="ALWAYS"
+                            prefHeight="34">
+                        <tooltip><Tooltip text="Cambiar la contraseña del usuario elegido"/></tooltip>
+                    	<graphic>
+                    		<Region styleClass="icono, icono-contrasena" />
+                    	</graphic>
+                    </Button>
 
-                <!-- Eliminar Usuario -->
-                <Button styleClass="usr-boton-eliminar" text="Eliminar Usuario" 
-                        onAction="#handleEliminar"
-                        maxWidth="Infinity"
-                        prefHeight="32">
-                	<graphic>
-                		<Region styleClass="icono, icono-quitar-usuario" />
-                	</graphic>
-                </Button>
-
-                <Separator styleClass="usr-separador"/>
+                    <Button styleClass="usr-boton-eliminar" text="Eliminar" 
+                            onAction="#handleEliminar"
+                            maxWidth="Infinity" HBox.hgrow="ALWAYS"
+                            prefHeight="34">
+                        <tooltip><Tooltip text="Eliminar el usuario elegido"/></tooltip>
+                    	<graphic>
+                    		<Region styleClass="icono, icono-quitar-usuario" />
+                    	</graphic>
+                    </Button>
+                </HBox>
 
                 <!-- Limpiar Formulario -->
                 <Button styleClass="usr-boton-neutro" text="Limpiar Formulario" 
                         onAction="#handleLimpiar"
                         maxWidth="Infinity"
-                        prefHeight="30">
+                        prefHeight="32">
                 	<graphic>
                 		<Region styleClass="icono, icono-actualizar" />
                 	</graphic>
@@ -154,7 +155,8 @@
 
     <!-- PANEL DERECHO: TABLA DE USUARIOS -->
     <center>
-        <VBox styleClass="usr-tarjeta" spacing="12">
+        <ScrollPane styleClass="usr-desplazable" fitToWidth="true" fitToHeight="true">
+        <VBox styleClass="usr-tarjeta" spacing="12" minHeight="560">
 
             <!-- Header de la tabla -->
             <HBox alignment="CENTER_LEFT" spacing="10">
@@ -166,7 +168,13 @@
                     </VBox>
                 </HBox>
                 
-                <Button styleClass="usr-boton-suave" text="Actualizar" 
+                <HBox styleClass="usr-chip-total" spacing="5" alignment="CENTER">
+                    <Region styleClass="icono, icono-usuarios" />
+                    <Label styleClass="usr-total-valor" fx:id="lblTotalUsuarios" text="0" minWidth="-Infinity"/>
+                    <Label styleClass="usr-total-etiqueta" text="usuarios" minWidth="-Infinity"/>
+                </HBox>
+
+                <Button styleClass="usr-boton-suave" text="Actualizar" minWidth="-Infinity"
                         onAction="#handleRefrescar">
                 	<graphic>
                 		<Region styleClass="icono, icono-actualizar" />
@@ -177,17 +185,17 @@
             <Separator styleClass="usr-separador"/>
 
             <!-- Tabla -->
-            <TableView styleClass="usr-tabla" fx:id="tblUsuarios" VBox.vgrow="ALWAYS">
+            <TableView styleClass="usr-tabla" fx:id="tblUsuarios" VBox.vgrow="ALWAYS" minHeight="190" prefHeight="230">
+                <columnResizePolicy>
+                    <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+                </columnResizePolicy>
                 <columns>
-                    <TableColumn styleClass="usr-centro" fx:id="colId" text="ID" prefWidth="60"/>
-                    <TableColumn fx:id="colUsername" text="Usuario" prefWidth="160"/>
-                    <TableColumn fx:id="colRol" text="Rol" prefWidth="130"/>
-                    <TableColumn styleClass="usr-centro" fx:id="colActivo" text="Estado" prefWidth="90"/>
-                    <TableColumn fx:id="colFechaCreacion" text="Fecha Creación" prefWidth="150"/>
+                    <TableColumn styleClass="usr-centro" fx:id="colId" text="ID" prefWidth="50" minWidth="45"/>
+                    <TableColumn fx:id="colUsername" text="Usuario" prefWidth="170" minWidth="120"/>
+                    <TableColumn fx:id="colRol" text="Rol" prefWidth="170" minWidth="150"/>
+                    <TableColumn styleClass="usr-centro" fx:id="colActivo" text="Estado" prefWidth="100" minWidth="90"/>
+                    <TableColumn fx:id="colFechaCreacion" text="Fecha de creación" prefWidth="160" minWidth="140"/>
                 </columns>
-            	<placeholder>
-            		<Label text="No hay usuarios registrados" styleClass="card-hint" />
-            	</placeholder>
             	<placeholder>
             		<Label text="No hay usuarios registrados" styleClass="card-hint" />
             	</placeholder>
@@ -199,33 +207,28 @@
                 <HBox alignment="CENTER_LEFT" spacing="8">
                     <Label styleClass="usr-titulo-permisos" fx:id="lblPermisosDe" text="Permisos: seleccione un usuario"
                            maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
-                    <Label styleClass="usr-texto-plantilla" text="Plantilla:"/>
-                    <ComboBox fx:id="cmbPlantilla" prefWidth="150"/>
-                    <Button styleClass="usr-boton-suave" text="Aplicar" onAction="#handleAplicarPlantilla"/>
+                    <Label styleClass="usr-texto-plantilla" text="Plantilla:" minWidth="-Infinity"/>
+                    <ComboBox styleClass="usr-selector" fx:id="cmbPlantilla" prefWidth="170" minWidth="150"/>
+                    <Button styleClass="usr-boton-suave" text="Aplicar" minWidth="-Infinity" onAction="#handleAplicarPlantilla"/>
                 </HBox>
 
-                <HBox fx:id="boxPermisos" spacing="40"/>
+                <Separator styleClass="usr-separador"/>
+
+                <!-- Cada grupo conserva su ancho; si no caben, bajan a la siguiente línea en vez de cortar los nombres -->
+                <FlowPane fx:id="boxPermisos" hgap="36" vgap="16"/>
+
+                <Separator styleClass="usr-separador"/>
 
                 <HBox alignment="CENTER_LEFT" spacing="8">
                     <Label styleClass="usr-subtitulo" fx:id="lblPermisosEstado" text=""
                            maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
-                    <Button styleClass="usr-boton-neutro" text="Volver a los del rol" onAction="#handleRestaurarPermisos"/>
-                    <Button styleClass="usr-boton-guardar" text="Guardar permisos" onAction="#handleGuardarPermisos"/>
+                    <Button styleClass="usr-boton-neutro" text="Volver a los del rol" minWidth="-Infinity" prefHeight="32" onAction="#handleRestaurarPermisos"/>
+                    <Button styleClass="usr-boton-guardar" text="Guardar permisos" minWidth="-Infinity" prefHeight="32" onAction="#handleGuardarPermisos"/>
                 </HBox>
             </VBox>
 
-            <!-- Footer con totales -->
-            <HBox styleClass="usr-barra-total" spacing="8" alignment="CENTER">
-                
-                <HBox spacing="6" alignment="CENTER">
-                    <Region styleClass="icono, icono-usuarios, icono-md" />
-                    <Label styleClass="usr-total-etiqueta" text="Total:"/>
-                    <Label styleClass="usr-total-valor" fx:id="lblTotalUsuarios" 
-                           text="0"/>
-                </HBox>
-            </HBox>
-
         </VBox>
+        </ScrollPane>
     </center>
 
 </BorderPane>

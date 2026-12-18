@@ -35,7 +35,9 @@ import org.springframework.transaction.annotation.Transactional;
  * Solo consulta. La utilidad de cada tramo entre lecturas (la misma de {@link LecturaService#filas}) se
  * atribuye a la zona donde estaba la máquina; un traslado sin lectura deja su tramo «sin ubicación
  * asignada»; antes de que la máquina estuviera en el plano se supone su primera ubicación (estimado).
- * La suma de zonas, fuera de zonas, sin ubicación y ruleta es igual al Informe Casino.
+ * La suma de zonas, fuera de zonas y sin ubicación es igual al Informe Casino. Los puestos de la ruleta
+ * son máquinas (DEC-063) que no se ubican uno por uno: su utilidad va a la zona donde está dibujada la
+ * ruleta en el plano mostrado; {@code ruleta} y {@code ruletaPorDia} son solo un resumen.
  */
 @Service
 public class MapaCalorService {
@@ -121,6 +123,12 @@ public class MapaCalorService {
         Set<Long> lecturasValidas = new HashSet<>();
         filas.forEach(f -> lecturasValidas.add(f.lectura().getId()));
 
+        Map<String, Long> idPorCodigo = new HashMap<>();
+        for (Zona z : zonas.findAll()) {
+            idPorCodigo.put(z.getCodigo(), z.getId());
+        }
+        Atribucion lugarRuleta = lugarDeLaRuleta(plano.orElse(null), idPorCodigo, supuesto);
+
         Map<Long, BigDecimal[]> porMaquina = new LinkedHashMap<>();
         Map<Long, Boolean> maquinaEstimada = new HashMap<>();
         Map<Long, BigDecimal> utilidadZona = new HashMap<>();
@@ -146,19 +154,20 @@ public class MapaCalorService {
             int dias = previa == null ? 0 : (int) ChronoUnit.DAYS.between(previa.lectura().getFecha(), fecha);
             total = total.add(utilidad);
             Maquina m = todas.get(id);
-            if (m != null && tableroBiService.esRuleta(m)) {
+            boolean puesto = m != null && tableroBiService.esRuleta(m);
+            if (puesto) {
                 ruleta = ruleta.add(utilidad);
                 diasRuleta = Math.max(diasRuleta, dias);
-                continue;
             }
             BigDecimal[] acumulado = porMaquina.computeIfAbsent(id, k -> new BigDecimal[] { BigDecimal.ZERO,
                     BigDecimal.ZERO });
             acumulado[0] = acumulado[0].add(utilidad);
             acumulado[1] = acumulado[1].add(BigDecimal.valueOf(dias));
 
-            Atribucion a = atribuir(lugares.getOrDefault(id, List.of()), movimientos.getOrDefault(id, List.of()),
-                    lecturasValidas, previa == null ? null : previa.lectura().getFecha(), fecha,
-                    f.lectura().getId());
+            Atribucion a = puesto ? lugarRuleta
+                    : atribuir(lugares.getOrDefault(id, List.of()), movimientos.getOrDefault(id, List.of()),
+                            lecturasValidas, previa == null ? null : previa.lectura().getFecha(), fecha,
+                            f.lectura().getId());
             if (a.estimado()) {
                 hayEstimado = true;
                 maquinaEstimada.put(id, true);
@@ -185,10 +194,6 @@ public class MapaCalorService {
                     porDia(e.getValue()[0], dias), maquinaEstimada.getOrDefault(e.getKey(), false)));
         }
 
-        Map<String, Long> idPorCodigo = new HashMap<>();
-        for (Zona z : zonas.findAll()) {
-            idPorCodigo.put(z.getCodigo(), z.getId());
-        }
         List<CeldaZona> celdasZona = new ArrayList<>();
         Set<Long> mostradas = new HashSet<>();
         for (ZonaPlano z : plano.map(EstadoPlano::zonas).orElse(List.of())) {
@@ -206,6 +211,36 @@ public class MapaCalorService {
         }
         return new MapaCalor(periodo, plano.orElse(null), supuesto, celdas, celdasZona, fuera, sin, ruleta,
                 porDia(ruleta, diasRuleta), total, hayEstimado);
+    }
+
+    /**
+     * Código de la zona donde está dibujada la ruleta (la primera, por código, que contiene su centro), o
+     * null si no hay ruleta o queda fuera de las zonas.
+     */
+    public static String zonaDeLaRuleta(EstadoPlano plano) {
+        if (plano == null) {
+            return null;
+        }
+        PlanoService.ElementoPlano r = plano.elementos().stream().filter(e -> "RULETA".equals(e.tipo()))
+                .findFirst().orElse(null);
+        if (r == null || r.vertices().isEmpty()) {
+            return null;
+        }
+        GeometriaPlano.Vertice c = GeometriaPlano.centro(r.vertices());
+        return plano.zonas().stream().sorted(Comparator.comparing(ZonaPlano::codigo))
+                .filter(z -> GeometriaPlano.contiene(z.vertices(), c.x(), c.y())).map(ZonaPlano::codigo)
+                .findFirst().orElse(null);
+    }
+
+    /** Destino de los tramos de los puestos de la ruleta: la zona donde está la ruleta en el plano mostrado. */
+    static Atribucion lugarDeLaRuleta(EstadoPlano plano, Map<String, Long> idPorCodigo, boolean supuesto) {
+        if (plano == null || plano.elementos().stream().noneMatch(e -> "RULETA".equals(e.tipo()))) {
+            return new Atribucion(Destino.SIN_UBICACION, null, false);
+        }
+        String codigo = zonaDeLaRuleta(plano);
+        Long zid = codigo == null ? null : idPorCodigo.get(codigo);
+        return zid == null ? new Atribucion(Destino.FUERA_DE_ZONAS, null, supuesto)
+                : new Atribucion(Destino.ZONA, zid, supuesto);
     }
 
     private static CeldaZona celdaZona(Long zid, String codigo, String nombre, String color,
@@ -323,15 +358,11 @@ public class MapaCalorService {
         return r;
     }
 
-    /** Utilidad por día-máquina del casino (sin la ruleta) en esos días. */
+    /** Utilidad por día-máquina del casino en esos días (cada puesto de la ruleta como máquina, DEC-063). */
     private BigDecimal casinoPorDia(Map<Long, TableroBiService.Medida> medidas, Map<Long, Maquina> todas) {
         BigDecimal u = BigDecimal.ZERO;
         int d = 0;
         for (Map.Entry<Long, TableroBiService.Medida> e : medidas.entrySet()) {
-            Maquina m = todas.get(e.getKey());
-            if (m != null && tableroBiService.esRuleta(m)) {
-                continue;
-            }
             u = u.add(e.getValue().utilidad());
             d += e.getValue().diasLeidos();
         }

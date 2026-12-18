@@ -132,6 +132,7 @@ public class GestionMaquinasController {
         configurarTablaActivas();
         permitirSeleccionMultiple();
         configurarTablaBajas();
+        mostrarTextoCompletoAlPasar();
         configurarFiltrosColumnas();
         configurarMenus();
         configurarBusqueda();
@@ -157,15 +158,31 @@ public class GestionMaquinasController {
     }
 
     /** Botón ▼ de filtro en cada encabezado, igual que en la lista de gastos. */
+    /** Juego y nombre largos se cortan con «…»: al pasar el mouse se ve el texto completo. */
+    private void mostrarTextoCompletoAlPasar() {
+        for (TableColumn<Maquina, String> col : List.of(colActNombre, colActJuego, colBajaNombre, colBajaJuego,
+                colBajaMotivo)) {
+            col.setCellFactory(c -> new TableCell<>() {
+                @Override
+                protected void updateItem(String texto, boolean vacio) {
+                    super.updateItem(texto, vacio);
+                    boolean hay = !vacio && texto != null && !texto.isBlank();
+                    setText(hay ? texto : null);
+                    setTooltip(hay ? new Tooltip(texto) : null);
+                }
+            });
+        }
+    }
+
     private void configurarFiltrosColumnas() {
         filtroActivas.agregar(colActCodigo, "Código", m -> String.valueOf(m.getCodigo()));
         filtroActivas.agregar(colActNombre, "Nombre", m -> texto(m.getNombre()));
         filtroActivas.agregar(colActSerial, "Serial", m -> texto(m.getSerial()));
         filtroActivas.agregar(colActJuego, "Juego", m -> texto(m.getJuego()));
         filtroActivas.agregar(colActDenominacion, "Denominación", m -> formatearMoneda(m.getDenominacion()));
-        filtroActivas.agregar(colActIn, "Contador_In", m -> contadorBaja(m, 0));
-        filtroActivas.agregar(colActOut, "Contador_Out", m -> contadorBaja(m, 1));
-        filtroActivas.agregar(colActPrem, "Prem(Jackpot)", m -> contadorBaja(m, 2));
+        filtroActivas.agregar(colActIn, "Contador IN", m -> contadorBaja(m, 0));
+        filtroActivas.agregar(colActOut, "Contador OUT", m -> contadorBaja(m, 1));
+        filtroActivas.agregar(colActPrem, "Contador PREM", m -> contadorBaja(m, 2));
         filtroActivas.agregar(colActFechaAlta, "Fecha de alta", m -> formatearFecha(m.getFechaAlta()));
 
         filtroBajas.agregar(colBajaCodigo, "Código", m -> String.valueOf(m.getCodigo()));
@@ -173,9 +190,9 @@ public class GestionMaquinasController {
         filtroBajas.agregar(colBajaJuego, "Juego", m -> texto(m.getJuego()));
         filtroBajas.agregar(colBajaDenominacion, "Denominación", m -> formatearMoneda(m.getDenominacion()));
         filtroBajas.agregar(colBajaFecha, "Fecha de baja", m -> formatearFecha(m.getFechaBaja()));
-        filtroBajas.agregar(colBajaIn, "Contador_In", m -> contadorBaja(m, 0));
-        filtroBajas.agregar(colBajaOut, "Contador_Out", m -> contadorBaja(m, 1));
-        filtroBajas.agregar(colBajaPrem, "Prem(Jackpot)", m -> contadorBaja(m, 2));
+        filtroBajas.agregar(colBajaIn, "Contador IN", m -> contadorBaja(m, 0));
+        filtroBajas.agregar(colBajaOut, "Contador OUT", m -> contadorBaja(m, 1));
+        filtroBajas.agregar(colBajaPrem, "Contador PREM", m -> contadorBaja(m, 2));
         filtroBajas.agregar(colBajaMotivo, "Motivo", m -> texto(m.getMotivoBaja()));
     }
 

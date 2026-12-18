@@ -1,6 +1,7 @@
 package com.misgastos.controller;
 
 import com.misgastos.diagnostico.CodigoError;
+import com.misgastos.service.ArchivoPlano;
 import com.misgastos.service.GeometriaPlano;
 import com.misgastos.service.GeometriaPlano.Vertice;
 import com.misgastos.service.PlanoService;
@@ -74,7 +75,7 @@ import org.springframework.stereotype.Component;
 @Component
 // Una instancia nueva cada vez que se abre la pantalla: el plano, el zoom y los modos no pasan de una vez a otra
 @org.springframework.context.annotation.Scope("prototype")
-public class BiPlanoController {
+public class BiPlanoController implements SalidaConCambios {
 
     private static final double REJILLA = 25;
     private static final double PASO_AJUSTE = 5;
@@ -329,7 +330,7 @@ public class BiPlanoController {
 
     /** Los botones del encabezado no se encogen hasta cortar su texto. */
     private void fijarAnchoDeBotones() {
-        for (Node n : List.of(tglAnalisis, tglSimulacion, tglMaximizar, btnDescartar, btnGuardar)) {
+        for (Node n : List.of(tglAnalisis, tglSimulacion, mnuArchivoPlano, tglMaximizar, btnDescartar, btnGuardar)) {
             ((Region) n).setMinWidth(Region.USE_PREF_SIZE);
         }
     }
@@ -1634,11 +1635,16 @@ public class BiPlanoController {
         }, "No se pudo crear el plano");
     }
 
-    @FXML
-    private void handleGuardar() {
-        if (base == null) {
-            return;
-        }
+    /** Lo que se manda a guardar: el plano del editor y los traslados pedidos. */
+    private record Guardado(Long version, List<ElementoPlano> elementos, List<ZonaPlano> zonas,
+            List<MaquinaPlano> maquinas, List<PlanoService.TrasladoPedido> pedidos) {
+    }
+
+    /**
+     * Arma lo que se va a guardar. Las máquinas ya ubicadas (de un día anterior) que cambiaron de zona
+     * piden fecha, motivo y lectura; null si el usuario cerró esa ventana.
+     */
+    private Guardado armarGuardado() {
         List<ElementoPlano> e = new ArrayList<>();
         for (EElem x : elems) {
             e.add(new ElementoPlano(x.tipo, x.etiqueta, aVertices(x.pts)));
@@ -1651,7 +1657,6 @@ public class BiPlanoController {
         for (EMaq x : maqs) {
             m.add(new MaquinaPlano(x.id, x.codigo, x.nombre, x.juego, x.x, x.y, x.rot, x.ancho, x.alto, "", x.desde));
         }
-        // Máquinas ya ubicadas (de un día anterior) que cambiaron de zona: piden fecha, motivo y lectura
         List<EMaq> movidas = new ArrayList<>();
         java.time.LocalDate hoy = java.time.LocalDate.now();
         for (EMaq x : maqs) {
@@ -1667,18 +1672,270 @@ public class BiPlanoController {
             List<PlanoService.TrasladoPedido> respuesta = DialogoTraslados.pedir(raiz, movidas, this::nombreZona);
             if (respuesta == null) {
                 mensaje("No se guardó: los traslados necesitan fecha y motivo.", true);
-                return;
+                return null;
             }
             pedidos.addAll(respuesta);
         }
-        Long version = base.versionId();
+        return new Guardado(base.versionId(), e, z, m, pedidos);
+    }
+
+    private String resumenGuardado(EstadoPlano guardado, int traslados) {
+        return guardado.maquinas().size() + " máquinas ubicadas, " + guardado.sinUbicar().size() + " sin ubicar"
+                + (traslados == 0 ? "" : ", " + traslados + " traslados registrados");
+    }
+
+    @FXML
+    private void handleGuardar() {
+        if (base == null) {
+            return;
+        }
+        Guardado g = armarGuardado();
+        if (g == null) {
+            return;
+        }
         btnGuardar.setDisable(true);
-        enSegundoPlano(() -> planoService.guardar(version, e, z, m, pedidos), guardado -> {
+        enSegundoPlano(() -> planoService.guardar(g.version(), g.elementos(), g.zonas(), g.maquinas(), g.pedidos()),
+                guardado -> {
+                    cargarEstado(guardado);
+                    mensaje("Plano guardado: " + resumenGuardado(guardado, g.pedidos().size()) + ".", false);
+                }, "No se guardó el plano");
+    }
+
+    /**
+     * Guarda ya, esperando el resultado (al salir de la pantalla y al importar, DEC-062). Devuelve el
+     * plano guardado, o null si no se guardó (el motivo queda en el mensaje y los cambios siguen en el
+     * editor).
+     */
+    private EstadoPlano guardarAhora() {
+        if (base == null) {
+            return null;
+        }
+        Guardado g = armarGuardado();
+        if (g == null) {
+            return null;
+        }
+        try {
+            EstadoPlano guardado = planoService.guardar(g.version(), g.elementos(), g.zonas(), g.maquinas(),
+                    g.pedidos());
             cargarEstado(guardado);
-            mensaje("Plano guardado: " + guardado.maquinas().size() + " máquinas ubicadas, "
-                    + guardado.sinUbicar().size() + " sin ubicar"
-                    + (pedidos.isEmpty() ? "" : ", " + pedidos.size() + " traslados registrados") + ".", false);
-        }, "No se guardó el plano");
+            mensaje("Plano guardado: " + resumenGuardado(guardado, g.pedidos().size()) + ".", false);
+            return guardado;
+        } catch (RuntimeException error) {
+            log.warn("No se guardó el plano: {}", error.getMessage());
+            String detalle = error instanceof IllegalArgumentException || error instanceof IllegalStateException
+                    ? error.getMessage() : CodigoError.texto(error);
+            mensaje("No se guardó el plano: " + detalle, true);
+            return null;
+        }
+    }
+
+    /**
+     * Al cambiar de pantalla desde el menú (DEC-062): con cambios sin guardar pregunta Guardar,
+     * Descartar o Cancelar. true = se puede salir.
+     */
+    @Override
+    public boolean confirmarSalida() {
+        if (!hayCambios || base == null || base.soloConsulta()) {
+            return true;
+        }
+        javafx.scene.control.ButtonType guardar = new javafx.scene.control.ButtonType("Guardar",
+                javafx.scene.control.ButtonBar.ButtonData.YES);
+        // OTHER y no NO: NO cuenta como «cancelar» y la tecla Esc podía descartar los cambios
+        javafx.scene.control.ButtonType descartar = new javafx.scene.control.ButtonType("Descartar cambios",
+                javafx.scene.control.ButtonBar.ButtonData.OTHER);
+        javafx.scene.control.ButtonType cancelar = new javafx.scene.control.ButtonType("Cancelar",
+                javafx.scene.control.ButtonBar.ButtonData.CANCEL_CLOSE);
+        javafx.scene.control.Alert aviso = new javafx.scene.control.Alert(
+                javafx.scene.control.Alert.AlertType.CONFIRMATION,
+                "El plano del casino tiene cambios sin guardar. ¿Quiere guardarlos antes de salir?",
+                guardar, descartar, cancelar);
+        aviso.setTitle("Cambios sin guardar");
+        aviso.setHeaderText(null);
+        if (raiz.getScene() != null) {
+            aviso.initOwner(raiz.getScene().getWindow());
+        }
+        javafx.scene.control.ButtonType r = aviso.showAndWait().orElse(cancelar);
+        if (r == guardar) {
+            return guardarAhora() != null;
+        }
+        if (r == descartar) {
+            hayCambios = false;
+            return true;
+        }
+        return false;
+    }
+
+    // ==================== EXPORTAR O IMPORTAR EL PLANO (DEC-061) ====================
+
+    @FXML private MenuButton mnuArchivoPlano;
+
+    /** Exportar o importar se usa sobre el plano de hoy, sin cambios pendientes ni otro modo activo. */
+    private boolean puedeUsarArchivo(boolean importar) {
+        String motivo = base == null ? "Todavía no hay plano del casino."
+                : base.soloConsulta() ? "Vuelva al plano de hoy («Hoy») antes de exportar o importar."
+                : hayCambios ? "Guarde o descarte los cambios antes de exportar o importar."
+                : importar && !base.puedeEditarEstructura()
+                        ? "Solo el Administrador general puede importar un plano: cambia paredes, zonas y ruleta."
+                : null;
+        if (motivo != null) {
+            mensaje(motivo, true);
+        }
+        return motivo == null;
+    }
+
+    private javafx.stage.FileChooser selectorPlano(String titulo) {
+        javafx.stage.FileChooser selector = new javafx.stage.FileChooser();
+        selector.setTitle(titulo);
+        selector.getExtensionFilters().add(new javafx.stage.FileChooser.ExtensionFilter(
+                "Plano de ExpenseFlow (*." + ArchivoPlano.EXTENSION + ")", "*." + ArchivoPlano.EXTENSION));
+        return selector;
+    }
+
+    /** Guarda el plano de hoy (estructura, zonas y máquinas por su código) en un archivo. */
+    @FXML
+    private void handleExportarPlano() {
+        if (!puedeUsarArchivo(false)) {
+            return;
+        }
+        javafx.stage.FileChooser selector = selectorPlano("Exportar plano del casino");
+        selector.setInitialFileName("plano-casino-" + java.time.LocalDate.now() + "." + ArchivoPlano.EXTENSION);
+        java.io.File destino = selector.showSaveDialog(raiz.getScene().getWindow());
+        if (destino == null) {
+            return;
+        }
+        List<ElementoPlano> e = new ArrayList<>();
+        for (EElem x : elems) {
+            e.add(new ElementoPlano(x.tipo, x.etiqueta, aVertices(x.pts)));
+        }
+        List<ZonaPlano> z = new ArrayList<>();
+        for (EZona x : zonas) {
+            z.add(new ZonaPlano(x.codigo, x.nombre, x.color, x.capacidad, aVertices(x.pts)));
+        }
+        List<ArchivoPlano.MaquinaArchivo> m = new ArrayList<>();
+        for (EMaq x : maqs) {
+            m.add(new ArchivoPlano.MaquinaArchivo(x.codigo, x.x, x.y, x.rot, x.ancho, x.alto));
+        }
+        String texto = ArchivoPlano.escribir(new ArchivoPlano.Contenido(e, z, m));
+        enSegundoPlano(() -> java.nio.file.Files.writeString(destino.toPath(), texto,
+                java.nio.charset.StandardCharsets.UTF_8), ruta -> {
+                    log.info("Plano del casino exportado: {} zonas, {} máquinas", z.size(), m.size());
+                    mensaje("Plano exportado: " + z.size() + " zonas y " + m.size() + " máquinas ubicadas, en «"
+                            + destino.getName() + "».", false);
+                }, "No se pudo exportar el plano");
+    }
+
+    /**
+     * Importa un plano exportado: reemplaza estructura y zonas, y pone cada máquina
+     * del archivo donde estaba, emparejada por su código. Las que aquí no están activas (o son de la
+     * ruleta) se informan y no se ponen; las ubicadas que el archivo no trae vuelven a «Sin ubicar». Antes
+     * pregunta y, con «Guardar», se guarda de una vez con las mismas validaciones de «Guardar plano» (DEC-062).
+     */
+    @FXML
+    private void handleImportarPlano() {
+        if (!puedeUsarArchivo(true)) {
+            return;
+        }
+        java.io.File origen = selectorPlano("Importar plano del casino").showOpenDialog(raiz.getScene().getWindow());
+        if (origen == null) {
+            return;
+        }
+        enSegundoPlano(() -> ArchivoPlano.leer(java.nio.file.Files.readString(origen.toPath(),
+                java.nio.charset.StandardCharsets.UTF_8)), c -> importarYGuardar(c, origen.getName()),
+                "No se pudo importar el plano");
+    }
+
+    /**
+     * Pregunta antes de reemplazar y, con «Guardar», pone el archivo en el editor y lo guarda de una vez
+     * (DEC-062). Si al guardar falta algo (traslados sin motivo, una forma no válida), el plano importado
+     * queda en el editor sin guardar, con el motivo.
+     */
+    private void importarYGuardar(ArchivoPlano.Contenido c, String archivo) {
+        javafx.scene.control.ButtonType guardar = new javafx.scene.control.ButtonType("Guardar",
+                javafx.scene.control.ButtonBar.ButtonData.OK_DONE);
+        javafx.scene.control.Alert aviso = new javafx.scene.control.Alert(
+                javafx.scene.control.Alert.AlertType.CONFIRMATION,
+                "«" + archivo + "» trae " + c.zonas().size() + " zonas, " + c.elementos().size()
+                        + " elementos fijos y " + c.maquinas().size() + " máquinas ubicadas. Reemplaza el plano de "
+                        + "hoy.\n\n¿Guardar el plano importado?",
+                guardar, javafx.scene.control.ButtonType.CANCEL);
+        aviso.setTitle("Importar plano del casino");
+        aviso.setHeaderText(null);
+        aviso.initOwner(raiz.getScene().getWindow());
+        if (aviso.showAndWait().orElse(javafx.scene.control.ButtonType.CANCEL) != guardar) {
+            mensaje("No se importó el plano.", false);
+            return;
+        }
+        String noPuestas = aplicarArchivo(c);
+        EstadoPlano guardado = guardarAhora();
+        if (guardado != null) {
+            mensaje("Plano importado y guardado: " + resumenGuardado(guardado, 0) + "." + noPuestas,
+                    !noPuestas.isEmpty());
+        } else {
+            lblMensaje.setText(lblMensaje.getText() + " El plano importado sigue en pantalla sin guardar." + noPuestas);
+        }
+    }
+
+    /** Pone el archivo en el editor. Devuelve el aviso de las máquinas que no se pusieron, o "". */
+    private String aplicarArchivo(ArchivoPlano.Contenido c) {
+        registrar(foto());
+        elems = new ArrayList<>();
+        for (ElementoPlano el : c.elementos()) {
+            EElem e = new EElem();
+            e.tipo = el.tipo();
+            e.etiqueta = el.etiqueta();
+            e.pts = aPuntos(el.vertices());
+            elems.add(e);
+        }
+        zonas = new ArrayList<>();
+        for (ZonaPlano z : c.zonas()) {
+            EZona ez = new EZona();
+            ez.codigo = z.codigo();
+            ez.nombre = z.nombre();
+            ez.color = z.color();
+            ez.capacidad = z.capacidad();
+            ez.pts = aPuntos(z.vertices());
+            zonas.add(ez);
+        }
+        java.util.Map<Long, EMaq> ubicadas = new java.util.HashMap<>();
+        maqs.forEach(m -> ubicadas.put(m.codigo, m));
+        java.util.Map<Long, ItemInventario> libres = new java.util.HashMap<>();
+        sinUbicar.forEach(i -> libres.put(i.codigo(), i));
+        List<EMaq> nuevas = new ArrayList<>();
+        List<Long> faltan = new ArrayList<>();
+        for (ArchivoPlano.MaquinaArchivo a : c.maquinas()) {
+            EMaq m = ubicadas.remove(a.codigo());
+            if (m == null) {
+                ItemInventario i = libres.remove(a.codigo());
+                if (i == null) {
+                    faltan.add(a.codigo());
+                    continue;
+                }
+                m = new EMaq();
+                m.id = i.maquinaId();
+                m.codigo = i.codigo();
+                m.nombre = i.nombre();
+                m.juego = i.juego();
+            }
+            m.x = a.x();
+            m.y = a.y();
+            m.rot = a.rotacion();
+            m.ancho = a.ancho();
+            m.alto = a.alto();
+            nuevas.add(m);
+        }
+        maqs = nuevas;
+        sinUbicar = new ArrayList<>(libres.values());
+        for (EMaq m : ubicadas.values()) {
+            sinUbicar.add(new ItemInventario(m.id, m.codigo, m.nombre, m.juego));
+        }
+        seleccion = null;
+        faltan.sort(null);
+        log.info("Plano del casino importado al editor: {} zonas, {} máquinas puestas, {} no encontradas",
+                zonas.size(), nuevas.size(), faltan.size());
+        refrescar();
+        javafx.application.Platform.runLater(this::ajustarAlContenido);
+        return faltan.isEmpty() ? "" : " No están activas aquí (o son de la ruleta) y no se pusieron: "
+                + faltan.stream().map(String::valueOf).collect(java.util.stream.Collectors.joining(", ")) + ".";
     }
 
     // ==================== MODO ANÁLISIS (fase 4, DEC-055) ====================
@@ -1753,6 +2010,7 @@ public class BiPlanoController {
         mostrarNodo(panelDerecho, !si);
         mostrarNodo(boxFecha, !si);
         mostrarNodo(btnGuardar, !si);
+        mostrarNodo(mnuArchivoPlano, !si);
         mostrarNodo(btnDescartar, !si);
         mostrarNodo(barraAnalisis, si);
         mostrarNodo(panelAnalisis, si);
@@ -1824,6 +2082,7 @@ public class BiPlanoController {
         mostrarNodo(panelDerecho, !si);
         mostrarNodo(boxFecha, !si);
         mostrarNodo(btnGuardar, !si);
+        mostrarNodo(mnuArchivoPlano, !si);
         mostrarNodo(btnDescartar, !si);
         mostrarNodo(tglAnalisis, !si);
         mostrarNodo(barraAnalisis, si);
@@ -1924,7 +2183,7 @@ public class BiPlanoController {
             partes.add(aviso("Sobre su capacidad: " + s));
         }
         partes.add(gris("Estimado = lo que la máquina rindió por día × (zona nueva / zona vieja por día-máquina), "
-                + "con el ajuste limitado a ±50 %. La ruleta no se simula."));
+                + "con el ajuste limitado a ±50 %. Los puestos de la ruleta van dentro de ella y no se mueven."));
         Button guardar = new Button("Guardar escenario");
         guardar.getStyleClass().addAll("toolbar-button", "toolbar-blue");
         guardar.setOnAction(e -> guardarEscenario());
@@ -2223,7 +2482,6 @@ public class BiPlanoController {
         }
         fila = filaResumen(g, fila, "Fuera de las zonas", m.fueraDeZonas(), null);
         fila = filaResumen(g, fila, "Sin ubicación asignada", m.sinUbicacion(), null);
-        fila = filaResumen(g, fila, "Ruleta (un equipo)", m.ruleta(), m.ruletaPorDia());
         Label total = negrita("Total");
         g.addRow(fila, new Label(""), total, new Label(""), negrita(pesos(m.total())), new Label(""));
         // Las cifras no se cortan; el nombre de la zona baja de línea si no cabe
@@ -2241,7 +2499,7 @@ public class BiPlanoController {
         partes.add(g);
         partes.add(gris("El total es igual al del Informe Casino. «Sin ubicación asignada» = tramos de un traslado "
                 + "sin lectura o de máquinas que no están en el plano. Por día = utilidad entre los días leídos "
-                + "de sus máquinas."));
+                + "de sus máquinas. " + notaRuleta(m)));
 
         Label tituloEfectos = new Label("Efecto de los traslados");
         tituloEfectos.setStyle("-fx-font-weight: bold; -fx-font-size: 13px; -fx-padding: 8 0 0 0;");
@@ -2269,6 +2527,17 @@ public class BiPlanoController {
         }
         partes.add(gris("Es una asociación, no una causa: la temporada u otros cambios del casino también influyen."));
         boxAnalisis.getChildren().setAll(partes);
+    }
+
+    /** Dónde cuenta la ruleta: sus puestos son máquinas de la zona donde está dibujada (DEC-063). */
+    static String notaRuleta(com.misgastos.service.MapaCalorService.MapaCalor m) {
+        if (m.ruleta() == null || m.ruleta().signum() == 0 && m.ruletaPorDia() == null) {
+            return "";
+        }
+        String zona = com.misgastos.service.MapaCalorService.zonaDeLaRuleta(m.plano());
+        return "La ruleta (total " + pesos(m.ruleta()) + ") ya está incluida "
+                + (zona == null ? "en «Fuera de las zonas»" : "en la Zona " + zona)
+                + ": cada puesto cuenta como una máquina donde está dibujada la ruleta.";
     }
 
     private int filaResumen(GridPane g, int fila, String nombre, java.math.BigDecimal utilidad,

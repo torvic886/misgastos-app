@@ -640,6 +640,11 @@ public class LoginController implements Initializable {
             stage.maximizedProperty().addListener((obs, wasMaximized, isNowMaximized) -> {
             	if (!isNowMaximized && !ajustandoVentana) {
                     Platform.runLater(() -> {
+                        // Al cerrar sesión la ventana se desmaximiza para mostrar el login, que pone
+                        // su propio tamaño: este ajuste es solo del panel principal
+                        if (stage.getScene() != scene) {
+                            return;
+                        }
                         Rectangle2D bounds = Screen.getPrimary().getVisualBounds();
                         double width = bounds.getWidth() * 0.85;
                         double height = bounds.getHeight() * 0.85;

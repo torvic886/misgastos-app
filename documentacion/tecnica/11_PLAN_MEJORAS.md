@@ -645,6 +645,37 @@ Hecho: [V18](../../src/main/resources/db/migraciones/V18.sql) con seis columnas 
 - **Fuera de alcance:** el dueño propia/arrendada no se aprobó.
 - **Documentación:** [03](03_INDICE_CLASES.md), [04](04_BASE_DATOS.md), [05](05_MIGRACIONES.md), [06](06_REGLAS_NEGOCIO.md), [08](08_PRUEBAS.md), [10](10_DECISIONES.md), [modulos/REPORTES](modulos/REPORTES.md), [modulos/CONTADORES](modulos/CONTADORES.md), [modulos/GASTOS](modulos/GASTOS.md).
 
+### TASK-046
+
+**Inicio con el negocio de un vistazo y pendientes de hoy.** P2 · esfuerzo medio · riesgo bajo (solo lectura) · Aprobada el 2026-12-16 ([DEC-060](10_DECISIONES.md)) · **Implementada; falta verla en la app.**
+
+- **Objetivo y cambio:** que Inicio diga cómo va el negocio y qué hay que atender hoy, sin quitar los gráficos que se usan.
+- **Archivos y métodos:** [ResumenInicioService](../../src/main/java/com/misgastos/service/ResumenInicioService.java) (`negocio`, `pendientes`) · [InicioController](../../src/main/java/com/misgastos/controller/InicioController.java) (`mostrarNegocio`) · [DashboardController](../../src/main/java/com/misgastos/controller/DashboardController.java) · [inicio.fxml](../../src/main/resources/fxml/inicio.fxml) · `styles.css`.
+- **Reglas a conservar:** REP-005, REP-006 y REP-011 (las cifras salen del Tablero y del Análisis sin cambiarlos); nueva REP-012.
+- **Aceptación:** (a) utilidad, gastos y resultado iguales a los del Tablero del mes — cumplido con datos inventados (`ResumenInicioServiceTest`); (b) alertas de la última quincena cerrada, separadas por tipo — cumplido; (c) utilidad de 12 meses por suma de quincenas — cumplido; (d) pendientes con presupuestos ≥ 80 % y nómina a 2 días o menos, con sus quincenas 1–15/16–fin — cumplido; (e) sin permiso de negocios Inicio no cambia — cumplido en captura; (f) verlo en la app con datos reales — pendiente.
+- **Documentación:** [03](03_INDICE_CLASES.md), [06](06_REGLAS_NEGOCIO.md), [08](08_PRUEBAS.md), [10](10_DECISIONES.md), [13](13_HISTORIAL_CAMBIOS.md), [modulos/REPORTES](modulos/REPORTES.md).
+
+### TASK-047
+
+**Exportar e importar el plano del casino.** P2 · esfuerzo bajo · riesgo bajo (importar no guarda nada por sí solo) · Aprobada el 2026-12-17 ([DEC-061](10_DECISIONES.md)) · **Implementada; falta verla en la app.**
+
+- **Objetivo y cambio:** sacar el plano a un archivo y volver a cargarlo, por ejemplo al actualizar el programa.
+- **Archivos y métodos:** [ArchivoPlano](../../src/main/java/com/misgastos/service/ArchivoPlano.java) (`escribir`, `leer`) · [BiPlanoController](../../src/main/java/com/misgastos/controller/BiPlanoController.java) (`handleExportarPlano`, `handleImportarPlano`, `aplicarArchivo`, `puedeUsarArchivo`) · [bi-plano.fxml](../../src/main/resources/fxml/bi-plano.fxml) (botón «Exportar o importar»).
+- **Reglas a conservar:** REP-007 (al guardar se valida todo igual); nueva REP-013.
+- **Ampliación ([DEC-062](10_DECISIONES.md)):** importar pregunta y guarda de una vez (`importarYGuardar`, `guardarAhora`); aviso al salir con cambios sin guardar ([SalidaConCambios](../../src/main/java/com/misgastos/controller/SalidaConCambios.java), `BiPlanoController.confirmarSalida`, `DashboardController.puedeDejarVistaActual` en `cargarVista`, `cargarVistaConSubMenu`, `cargarVistaConRegreso` y `handleCerrarSesion`). (d) sin cambios se sale sin preguntar — cumplido (`BiPlanoVistaTest.sinCambiosSeSaleSinPreguntar`); (e) importar y guardar, y el aviso con sus tres botones, en la app — pendiente.
+- **Aceptación:** (a) exportar y leer de vuelta da el mismo plano, con saltos de línea de Windows y nombres con tabulador — cumplido (`ArchivoPlanoTest`); (b) archivo ajeno, línea mal escrita, máquina repetida y plano sin contorno se rechazan con mensaje — cumplido (`ArchivoPlanoTest`); (c) exportar desde la app, importar en otra base con las mismas máquinas y guardar — pendiente.
+- **Documentación:** [03](03_INDICE_CLASES.md), [06](06_REGLAS_NEGOCIO.md), [08](08_PRUEBAS.md), [10](10_DECISIONES.md), [13](13_HISTORIAL_CAMBIOS.md), [modulos/REPORTES](modulos/REPORTES.md).
+
+### TASK-048
+
+**Puestos de la ruleta como máquinas en inteligencia de negocios.** P2 · esfuerzo medio · riesgo medio (cambian cifras estimadas: reparto de gastos, mediana, zonas) · Aprobada el 2026-12-17 ([DEC-063](10_DECISIONES.md)) · **Implementada; falta verla en la app.**
+
+- **Objetivo y cambio:** cada puesto de la ruleta cuenta como una máquina en Tablero, Análisis, Plano (modo análisis), Inicio, Rentabilidad e Informe de negocios; «Ruleta (total)» queda como resumen.
+- **Archivos y métodos:** [TableroBiService](../../src/main/java/com/misgastos/service/TableroBiService.java) (`tablero`, `tendencias`, `historia`, `fueraDeServicio`, `conclusion`) · [MapaCalorService](../../src/main/java/com/misgastos/service/MapaCalorService.java) (`mapa`, `zonaDeLaRuleta`, `lugarDeLaRuleta`, `casinoPorDia`) · [ResumenInicioService.negocio](../../src/main/java/com/misgastos/service/ResumenInicioService.java) · [RentabilidadBiService.recuperacion](../../src/main/java/com/misgastos/service/RentabilidadBiService.java) · [InformeBiService](../../src/main/java/com/misgastos/service/InformeBiService.java) (`notaRuleta`) · textos de [BiTableroController](../../src/main/java/com/misgastos/controller/BiTableroController.java), [BiAnalisisController](../../src/main/java/com/misgastos/controller/BiAnalisisController.java), [BiPlanoController](../../src/main/java/com/misgastos/controller/BiPlanoController.java) (`notaRuleta`).
+- **Reglas a conservar:** CON-004 (utilidad igual al Informe Casino), suma exacta del reparto (REP-011); nueva REP-014.
+- **Aceptación:** (a) puestos en la lista, total sin doble conteo y «Ruleta (total)» = suma de puestos — cumplido (`TableroBiServiceTest.losPuestosDeLaRuletaVanComoMaquinasYLaRuletaEsResumen`); (b) mediana y orden con los puestos — cumplido; (c) cada puesto con su parte de gastos y suma exacta — cumplido; (d) historia sin línea de ruleta sumada y suma igual al Informe Casino — cumplido; (e) zona de la ruleta, fuera de zonas y sin ruleta — cumplido (`MapaCalorServiceTest`); (f) Inicio sin la fila de ruleta en el top e informe con zonas que cuadran — cumplido; (g) verlo en la app con datos reales — pendiente.
+- **Documentación:** [03](03_INDICE_CLASES.md), [06](06_REGLAS_NEGOCIO.md), [08](08_PRUEBAS.md), [10](10_DECISIONES.md), [13](13_HISTORIAL_CAMBIOS.md), [modulos/REPORTES](modulos/REPORTES.md).
+
 ## Estrategia de pruebas y autorización futura
 
 ### Aislamiento verificable

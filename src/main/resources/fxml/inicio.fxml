@@ -32,11 +32,24 @@
 		<HBox fx:id="panelEncabezado" spacing="8" alignment="CENTER_LEFT">
 			<VBox spacing="1" minWidth="150">
 				<Label text="Panel de Control" styleClass="inicio-titulo" />
-				<Label text="Resumen de tus gastos"
+				<Label fx:id="lblSubtitulo" text="Resumen de tus gastos"
 					styleClass="inicio-subtitulo" />
 			</VBox>
 
-			<VBox spacing="1" alignment="CENTER" HBox.hgrow="ALWAYS"
+			<VBox fx:id="cardUtilidad" spacing="1" alignment="CENTER" HBox.hgrow="ALWAYS" visible="false" managed="false"
+				maxWidth="Infinity" styleClass="inicio-card, ini-caja-2">
+				<Label fx:id="lblTituloUtilidad" text="Utilidad máquinas" styleClass="inicio-kpi-titulo">
+					<graphic>
+						<Region styleClass="icono, icono-tendencia" />
+					</graphic>
+				</Label>
+				<Label fx:id="lblUtilidad" text="…" styleClass="inicio-kpi-valor" />
+				<HBox fx:id="hboxCambioUtilidad" alignment="CENTER" styleClass="stat-change-neutral">
+					<Label fx:id="lblCambioUtilidad" text="Calculando…" />
+				</HBox>
+			</VBox>
+
+			<VBox fx:id="cardHoy" spacing="1" alignment="CENTER" HBox.hgrow="ALWAYS"
 				maxWidth="Infinity" styleClass="inicio-card, ini-caja-2">
 				<Label text="Hoy" styleClass="inicio-kpi-titulo">
 					<graphic>
@@ -51,7 +64,7 @@
 				</HBox>
 			</VBox>
 
-			<VBox spacing="1" alignment="CENTER" HBox.hgrow="ALWAYS"
+			<VBox fx:id="cardSemana" spacing="1" alignment="CENTER" HBox.hgrow="ALWAYS"
 				maxWidth="Infinity" styleClass="inicio-card, ini-caja-2">
 				<Label text="Esta Semana" styleClass="inicio-kpi-titulo">
 					<graphic>
@@ -68,7 +81,7 @@
 
 			<VBox spacing="1" alignment="CENTER" HBox.hgrow="ALWAYS"
 				maxWidth="Infinity" styleClass="inicio-card, ini-caja-2">
-				<Label text="Este Mes" styleClass="inicio-kpi-titulo">
+				<Label fx:id="lblTituloMes" text="Este Mes" styleClass="inicio-kpi-titulo">
 					<graphic>
 						<Region styleClass="icono, icono-grafico" />
 					</graphic>
@@ -79,9 +92,34 @@
 					styleClass="stat-change-neutral">
 					<Label fx:id="lblCambioMes" text="Sin datos previos" />
 				</HBox>
+				<!-- Con el negocio a la vista: hoy, semana y año caben aquí en letra pequeña -->
+				<Label fx:id="lblDetalleGastos" styleClass="ini-detalle-kpi" visible="false" managed="false" />
 			</VBox>
 
-			<VBox spacing="1" alignment="CENTER" HBox.hgrow="ALWAYS"
+			<VBox fx:id="cardResultado" spacing="1" alignment="CENTER" HBox.hgrow="ALWAYS" visible="false" managed="false"
+				maxWidth="Infinity" styleClass="inicio-card, ini-caja-2">
+				<Label fx:id="lblTituloResultado" text="Resultado" styleClass="inicio-kpi-titulo">
+					<graphic>
+						<Region styleClass="icono, icono-grafico" />
+					</graphic>
+				</Label>
+				<Label fx:id="lblResultado" text="…" styleClass="inicio-kpi-valor" />
+				<Label styleClass="ini-detalle-kpi" text="utilidad menos gastos" />
+			</VBox>
+
+			<VBox fx:id="cardAlertas" spacing="1" alignment="CENTER" HBox.hgrow="ALWAYS" visible="false" managed="false"
+				maxWidth="Infinity" styleClass="inicio-card, ini-caja-2">
+				<Label fx:id="lblTituloAlertas" text="Alertas" styleClass="inicio-kpi-titulo">
+					<graphic>
+						<Region styleClass="icono, icono-info" />
+					</graphic>
+				</Label>
+				<Label fx:id="lblAlertas" text="…" styleClass="inicio-kpi-valor" />
+				<Label fx:id="lblDetalleAlertas" styleClass="ini-detalle-kpi" text="" />
+			</VBox>
+
+
+			<VBox fx:id="cardAnio" spacing="1" alignment="CENTER" HBox.hgrow="ALWAYS"
 				maxWidth="Infinity" styleClass="inicio-card, ini-caja-2">
 				<Label text="Este Año" styleClass="inicio-kpi-titulo">
 					<graphic>
@@ -130,7 +168,20 @@
 		<!-- Gráficos: alto fijo -->
 		<HBox spacing="10" fillHeight="true" minHeight="205"
 			prefHeight="205" maxHeight="205">
-			<VBox spacing="4" HBox.hgrow="ALWAYS" maxWidth="Infinity"
+			<!-- Pendientes de hoy: en lugar de los últimos 7 días cuando se ve el negocio -->
+			<VBox fx:id="panelPendientes" spacing="4" HBox.hgrow="ALWAYS" maxWidth="Infinity" visible="false"
+				managed="false" prefWidth="100" styleClass="inicio-card, ini-caja-3">
+				<Label styleClass="ini-texto-fuerte-2" text="Pendientes de hoy">
+					<graphic>
+						<Region styleClass="icono, icono-check" />
+					</graphic>
+				</Label>
+				<ScrollPane styleClass="ini-desplazable" fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS">
+					<VBox fx:id="vboxPendientes" spacing="2" />
+				</ScrollPane>
+			</VBox>
+
+			<VBox fx:id="cardUltimosDias" spacing="4" HBox.hgrow="ALWAYS" maxWidth="Infinity"
 				prefWidth="100" styleClass="inicio-card, ini-caja-3">
 				<Label styleClass="ini-texto-fuerte-2" text="Gastos últimos 7 días">
 					<graphic>
@@ -198,11 +249,15 @@
 							autoRanging="true" />
 					</yAxis>
 				</LineChart>
+				<HBox fx:id="leyendaTendencia" spacing="14" alignment="CENTER" visible="false" managed="false">
+					<Label styleClass="ini-leyenda-gastos" text="● Gastos" />
+					<Label styleClass="ini-leyenda-utilidad" text="- - Utilidad máquinas" />
+				</HBox>
 			</VBox>
 
 			<VBox spacing="4" HBox.hgrow="ALWAYS" maxWidth="Infinity"
 				maxHeight="Infinity" prefWidth="100" styleClass="inicio-card, ini-caja-3">
-				<TabPane styleClass="inicio-tabs"
+				<TabPane fx:id="tabsListas" styleClass="inicio-tabs"
 					tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
 					<tabs>
 						<Tab text="Categorías">

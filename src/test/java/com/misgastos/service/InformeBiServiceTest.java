@@ -93,7 +93,9 @@ class InformeBiServiceTest {
                         new CeldaZona("C", "Zona C", "#10B981", 1, b(1050000), 14, b(75000), true),
                         new CeldaZona("D", "Zona D", "#64748B", 1, b(840000), 14, b(60000), true),
                         new CeldaZona("F", "Zona F", "#F97316", 0, BigDecimal.ZERO, 0, null, false)),
-                BigDecimal.ZERO, b(2100000), b(1400000), b(100000), b(6650000), true);
+                // La ruleta del plano de referencia queda fuera de las zonas: sus puestos (1.400.000) van en «fuera
+                // de las zonas» y la ruleta es solo resumen (DEC-063)
+                b(1400000), b(2100000), b(1400000), b(100000), b(6650000), true);
         List<EfectoTraslado> efectos = List.of(new EfectoTraslado(9002, LocalDate.of(2026, 11, 20), "Zona D", "Zona C",
                 10, b(60000), b(75000), b(50000), b(52000), true, "CALCULADO"));
         ResultadoAlertas alertas = new ResultadoAlertas(P, true, List.of(new Alerta(TipoAlerta.CAIDA, "9006",

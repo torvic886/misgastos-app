@@ -1888,6 +1888,14 @@
 	-fx-fill: white;
 }
 
+/* Gestión de Máquinas: el botón con menú «Excel» del mismo alto que los demás botones */
+.pantalla-maquinas .menu-button.toolbar-button > .label {
+	-fx-padding: 0;
+}
+.pantalla-maquinas .menu-button.toolbar-button > .arrow-button {
+	-fx-padding: 0 0 0 8;
+}
+
 /* Botón con menú azul («Exportar» de BI): texto y flecha en blanco */
 .menu-button.toolbar-blue > .label {
 	-fx-text-fill: white;
@@ -2733,6 +2741,20 @@
 	-fx-text-fill: white;
 	-icono-color: white;
 }
+.pantalla-usuarios .usr-boton-secundario {
+	-fx-background-color: -primary-suave;
+	-fx-border-color: #c7d2fe;
+	-fx-border-radius: 6;
+	-fx-background-radius: 6;
+	-fx-cursor: hand;
+	-fx-font-size: 12px;
+	-fx-font-weight: 600;
+	-fx-text-fill: -primary;
+	-icono-color: -primary;
+}
+.pantalla-usuarios .usr-boton-secundario:hover {
+	-fx-background-color: #e0e7ff;
+}
 .pantalla-usuarios .usr-boton-clave {
 	-fx-background-color: -card-bg;
 	-fx-border-color: #fcd34d;
@@ -2821,6 +2843,30 @@
 	-fx-border-width: 1;
 	-fx-padding: 12;
 }
+.pantalla-usuarios .usr-grupo-permisos {
+	-fx-font-size: 11px;
+	-fx-font-weight: bold;
+	-fx-text-fill: -text-muted;
+	-fx-padding: 0 0 2 0;
+}
+.pantalla-usuarios .usr-permiso {
+	-fx-font-size: 12px;
+	-fx-text-fill: #334155;
+}
+.pantalla-usuarios .usr-estado-activo {
+	-fx-text-fill: #047857;
+	-fx-font-weight: 600;
+}
+.pantalla-usuarios .usr-estado-inactivo {
+	-fx-text-fill: #B91C1C;
+	-fx-font-weight: 600;
+}
+.pantalla-usuarios .usr-chip-total {
+	-fx-background-color: -primary-suave;
+	-fx-background-radius: 999;
+	-fx-padding: 5 12;
+	-icono-color: -primary;
+}
 .pantalla-usuarios .usr-titulo-permisos {
 	-fx-font-size: 13px;
 	-fx-font-weight: bold;
@@ -2844,7 +2890,7 @@
 	-fx-text-fill: -text-subtle;
 }
 .pantalla-usuarios .usr-total-valor {
-	-fx-font-size: 18px;
+	-fx-font-size: 14px;
 	-fx-font-weight: bold;
 	-fx-text-fill: -primary;
 }
@@ -2951,6 +2997,70 @@
 }
 .pantalla-inicio .ini-separador {
 	-fx-background-color: #e2e8f0;
+}
+/* Inicio · el negocio de un vistazo y pendientes (DEC-060) */
+.pantalla-inicio .ini-detalle-kpi {
+	-fx-font-size: 10px;
+	-fx-text-fill: -text-subtle;
+}
+.pantalla-inicio .ini-valor-positivo {
+	-fx-text-fill: #047857;
+}
+.pantalla-inicio .ini-valor-negativo {
+	-fx-text-fill: #B91C1C;
+}
+.pantalla-inicio .ini-valor-aviso {
+	-fx-text-fill: #B45309;
+}
+.pantalla-inicio .ini-pendiente {
+	-fx-padding: 7 8;
+	-fx-background-radius: 6;
+	-fx-border-color: transparent transparent #e2e8f0 transparent;
+}
+.pantalla-inicio .ini-pendiente:hover {
+	-fx-background-color: -primary-suave;
+}
+.pantalla-inicio .ini-pendiente-punto {
+	-fx-min-width: 8;
+	-fx-min-height: 8;
+	-fx-max-width: 8;
+	-fx-max-height: 8;
+	-fx-background-radius: 4;
+}
+.pantalla-inicio .ini-pendiente-aviso {
+	-fx-background-color: #D97706;
+}
+.pantalla-inicio .ini-pendiente-urgente {
+	-fx-background-color: #DC2626;
+}
+.pantalla-inicio .ini-pendiente-texto {
+	-fx-font-size: 12px;
+	-fx-text-fill: -text-label;
+}
+.pantalla-inicio .ini-pendiente-ir {
+	-fx-font-size: 11px;
+	-fx-font-weight: bold;
+	-fx-text-fill: -primary;
+}
+.pantalla-inicio .ini-pendiente-ok {
+	-fx-font-size: 12px;
+	-fx-text-fill: #047857;
+	-fx-padding: 6 8;
+}
+.pantalla-inicio .ini-leyenda-gastos {
+	-fx-font-size: 11px;
+	-fx-text-fill: #4f46e5;
+}
+.pantalla-inicio .ini-leyenda-utilidad {
+	-fx-font-size: 11px;
+	-fx-text-fill: #059669;
+}
+.pantalla-inicio .default-color1.chart-series-line {
+	-fx-stroke: #059669;
+	-fx-stroke-dash-array: 6 4;
+}
+.pantalla-inicio .default-color1.chart-line-symbol {
+	-fx-background-color: #059669, white;
 }
 .pantalla-inicio .ini-caja-3 {
 	-fx-padding: 8 12;

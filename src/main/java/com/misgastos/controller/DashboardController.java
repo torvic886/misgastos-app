@@ -943,7 +943,35 @@ public class DashboardController {
         cargarVistaConSubMenu();
     }
 
+    /** Pantalla abierta que puede tener cambios sin guardar, y el botón del menú que la abrió (DEC-062). */
+    private SalidaConCambios vistaConCambios;
+    private Button botonVistaConCambios;
+
+    /**
+     * Antes de cambiar de pantalla o cerrar sesión: si la pantalla actual tiene cambios sin guardar,
+     * ella pregunta. Si el usuario cancela, el menú vuelve a marcar esa pantalla.
+     */
+    private boolean puedeDejarVistaActual() {
+        if (vistaConCambios == null || vistaConCambios.confirmarSalida()) {
+            vistaConCambios = null;
+            botonVistaConCambios = null;
+            return true;
+        }
+        establecerBotonActivo(botonVistaConCambios);
+        return false;
+    }
+
+    private void recordarVista(Object controlador) {
+        if (controlador instanceof SalidaConCambios conCambios) {
+            vistaConCambios = conCambios;
+            botonVistaConCambios = botonActivo;
+        }
+    }
+
     private void cargarVistaConSubMenu() {
+        if (!puedeDejarVistaActual()) {
+            return;
+        }
         try {
             StackPane container = new StackPane();
             container.setStyle("-fx-padding: 8; -fx-background-color: -background;");
@@ -1219,6 +1247,9 @@ public class DashboardController {
 
     @FXML
     private void handleCerrarSesion() {
+        if (!puedeDejarVistaActual()) {
+            return;
+        }
         detenerReloj();
         try {
             // Obtener Stage actual ANTES de cualquier cambio
@@ -1252,24 +1283,24 @@ public class DashboardController {
             scene.getStylesheets().add(
                 getClass().getResource("/css/styles.css").toExternalForm()
             );
+            // Mismo tono que el borde del fondo del login: sin franjas blancas al redimensionar
+            scene.setFill(javafx.scene.paint.Color.web("#121214"));
 
-            // Primero desmaximizar, LUEGO cambiar escena y tamaño
-            stage.setMaximized(false);
+            // El login va en una ventana nueva, como al arrancar. Desmaximizar y achicar la misma
+            // ventana dejaba en Windows la barra y el borde sin pintar (marco blanco y restos del panel).
+            Stage ventanaLogin = new Stage();
+            ventanaLogin.getIcons().setAll(stage.getIcons());
+            ventanaLogin.setTitle(com.misgastos.MisGastosApplication.TITULO_LOGIN);
+            ventanaLogin.setScene(scene);
+            ventanaLogin.setMinWidth(Math.min(500, screenBounds.getWidth()));
+            ventanaLogin.setMinHeight(Math.min(700, screenBounds.getHeight()));
+            ventanaLogin.setWidth(loginWidth);
+            ventanaLogin.setHeight(loginHeight);
+            ventanaLogin.centerOnScreen();
+            ventanaLogin.show();
+            stage.close();
 
-            stage.setMinWidth(Math.min(500, screenBounds.getWidth()));
-            stage.setMinHeight(Math.min(700, screenBounds.getHeight()));
-            
-            // Cambiar escena
-            stage.setTitle(com.misgastos.MisGastosApplication.TITULO_LOGIN);
-            stage.setScene(scene);
-
-            // Usar Platform.runLater para que el cambio de escena se complete primero
             Platform.runLater(() -> {
-                // Establecer tamaño calculado del login
-                stage.setWidth(loginWidth);
-                stage.setHeight(loginHeight);
-                stage.centerOnScreen();
-
                 log.debug("Login restaurado ({}x{})", (int) loginWidth, (int) loginHeight);
 
                 // Limpiar campos del login
@@ -1290,6 +1321,10 @@ public class DashboardController {
         // Bloqueo central: aunque alguien llegue aquí sin pasar por el menú, sin permiso no se abre
         Ventana destino = Ventana.deRuta(fxmlPath);
         if (destino != null && sinPermiso(destino)) {
+            return;
+        }
+
+        if (!puedeDejarVistaActual()) {
             return;
         }
 
@@ -1314,8 +1349,17 @@ public class DashboardController {
                         puedeGastos && esAdministrador(),
                         () -> cargarVistaConRegreso("/fxml/lista-gastos.fxml"),
                         () -> cargarVistaConRegreso("/fxml/buscar-editar-gastos.fxml"));
+                inicio.mostrarNegocio(this::permitida, irA -> {
+                    switch (irA) {
+                        case CONTADORES -> handleContadores();
+                        case ANALISIS -> handleBiAnalisis();
+                        case PRESUPUESTOS -> handlePresupuestos();
+                        case NOMINA -> handleNomina();
+                    }
+                });
             }
 
+            recordarVista(loader.getController());
             mainBorderPane.setCenter(vista);
         } catch (Exception e) {
             log.error("No se pudo cargar la pantalla {}", fxmlPath, e);
@@ -1326,6 +1370,10 @@ public class DashboardController {
     private void cargarVistaConRegreso(String fxmlPath) {
         Ventana destino = Ventana.deRuta(fxmlPath);
         if (destino != null && sinPermiso(destino)) {
+            return;
+        }
+
+        if (!puedeDejarVistaActual()) {
             return;
         }
 

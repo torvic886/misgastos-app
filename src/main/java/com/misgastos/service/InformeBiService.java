@@ -69,8 +69,8 @@ public class InformeBiService {
     private static final String[] TERMICO = { "#440154", "#3B528B", "#21918C", "#5EC962", "#FDE725" };
     private static final int[] SIN_DATOS = { 203, 213, 225 };
     private static final String NOTA_COSTOS = "* Los gastos cargados a una máquina van enteros a ella; el resto se "
-            + "reparte en partes iguales por día en servicio (los días fuera de servicio no cuentan); la ruleta cuenta "
-            + "como un equipo. Esa parte repartida es un estimado.";
+            + "reparte en partes iguales por día en servicio (los días fuera de servicio no cuentan); cada puesto de la "
+            + "ruleta cuenta como una máquina. Esa parte repartida es un estimado.";
 
     /** Todo lo que lleva el informe, reunido de una vez. */
     public record Datos(Periodo periodo, Tablero tablero, Tendencias tendencias, MapaCalor mapa,
@@ -131,14 +131,14 @@ public class InformeBiService {
             pdf.resumen(t.conclusion());
             pdf.indicadores(new String[] { "Utilidad del periodo", Diseno.moneda(t.utilidadTotal()) },
                     new String[] { "Tragamonedas", Diseno.moneda(t.utilidadTragamonedas()) },
-                    new String[] { "Ruleta", Diseno.moneda(t.utilidadRuleta()) },
+                    new String[] { "Ruleta (total)", Diseno.moneda(t.utilidadRuleta()) },
                     new String[] { "Gastos del periodo", Diseno.moneda(t.gastos()) },
                     new String[] { "Resultado", Diseno.moneda(t.resultadoEstimado()) });
 
             // Máquinas
             pdf.seccion("Máquinas por utilidad por día");
             if (t.tragamonedas().isEmpty()) {
-                pdf.nota("No hay tragamonedas con lecturas en este periodo.");
+                pdf.nota("No hay máquinas con lecturas en este periodo.");
             } else {
                 Table tabla = pdf.tabla(0.5f, 0.9f, 1.8f, 1.4f, 0.8f, 1.3f, 1.2f, 1f, 0.9f, 1.2f, 1.3f);
                 pdf.encabezado(tabla, new String[] { "#", "Código", "Nombre", "Juego", "Días leídos", "Utilidad",
@@ -169,13 +169,14 @@ public class InformeBiService {
             }
 
             // Ruleta
-            pdf.seccion("Ruleta");
+            pdf.seccion("Ruleta (total)");
             FilaEquipo r = t.ruleta();
             if (r == null || t.puestosRuleta().isEmpty()) {
                 pdf.nota("No hay puestos de ruleta configurados.");
             } else {
-                pdf.nota("Un solo equipo de " + t.puestosRuleta().size() + " puestos: utilidad "
-                        + Diseno.moneda(r.utilidad()) + ", " + Diseno.moneda(r.utilidadDia()) + " por día.");
+                pdf.nota("Resumen de sus " + t.puestosRuleta().size() + " puestos, que ya van cada uno como máquina: "
+                        + "utilidad " + Diseno.moneda(r.utilidad()) + ", " + Diseno.moneda(r.utilidadDia())
+                        + " por día.");
                 Table tabla = pdf.tabla(1f, 2f, 1f, 1.4f);
                 pdf.encabezado(tabla, new String[] { "Puesto", "Nombre", "Días leídos", "Utilidad" }, alinear("CLRR"));
                 int i = 0;
@@ -307,7 +308,6 @@ public class InformeBiService {
                 }
                 filaZona(pdf, tabla, "Fuera de las zonas", m.fueraDeZonas(), null);
                 filaZona(pdf, tabla, "Sin ubicación asignada", m.sinUbicacion(), null);
-                filaZona(pdf, tabla, "Ruleta (un equipo)", m.ruleta(), m.ruletaPorDia());
                 tabla.addCell(pdf.celda("Total", TextAlignment.LEFT, Fila.TOTAL));
                 tabla.addCell(pdf.celda("", TextAlignment.RIGHT, Fila.TOTAL));
                 tabla.addCell(pdf.celda(Diseno.moneda(m.total()), TextAlignment.RIGHT, Fila.TOTAL, signo(m.total())));
@@ -315,7 +315,7 @@ public class InformeBiService {
                 tabla.addCell(pdf.celda("", TextAlignment.RIGHT, Fila.TOTAL));
                 pdf.agregar(tabla);
                 pdf.nota("El total es igual al del Informe Casino. «Sin ubicación asignada» = tramos de un traslado sin "
-                        + "lectura o de máquinas que no están en el plano.");
+                        + "lectura o de máquinas que no están en el plano. " + notaRuleta(m));
             }
 
             pdf.seccion("Efecto de los traslados");
@@ -668,10 +668,10 @@ public class InformeBiService {
         }
         resumen.indicadorMoneda("Utilidad del periodo", t.utilidadTotal());
         resumen.indicadorMoneda("Tragamonedas", t.utilidadTragamonedas());
-        resumen.indicadorMoneda("Ruleta", t.utilidadRuleta());
+        resumen.indicadorMoneda("Ruleta (total)", t.utilidadRuleta());
         resumen.indicadorMoneda("Gastos del periodo", t.gastos());
         resumen.indicadorMoneda("Resultado", t.resultadoEstimado());
-        resumen.indicadorEntero("Tragamonedas sin lecturas", t.tragamonedasSinLecturas());
+        resumen.indicadorEntero("Máquinas sin lecturas", t.tragamonedasSinLecturas());
         resumen.terminar(false, false);
 
         HojaExcel maq = new HojaExcel(estilos, "Máquinas", 13, true);
@@ -702,7 +702,7 @@ public class InformeBiService {
         maq.terminar(true, true);
 
         HojaExcel rul = new HojaExcel(estilos, "Ruleta", 4, false);
-        rul.titulo("Ruleta (un equipo)", sub);
+        rul.titulo("Ruleta (total): sus puestos, que también van en Máquinas", sub);
         rul.encabezado(new String[] { "Puesto", "Nombre", "Días leídos", "Utilidad" },
                 new HorizontalAlignment[] { cen, izq, der, der });
         int primera = rul.siguienteFila();
@@ -796,14 +796,11 @@ public class InformeBiService {
             }
             zon.fila(Rol.DATO).texto("Fuera de las zonas").vacio().moneda(m.fueraDeZonas()).vacio().vacio().vacio();
             zon.fila(Rol.DATO).texto("Sin ubicación asignada").vacio().moneda(m.sinUbicacion()).vacio().vacio().vacio();
-            HojaExcel.FilaExcel ru = zon.fila(Rol.DATO).texto("Ruleta (un equipo)").vacio().moneda(m.ruleta()).vacio();
-            monedaOVacio(ru, m.ruletaPorDia());
-            ru.vacio();
             int uz = zon.siguienteFila() - 1;
             zon.fila(Rol.TOTAL).texto("Total").vacio()
                     .formulaMoneda("SUM(" + HojaExcel.ref(2, pz) + ":" + HojaExcel.ref(2, uz) + ")").vacio().vacio()
                     .vacio();
-            zon.nota("El total es igual al del Informe Casino.");
+            zon.nota("El total es igual al del Informe Casino. " + notaRuleta(m));
         }
         zon.terminar(false, true);
 
@@ -908,6 +905,17 @@ public class InformeBiService {
             return null;
         }
         return (despues.doubleValue() - antes.doubleValue()) / Math.abs(antes.doubleValue()) * 100;
+    }
+
+    /** Dónde cuenta la ruleta en la tabla de zonas: sus puestos son máquinas de su zona (DEC-063). */
+    private static String notaRuleta(MapaCalor m) {
+        if (m.ruleta() == null || m.ruleta().signum() == 0 && m.ruletaPorDia() == null) {
+            return "";
+        }
+        String zona = MapaCalorService.zonaDeLaRuleta(m.plano());
+        return "La ruleta (total " + Diseno.moneda(m.ruleta()) + ") ya está incluida "
+                + (zona == null ? "en «Fuera de las zonas»" : "en la Zona " + zona)
+                + ": cada puesto cuenta como una máquina donde está dibujada la ruleta.";
     }
 
     private static String porcentaje(Double v) {

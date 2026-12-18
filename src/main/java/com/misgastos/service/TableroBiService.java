@@ -33,14 +33,14 @@ import org.springframework.stereotype.Service;
  * Contadores y el Informe Casino (CON-004). Aquí solo se suma por máquina y periodo y se cuentan los
  * días que cubre cada tramo entre dos lecturas, para comparar máquinas por día de operación.
  *
- * <p>La ruleta (decisión A del propietario, 2026-12-16) son las máquinas cuyos códigos dice
- * {@code misgastos.bi.ruleta.codigos}: se suman en una sola línea, cuentan en los totales y quedan
- * fuera del ranking de tragamonedas.
+ * <p>La ruleta son las máquinas cuyos códigos dice {@code misgastos.bi.ruleta.codigos}. Desde DEC-063
+ * (2026-12-17) cada puesto es una máquina más: va en el ranking, la mediana, las alertas, la correlación y
+ * los pronósticos, y recibe su parte de los gastos. «Ruleta (total)» queda solo como resumen (la suma de
+ * sus puestos), sin sumarse otra vez en los totales.
  *
  * <p>Costos (decisión C): los gastos del periodo se reparten como estimado, en partes iguales por día
- * activo de cada equipo; la ruleta cuenta como un solo equipo. Desde la fase 6 (DEC-058, REP-011): un gasto
- * cargado a una máquina va entero a ella (a la ruleta si es uno de sus puestos) y solo el resto se reparte;
- * los días fuera de servicio no cuentan como activos.
+ * activo de cada máquina. Desde la fase 6 (DEC-058, REP-011): un gasto cargado a una máquina va entero a
+ * ella y solo el resto se reparte; los días fuera de servicio no cuentan como activos.
  */
 @Service
 public class TableroBiService {
@@ -114,7 +114,7 @@ public class TableroBiService {
     }
 
     /**
-     * Una tragamonedas o la ruleta completa en el periodo. utilidadDia es null si no hubo tramos con
+     * Una máquina (tragamonedas o puesto de la ruleta) o, con ruleta = true, el resumen «Ruleta (total)». utilidadDia es null si no hubo tramos con
      * total (sin lecturas que comparar). Gasto y resultado son estimados por reparto.
      */
     public record FilaEquipo(String clave, String nombre, String juego, BigDecimal denominacion,
@@ -171,7 +171,7 @@ public class TableroBiService {
         return fueraServicio == null ? Map.of() : fueraServicio.diasFuera(p.desde(), p.hasta(), p.hasta());
     }
 
-    /** Claves de los equipos (código o «Ruleta») que estuvieron fuera de servicio algún día del periodo. */
+    /** Códigos de las máquinas (también los puestos de la ruleta) fuera de servicio algún día del periodo. */
     public Set<String> fueraDeServicio(Periodo p) {
         Map<Long, Integer> dias = diasFuera(p);
         Set<String> claves = new java.util.HashSet<>();
@@ -182,13 +182,12 @@ public class TableroBiService {
         maquinas.addAll(maquinaService.listarBajas());
         for (Maquina m : maquinas) {
             if (dias.getOrDefault(m.getId(), 0) > 0) {
-                claves.add(esRuleta(m) ? "Ruleta" : String.valueOf(m.getCodigo()));
+                claves.add(String.valueOf(m.getCodigo()));
             }
         }
         return claves;
     }
 
-    @Autowired
     public TableroBiService(LecturaService lecturaService, MaquinaService maquinaService,
             GastoService gastoService, @Value("${misgastos.bi.ruleta.codigos:}") String codigosRuleta) {
         this.lecturaService = lecturaService;
@@ -236,42 +235,30 @@ public class TableroBiService {
         Map<Long, BigDecimal> directos = gastosDirectos(listaGastos);
         Map<Long, Integer> fuera = diasFuera(periodo);
 
-        List<Maquina> slots = new ArrayList<>();
-        List<Maquina> puestos = new ArrayList<>();
+        List<Maquina> cuentan = new ArrayList<>();
         for (Maquina m : maquinas) {
             Medida med = actual.getOrDefault(m.getId(), Medida.VACIA);
             // Igual que el Informe Casino: las de baja solo cuentan si tuvieron lecturas en el periodo
             // (o un gasto cargado a ella, para que el gasto no se pierda)
             boolean cuenta = m.isActiva() || med.conLecturas() || diasActivo(m, periodo) > 0
                     || directos.containsKey(m.getId());
-            if (!cuenta) {
-                continue;
+            if (cuenta) {
+                cuentan.add(m);
             }
-            (esRuleta(m) ? puestos : slots).add(m);
         }
 
-        // Días activos en servicio por equipo para repartir los gastos generales (la ruleta es un solo equipo,
-        // fuera de servicio solo los días en que lo están todos sus puestos: se toma el menor)
+        // Días activos en servicio por máquina para repartir los gastos generales; cada puesto de la ruleta
+        // es una máquina (DEC-063)
         List<Integer> dias = new ArrayList<>();
         List<Integer> diasFueraEquipo = new ArrayList<>();
         BigDecimal totalDirecto = BigDecimal.ZERO;
         List<BigDecimal> directoEquipo = new ArrayList<>();
-        for (Maquina m : slots) {
+        for (Maquina m : cuentan) {
             int activo = diasActivo(m, periodo);
             int f = Math.min(activo, fuera.getOrDefault(m.getId(), 0));
             dias.add(activo - f);
             diasFueraEquipo.add(f);
             BigDecimal d = directos.getOrDefault(m.getId(), BigDecimal.ZERO);
-            directoEquipo.add(d);
-            totalDirecto = totalDirecto.add(d);
-        }
-        int diasRuleta = puestos.stream().mapToInt(m -> diasActivo(m, periodo)).max().orElse(0);
-        if (!puestos.isEmpty()) {
-            int f = Math.min(diasRuleta, puestos.stream().mapToInt(m -> fuera.getOrDefault(m.getId(), 0)).min().orElse(0));
-            dias.add(diasRuleta - f);
-            diasFueraEquipo.add(f);
-            BigDecimal d = puestos.stream().map(m -> directos.getOrDefault(m.getId(), BigDecimal.ZERO))
-                    .reduce(BigDecimal.ZERO, BigDecimal::add);
             directoEquipo.add(d);
             totalDirecto = totalDirecto.add(d);
         }
@@ -281,60 +268,70 @@ public class TableroBiService {
         }
 
         List<FilaEquipo> filasSlots = new ArrayList<>();
+        List<FilaEquipo> filasPuestos = new ArrayList<>();
         BigDecimal totalSlots = BigDecimal.ZERO;
+        BigDecimal totalRuleta = BigDecimal.ZERO;
         int sinLecturas = 0;
-        for (int i = 0; i < slots.size(); i++) {
-            Maquina m = slots.get(i);
+        List<PuestoRuleta> fichaRuleta = new ArrayList<>();
+        BigDecimal utilAntRuleta = BigDecimal.ZERO;
+        int leidosRuleta = 0;
+        int leidosAntRuleta = 0;
+        boolean activaRuleta = false;
+        for (int i = 0; i < cuentan.size(); i++) {
+            Maquina m = cuentan.get(i);
             Medida med = actual.getOrDefault(m.getId(), Medida.VACIA);
             Medida ant = previo.getOrDefault(m.getId(), Medida.VACIA);
             BigDecimal gasto = reparto.get(i);
-            filasSlots.add(new FilaEquipo(String.valueOf(m.getCodigo()), texto(m.getNombre()), texto(m.getJuego()),
-                    m.getDenominacion(), false, m.isActiva(), med.conLecturas(), med.utilidad(), med.diasLeidos(),
-                    porDia(med), dias.get(i) + diasFueraEquipo.get(i), gasto, med.utilidad().subtract(gasto),
-                    ant.utilidad(), porDia(ant), diasFueraEquipo.get(i), directoEquipo.get(i)));
-            totalSlots = totalSlots.add(med.utilidad());
+            FilaEquipo fila = new FilaEquipo(String.valueOf(m.getCodigo()), texto(m.getNombre()),
+                    texto(m.getJuego()), m.getDenominacion(), false, m.isActiva(), med.conLecturas(), med.utilidad(),
+                    med.diasLeidos(), porDia(med), dias.get(i) + diasFueraEquipo.get(i), gasto,
+                    med.utilidad().subtract(gasto), ant.utilidad(), porDia(ant), diasFueraEquipo.get(i),
+                    directoEquipo.get(i));
+            filasSlots.add(fila);
             if (!med.conLecturas()) {
                 sinLecturas++;
+            }
+            if (esRuleta(m)) {
+                filasPuestos.add(fila);
+                fichaRuleta.add(new PuestoRuleta(m.getCodigo(), texto(m.getNombre()), med.conLecturas(),
+                        med.utilidad(), med.diasLeidos()));
+                totalRuleta = totalRuleta.add(med.utilidad());
+                utilAntRuleta = utilAntRuleta.add(ant.utilidad());
+                leidosRuleta = Math.max(leidosRuleta, med.diasLeidos());
+                leidosAntRuleta = Math.max(leidosAntRuleta, ant.diasLeidos());
+                activaRuleta |= m.isActiva();
+            } else {
+                totalSlots = totalSlots.add(med.utilidad());
             }
         }
         filasSlots.sort(Comparator.comparing(FilaEquipo::utilidadDia,
                 Comparator.nullsLast(Comparator.reverseOrder())));
 
+        // «Ruleta (total)»: solo resumen, la suma de sus puestos (no se vuelve a sumar en los totales)
         FilaEquipo ruleta = null;
-        List<PuestoRuleta> fichaRuleta = new ArrayList<>();
-        BigDecimal totalRuleta = BigDecimal.ZERO;
-        if (!puestos.isEmpty()) {
-            BigDecimal utilAnt = BigDecimal.ZERO;
-            int leidos = 0;
-            int leidosAnt = 0;
-            boolean con = false;
-            boolean activa = false;
-            for (Maquina m : puestos) {
-                Medida med = actual.getOrDefault(m.getId(), Medida.VACIA);
-                Medida ant = previo.getOrDefault(m.getId(), Medida.VACIA);
-                fichaRuleta.add(new PuestoRuleta(m.getCodigo(), texto(m.getNombre()), med.conLecturas(),
-                        med.utilidad(), med.diasLeidos()));
-                totalRuleta = totalRuleta.add(med.utilidad());
-                utilAnt = utilAnt.add(ant.utilidad());
-                leidos = Math.max(leidos, med.diasLeidos());
-                leidosAnt = Math.max(leidosAnt, ant.diasLeidos());
-                con |= med.conLecturas();
-                activa |= m.isActiva();
-            }
-            BigDecimal gasto = reparto.get(reparto.size() - 1);
-            ruleta = new FilaEquipo("Ruleta", puestos.size() + " puestos", "", null, true, activa, con, totalRuleta,
-                    leidos, porDia(new Medida(totalRuleta, leidos, con)), diasRuleta, gasto,
-                    totalRuleta.subtract(gasto), utilAnt, porDia(new Medida(utilAnt, leidosAnt, leidosAnt > 0)),
-                    diasFueraEquipo.get(diasFueraEquipo.size() - 1), directoEquipo.get(directoEquipo.size() - 1));
+        if (!filasPuestos.isEmpty()) {
+            BigDecimal gasto = filasPuestos.stream().map(FilaEquipo::gastoEstimado).reduce(BigDecimal.ZERO,
+                    BigDecimal::add);
+            BigDecimal directo = filasPuestos.stream().map(FilaEquipo::gastoDirecto).reduce(BigDecimal.ZERO,
+                    BigDecimal::add);
+            int diasRuleta = filasPuestos.stream().mapToInt(FilaEquipo::diasActivo).max().orElse(0);
+            int fueraRuleta = filasPuestos.stream().mapToInt(FilaEquipo::diasFuera).min().orElse(0);
+            boolean con = filasPuestos.stream().anyMatch(FilaEquipo::conLecturas);
+            ruleta = new FilaEquipo("Ruleta", "Ruleta (total) · " + filasPuestos.size() + " puestos", "", null,
+                    true, activaRuleta, con, totalRuleta, leidosRuleta,
+                    porDia(new Medida(totalRuleta, leidosRuleta, con)), diasRuleta, gasto, totalRuleta.subtract(gasto),
+                    utilAntRuleta, porDia(new Medida(utilAntRuleta, leidosAntRuleta, leidosAntRuleta > 0)),
+                    fueraRuleta, directo);
         }
 
         BigDecimal total = totalSlots.add(totalRuleta);
         BigDecimal totalAnterior = previo.values().stream().map(Medida::utilidad).reduce(BigDecimal.ZERO, BigDecimal::add);
+        // La mediana es de todas las máquinas, puestos de la ruleta incluidos (DEC-063)
         BigDecimal mediana = mediana(filasSlots.stream().map(FilaEquipo::utilidadDia).filter(Objects::nonNull).toList());
 
         Tablero t = new Tablero(periodo, total, totalAnterior, totalSlots, totalRuleta, gastos, total.subtract(gastos),
                 filasSlots, ruleta, fichaRuleta, sinLecturas, mediana, null);
-        log.debug("Tablero BI {}: utilidad={} ({} tragamonedas, ruleta={}) gastos={}", periodo.etiqueta(), total,
+        log.debug("Tablero BI {}: utilidad={} ({} máquinas, ruleta={}) gastos={}", periodo.etiqueta(), total,
                 filasSlots.size(), totalRuleta, gastos);
         return new Tablero(t.periodo(), t.utilidadTotal(), t.utilidadAnterior(), t.utilidadTragamonedas(),
                 t.utilidadRuleta(), t.gastos(), t.resultadoEstimado(), t.tragamonedas(), t.ruleta(),
@@ -376,7 +373,6 @@ public class TableroBiService {
         for (Maquina m : maquinas) {
             if (esRuleta(m)) {
                 puestos.add(m);
-                continue;
             }
             if (!m.isActiva() && medidas.stream().noneMatch(x -> x.containsKey(m.getId()))) {
                 continue;
@@ -386,7 +382,9 @@ public class TableroBiService {
                     quincenas, medidas, List.of(m)));
         }
         if (!puestos.isEmpty()) {
-            series.add(0, serie("Ruleta", "Ruleta (" + puestos.size() + " puestos)", quincenas, medidas, puestos));
+            // Resumen: la suma de sus puestos, que también van cada uno con su serie (DEC-063)
+            series.add(0, serie("Ruleta", "Ruleta (total) · " + puestos.size() + " puestos", quincenas, medidas,
+                    puestos));
         }
         return new Tendencias(casino, series);
     }
@@ -427,9 +425,8 @@ public class TableroBiService {
     }
 
     /**
-     * Las {@code n} quincenas que terminan en {@code ultima}, con la medida de cada tragamonedas
-     * (activas, y de baja si tuvieron lecturas en la ventana) y de la ruleta como un solo equipo:
-     * utilidad sumada, días leídos los del puesto con más días. Ruleta primero.
+     * Las {@code n} quincenas que terminan en {@code ultima}, con la medida de cada máquina (activas, y de
+     * baja si tuvieron lecturas en la ventana); los puestos de la ruleta van cada uno como máquina (DEC-063).
      */
     public Historia historia(Periodo ultima, int n) {
         Periodo q = ultima.tipo() == TipoPeriodo.QUINCENA ? ultima : Periodo.quincena(ultima.mes(), 2);
@@ -448,13 +445,10 @@ public class TableroBiService {
         maquinas.addAll(maquinaService.listarBajas());
         maquinas.sort(Comparator.comparing(Maquina::getCodigo));
 
+        // Cada puesto de la ruleta es una máquina más (DEC-063): sin línea de ruleta sumada, que se contaría
+        // dos veces en alertas, pronósticos y diagnóstico
         List<HistoriaEquipo> equipos = new ArrayList<>();
-        List<Maquina> puestos = new ArrayList<>();
         for (Maquina m : maquinas) {
-            if (esRuleta(m)) {
-                puestos.add(m);
-                continue;
-            }
             List<Medida> fila = new ArrayList<>();
             boolean alguna = false;
             for (Map<Long, Medida> porMaquina : medidas) {
@@ -466,26 +460,6 @@ public class TableroBiService {
                 equipos.add(new HistoriaEquipo(String.valueOf(m.getCodigo()), texto(m.getNombre()),
                         texto(m.getJuego()), false, m.isActiva(), fila));
             }
-        }
-        if (!puestos.isEmpty()) {
-            List<Medida> fila = new ArrayList<>();
-            for (Map<Long, Medida> porMaquina : medidas) {
-                BigDecimal suma = BigDecimal.ZERO;
-                int dias = 0;
-                boolean con = false;
-                for (Maquina m : puestos) {
-                    Medida med = porMaquina.get(m.getId());
-                    if (med != null) {
-                        suma = suma.add(med.utilidad());
-                        dias = Math.max(dias, med.diasLeidos());
-                        con |= med.conLecturas();
-                    }
-                }
-                fila.add(con ? new Medida(suma, dias, true) : null);
-            }
-            boolean activa = puestos.stream().anyMatch(Maquina::isActiva);
-            equipos.add(0, new HistoriaEquipo("Ruleta", "Ruleta (" + puestos.size() + " puestos)", "", true,
-                    activa, fila));
         }
         return new Historia(quincenas, equipos);
     }
@@ -616,7 +590,7 @@ public class TableroBiService {
         sb.append(".");
         if (!t.tragamonedas().isEmpty() && t.tragamonedas().get(0).utilidadDia() != null) {
             FilaEquipo primera = t.tragamonedas().get(0);
-            sb.append(" La tragamonedas con más utilidad por día fue la ").append(primera.clave());
+            sb.append(" La máquina con más utilidad por día fue la ").append(primera.clave());
             if (!primera.nombre().isEmpty()) {
                 sb.append(" (").append(primera.nombre()).append(")");
             }
@@ -624,7 +598,7 @@ public class TableroBiService {
         }
         if (t.tragamonedasSinLecturas() > 0) {
             sb.append(" ").append(t.tragamonedasSinLecturas())
-                    .append(t.tragamonedasSinLecturas() == 1 ? " tragamonedas no tiene" : " tragamonedas no tienen")
+                    .append(t.tragamonedasSinLecturas() == 1 ? " máquina no tiene" : " máquinas no tienen")
                     .append(" lecturas en el periodo.");
         }
         sb.append(" Gastos y resultado por máquina son un reparto estimado.");

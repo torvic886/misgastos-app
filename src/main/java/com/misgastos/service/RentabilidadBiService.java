@@ -106,7 +106,6 @@ public class RentabilidadBiService {
 
     public List<Recuperacion> recuperacion(LocalDate hoy) {
         List<Maquina> conCompra = todas().stream()
-                .filter(m -> !tableroBiService.esRuleta(m))
                 .filter(m -> m.getValorCompra() != null && m.getValorCompra().signum() > 0)
                 .sorted(Comparator.comparing(Maquina::getCodigo)).toList();
         if (conCompra.isEmpty()) {

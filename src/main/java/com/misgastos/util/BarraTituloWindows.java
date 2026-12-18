@@ -81,7 +81,17 @@ public final class BarraTituloWindows {
         dwm.DwmSetWindowAttribute(hwnd, DWMWA_CAPTION_COLOR, new IntByReference(COLOR_BARRA), 4);
         dwm.DwmSetWindowAttribute(hwnd, DWMWA_TEXT_COLOR, new IntByReference(COLOR_TEXTO), 4);
         dwm.DwmSetWindowAttribute(hwnd, DWMWA_BORDER_COLOR, new IntByReference(COLOR_BARRA), 4);
+        // Con la ventana ya visible Windows no siempre vuelve a dibujar la barra y el borde (quedaban
+        // en blanco): se le pide redibujar el marco sin mover ni cambiar el tamaño de la ventana
+        User32.INSTANCE.SetWindowPos(hwnd, null, 0, 0, 0, 0,
+                SWP_NOSIZE | SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
     }
+
+    private static final int SWP_NOSIZE = 0x0001;
+    private static final int SWP_NOMOVE = 0x0002;
+    private static final int SWP_NOZORDER = 0x0004;
+    private static final int SWP_NOACTIVATE = 0x0010;
+    private static final int SWP_FRAMECHANGED = 0x0020;
 
     /** Ventanas de este programa con ese título (sin buscar en las de otros programas). */
     private static List<HWND> ventanasDe(String titulo) {

@@ -217,7 +217,7 @@ public class BiAnalisisController {
                 + "(con al menos " + com.misgastos.service.DiagnosticoBiService.MINIMO_MAQUINAS
                 + " máquinas con lecturas); zona por debajo de la mediana de las zonas 3 quincenas seguidas (con al "
                 + "menos " + com.misgastos.service.DiagnosticoBiService.MINIMO_ZONAS + " zonas con datos); zona con "
-                + "más máquinas que su capacidad en el plano de hoy. La ruleta no entra. Cada recomendación se "
+                + "más máquinas que su capacidad en el plano de hoy. Cada puesto de la ruleta cuenta como máquina. Cada recomendación se "
                 + "guarda una vez y conserva su decisión. Son sugerencias, no causas: revise antes de actuar."));
         for (String a : d.avisos()) {
             tarjeta.add(nota("⚠ " + a));
@@ -341,7 +341,7 @@ public class BiAnalisisController {
         String reglas = "Caída: la utilidad por día de la quincena queda por debajo de la mediana de sus últimas "
                 + AnalisisBiService.VENTANA_CAIDA + " quincenas menos " + (int) AnalisisBiService.DESVIACIONES_CAIDA
                 + " desviaciones robustas; necesita " + AnalisisBiService.MINIMO_CAIDA
-                + " quincenas previas con lecturas. La ruleta se revisa como un solo equipo. "
+                + " quincenas previas con lecturas. Cada puesto de la ruleta se revisa como una máquina. "
                 + "Las alertas dicen qué cambió, no la causa: revise la máquina antes de decidir.";
         List<Node> tarjeta = new ArrayList<>(List.of(contenido, nota(reglas)));
         if (!r.sinHistoria().isEmpty()) {
@@ -377,7 +377,7 @@ public class BiAnalisisController {
 
         return List.of(
                 Graficos.tarjeta("Correlación entre máquinas", r.periodo().etiqueta() + " · " + r.maquinasConDatos()
-                        + " tragamonedas con lecturas (la ruleta no entra)", tabla,
+                        + " máquinas con lecturas (los puestos de la ruleta incluidos)", tabla,
                         nota("Pearson mide si van juntas en línea recta; Spearman, si suben o bajan juntas aunque no "
                                 + "sea en línea recta. Con menos de " + EstadisticaBi.MINIMO_CORRELACION
                                 + " máquinas no se calcula; con menos de " + EstadisticaBi.AVISO_MUESTRA_PEQUENA
@@ -448,8 +448,8 @@ public class BiAnalisisController {
                 + AnalisisBiService.MINIMO_PRONOSTICO + " quincenas con lecturas.";
         return List.of(
                 Graficos.tarjeta("Casino completo · " + c.siguiente().etiqueta(),
-                        "Utilidad por día de tragamonedas y ruleta", casino),
-                Graficos.tarjeta("Por equipo · " + c.siguiente().etiqueta(), "La ruleta cuenta como un solo equipo",
+                        "Utilidad por día de todas las máquinas", casino),
+                Graficos.tarjeta("Por máquina · " + c.siguiente().etiqueta(), "Cada puesto de la ruleta cuenta como una máquina",
                         tabla, nota(supuestos)));
     }
 
@@ -474,10 +474,11 @@ public class BiAnalisisController {
         for (int i = 0; i < fracciones.length && i < tabla.getColumns().size(); i++) {
             tabla.getColumns().get(i).prefWidthProperty().bind(tabla.widthProperty().subtract(20).multiply(fracciones[i]));
         }
-        // Todas menos la última (el texto largo) miden al menos su título y su dato más largo
+        // Todas miden al menos su título y su dato más largo, también la última (el texto largo, que se
+        // cortaba con «…»); si no caben, la tabla muestra su barra horizontal
         javafx.scene.text.Text medida = new javafx.scene.text.Text();
         medida.setFont(javafx.scene.text.Font.font("Segoe UI", javafx.scene.text.FontWeight.BOLD, 13));
-        for (int i = 0; i < tabla.getColumns().size() - 1; i++) {
+        for (int i = 0; i < tabla.getColumns().size(); i++) {
             minimoSegunTexto(tabla, i, medida);
         }
     }

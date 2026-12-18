@@ -185,7 +185,7 @@ public class AnalisisBiService {
 
     // ==================== CORRELACIÓN ====================
 
-    /** Entre las tragamonedas del periodo (la ruleta no entra). Juego se compara por grupos, sin números. */
+    /** Entre las máquinas del periodo, puestos de la ruleta incluidos (DEC-063). Juego se compara por grupos, sin números. */
     public ResultadoCorrelacion correlacion(Periodo periodo) {
         Tablero t = tableroBiService.tablero(periodo);
         List<FilaEquipo> conDatos = t.tragamonedas().stream().filter(f -> f.utilidadDia() != null).toList();
@@ -237,7 +237,7 @@ public class AnalisisBiService {
 
     // ==================== PRONÓSTICOS ====================
 
-    /** Casino completo y cada equipo (la ruleta como uno), para la quincena siguiente a la del periodo. */
+    /** Casino completo y cada máquina (cada puesto de la ruleta como una, DEC-063), para la quincena siguiente a la del periodo. */
     public ResultadoPronosticos pronosticos(Periodo periodo) {
         Periodo quincena = quincenaDe(periodo);
         Historia h = tableroBiService.historia(quincena, HISTORIA_PRONOSTICO);

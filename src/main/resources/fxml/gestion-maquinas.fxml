@@ -20,44 +20,35 @@
 				</graphic>
 			</Label>
 			<VBox spacing="2">
-				<Label text="Gestión de Máquinas" styleClass="panel-title" />
+				<Label text="Gestión de Máquinas" styleClass="panel-title" minWidth="-Infinity" />
 				<Label text="Registra máquinas, dalas de baja o reactívalas"
-					styleClass="panel-subtitle" />
+					styleClass="panel-subtitle" wrapText="true" />
 			</VBox>
 		</HBox>
 		<Region HBox.hgrow="ALWAYS" />
-		<Button text="Ingresar máquina"
+		<!-- Solo la acción principal en azul; lo demás agrupado. Ningún botón se encoge hasta cortar su texto. -->
+		<Button text="Ingresar máquina" minWidth="-Infinity"
 			styleClass="toolbar-button, toolbar-blue" onAction="#handleNueva">
 			<graphic>
 				<SVGPath styleClass="toolbar-icon"
 					content="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
 			</graphic>
 		</Button>
-		<Button text="Importar Excel"
-			styleClass="toolbar-button, toolbar-neutral"
-			onAction="#handleImportar">
+		<MenuButton text="Excel" minWidth="-Infinity"
+			styleClass="toolbar-button, toolbar-neutral">
 			<graphic>
 				<SVGPath styleClass="toolbar-icon"
-					content="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z" />
+					content="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14H7v-2h5v2zm5-4H7v-2h10v2zm0-4H7V7h10v2z" />
 			</graphic>
-		</Button>
-		<Button text="Exportar Excel"
-			styleClass="toolbar-button, toolbar-neutral"
-			onAction="#handleExportar">
-			<graphic>
-				<SVGPath styleClass="toolbar-icon"
-					content="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" />
-			</graphic>
-		</Button>
-		<Button text="Cambiar fecha de alta"
-			styleClass="toolbar-button, toolbar-neutral"
-			onAction="#handleCambiarFecha" />
-		<Button text="Fuera de servicio"
-			styleClass="toolbar-button, toolbar-neutral"
-			onAction="#handleFueraServicio" />
-		<Button text="Actualizar"
+			<items>
+				<MenuItem text="Importar Excel…" onAction="#handleImportar" />
+				<MenuItem text="Exportar Excel…" onAction="#handleExportar" />
+			</items>
+		</MenuButton>
+		<Button minWidth="-Infinity"
 			styleClass="toolbar-button, toolbar-neutral"
 			onAction="#handleRefresh">
+			<tooltip><Tooltip text="Actualizar la lista" /></tooltip>
 			<graphic>
 				<SVGPath styleClass="toolbar-icon"
 					content="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" />
@@ -72,6 +63,19 @@
 		<TextField fx:id="txtBuscar"
 			promptText="Código de la máquina..." prefWidth="260"
 			styleClass="search-field" />
+		<Region HBox.hgrow="ALWAYS" />
+		<!-- Acciones sobre las máquinas elegidas en la tabla (Ctrl+clic o Mayús+clic para varias) -->
+		<Label text="Con las elegidas:" styleClass="field-caption" minWidth="-Infinity" />
+		<Button text="Cambiar fecha de alta" minWidth="-Infinity"
+			styleClass="toolbar-button, toolbar-neutral"
+			onAction="#handleCambiarFecha">
+			<tooltip><Tooltip text="Cambiar la fecha de alta de las máquinas elegidas o de todas" /></tooltip>
+		</Button>
+		<Button text="Fuera de servicio" minWidth="-Infinity"
+			styleClass="toolbar-button, toolbar-neutral"
+			onAction="#handleFueraServicio">
+			<tooltip><Tooltip text="Registrar o ver los periodos fuera de servicio de la máquina elegida" /></tooltip>
+		</Button>
 	</HBox>
 
 	<!-- ============ PESTAÑAS ============ -->
@@ -93,14 +97,14 @@
 								<TableColumn styleClass="maq-columna-centro" fx:id="colActSerial" text="Serial"
 									prefWidth="110" />
 								<TableColumn styleClass="maq-columna" fx:id="colActJuego" text="Juego"
-									prefWidth="130" />
+									prefWidth="190" />
 								<TableColumn styleClass="maq-columna-2" fx:id="colActDenominacion"
-									text="Denominación" prefWidth="110" />
-								<TableColumn styleClass="maq-columna-3" fx:id="colActIn" text="Contador_In" />
-								<TableColumn styleClass="maq-columna-3" fx:id="colActOut" text="Contador_Out" />
-								<TableColumn styleClass="maq-columna-3" fx:id="colActPrem" text="Prem(Jackpot)" />
+									text="Denominación" prefWidth="130" />
+								<TableColumn styleClass="maq-columna-3" fx:id="colActIn" text="Contador IN" prefWidth="140" />
+								<TableColumn styleClass="maq-columna-3" fx:id="colActOut" text="Contador OUT" prefWidth="140" />
+								<TableColumn styleClass="maq-columna-3" fx:id="colActPrem" text="Contador PREM" prefWidth="140" />
 								<TableColumn styleClass="maq-columna-centro" fx:id="colActFechaAlta"
-									text="Fecha de alta" prefWidth="110" />
+									text="Fecha de alta" prefWidth="130" />
 
 							</columns>
 							<placeholder>
@@ -127,12 +131,12 @@
 									text="Denominación" prefWidth="110" />
 								<TableColumn styleClass="maq-columna-centro" fx:id="colBajaFecha"
 									text="Fecha de baja" prefWidth="110" />
-								<TableColumn styleClass="maq-columna-3" fx:id="colBajaIn" text="Contador_In"
+								<TableColumn styleClass="maq-columna-3" fx:id="colBajaIn" text="Contador IN"
 									minWidth="100" prefWidth="110" />
-								<TableColumn styleClass="maq-columna-3" fx:id="colBajaOut" text="Contador_Out"
+								<TableColumn styleClass="maq-columna-3" fx:id="colBajaOut" text="Contador OUT"
 									minWidth="100" prefWidth="110" />
 								<TableColumn styleClass="maq-columna-3" fx:id="colBajaPrem"
-									text="Prem(Jackpot)" minWidth="100" prefWidth="110" />
+									text="Contador PREM" minWidth="100" prefWidth="110" />
 								<TableColumn styleClass="maq-columna" fx:id="colBajaMotivo" text="Motivo"
 									prefWidth="200" />
 
