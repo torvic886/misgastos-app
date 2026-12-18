@@ -12,6 +12,7 @@ Consulta el [índice técnico](documentacion/tecnica/00_INDICE.md) y abre solo l
 | Personal, calendario o recibos | [Turnos](documentacion/tecnica/modulos/TURNOS.md) o [Nómina](documentacion/tecnica/modulos/NOMINA.md) |
 | Operación o clientes | [Contadores](documentacion/tecnica/modulos/CONTADORES.md) o [Clientes](documentacion/tecnica/modulos/CLIENTES.md) |
 | Exportación o acceso | [Reportes](documentacion/tecnica/modulos/REPORTES.md) o [Seguridad](documentacion/tecnica/modulos/SEGURIDAD.md) |
+| Tareas y avisos | [Tareas](documentacion/tecnica/modulos/TAREAS.md) |
 | Arranque, UI o dependencias | [Arquitectura](documentacion/tecnica/02_ARQUITECTURA.md) y [clases](documentacion/tecnica/03_INDICE_CLASES.md) |
 | Persistencia, integridad o esquema | [Base de datos](documentacion/tecnica/04_BASE_DATOS.md) y [migraciones](documentacion/tecnica/05_MIGRACIONES.md) |
 | Pruebas, riesgos o cambio de política | [Pruebas](documentacion/tecnica/08_PRUEBAS.md), [deuda](documentacion/tecnica/09_DEUDA_TECNICA.md) y [decisiones](documentacion/tecnica/10_DECISIONES.md) |
@@ -47,4 +48,4 @@ Toda implementación, corrección o refactorización autorizada incluye estos pa
 - Trata gastos, nómina, clientes, sesiones, licencias y respaldos como datos sensibles. Usa datos sintéticos en pruebas. Mantén bases y respaldos reales fuera de diagnósticos y salidas. Omite credenciales, identificadores personales, tokens y detalles sensibles de activación.
 - Revisa el [historial de migraciones](documentacion/tecnica/05_MIGRACIONES.md) antes de cambiar persistencia. Conserva migraciones distribuidas y usa la siguiente versión para evoluciones autorizadas. La autoridad única del esquema y la retirada de Hibernate DDL requieren decisión aprobada y verificación de una instalación limpia y de actualizaciones representativas.
 - Usa pruebas focalizadas para preservar fórmulas, límites, autorizaciones y compatibilidad. Aísla la persistencia de prueba. Si el alcance excluye una ejecución, registra la comprobación estática y la validación pendiente.
-- Conserva identificadores GAS, PRE, TUR, NOM, CON, CLI, REP, SEG y DT. Distingue implementación actual, requisito aprobado, propuesta e hipótesis. Enlaza evidencia al método y registra divergencias en [decisiones](documentacion/tecnica/10_DECISIONES.md).
+- Conserva identificadores GAS, PRE, TUR, NOM, CON, CLI, REP, SEG, TAR y DT. Distingue implementación actual, requisito aprobado, propuesta e hipótesis. Enlaza evidencia al método y registra divergencias en [decisiones](documentacion/tecnica/10_DECISIONES.md).

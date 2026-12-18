@@ -89,6 +89,7 @@ public class DashboardController {
 
     // Referencias a los botones del menú
     @FXML private Button btnInicio;
+    @FXML private Button btnTareas;
     @FXML private Button btnGastos;
     @FXML private Button btnInformes;
     @FXML private Button btnUsuarios;
@@ -129,6 +130,11 @@ public class DashboardController {
     /** Revisa cada minuto los errores de hoy para el número sobre el botón de Diagnóstico. */
     private Timeline revisionErrores;
     private Label avisoErrores;
+    /** Número de tareas sobre el ícono de «Tareas» y su revisión cada 5 minutos (DEC-067). */
+    private Label avisoTareas;
+    private Timeline revisionTareas;
+    private javafx.animation.PauseTransition recordatorioTareas;
+    private boolean avisoTareasMostrado;
     private static final DateTimeFormatter FORMATO_FECHA_BARRA =
             DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM 'de' yyyy",
                     Locale.forLanguageTag("es-CO"));
@@ -144,6 +150,14 @@ public class DashboardController {
 
     @Autowired
     private UsuarioService usuarioService;
+
+    @Autowired
+    private com.misgastos.service.TareaService tareaService;
+    @Autowired
+    private com.misgastos.service.TareaFijaService tareaFijaService;
+
+    @Autowired
+    private com.misgastos.service.SesionActual sesionActual;
 
     @FXML private Button btnClientes;
 
@@ -256,6 +270,7 @@ public class DashboardController {
             configurarMenuPorRol();
         }
         iniciarAvisoErrores();
+        iniciarAvisoTareas();
     }
 
     // ==================== PERMISOS POR VENTANA ====================
@@ -296,6 +311,7 @@ public class DashboardController {
     private Button botonDe(Ventana ventana) {
         return switch (ventana) {
             case INICIO -> btnInicio;
+            case TAREAS -> btnTareas;
             case GASTOS -> btnGastos;
             case INFORMES -> btnInformes;
             case CONSULTAS -> btnConsultas;
@@ -868,6 +884,14 @@ public class DashboardController {
             revisionErrores.stop();
             revisionErrores = null;
         }
+        if (revisionTareas != null) {
+            revisionTareas.stop();
+            revisionTareas = null;
+        }
+        if (recordatorioTareas != null) {
+            recordatorioTareas.stop();
+            recordatorioTareas = null;
+        }
     }
 
     private void actualizarReloj() {
@@ -921,6 +945,131 @@ public class DashboardController {
         }
         actualizarGrupos();
         btnToggleMenu.setTooltip(new Tooltip(menuColapsado ? "Expandir menú" : "Contraer menú"));
+    }
+
+    @FXML
+    public void handleTareas() {
+        if (sinPermiso(Ventana.TAREAS)) {
+            return;
+        }
+        log.debug("Navegando a Tareas");
+        establecerBotonActivo(btnTareas);
+        cargarVista("/fxml/tareas.fxml");
+    }
+
+    // ==================== AVISOS DE TAREAS (DEC-067, TAR-008, TAR-009) ====================
+
+    /** Pone el número sobre el ícono de «Tareas», lo revisa cada 5 minutos y muestra la ventana al entrar. */
+    private void iniciarAvisoTareas() {
+        if (revisionTareas != null) {
+            revisionTareas.stop();
+            revisionTareas = null;
+        }
+        if (btnTareas == null || btnTareas.getParent() == null || !permitida(Ventana.TAREAS)) {
+            return;
+        }
+        if (avisoTareas == null) {
+            avisoTareas = new Label();
+            avisoTareas.getStyleClass().addAll("menu-aviso-errores", "menu-tareas");
+            avisoTareas.setMouseTransparent(true);
+            avisoTareas.setVisible(false);
+            avisoTareas.setManaged(false);
+            Node icono = btnTareas.getGraphic();
+            StackPane conAviso = new StackPane(icono, avisoTareas) {
+                @Override
+                protected void layoutChildren() {
+                    super.layoutChildren();
+                    avisoTareas.autosize();
+                    avisoTareas.relocate(getWidth() - avisoTareas.getWidth() / 2 - 1,
+                            -avisoTareas.getHeight() / 2 + 1);
+                }
+            };
+            btnTareas.setGraphic(conAviso);
+        }
+        crearPeriodosFijos();
+        revisarTareas();
+        revisionTareas = new Timeline(new KeyFrame(Duration.minutes(5), e -> revisarTareas()));
+        revisionTareas.setCycleCount(Animation.INDEFINITE);
+        revisionTareas.play();
+        if (!avisoTareasMostrado) {
+            avisoTareasMostrado = true;
+            // Después de que la ventana del programa ya esté a la vista
+            Platform.runLater(() -> Platform.runLater(this::mostrarVentanaTareas));
+        }
+    }
+
+    /** TAR-013: al iniciar sesión, antes del aviso, crea la tarea del periodo actual de cada tarea fija. */
+    private void crearPeriodosFijos() {
+        try {
+            tareaFijaService.crearPeriodosPendientes(java.time.LocalDate.now());
+        } catch (Exception e) {
+            log.warn("No se pudieron crear los periodos de las tareas fijas", e);
+        }
+    }
+
+    /** Actualiza el número del menú. Lo llaman el reloj de 5 minutos, el cambio de pantalla y Tareas. */
+    void revisarTareas() {
+        if (avisoTareas == null) {
+            return;
+        }
+        Long yo = sesionActual.getUsuarioId();
+        Thread hilo = new Thread(() -> {
+            try {
+                tareaFijaService.crearPeriodosPendientes(java.time.LocalDate.now());
+                com.misgastos.service.TareaService.Insignia i = tareaService.insignia(yo, LocalDateTime.now());
+                Platform.runLater(() -> mostrarNumeroTareas(i));
+            } catch (Exception e) {
+                log.warn("No se pudieron revisar las tareas", e);
+            }
+        }, "tareas-avisos");
+        hilo.setDaemon(true);
+        hilo.start();
+    }
+
+    /** TAR-010: siempre el número de pendientes; rojo con vencidas, naranja con avisos, azul si todo va al día. */
+    private void mostrarNumeroTareas(com.misgastos.service.TareaService.Insignia i) {
+        int n = i.total();
+        boolean hay = n > 0;
+        avisoTareas.setVisible(hay);
+        avisoTareas.setText(n > 99 ? "99+" : String.valueOf(n));
+        avisoTareas.getStyleClass().removeAll("menu-tareas-aviso", "menu-tareas-al-dia");
+        switch (i.nivel()) {
+            case AVISO -> avisoTareas.getStyleClass().add("menu-tareas-aviso");
+            case AL_DIA -> avisoTareas.getStyleClass().add("menu-tareas-al-dia");
+            default -> { }
+        }
+        String texto = n + (n == 1 ? " tarea pendiente" : " tareas pendientes")
+                + (i.avisos().vacio() ? ", ninguna por ahora en aviso." : ". " + AvisoTareas.resumen(i.avisos()));
+        btnTareas.setTooltip(hay ? new Tooltip(texto) : null);
+    }
+
+    /** TAR-008 y TAR-009: la ventana al entrar; «Recordarme en 1 hora» la vuelve a mostrar. */
+    private void mostrarVentanaTareas() {
+        if (mainBorderPane.getScene() == null || !permitida(Ventana.TAREAS)) {
+            return;
+        }
+        com.misgastos.service.TareaService.Avisos a;
+        try {
+            a = tareaService.avisos(sesionActual.getUsuarioId(), LocalDateTime.now());
+        } catch (Exception e) {
+            log.warn("No se pudieron leer las tareas para el aviso al entrar", e);
+            return;
+        }
+        if (a.vacio()) {
+            return;
+        }
+        AvisoTareas.Respuesta r = AvisoTareas.mostrar(mainBorderPane.getScene().getWindow(),
+                mainBorderPane.getScene().getStylesheets(), username, a);
+        if (r == AvisoTareas.Respuesta.VER) {
+            handleTareas();
+        } else if (r == AvisoTareas.Respuesta.RECORDAR) {
+            if (recordatorioTareas != null) {
+                recordatorioTareas.stop();
+            }
+            recordatorioTareas = new javafx.animation.PauseTransition(Duration.hours(1));
+            recordatorioTareas.setOnFinished(e -> mostrarVentanaTareas());
+            recordatorioTareas.play();
+        }
     }
 
     @FXML
@@ -1342,6 +1491,10 @@ public class DashboardController {
                 controller.setAlActualizarUsuarioActual(this::actualizarAvatar);
             }
             
+            if (loader.getController() instanceof TareasController tareas) {
+                tareas.setAlCambiar(this::revisarTareas);
+            }
+
             if (loader.getController() instanceof InicioController inicio) {
                 boolean puedeGastos = permitida(Ventana.GASTOS);
                 inicio.configurarAcciones(
@@ -1357,10 +1510,12 @@ public class DashboardController {
                         case NOMINA -> handleNomina();
                     }
                 });
+                inicio.mostrarTareas(permitida(Ventana.TAREAS), this::handleTareas);
             }
 
             recordarVista(loader.getController());
             mainBorderPane.setCenter(vista);
+            revisarTareas();
         } catch (Exception e) {
             log.error("No se pudo cargar la pantalla {}", fxmlPath, e);
         }

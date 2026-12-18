@@ -124,6 +124,9 @@ public class InicioController {
     @FXML private Label lblAlertas;
     @FXML private Label lblDetalleAlertas;
     @FXML private VBox panelPendientes;
+    @FXML private VBox panelTareas;
+    @FXML private VBox vboxTareas;
+    @FXML private Label lblEstadoTareas;
     @FXML private VBox vboxPendientes;
     @FXML private VBox cardUltimosDias;
     @FXML private HBox leyendaTendencia;
@@ -556,6 +559,71 @@ public class InicioController {
         }
         cambiarAVistaDeNegocio();
         calcularNegocioEnSegundoPlano();
+    }
+
+    // ==================== TAREAS DE HOY (DEC-067) ====================
+
+    @Autowired
+    private com.misgastos.service.TareaService tareaService;
+
+    @Autowired
+    private com.misgastos.service.SesionActual sesionActual;
+
+    /** Lo llama el Dashboard: con el permiso de Tareas muestra las del usuario en aviso o vencidas. */
+    public void mostrarTareas(boolean permitidas, Runnable abrirTareas) {
+        if (!permitidas || panelTareas == null) {
+            return;
+        }
+        mostrar(panelTareas, true);
+        com.misgastos.service.TareaService.Avisos a;
+        try {
+            a = tareaService.avisos(sesionActual.getUsuarioId(), java.time.LocalDateTime.now());
+        } catch (Exception e) {
+            log.warn("No se pudieron leer las tareas para Inicio", e);
+            vboxTareas.getChildren().setAll(notaGris("No se pudieron leer las tareas."));
+            return;
+        }
+        lblEstadoTareas.getStyleClass().setAll("tarea-chip");
+        if (a.vencidas() > 0) {
+            lblEstadoTareas.setText(a.vencidas() + (a.vencidas() == 1 ? " vencida" : " vencidas"));
+            lblEstadoTareas.getStyleClass().add("tarea-vencida");
+        } else {
+            lblEstadoTareas.setText(a.lista().size() + (a.lista().size() == 1 ? " pendiente" : " pendientes"));
+            lblEstadoTareas.getStyleClass().add(a.vacio() ? "tarea-hecha" : "tarea-hoy");
+        }
+        vboxTareas.getChildren().clear();
+        for (com.misgastos.service.TareaService.Aviso av : a.lista()) {
+            vboxTareas.getChildren().add(filaTarea(av, abrirTareas));
+        }
+        if (a.vacio()) {
+            Label todo = new Label("Sin tareas para estos días.");
+            todo.getStyleClass().add("ini-pendiente-ok");
+            vboxTareas.getChildren().add(todo);
+        }
+        panelTareas.setCursor(Cursor.HAND);
+        panelTareas.setOnMouseClicked(e -> abrirTareas.run());
+        Tooltip.install(panelTareas, new Tooltip("Abrir Tareas"));
+    }
+
+    private HBox filaTarea(com.misgastos.service.TareaService.Aviso av, Runnable abrirTareas) {
+        Region punto = new Region();
+        punto.getStyleClass().addAll("ini-pendiente-punto",
+                av.situacion() == com.misgastos.service.TareaService.Situacion.VENCIDA ? "ini-pendiente-urgente"
+                        : "ini-pendiente-aviso");
+        com.misgastos.model.Tarea t = av.tarea();
+        Label texto = new Label(t.getTitulo() + (av.propia() ? "" : " · de " + t.getResponsable().getUsername()));
+        texto.getStyleClass().add("ini-pendiente-texto");
+        texto.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(texto, Priority.ALWAYS);
+        Label cuando = new Label(AvisoTareas.cuando(t, av.situacion()));
+        cuando.getStyleClass().add(av.situacion() == com.misgastos.service.TareaService.Situacion.VENCIDA
+                ? "tarea-alta" : "ini-pendiente-texto");
+        cuando.setMinWidth(Region.USE_PREF_SIZE);
+        HBox fila = new HBox(10, punto, texto, cuando);
+        fila.setAlignment(Pos.CENTER_LEFT);
+        fila.getStyleClass().add("ini-pendiente");
+        fila.setOnMouseClicked(e -> abrirTareas.run());
+        return fila;
     }
 
     private void cambiarAVistaDeNegocio() {

@@ -23,5 +23,6 @@ Abre la ficha del módulo y sigue sus enlaces. Consulta los documentos transvers
 | Gestionar fichas o corregir históricos | [Clientes](modulos/CLIENTES.md) |
 | Crear un Excel, PDF o consolidado | [Reportes](modulos/REPORTES.md) |
 | Gestionar permisos, auditoría o restauración | [Seguridad](modulos/SEGURIDAD.md) |
+| Crear, asignar o cerrar tareas y sus avisos | [Tareas](modulos/TAREAS.md) |
 
 **Estado de evidencia.** Implementado indica lectura estática. Confirmado indica que el mecanismo se observa en código. Hipótesis indica que falta confirmar el efecto. Propuesta y pendiente de aprobación indican trabajo futuro. Las fases 1–5 no aportaron requisitos funcionales o jurídicos formalmente aprobados para las decisiones abiertas.

@@ -43,6 +43,30 @@ Actual: se truncan fracciones antes de sumar billeteros y después de agregar ga
 
 La aprobación de DEC-001–008 y DEC-010 sigue pendiente. Las políticas operativas de autorización, revocación y límites de importación se precisan en los criterios de DT-015–019. Cualquier cambio de contrato se registra antes de implementarlo.
 
+### DEC-068 · Tareas fijas (fase 2 de Tareas)
+**Aprobado por el propietario el 2026-12-18**, sobre la [propuesta](propuestas/PROPUESTA_TAREAS_FIJAS.md). Reglas TAR-011 a TAR-018:
+- Una tarea fija se anota una vez (por ejemplo «Pagar arriendo», cada mes, día 5) y el programa crea sola la tarea de cada periodo, que después es una tarea normal con sus avisos.
+- Frecuencias, a elección de quien la crea: cada semana, cada quincena (1–15 y 16–fin), cada mes y cada año. Un día que no existe pasa al último del mes.
+- Cualquier usuario crea tareas fijas; editar, pausar o borrar: quien la creó o un administrador.
+- «Ya lo hice» de una tarea que es un pago pregunta si registrar el gasto. El valor se escribe cada vez (los recibos cambian) y se propone el anterior solo como guía; la categoría se elige en la tarea fija, por ejemplo *Servicios públicos*. Si el gasto falla, la tarea no queda hecha.
+- Si el periodo termina sin hacerla, queda vencida. Los cambios valen desde el periodo que aún no se ha creado, sin tocar el historial. Borrar una tarea fija con historial solo la pausa.
+- Todo se guarda en la base (V27). Además, «Exportar o importar» pasa las tareas fijas y las pendientes a un archivo `.tareas`; el historial de hechas queda en la base y su respaldo.
+
+[TareaFijaService](../../src/main/java/com/misgastos/service/TareaFijaService.java), [ArchivoTareas](../../src/main/java/com/misgastos/service/ArchivoTareas.java), [DialogoTareaFija](../../src/main/java/com/misgastos/controller/DialogoTareaFija.java), [DialogoHecho](../../src/main/java/com/misgastos/controller/DialogoHecho.java), pestaña «Fijas» de [TareasController](../../src/main/java/com/misgastos/controller/TareasController.java).
+
+### DEC-067 · Tareas con avisos (fase 1)
+**Aprobado por el propietario el 2026-12-18**, sobre la [propuesta](propuestas/PROPUESTA_TAREAS_FASE1.md). Módulo nuevo Tareas (reglas TAR-001 a TAR-009):
+- Todos los usuarios usan Tareas y ven las tareas de todos. Es una ventana de todos: no lleva casilla en los permisos y se suma también a los usuarios con permisos guardados de antes.
+- Cualquiera crea tareas y las asigna. Por defecto quedan a nombre de quien las crea. Las tareas se ligan a la persona responsable, no a máquinas.
+- Editar o borrar: solo quien la creó o un administrador. Marcar como hecha o reabrir: además el responsable.
+- Una tarea hecha no se borra.
+- El aviso llega 3 días antes por defecto (0, 1, 3 o 7). Si cae viernes (día de pagos), sábado o domingo, se corre al jueves anterior.
+- Avisos: número en el menú (rojo con vencidas, naranja con las que están en aviso), tarjeta «Tareas de hoy» en Inicio y ventana al iniciar sesión con «Recordarme en 1 hora». Incluyen las tareas propias, las de prioridad Alta de los demás y, para el Administrador general, las vencidas de todos.
+- **Ajuste del 2026-12-18 (TAR-010):** el círculo del menú muestra siempre cuántas tareas pendientes tiene el usuario, no solo las que avisan: rojo si alguna está vencida, naranja si alguna está en aviso, azul si todas son para más adelante. Lo eligió el propietario entre esta opción y dejarlo solo con avisos pero más grande.
+- Queda para fases siguientes: el aviso de Windows, el calendario y las tareas automáticas. Las repetidas se hicieron en [DEC-068](#dec-068--tareas-fijas-fase-2-de-tareas).
+
+Tabla nueva `tarea` (V26). [TareaService](../../src/main/java/com/misgastos/service/TareaService.java), [TareasController](../../src/main/java/com/misgastos/controller/TareasController.java), [DialogoTarea](../../src/main/java/com/misgastos/controller/DialogoTarea.java), [AvisoTareas](../../src/main/java/com/misgastos/controller/AvisoTareas.java).
+
 ### DEC-066 · Puestos de la ruleta dibujados alrededor de la rueda
 **Aprobado por el propietario el 2026-12-18.** Cambia la parte de plano de DEC-063 («dentro de la ruleta», sin dibujarlos). Pidió que cada puesto se vea en el mapa con su número, que se pueda acomodar y que muestre su color, y precisó que **solo se muevan en la ruleta**. Así queda: cada puesto se dibuja sobre el borde de la rueda (tamaño 34 × 24, tangente, el número nunca de cabeza); al arrastrarlo se desliza solo alrededor de ella; si la ruleta se mueve o cambia de radio, sus puestos la siguen. Los que no tienen lugar guardado aparecen repartidos desde arriba en orden de código y se guardan al guardar el plano; las Propiedades de la ruleta traen «Repartir puestos alrededor». No están en «Sin ubicar», no se quitan ni se giran a mano, no se mueven en la simulación, no ocupan capacidad de la zona y nunca piden traslado: su zona es la de la rueda, y en el mapa de calor siguen contando donde está la ruleta. En modo análisis y en el PDF cada puesto toma su color. Al guardar se rechaza un puesto lejos de la rueda. Exportar e importar llevan sus lugares. [PlanoService](../../src/main/java/com/misgastos/service/PlanoService.java) (`ruleta`, `lugarEnRuleta`, `anguloEnRuleta`, `anguloInicial`, `puestosAlrededor`), `BiPlanoController.nodoPuesto`, `acomodarPuestos`, `repartirPuestos`.
 

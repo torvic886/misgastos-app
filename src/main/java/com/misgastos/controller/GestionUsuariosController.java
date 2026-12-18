@@ -200,7 +200,7 @@ public class GestionUsuariosController {
 			titulo.getStyleClass().add("usr-grupo-permisos");
 			columna.getChildren().add(titulo);
 			for (Ventana v : Ventana.values()) {
-				if (grupo.equals(v.getGrupo())) {
+				if (grupo.equals(v.getGrupo()) && !v.esDeTodos()) {
 					CheckBox casilla = new CheckBox(v.getEtiqueta());
 					casilla.getStyleClass().add("usr-permiso");
 					casilla.setMinWidth(Region.USE_PREF_SIZE);

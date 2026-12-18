@@ -696,6 +696,12 @@
 	-fx-effect: null;
 }
 
+.button.seg.seg-activo,
+.button.seg.seg-activo:hover {
+	-fx-background-color: -primary;
+	-fx-text-fill: white;
+}
+
 .button.seg:pressed {
 	-fx-background-color: -primary-suave-2;
 	-fx-scale-x: 1;
@@ -3437,3 +3443,52 @@
 .menu-button.menu-exportar > .arrow-button > .arrow {
     -fx-background-color: #475569;
 }
+
+/* ==================== TAREAS (DEC-067) ==================== */
+.tarea-chip {
+	-fx-font-size: 11px;
+	-fx-font-weight: bold;
+	-fx-padding: 2 8;
+	-fx-background-radius: 10;
+}
+.tarea-vencida { -fx-background-color: #FEE2E2; -fx-text-fill: #B91C1C; }
+.tarea-hoy { -fx-background-color: #FEF3C7; -fx-text-fill: #B45309; }
+.tarea-pronto { -fx-background-color: #FFEDD5; -fx-text-fill: #C2410C; }
+.tarea-adelante { -fx-background-color: #E0E7FF; -fx-text-fill: #3730A3; }
+.tarea-hecha { -fx-background-color: #D1FAE5; -fx-text-fill: #047857; }
+.tarea-alta,
+.table-row-cell .table-cell.tarea-alta { -fx-text-fill: #B91C1C; -fx-font-weight: bold; }
+.tarea-media,
+.table-row-cell .table-cell.tarea-media { -fx-text-fill: #B45309; }
+.table-row-cell .table-cell.tarea-titulo-hecha { -fx-text-fill: -text-subtle; -fx-strikethrough: true; }
+
+/* Número del menú: rojo con vencidas, naranja con las que están en aviso */
+.menu-insignia {
+	-fx-font-size: 10px;
+	-fx-font-weight: bold;
+	-fx-text-fill: white;
+	-fx-padding: 0 5;
+	-fx-min-height: 16;
+	-fx-background-radius: 8;
+}
+.menu-insignia-roja { -fx-background-color: #DC2626; }
+.menu-insignia-naranja { -fx-background-color: #EA580C; }
+
+/* Círculo de Tareas en el menú (TAR-010): un poco más grande que el de errores; rojo por defecto */
+.sidebar .menu-aviso-errores.menu-tareas,
+.sidebar .menu-aviso-errores.menu-tareas-aviso,
+.sidebar .menu-aviso-errores.menu-tareas-al-dia {
+	-fx-font-size: 10px;
+	-fx-min-width: 17;
+	-fx-min-height: 17;
+}
+.sidebar .menu-aviso-errores.menu-tareas-aviso { -fx-background-color: #EA580C; }
+.sidebar .menu-aviso-errores.menu-tareas-al-dia { -fx-background-color: #4F46E5; }
+
+/* Tareas fijas (DEC-068) */
+.tab-contenido { -fx-padding: 10 0 0 0; }
+.tarea-chip.tarea-fija-hecha { -fx-background-color: #DCFCE7; -fx-text-fill: #166534; }
+.punto-a-tiempo { -fx-fill: #16A34A; }
+.punto-tarde { -fx-fill: #DC2626; }
+.punto-pendiente { -fx-fill: #CBD5E1; }
+.tarea-icono-fija { -fx-fill: #4F46E5; }

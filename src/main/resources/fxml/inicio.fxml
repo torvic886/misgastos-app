@@ -168,6 +168,23 @@
 		<!-- Gráficos: alto fijo -->
 		<HBox spacing="10" fillHeight="true" minHeight="205"
 			prefHeight="205" maxHeight="205">
+			<!-- Tareas de hoy (DEC-067): las del usuario en aviso o vencidas y las de prioridad Alta -->
+			<VBox fx:id="panelTareas" spacing="4" HBox.hgrow="ALWAYS" maxWidth="Infinity" visible="false"
+				managed="false" prefWidth="100" styleClass="inicio-card, ini-caja-3">
+				<HBox alignment="CENTER_LEFT" spacing="6">
+					<Label fx:id="lblTituloTareas" styleClass="ini-texto-fuerte-2" text="Tareas de hoy">
+						<graphic>
+							<Region styleClass="icono, icono-check" />
+						</graphic>
+					</Label>
+					<Region HBox.hgrow="ALWAYS" />
+					<Label fx:id="lblEstadoTareas" minWidth="-Infinity" />
+				</HBox>
+				<ScrollPane styleClass="ini-desplazable" fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS">
+					<VBox fx:id="vboxTareas" spacing="2" />
+				</ScrollPane>
+			</VBox>
+
 			<!-- Pendientes de hoy: en lugar de los últimos 7 días cuando se ve el negocio -->
 			<VBox fx:id="panelPendientes" spacing="4" HBox.hgrow="ALWAYS" maxWidth="Infinity" visible="false"
 				managed="false" prefWidth="100" styleClass="inicio-card, ini-caja-3">

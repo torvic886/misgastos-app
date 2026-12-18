@@ -10,6 +10,8 @@ import java.util.Set;
 public enum Ventana {
 
     INICIO("Inicio", "GASTOS", "/fxml/inicio.fxml"),
+    /** Tareas con avisos (DEC-067): de todos los usuarios, siempre; no se marca ni se desmarca. */
+    TAREAS("Tareas", "GASTOS", "/fxml/tareas.fxml"),
     GASTOS("Mis Gastos", "GASTOS", "/fxml/registro-gasto.fxml", "/fxml/lista-gastos.fxml",
             "/fxml/buscar-editar-gastos.fxml", "/fxml/papelera.fxml"),
     INFORMES("Informes", "GASTOS", "/fxml/informes.fxml"),
@@ -55,6 +57,11 @@ public enum Ventana {
         return grupo;
     }
 
+    /** true si es de todos y no se puede quitar: no lleva casilla en los permisos (Tareas, DEC-067). */
+    public boolean esDeTodos() {
+        return this == TAREAS;
+    }
+
     /** true si es una pantalla del menú; false si es un permiso de acción sin pantalla. */
     public boolean esPantalla() {
         return rutas.length > 0;
@@ -78,7 +85,7 @@ public enum Ventana {
     /** Lo que cada rol puede abrir hoy, sin permisos guardados. Es el comportamiento de siempre. */
     public static Set<Ventana> porDefecto(String rol) {
         if ("USUARIO".equals(rol) || "USER".equals(rol)) {
-            return EnumSet.of(INICIO, GASTOS, CLIENTES, BILLETEROS, REPORTES_BILLETEROS);
+            return EnumSet.of(INICIO, TAREAS, GASTOS, CLIENTES, BILLETEROS, REPORTES_BILLETEROS);
         }
         EnumSet<Ventana> todas = EnumSet.allOf(Ventana.class);
         if (!"ADMIN_GENERAL".equals(rol)) {
@@ -142,6 +149,7 @@ public enum Ventana {
         }
         Set<Ventana> resultado = desdeTexto(permisosGuardados);
         resultado.remove(USUARIOS);
+        resultado.add(TAREAS);
         return resultado;
     }
 }

@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.SVGPath?>
+
+<VBox spacing="12" styleClass="content, gasto-screen"
+	xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+	fx:controller="com.misgastos.controller.TareasController">
+
+	<VBox spacing="10" VBox.vgrow="ALWAYS" styleClass="table-card">
+
+		<HBox spacing="10" alignment="CENTER_LEFT" styleClass="panel-header">
+			<Label styleClass="icon-circle">
+				<graphic>
+					<SVGPath styleClass="icon-white"
+						content="M19 3h-4.18C14.4 1.84 13.3 1 12 1s-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm-2 14l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z" />
+				</graphic>
+			</Label>
+			<VBox spacing="2">
+				<Label text="Tareas" styleClass="panel-title" />
+				<Label text="Lo que hay que hacer en el negocio, con su responsable y su fecha. Todos ven todas; el aviso llega de lunes a jueves."
+					styleClass="panel-subtitle" wrapText="true" />
+			</VBox>
+			<Region HBox.hgrow="ALWAYS" />
+			<Label fx:id="lblResumen" text="" minWidth="-Infinity" styleClass="total-label" />
+			<MenuButton text="Exportar o importar" styleClass="toolbar-button, toolbar-neutral" minWidth="-Infinity">
+				<graphic>
+					<SVGPath styleClass="toolbar-icon" content="M16 17.01V10h-2v7.01h-3L15 21l4-3.99h-3zM9 3L5 6.99h3V14h2V6.99h3L9 3z" />
+				</graphic>
+				<items>
+					<MenuItem text="Exportar tareas a un archivo" onAction="#handleExportar" />
+					<MenuItem text="Importar tareas desde un archivo" onAction="#handleImportar" />
+				</items>
+			</MenuButton>
+		</HBox>
+
+		<TabPane fx:id="pestanas" tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
+		<Tab text="Tareas">
+		<VBox spacing="10" styleClass="tab-contenido">
+
+		<HBox spacing="10" alignment="TOP_LEFT">
+			<FlowPane hgap="10" vgap="8" HBox.hgrow="ALWAYS" minWidth="0">
+				<Button text="Nueva tarea" onAction="#handleNueva" styleClass="toolbar-button, toolbar-blue"
+					minWidth="-Infinity">
+					<graphic>
+						<SVGPath styleClass="toolbar-icon" content="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
+					</graphic>
+				</Button>
+				<Button fx:id="btnEditar" text="Editar" onAction="#handleEditar"
+					styleClass="toolbar-button, toolbar-neutral" minWidth="-Infinity">
+					<graphic>
+						<SVGPath styleClass="toolbar-icon"
+							content="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" />
+					</graphic>
+				</Button>
+				<Button fx:id="btnHecha" text="Marcar como hecha" onAction="#handleHecha"
+					styleClass="toolbar-button, toolbar-neutral" minWidth="-Infinity">
+					<graphic>
+						<SVGPath styleClass="toolbar-icon" content="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
+					</graphic>
+				</Button>
+				<Button fx:id="btnReabrir" text="Reabrir" onAction="#handleReabrir"
+					styleClass="toolbar-button, toolbar-neutral" minWidth="-Infinity">
+					<graphic>
+						<SVGPath styleClass="toolbar-icon"
+							content="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z" />
+					</graphic>
+				</Button>
+			</FlowPane>
+			<Button fx:id="btnBorrar" text="Borrar" onAction="#handleBorrar" styleClass="toolbar-button, toolbar-red"
+				minWidth="-Infinity">
+				<graphic>
+					<SVGPath styleClass="toolbar-icon"
+						content="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
+				</graphic>
+			</Button>
+		</HBox>
+
+		<FlowPane hgap="16" vgap="8" alignment="CENTER_LEFT" minWidth="0">
+			<HBox styleClass="segmentado" spacing="0" alignment="CENTER_LEFT" minWidth="-Infinity">
+				<Button fx:id="btnMias" text="Mis tareas" onAction="#handleMias" styleClass="seg, seg-primero"
+					minWidth="-Infinity" />
+				<Button fx:id="btnTodas" text="Todas" onAction="#handleTodas" styleClass="seg, seg-ultimo"
+					minWidth="-Infinity" />
+			</HBox>
+			<HBox spacing="8" alignment="CENTER_LEFT" minWidth="-Infinity">
+				<Label text="Estado" styleClass="form-label" minWidth="-Infinity" />
+				<ComboBox fx:id="cmbEstado" prefWidth="140" minWidth="-Infinity" />
+			</HBox>
+			<HBox spacing="8" alignment="CENTER_LEFT" minWidth="-Infinity">
+				<Label text="Responsable" styleClass="form-label" minWidth="-Infinity" />
+				<ComboBox fx:id="cmbResponsable" prefWidth="200" minWidth="-Infinity" />
+			</HBox>
+		</FlowPane>
+
+		<TableView fx:id="tabla" VBox.vgrow="ALWAYS" style="-fx-fixed-cell-size: 34px;">
+			<columnResizePolicy>
+				<TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
+			</columnResizePolicy>
+			<placeholder>
+				<Label text="No hay tareas con este filtro." />
+			</placeholder>
+			<columns>
+				<TableColumn fx:id="colSituacion" text="Situación" prefWidth="110" minWidth="110" maxWidth="110" />
+				<TableColumn fx:id="colTitulo" text="Tarea" prefWidth="320" minWidth="200" />
+				<TableColumn fx:id="colResponsable" text="Responsable" prefWidth="140" minWidth="120" />
+				<TableColumn fx:id="colVence" text="Vence" prefWidth="130" minWidth="130" maxWidth="130" />
+				<TableColumn fx:id="colAviso" text="Avisa desde" prefWidth="110" minWidth="110" maxWidth="110" />
+				<TableColumn fx:id="colPrioridad" text="Prioridad" prefWidth="90" minWidth="90" maxWidth="90" />
+				<TableColumn fx:id="colCreada" text="Creada por" prefWidth="130" minWidth="110" />
+			</columns>
+		</TableView>
+		</VBox>
+		</Tab>
+
+		<Tab fx:id="tabFijas" text="Fijas">
+		<VBox spacing="10" styleClass="tab-contenido">
+		<HBox spacing="10" alignment="TOP_LEFT">
+			<FlowPane hgap="10" vgap="8" HBox.hgrow="ALWAYS" minWidth="0">
+				<Button text="Nueva fija" onAction="#handleNuevaFija" styleClass="toolbar-button, toolbar-blue"
+					minWidth="-Infinity">
+					<graphic>
+						<SVGPath styleClass="toolbar-icon" content="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
+					</graphic>
+				</Button>
+				<Button fx:id="btnYaLoHice" text="Ya lo hice" onAction="#handleYaLoHice"
+					styleClass="toolbar-button, toolbar-neutral" minWidth="-Infinity">
+					<graphic>
+						<SVGPath styleClass="toolbar-icon" content="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
+					</graphic>
+				</Button>
+				<Button fx:id="btnEditarFija" text="Editar" onAction="#handleEditarFija"
+					styleClass="toolbar-button, toolbar-neutral" minWidth="-Infinity">
+					<graphic>
+						<SVGPath styleClass="toolbar-icon"
+							content="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" />
+					</graphic>
+				</Button>
+				<Button fx:id="btnPausar" text="Pausar" onAction="#handlePausar"
+					styleClass="toolbar-button, toolbar-neutral" minWidth="-Infinity">
+					<graphic>
+						<SVGPath styleClass="toolbar-icon" content="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
+					</graphic>
+				</Button>
+			</FlowPane>
+			<Button fx:id="btnBorrarFija" text="Borrar" onAction="#handleBorrarFija"
+				styleClass="toolbar-button, toolbar-red" minWidth="-Infinity">
+				<graphic>
+					<SVGPath styleClass="toolbar-icon"
+						content="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
+				</graphic>
+			</Button>
+		</HBox>
+
+		<FlowPane hgap="16" vgap="8" alignment="CENTER_LEFT" minWidth="0">
+			<HBox spacing="8" alignment="CENTER_LEFT" minWidth="-Infinity">
+				<Label text="Buscar" styleClass="form-label" minWidth="-Infinity" />
+				<TextField fx:id="txtBuscarFija" promptText="arriendo, energía…" prefWidth="200" />
+			</HBox>
+			<HBox spacing="8" alignment="CENTER_LEFT" minWidth="-Infinity">
+				<Label text="Se repite" styleClass="form-label" minWidth="-Infinity" />
+				<ComboBox fx:id="cmbFrecuencia" prefWidth="160" minWidth="-Infinity" />
+			</HBox>
+		</FlowPane>
+
+		<TableView fx:id="tablaFijas" VBox.vgrow="ALWAYS" style="-fx-fixed-cell-size: 34px;">
+			<columnResizePolicy>
+				<TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
+			</columnResizePolicy>
+			<placeholder>
+				<Label text="No hay tareas fijas. Use «Nueva fija» para anotar lo que se repite (arriendo, energía…)." />
+			</placeholder>
+			<columns>
+				<TableColumn fx:id="colFijaEstado" text="Este periodo" prefWidth="130" minWidth="130" maxWidth="130" />
+				<TableColumn fx:id="colFijaNombre" text="Tarea fija" prefWidth="220" minWidth="160" />
+				<TableColumn fx:id="colFijaCuando" text="Se repite" prefWidth="210" minWidth="160" />
+				<TableColumn fx:id="colFijaResponsable" text="Responsable" prefWidth="120" minWidth="110" />
+				<TableColumn fx:id="colFijaGasto" text="Gasto" prefWidth="180" minWidth="120" />
+				<TableColumn fx:id="colFijaHistorial" text="Últimos" prefWidth="100" minWidth="100" maxWidth="100" />
+			</columns>
+		</TableView>
+		</VBox>
+		</Tab>
+		</TabPane>
+	</VBox>
+</VBox>

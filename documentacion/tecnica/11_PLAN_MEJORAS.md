@@ -676,6 +676,27 @@ Hecho: [V18](../../src/main/resources/db/migraciones/V18.sql) con seis columnas 
 - **Aceptación:** (a) puestos en la lista, total sin doble conteo y «Ruleta (total)» = suma de puestos — cumplido (`TableroBiServiceTest.losPuestosDeLaRuletaVanComoMaquinasYLaRuletaEsResumen`); (b) mediana y orden con los puestos — cumplido; (c) cada puesto con su parte de gastos y suma exacta — cumplido; (d) historia sin línea de ruleta sumada y suma igual al Informe Casino — cumplido; (e) zona de la ruleta, fuera de zonas y sin ruleta — cumplido (`MapaCalorServiceTest`); (f) Inicio sin la fila de ruleta en el top e informe con zonas que cuadran — cumplido; (g) verlo en la app con datos reales — pendiente.
 - **Documentación:** [03](03_INDICE_CLASES.md), [06](06_REGLAS_NEGOCIO.md), [08](08_PRUEBAS.md), [10](10_DECISIONES.md), [13](13_HISTORIAL_CAMBIOS.md), [modulos/REPORTES](modulos/REPORTES.md).
 
+### TASK-049
+
+**Tareas con avisos, fase 1.** P2 · esfuerzo medio · riesgo bajo (módulo nuevo, tabla nueva, no cambia cifras) · Aprobada el 2026-12-18 ([DEC-067](10_DECISIONES.md)) · **Implementada; falta verla en la app.**
+
+- **Objetivo y cambio:** anotar tareas del negocio con responsable y fecha, y avisar a tiempo.
+- **Archivos y métodos:** [V26](../../src/main/resources/db/migraciones/V26.sql) · [Tarea](../../src/main/java/com/misgastos/model/Tarea.java) · [TareaService](../../src/main/java/com/misgastos/service/TareaService.java) · [TareasController](../../src/main/java/com/misgastos/controller/TareasController.java) + [tareas.fxml](../../src/main/resources/fxml/tareas.fxml) · [DialogoTarea](../../src/main/java/com/misgastos/controller/DialogoTarea.java) · [AvisoTareas](../../src/main/java/com/misgastos/controller/AvisoTareas.java) · `DashboardController` (`handleTareas`, `iniciarAvisoTareas`, `revisarTareas`, `mostrarVentanaTareas`) · `InicioController.mostrarTareas` · `Ventana.TAREAS`.
+- **Reglas:** nuevas TAR-001 a TAR-009.
+- **Aceptación:** (a) aviso de lunes a jueves — cumplido (`TareaServiceTest.elAvisoCaeSiempreDeLunesAJueves`); (b) obligatorios y responsable por defecto — cumplido; (c) permisos de editar, borrar, cerrar y reabrir — cumplido; (d) avisos propios, Alta de otros y vencidas para el Administrador general — cumplido; (e) Tareas para todos, también con permisos guardados — cumplido (`VentanaTareasTest`); (f) V26 sobre bases anteriores — cumplido (`MigracionesActualizacionTest`); (g) usar la pantalla, el número del menú, Inicio y la ventana al entrar en la app — pendiente.
+- **Siguientes fases:** las tareas repetidas se hicieron en [TASK-050](#task-050); el aviso de Windows, el calendario y las automáticas siguen sin aprobar.
+- **Documentación:** [03](03_INDICE_CLASES.md), [04](04_BASE_DATOS.md), [05](05_MIGRACIONES.md), [06](06_REGLAS_NEGOCIO.md), [08](08_PRUEBAS.md), [10](10_DECISIONES.md), [13](13_HISTORIAL_CAMBIOS.md), [modulos/TAREAS](modulos/TAREAS.md).
+
+### TASK-050
+
+**Tareas fijas, fase 2 de Tareas.** P2 · esfuerzo medio · riesgo bajo (tabla y columnas nuevas; registra gastos solo cuando el usuario lo pide) · Aprobada el 2026-12-18 ([DEC-068](10_DECISIONES.md)) · **Implementada; falta verla en la app.**
+
+- **Objetivo y cambio:** anotar una vez lo que se repite y que el programa lo vuelva a poner pendiente cada periodo; «Ya lo hice» puede registrar el gasto; exportar e importar para actualizar el programa.
+- **Archivos y métodos:** [V27](../../src/main/resources/db/migraciones/V27.sql) · [TareaFija](../../src/main/java/com/misgastos/model/TareaFija.java) · [TareaFijaService](../../src/main/java/com/misgastos/service/TareaFijaService.java) · [ArchivoTareas](../../src/main/java/com/misgastos/service/ArchivoTareas.java) · [DialogoTareaFija](../../src/main/java/com/misgastos/controller/DialogoTareaFija.java) · [DialogoHecho](../../src/main/java/com/misgastos/controller/DialogoHecho.java) · pestaña «Fijas» y «Exportar o importar» en [TareasController](../../src/main/java/com/misgastos/controller/TareasController.java) · `DashboardController.crearPeriodosFijos`.
+- **Reglas:** nuevas TAR-011 a TAR-018.
+- **Aceptación:** (a) fechas por frecuencia con días que no existen y bisiesto — cumplido (`TareaFijaServiceTest.laFechaLimiteDeCadaFrecuenciaYLosDiasQueNoExisten`); (b) un periodo una sola vez, solo el actual, pausada no crea — cumplido; (c) gasto registrado y, si falla, la tarea sigue pendiente — cumplido; (d) editar no toca lo creado y borrar con historial pausa — cumplido; (e) archivo ida y vuelta e importación sin duplicar, con usuario y categoría inexistentes — cumplido; (f) V27 sobre bases anteriores — cumplido (`MigracionesActualizacionTest`); (g) usar la pestaña, «Ya lo hice» con gasto real en Mis Gastos y exportar o importar en la app — pendiente.
+- **Documentación:** [03](03_INDICE_CLASES.md), [04](04_BASE_DATOS.md), [05](05_MIGRACIONES.md), [06](06_REGLAS_NEGOCIO.md), [08](08_PRUEBAS.md), [10](10_DECISIONES.md), [13](13_HISTORIAL_CAMBIOS.md), [modulos/TAREAS](modulos/TAREAS.md).
+
 ## Estrategia de pruebas y autorización futura
 
 ### Aislamiento verificable
