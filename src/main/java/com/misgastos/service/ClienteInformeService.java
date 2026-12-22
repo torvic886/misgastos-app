@@ -27,7 +27,8 @@ import com.misgastos.service.diseno.Resumen;
 
 /**
  * Informe "Total gastos (parqueaderos y bonos)": por cada cliente (cédula) suma sus
- * bonos y parqueaderos. Es de solo lectura: no cambia ningún gasto.
+ * bonos y parqueaderos. Es de solo lectura: no cambia ningún gasto. Las subcategorías con
+ * «bono» o «bingo» suman como bono (DEC-073); las de «parqueo» o «parqueadero», como parqueadero.
  */
 @Service
 public class ClienteInformeService {
@@ -75,7 +76,8 @@ public class ClienteInformeService {
             if (cedula.isEmpty()) continue;
 
             String sub = g.getSubcategoria().getNombre().toLowerCase();
-            boolean esBono = sub.contains("bono");
+            // DEC-073: «Bingo» también es bono aquí (en Clientes sigue siendo su propia columna)
+            boolean esBono = sub.contains("bono") || sub.contains("bingo");
             boolean esParqueadero = !esBono && (sub.contains("parqueo") || sub.contains("parqueadero"));
             if (!esBono && !esParqueadero) continue;
             if (tipo == Tipo.BONOS && !esBono) continue;

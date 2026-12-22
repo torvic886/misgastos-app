@@ -43,6 +43,13 @@ Actual: se truncan fracciones antes de sumar billeteros y después de agregar ga
 
 La aprobación de DEC-001–008 y DEC-010 sigue pendiente. Las políticas operativas de autorización, revocación y límites de importación se precisan en los criterios de DT-015–019. Cualquier cambio de contrato se registra antes de implementarlo.
 
+### DEC-073 · «Bingo» cuenta como bono en el consolidado por cliente
+**Aprobado por el propietario el 2026-12-22.** El 20/12/2026 se registraron 34 bonos con la subcategoría «Bingo» en lugar de «Bono Bingo», y el informe «Consolidado por cliente» con «Solo bonos» salió vacío: solo contaba subcategorías que contienen «bono». Revisado en una copia de producción, en solo lectura y sin datos de clientes.
+- En [ClienteInformeService.generar](../../src/main/java/com/misgastos/service/ClienteInformeService.java#L80), una subcategoría de «Beneficios Clientes» con «bono» **o «bingo»** suma en BONOS (vista previa, PDF y Excel). Parqueo y parqueadero siguen en PARQUEADEROS; sin cédula u otra subcategoría siguen fuera.
+- **Solo el informe.** La pantalla Clientes y su Excel ([ClienteMovimientoService](../../src/main/java/com/misgastos/service/ClienteMovimientoService.java#L37)) siguen con su columna «Bingos» aparte (por cantidad); el registro ya pedía la cédula para «Bingo» (GAS-004). Divergencia aceptada: «Bingo» es bono en el informe y bingo en Clientes.
+- No cambia ningún dato. En la copia de producción solo cambia el 20/12/2026 (34 gastos, 28 clientes); el «Bingo» del 27/10/2026 no tiene cédula y sigue fuera. Un informe de ese día exportado antes sale distinto al regenerarlo.
+- Queda propuesto, sin aprobar: que el informe avise cuántos beneficios dejó fuera y por qué.
+
 ### DEC-072 · Notas del día en lugar de días de pago
 **Aprobado por el propietario el 2026-12-18.** Le pareció pérdida de tiempo una funcionalidad aparte para el texto de los pagos: lo que quería era escribir cualquier texto en un día. Eligió la opción B: **las notas reemplazan los días de pago**.
 - Clic derecho en un día o botón «Agregar nota» en el panel: texto libre (hasta 120 caracteres), si se ve **solo ese día, cada mes o cada año**, y un color (naranja, azul, verde, rosa o gris).

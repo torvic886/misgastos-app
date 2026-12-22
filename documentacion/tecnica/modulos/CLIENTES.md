@@ -16,7 +16,7 @@ Mantener fichas, analizar movimientos, importar o exportar y corregir histórico
 
 ## Reglas, fórmulas y dependencias
 
-CLI-001–004, GAS-004, REP-002 en el [catálogo implementado](../06_REGLAS_NEGOCIO.md). Movimientos=conteo de filas por identificación y tipo. Informe monetario suma importes de bonos y parqueaderos.
+CLI-001–004, GAS-004, REP-002 en el [catálogo implementado](../06_REGLAS_NEGOCIO.md). Movimientos=conteo de filas por identificación y tipo. Informe monetario suma importes de bonos y parqueaderos; una subcategoría con «bingo» suma como bono en el informe, no en los movimientos ([DEC-073](../10_DECISIONES.md)).
 
 Dependencias principales: Gastos, Reportes, Seguridad. [Matriz de impacto](../07_DEPENDENCIAS_MODULOS.md).
 
