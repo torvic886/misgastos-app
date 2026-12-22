@@ -43,6 +43,15 @@ Actual: se truncan fracciones antes de sumar billeteros y después de agregar ga
 
 La aprobación de DEC-001–008 y DEC-010 sigue pendiente. Las políticas operativas de autorización, revocación y límites de importación se precisan en los criterios de DT-015–019. Cualquier cambio de contrato se registra antes de implementarlo.
 
+### DEC-074 · Cambiar varios gastos a la vez en Buscar y Editar
+**Aprobado por el propietario el 2026-12-22**, a partir del caso de DEC-073 (34 gastos con la subcategoría equivocada que había que corregir uno por uno). Eligió casillas en la tabla y una ventana donde se marca qué cambiar, sobre los bocetos revisados ese día.
+- Cada fila tiene una casilla; la del encabezado marca o desmarca todos los que se ven. Arriba se ve «N seleccionados · $total». Solo cuentan los marcados visibles: lo que oculta el filtro de columna no se cambia. Cada búsqueda nueva desmarca todo.
+- «Cambiar seleccionados» abre «Cambiar N gastos» con tres casillas: **categoría y subcategoría** (van juntas; la subcategoría debe ser de esa categoría), **producto** (se escribe o se elige de la lista de productos existentes, filtrada sin importar mayúsculas ni tildes; uno nuevo se avisa) y **fecha**. Lo no marcado queda igual. Muestra lo que tienen hoy («hoy: Bingo (4)» o «varios») y un resumen con el total y los marcados sin cédula.
+- **Fecha:** el propietario pidió que exista aunque no piensa usarla por ahora; **cada gasto conserva su hora**.
+- Valor, cantidad, cédula, nombre, notas y hora no se cambian en grupo (para eso sigue «Editar»). Hay confirmación final; se valida todo antes y se cambian todos o ninguno ([GastoService.cambiarEnGrupo](../../src/main/java/com/misgastos/service/GastoService.java#L365)). Cada gasto que cambia queda en «Registro de cambios» como «Editar gasto», con el texto «Cambio en grupo (N gastos) del gasto …».
+- **Permiso:** lo usa quien hoy puede usar «Editar» en esa pantalla; no se añadió restricción a administradores.
+- Sin migración ni cambios de esquema. El filtro por subcategoría ya existía en el encabezado de la columna (FiltroExcel), así que no se añadió otro.
+
 ### DEC-073 · «Bingo» cuenta como bono en el consolidado por cliente
 **Aprobado por el propietario el 2026-12-22.** El 20/12/2026 se registraron 34 bonos con la subcategoría «Bingo» en lugar de «Bono Bingo», y el informe «Consolidado por cliente» con «Solo bonos» salió vacío: solo contaba subcategorías que contienen «bono». Revisado en una copia de producción, en solo lectura y sin datos de clientes.
 - En [ClienteInformeService.generar](../../src/main/java/com/misgastos/service/ClienteInformeService.java#L80), una subcategoría de «Beneficios Clientes» con «bono» **o «bingo»** suma en BONOS (vista previa, PDF y Excel). Parqueo y parqueadero siguen en PARQUEADEROS; sin cédula u otra subcategoría siguen fuera.

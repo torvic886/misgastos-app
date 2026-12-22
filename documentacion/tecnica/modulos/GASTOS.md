@@ -10,6 +10,8 @@ Registrar, clasificar, consultar, editar y retirar gastos; administrar productos
 
 **Gasto de una máquina (DEC-058).** Registro y edición tienen una casilla opcional «Máquina»; el enlace se guarda en `gasto_maquina` (V25), sin tocar la tabla `gastos`. El total de gastos no cambia; en Inteligencia de negocios ese gasto va entero a su máquina (REP-011).
 
+**Cambio en grupo (DEC-074).** En Buscar y Editar, casillas por fila (y en el encabezado para todos los visibles), contador «N seleccionados · $total» y botón «Cambiar seleccionados», que abre [CambioGrupoGastosDialogo](../../../src/main/java/com/misgastos/controller/CambioGrupoGastosDialogo.java): se marca qué cambiar (categoría y subcategoría, producto, fecha) y lo demás queda igual. [GAS-006](../06_REGLAS_NEGOCIO.md).
+
 **Servicios y componentes.** [GastoService](../../../src/main/java/com/misgastos/service/GastoService.java), [CategoriaService](../../../src/main/java/com/misgastos/service/CategoriaService.java).
 
 **Repositorios.** [GastoRepository](../../../src/main/java/com/misgastos/repository/GastoRepository.java), [CategoriaRepository](../../../src/main/java/com/misgastos/repository/CategoriaRepository.java), [SubcategoriaRepository](../../../src/main/java/com/misgastos/repository/SubcategoriaRepository.java), [UsuarioRepository](../../../src/main/java/com/misgastos/repository/UsuarioRepository.java), [ClienteRepository](../../../src/main/java/com/misgastos/repository/ClienteRepository.java). El acceso directo y los recorridos por servicio figuran en el [mapa FXML](../03_INDICE_CLASES.md#fxml--controlador--servicio--datos).
@@ -18,7 +20,7 @@ Registrar, clasificar, consultar, editar y retirar gastos; administrar productos
 
 ## Reglas, fórmulas y dependencias
 
-GAS-001–005 en el [catálogo implementado](../06_REGLAS_NEGOCIO.md). Total = cantidad × unitario. Totales ordinarios = suma de activos en el período.
+GAS-001–006 en el [catálogo implementado](../06_REGLAS_NEGOCIO.md). Total = cantidad × unitario. Totales ordinarios = suma de activos en el período.
 
 Dependencias principales: Presupuestos, Clientes, Reportes, Seguridad. [Matriz de impacto](../07_DEPENDENCIAS_MODULOS.md).
 

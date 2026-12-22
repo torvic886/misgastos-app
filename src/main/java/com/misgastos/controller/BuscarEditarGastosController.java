@@ -36,6 +36,11 @@ import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.MouseButton;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.SimpleBooleanProperty;
+import javafx.scene.control.cell.CheckBoxTableCell;
+import java.util.HashMap;
+import java.util.Map;
 
 @Slf4j
 @Component
@@ -64,7 +69,15 @@ public class BuscarEditarGastosController {
     @FXML private TableColumn<Gasto, String> colNombre;
     @FXML private Button btnEditar;
     @FXML private Button btnEliminar;
+    @FXML private TableColumn<Gasto, Boolean> colMarca;
+    @FXML private Label lblSeleccion;
+    @FXML private Button btnCambiarGrupo;
     private FiltroExcel<Gasto> filtro;
+
+    /** Casilla de cada gasto por id (DEC-074); se vacía en cada búsqueda nueva. */
+    private final Map<Long, BooleanProperty> marcas = new HashMap<>();
+    private final CheckBox chkTodos = new CheckBox();
+    private boolean marcandoTodos = false;
 
     @Autowired private GastoService gastoService;
     @Autowired private com.misgastos.service.MaquinaService maquinaService;
@@ -87,6 +100,7 @@ public class BuscarEditarGastosController {
         configurarFechas();
         habilitarCopiaDeCeldas();
         configurarAcciones();
+        configurarMarcas();
         cargarGastosRecientes();
     }
 
@@ -101,7 +115,9 @@ public class BuscarEditarGastosController {
      * Muestra en la tabla la lista indicada y actualiza el TOTAL de lo que se ve.
      */
     private void mostrarGastos(List<Gasto> gastos) {
+        marcas.clear();
     	filtro.setDatos(gastos);
+        actualizarSeleccion();
     }
 
     private void actualizarTotal(List<Gasto> gastos) {
@@ -110,6 +126,95 @@ public class BuscarEditarGastosController {
             .filter(Objects::nonNull)
             .reduce(BigDecimal.ZERO, BigDecimal::add);
         lblTotalGastos.setText("TOTAL: " + formatoCOP.format(total));
+        actualizarSeleccion();
+    }
+
+    // ==================== Cambio en grupo (DEC-074) ====================
+
+    /** Columna de casillas, casilla del encabezado para marcar todos los visibles y botón del grupo. */
+    private void configurarMarcas() {
+        tableGastos.setEditable(true); // la casilla necesita la tabla editable; las demás columnas no editan
+        colMarca.setEditable(true);
+        colMarca.setCellValueFactory(c -> marca(c.getValue()));
+        colMarca.setCellFactory(CheckBoxTableCell.forTableColumn(colMarca));
+        chkTodos.setOnAction(e -> marcarVisibles(chkTodos.isSelected()));
+        colMarca.setGraphic(chkTodos);
+        btnCambiarGrupo.setOnAction(e -> abrirCambioEnGrupo());
+        actualizarSeleccion();
+    }
+
+    private BooleanProperty marca(Gasto g) {
+        return marcas.computeIfAbsent(g.getId(), id -> {
+            BooleanProperty p = new SimpleBooleanProperty(false);
+            p.addListener((o, antes, ahora) -> {
+                if (!marcandoTodos) {
+                    actualizarSeleccion();
+                }
+            });
+            return p;
+        });
+    }
+
+    private void marcarVisibles(boolean marcar) {
+        marcandoTodos = true;
+        try {
+            tableGastos.getItems().forEach(g -> marca(g).set(marcar));
+        } finally {
+            marcandoTodos = false;
+        }
+        actualizarSeleccion();
+    }
+
+    /** Solo cuentan los marcados que se ven: lo que el filtro esconde no se cambia. */
+    private List<Gasto> marcadosVisibles() {
+        return tableGastos.getItems().stream()
+                .filter(g -> marcas.containsKey(g.getId()) && marcas.get(g.getId()).get())
+                .collect(Collectors.toList());
+    }
+
+    private void actualizarSeleccion() {
+        if (lblSeleccion == null || btnCambiarGrupo == null) {
+            return;
+        }
+        List<Gasto> marcados = marcadosVisibles();
+        BigDecimal total = marcados.stream().map(Gasto::getValorTotal).filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        lblSeleccion.setText(marcados.size() + " seleccionados · " + formatoCOP.format(total));
+        btnCambiarGrupo.setDisable(marcados.isEmpty());
+        int visibles = tableGastos.getItems().size();
+        chkTodos.setSelected(visibles > 0 && marcados.size() == visibles);
+    }
+
+    private void abrirCambioEnGrupo() {
+        List<Gasto> marcados = marcadosVisibles();
+        if (marcados.isEmpty()) {
+            mostrarAlerta("Cambiar en grupo", "Marca al menos un gasto en la tabla.", Alert.AlertType.WARNING);
+            return;
+        }
+        CambioGrupoGastosDialogo dialogo = new CambioGrupoGastosDialogo(marcados,
+                categoriaService.listarCategorias(), categoriaService::listarSubcategoriasPorCategoria,
+                gastoService.listarProductos());
+        dialogo.mostrar(tableGastos.getScene()).ifPresent(r -> aplicarCambioEnGrupo(marcados, r));
+    }
+
+    private void aplicarCambioEnGrupo(List<Gasto> marcados, CambioGrupoGastosDialogo.Resultado r) {
+        if (!Avisos.confirmar("Confirmar cambio en grupo", "¿Aplicar estos cambios?\n\n" + r.resumen())) {
+            return;
+        }
+        try {
+            int cambiados = gastoService.cambiarEnGrupo(
+                    marcados.stream().map(Gasto::getId).collect(Collectors.toList()), r.cambio());
+            log.info("Cambio en grupo aplicado: {} de {} gasto(s)", cambiados, marcados.size());
+            mostrarAlerta("Cambio en grupo", cambiados == 0
+                    ? "Los gastos ya tenían esos datos; no cambió nada."
+                    : cambiados + " de " + marcados.size() + " gastos cambiados.", Alert.AlertType.INFORMATION);
+            handleBuscar();
+        } catch (IllegalArgumentException e) {
+            mostrarAlerta("Cambio en grupo", e.getMessage(), Alert.AlertType.WARNING);
+        } catch (Exception e) {
+            log.error("No se pudo aplicar el cambio en grupo", e);
+            mostrarAlerta("Error", "No se cambió ningún gasto: " + CodigoError.texto(e), Alert.AlertType.ERROR);
+        }
     }
 
     private void habilitarCopiaDeCeldas() {

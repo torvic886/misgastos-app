@@ -83,10 +83,18 @@
 			<Region HBox.hgrow="ALWAYS" />
 			<Label fx:id="lblResultados" text="0 gasto(s) encontrado(s)"
 				styleClass="result-count" />
+			<!-- DEC-074: gastos marcados con la casilla y botón para cambiarlos en grupo -->
+			<Label fx:id="lblSeleccion" text="0 seleccionados" styleClass="result-count" />
 			<Button fx:id="btnEditar" text="Editar" styleClass="toolbar-button, toolbar-blue">
 				<graphic>
 					<SVGPath styleClass="toolbar-icon"
 						content="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" />
+				</graphic>
+			</Button>
+			<Button fx:id="btnCambiarGrupo" text="Cambiar seleccionados" styleClass="toolbar-button, toolbar-green">
+				<graphic>
+					<SVGPath styleClass="toolbar-icon"
+						content="M19 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.11 0 2-.9 2-2V5c0-1.1-.89-2-2-2zm-9 14l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" />
 				</graphic>
 			</Button>
 			<Button fx:id="btnEliminar" text="Eliminar" styleClass="toolbar-button, toolbar-red">
@@ -100,6 +108,7 @@
 		<TableView fx:id="tableGastos" VBox.vgrow="ALWAYS"
 			style="-fx-fixed-cell-size: 34px;">
 			<columns>
+				<TableColumn fx:id="colMarca" prefWidth="42" sortable="false" reorderable="false" style="-fx-alignment: CENTER;" />
 				<TableColumn fx:id="colId" text="ID" prefWidth="65" style="-fx-alignment: CENTER;" />
 				<TableColumn fx:id="colFecha" text="Fecha" prefWidth="115" style="-fx-alignment: CENTER;" />
 				<TableColumn fx:id="colHora" text="Hora" prefWidth="90" style="-fx-alignment: CENTER;" />

@@ -344,6 +344,100 @@ public class GastoService {
         return guardado;
     }
 
+    /**
+     * Lo que se cambia a varios gastos a la vez (DEC-074). Un campo en null no se toca.
+     * La categoría va siempre con su subcategoría; la fecha conserva la hora de cada gasto.
+     */
+    public record CambioEnGrupo(Long categoriaId, Long subcategoriaId, String producto, LocalDate fecha) {
+        public boolean vacio() {
+            return categoriaId == null && subcategoriaId == null && producto == null && fecha == null;
+        }
+    }
+
+    /**
+     * Cambia los campos indicados en todos los gastos de la lista, en una sola transacción:
+     * primero valida todo y, si algo falla, no cambia ninguno. Valor, cantidad, cédula, nombre,
+     * notas y hora no se tocan. Cada gasto que cambia queda en el control de cambios.
+     *
+     * @return cuántos gastos cambiaron de verdad (los que ya tenían esos datos no cuentan)
+     */
+    @Transactional
+    public int cambiarEnGrupo(List<Long> ids, CambioEnGrupo cambio) {
+        List<Long> unicos = ids == null ? List.of() : ids.stream().filter(Objects::nonNull).distinct().toList();
+        if (unicos.isEmpty()) {
+            throw new IllegalArgumentException("Marca al menos un gasto.");
+        }
+        if (cambio == null || cambio.vacio()) {
+            throw new IllegalArgumentException("Marca al menos un campo para cambiar.");
+        }
+        if ((cambio.categoriaId() == null) != (cambio.subcategoriaId() == null)) {
+            throw new IllegalArgumentException("Elige la categoría y la subcategoría.");
+        }
+
+        Categoria categoria = null;
+        Subcategoria subcategoria = null;
+        if (cambio.categoriaId() != null) {
+            categoria = categoriaRepository.findById(cambio.categoriaId())
+                    .orElseThrow(() -> new IllegalArgumentException("La categoría ya no existe."));
+            subcategoria = subcategoriaRepository.findById(cambio.subcategoriaId())
+                    .orElseThrow(() -> new IllegalArgumentException("La subcategoría ya no existe."));
+            if (subcategoria.getCategoria() == null
+                    || !Objects.equals(subcategoria.getCategoria().getId(), categoria.getId())) {
+                throw new IllegalArgumentException("La subcategoría elegida no es de esa categoría.");
+            }
+        }
+
+        String producto = null;
+        if (cambio.producto() != null) {
+            if (ProductoNormalizador.limpiar(cambio.producto()).isEmpty()) {
+                throw new IllegalArgumentException("Escribe o elige el producto.");
+            }
+            producto = unificarProducto(cambio.producto());
+            if (producto.length() > 100) {
+                throw new IllegalArgumentException("El producto no puede pasar de 100 letras.");
+            }
+        }
+
+        // Todos o ninguno: si alguno ya no está (borrado por otra persona), no se cambia nada
+        List<Gasto> gastos = gastoRepository.findAllById(unicos);
+        if (gastos.size() != unicos.size()) {
+            throw new IllegalArgumentException(
+                    "Alguno de los gastos marcados ya no existe (pudo ir a la papelera). Vuelve a buscar.");
+        }
+
+        int cambiados = 0;
+        for (Gasto gasto : gastos) {
+            String etiqueta = etiqueta(gasto);
+            List<String> cambios = new ArrayList<>();
+            if (categoria != null) {
+                if (!Objects.equals(gasto.getCategoria().getId(), categoria.getId())) {
+                    cambios.add("categoría " + gasto.getCategoria().getNombre() + FLECHA + categoria.getNombre());
+                }
+                if (!Objects.equals(gasto.getSubcategoria().getId(), subcategoria.getId())) {
+                    cambios.add("subcategoría " + gasto.getSubcategoria().getNombre() + FLECHA + subcategoria.getNombre());
+                }
+                gasto.setCategoria(categoria);
+                gasto.setSubcategoria(subcategoria);
+            }
+            if (producto != null && !Objects.equals(gasto.getProducto(), producto)) {
+                cambios.add("producto " + gasto.getProducto() + FLECHA + producto);
+                gasto.setProducto(producto);
+            }
+            if (cambio.fecha() != null && !Objects.equals(gasto.getFecha(), cambio.fecha())) {
+                cambios.add("fecha " + gasto.getFecha() + FLECHA + cambio.fecha());
+                gasto.setFecha(cambio.fecha());
+            }
+            if (!cambios.isEmpty()) {
+                gastoRepository.save(gasto);
+                auditoriaService.registrarCambioGasto("EDITAR_GASTO", "Cambio en grupo (" + unicos.size()
+                        + " gastos) del " + etiqueta + ": " + String.join(", ", cambios));
+                cambiados++;
+            }
+        }
+        log.info("Cambio en grupo: {} de {} gasto(s) cambiados", cambiados, unicos.size());
+        return cambiados;
+    }
+
     public Optional<Gasto> buscarPorId(Long id) {
         return gastoRepository.findById(id);
     }
