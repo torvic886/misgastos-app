@@ -1,5 +1,8 @@
 package com.misgastos.controller;
 
+import com.misgastos.util.Visibilidad;
+import com.misgastos.service.ControlPermisos;
+import com.misgastos.model.Ventana;
 import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.util.Iconos;
 import com.misgastos.model.ClaveParametro;
@@ -98,6 +101,14 @@ public class NominaController {
 	private TableColumn<ParametroNomina, Void> colParAcciones;
 
 	@Autowired
+	private ControlPermisos controlPermisos;
+	@FXML
+	private MenuItem menuImportarParametros;
+	@FXML
+	private Button btnNuevoParametro;
+	private boolean puedeAdministrar;
+
+	@Autowired
 	private ParametroNominaService parametroService;
 
 	@Autowired
@@ -116,6 +127,7 @@ public class NominaController {
 
 	@FXML
 	public void initialize() {
+		aplicarPermisos();
 		log.debug("Inicializando pantalla de nómina");
 		configurarRecargaDePestanas();
 		configurarFiltro();
@@ -126,6 +138,14 @@ public class NominaController {
 
 	private static final String SUBTITULO = "Parámetros de nómina con fecha de vigencia";
 	private final ReadOnlyStringWrapper resumenParametro = new ReadOnlyStringWrapper("");
+
+	/** Cambiar los parámetros de nómina: solo administradores con permiso de Nómina (DEC-075). */
+	private void aplicarPermisos() {
+		puedeAdministrar = controlPermisos.puedeAdministrar(Ventana.NOMINA);
+		menuImportarParametros.setVisible(puedeAdministrar);
+		Visibilidad.mostrar(btnNuevoParametro, puedeAdministrar);
+		colParAcciones.setVisible(puedeAdministrar);
+	}
 
 	/** Al elegir una fila en cualquier pestaña, el subtítulo muestra su resumen; sin fila, el texto de siempre. */
 	private void configurarResumenDeFila() {
@@ -234,9 +254,10 @@ public class NominaController {
 			});
 			ContextMenu menu = new ContextMenu(editar, eliminar);
 			fila.contextMenuProperty()
-					.bind(Bindings.when(fila.emptyProperty()).then((ContextMenu) null).otherwise(menu));
+					.bind(Bindings.when(fila.emptyProperty().or(Bindings.createBooleanBinding(() -> !puedeAdministrar)))
+							.then((ContextMenu) null).otherwise(menu));
 			fila.setOnMouseClicked(e -> {
-				if (e.getClickCount() == 2 && fila.getItem() != null) {
+				if (puedeAdministrar && e.getClickCount() == 2 && fila.getItem() != null) {
 					abrirModal(fila.getItem());
 				}
 			});

@@ -46,11 +46,12 @@ try {
         if ($env:WIX) { $wixBin = Join-Path $env:WIX 'bin' }
         $env:PATH = "$wixBin;$env:PATH"
     }
-    $jpackage = (Get-Command jpackage.exe -CommandType Application).Source
-    $maven = (Get-Command mvn.cmd -CommandType Application).Source
+    # Con varios JDK en PATH se toma el primero (el de JAVA_HOME); la linea siguiente exige que sea el 17
+    $jpackage = (Get-Command jpackage.exe -CommandType Application | Select-Object -First 1).Source
+    $maven = (Get-Command mvn.cmd -CommandType Application | Select-Object -First 1).Source
     if ((& $jpackage --version) -notmatch '^17(\.|$)') { throw 'Se requiere jpackage de JDK 17.' }
     foreach ($herramienta in 'candle.exe', 'light.exe') {
-        $wix = (Get-Command $herramienta -CommandType Application).Source
+        $wix = (Get-Command $herramienta -CommandType Application | Select-Object -First 1).Source
         if ((Get-Item -LiteralPath $wix).VersionInfo.FileVersion -notmatch '^3\.14(\.|$)') {
             throw "Se requiere WiX 3.14 en PATH ($herramienta)."
         }

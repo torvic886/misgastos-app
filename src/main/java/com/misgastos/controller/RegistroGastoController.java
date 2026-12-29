@@ -1,5 +1,7 @@
 package com.misgastos.controller;
 
+import com.misgastos.util.AvisosGasto;
+import com.misgastos.util.AvisoError;
 import com.misgastos.diagnostico.CodigoError;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
@@ -121,6 +123,7 @@ public class RegistroGastoController {
 
     @Autowired private CategoriaService categoriaService;
     @Autowired private GastoService gastoService;
+    @Autowired private AvisosGasto avisosGasto;
     @Autowired private PresupuestoService presupuestoService;
     @Autowired private GastoDialogos gastoDialogos;
     private final BooleanProperty edicionPermitida = new SimpleBooleanProperty(false);
@@ -566,21 +569,16 @@ public class RegistroGastoController {
 
             log.info("Gasto guardado exitosamente");
 
-            // CAMBIO 2: calcula el aviso de presupuesto y lo muestra junto al mensaje de éxito
+            // CAMBIO 2: calcula el aviso de presupuesto y lo muestra junto al aviso de gasto registrado
             String aviso = null;
             try {
                 aviso = presupuestoService.avisoTrasGasto(guardado);
             } catch (Exception ex) {
             	log.warn("No se pudo calcular el aviso de presupuesto", ex);
             }
-            if (aviso == null) {
-                mostrarAlerta("Éxito", "Gasto registrado correctamente", Alert.AlertType.INFORMATION);
-            } else {
-                mostrarAlerta("Presupuesto", "Gasto registrado correctamente.\n\n" + aviso, Alert.AlertType.WARNING);
-            }
-
             cargarUltimosGastos();
             limpiarFormulario();
+            avisosGasto.registrado(guardado, aviso);
 
         } catch (NumberFormatException e) {
             mostrarAlerta("Error", "Cantidad o valor inválido", Alert.AlertType.ERROR);
@@ -894,6 +892,7 @@ public class RegistroGastoController {
                         gastos.size(), tblUltimosGastos.getItems().size(), Math.round(tblUltimosGastos.getHeight()));
             } catch (Exception e) {
                 log.error("No se pudieron recargar los últimos gastos", e);
+                AvisoError.operacion("No se pudieron cargar los gastos", e);
             }
         });
     }
@@ -940,6 +939,7 @@ public class RegistroGastoController {
 
         } catch (Exception e) {
             log.error("No se pudieron cargar los últimos gastos", e);
+            AvisoError.operacion("No se pudieron cargar los gastos", e);
         }
     }
 
@@ -1092,6 +1092,7 @@ public class RegistroGastoController {
                 return new SeleccionProductoNueva(cat, sub);
             } catch (Exception e) {
             	log.error("No se pudo crear la categoría o subcategoría del producto nuevo", e);
+            	AvisoError.operacion("No se pudo crear la categoría", e);
                 return null;
             }
         });

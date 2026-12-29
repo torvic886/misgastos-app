@@ -3,14 +3,13 @@ package com.misgastos.controller;
 import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.service.AnalisisBiService;
 import com.misgastos.service.AnalisisBiService.Alerta;
-import com.misgastos.service.AnalisisBiService.Correlacion;
-import com.misgastos.service.AnalisisBiService.EstadoCorrelacion;
 import com.misgastos.service.AnalisisBiService.GrupoJuego;
+import com.misgastos.service.AnalisisBiService.GrupoRespuesta;
+import com.misgastos.service.AnalisisBiService.MaquinaRespuesta;
 import com.misgastos.service.AnalisisBiService.Pronostico;
 import com.misgastos.service.AnalisisBiService.ResultadoAlertas;
-import com.misgastos.service.AnalisisBiService.ResultadoCorrelacion;
+import com.misgastos.service.AnalisisBiService.ResultadoRespuesta;
 import com.misgastos.service.AnalisisBiService.ResultadoPronosticos;
-import com.misgastos.service.EstadisticaBi;
 import com.misgastos.service.EstadisticasService;
 import com.misgastos.service.EstadisticasService.Indicador;
 import com.misgastos.service.EstadisticasService.Tono;
@@ -29,6 +28,12 @@ import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
+import javafx.geometry.Pos;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.HBox;
+import javafx.scene.control.Tooltip;
+import javafx.scene.control.Hyperlink;
 import javafx.scene.Node;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
@@ -40,7 +45,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
- * Inteligencia de negocios, fase 2 (DEC-052): alertas, correlación entre máquinas y pronósticos.
+ * Inteligencia de negocios, fase 2 (DEC-052): alertas, qué máquinas responden (DEC-083) y pronósticos.
  * Solo consulta. Calcula en un hilo aparte; aquí solo se pinta.
  */
 @Slf4j
@@ -50,7 +55,6 @@ public class BiAnalisisController {
     private static final String MES = "Mes completo";
     private static final String QUINCENA = "Quincena";
     private static final String[] QUINCENAS = { "1 al 16", "17 al fin de mes" };
-    private static final Locale ES = Locale.forLanguageTag("es-CO");
 
     @FXML private ComboBox<String> cmbTipo;
     @FXML private ComboBox<YearMonth> cmbMes;
@@ -59,7 +63,7 @@ public class BiAnalisisController {
     @FXML private Label lblActualizado;
     @FXML private Label lblAviso;
     @FXML private VBox boxAlertas;
-    @FXML private VBox boxCorrelacion;
+    @FXML private VBox boxRespuesta;
     @FXML private VBox boxPronosticos;
 
     @Autowired
@@ -67,7 +71,7 @@ public class BiAnalisisController {
 
     private int consulta;
 
-    private record Resultado(ResultadoAlertas alertas, ResultadoCorrelacion correlacion,
+    private record Resultado(ResultadoAlertas alertas, ResultadoRespuesta respuesta,
             ResultadoPronosticos pronosticos, com.misgastos.service.DiagnosticoBiService.Diagnostico diagnostico) {
     }
 
@@ -154,7 +158,7 @@ public class BiAnalisisController {
         Task<Resultado> tarea = new Task<>() {
             @Override
             protected Resultado call() {
-                return new Resultado(analisisBiService.alertas(periodo, hoy), analisisBiService.correlacion(periodo),
+                return new Resultado(analisisBiService.alertas(periodo, hoy), analisisBiService.respuesta(periodo),
                         analisisBiService.pronosticos(periodo), diagnosticoBiService.evaluar(periodo));
             }
         };
@@ -170,7 +174,7 @@ public class BiAnalisisController {
             Throwable error = tarea.getException();
             log.warn("No se pudo calcular el análisis de negocios: {}", error == null ? "" : error.getMessage(), error);
             boxAlertas.getChildren().clear();
-            boxCorrelacion.getChildren().clear();
+            boxRespuesta.getChildren().clear();
             boxPronosticos.getChildren().clear();
             boxDiagnostico.getChildren().clear();
             lblActualizado.setText("");
@@ -184,7 +188,7 @@ public class BiAnalisisController {
     private void pintar(Periodo periodo, Resultado r) {
         ocultarAviso();
         boxAlertas.getChildren().setAll(alertas(r.alertas()));
-        boxCorrelacion.getChildren().setAll(correlacion(r.correlacion()));
+        boxRespuesta.getChildren().setAll(respuesta(r.respuesta()));
         boxPronosticos.getChildren().setAll(pronosticos(r.pronosticos()));
         boxDiagnostico.getChildren().setAll(diagnostico(r.diagnostico()));
         lblActualizado.setText(periodo.etiqueta() + " · actualizado a las "
@@ -353,57 +357,131 @@ public class BiAnalisisController {
         return nodos;
     }
 
-    // ==================== CORRELACIÓN ====================
+    // ==================== ¿QUÉ MÁQUINAS RESPONDEN? ====================
 
-    private List<Node> correlacion(ResultadoCorrelacion r) {
-        TableView<Correlacion> tabla = new TableView<>(FXCollections.observableArrayList(r.pares()));
-        tabla.getColumns().add(columna("Variables", c -> c.variableA() + " · " + c.variableB(), false));
-        tabla.getColumns().add(columna("n", c -> String.valueOf(c.n()), true));
-        tabla.getColumns().add(columna("Pearson r", c -> numero(c.pearson()), true));
-        tabla.getColumns().add(columna("p", c -> valorP(c.pPearson()), true));
-        tabla.getColumns().add(columna("Spearman ρ", c -> numero(c.spearman()), true));
-        tabla.getColumns().add(columna("p", c -> valorP(c.pSpearman()), true));
-        tabla.getColumns().add(columna("Lectura", BiAnalisisController::lectura, false));
-        anchos(tabla, 0.3, 0.04, 0.07, 0.06, 0.08, 0.06, 0.39);
-        tabla.setPrefHeight(altoTabla(r.pares().size()));
+    /** Máquinas a la vista en cada grupo; las demás salen con «Ver las N». */
+    private static final int MAQUINAS_POR_GRUPO = 4;
 
-        TableView<GrupoJuego> juegos = new TableView<>(FXCollections.observableArrayList(r.juegos()));
-        juegos.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
-        juegos.getColumns().add(columna("Juego", GrupoJuego::juego, false));
-        juegos.getColumns().add(columna("Máquinas", g -> String.valueOf(g.n()), true));
-        juegos.getColumns().add(columna("Mediana de utilidad por día", g -> pesos(g.medianaDia()), true));
-        BiTableroController.anchoSegunTexto(juegos);
-        juegos.setPrefHeight(altoTabla(r.juegos().size()));
-
-        return List.of(
-                Graficos.tarjeta("Correlación entre máquinas", r.periodo().etiqueta() + " · " + r.maquinasConDatos()
-                        + " máquinas con lecturas (los puestos de la ruleta incluidos)", tabla,
-                        nota("Pearson mide si van juntas en línea recta; Spearman, si suben o bajan juntas aunque no "
-                                + "sea en línea recta. Con menos de " + EstadisticaBi.MINIMO_CORRELACION
-                                + " máquinas no se calcula; con menos de " + EstadisticaBi.AVISO_MUESTRA_PEQUENA
-                                + " se marca «muestra pequeña». p menor que 0,05 indica que es poco probable que sea "
-                                + "azar. Correlación no es causalidad: que dos cosas se muevan juntas no dice que una "
-                                + "cause la otra.")),
-                Graficos.tarjeta("Por juego", "El juego es una categoría: se compara por grupos, no con números",
-                        r.juegos().isEmpty() ? Graficos.vacio("Sin datos en este periodo") : juegos,
-                        nota("Grupos de pocas máquinas no permiten concluir.")));
+    private List<Node> respuesta(ResultadoRespuesta r) {
+        List<Node> nodos = new ArrayList<>();
+        Label detalle = new Label(r.detalle());
+        detalle.setWrapText(true);
+        detalle.setStyle("-fx-font-size: 13px; -fx-text-fill: #334155;");
+        VBox conclusion = Graficos.tarjeta(r.titulo(), r.periodo().etiqueta() + " contra "
+                + r.periodo().anterior().etiqueta(), detalle);
+        if (r.suficiente()) {
+            conclusion.getChildren().add(nota("La máquina del medio pasó de " + pesos(r.medioAntes()) + " a "
+                    + pesos(r.medioAhora()) + " por día."));
+        }
+        if (!r.periodo().hasta().isBefore(LocalDate.now())) {
+            conclusion.getChildren().add(nota("Este periodo todavía no termina: el resultado puede cambiar."));
+        }
+        nodos.add(conclusion);
+        if (r.suficiente()) {
+            nodos.add(Graficos.columnas(2, java.util.Arrays.stream(GrupoRespuesta.values())
+                    .map(g -> grupo(g, r.de(g))).toArray(Node[]::new)));
+            nodos.add(comoLeerlo(r));
+        }
+        nodos.add(juegos(r.juegos()));
+        return nodos;
     }
 
-    private static String lectura(Correlacion c) {
-        if (c.estado() == EstadoCorrelacion.DATOS_INSUFICIENTES) {
-            return "Datos insuficientes (menos de " + EstadisticaBi.MINIMO_CORRELACION + " máquinas)";
+    private static Node grupo(GrupoRespuesta grupo, List<MaquinaRespuesta> maquinas) {
+        Label titulo = new Label(grupo.titulo());
+        titulo.setStyle("-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #1A2236;");
+        Label cuantas = new Label(String.valueOf(maquinas.size()));
+        cuantas.setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #1A2236;");
+        VBox lista = new VBox();
+        VBox caja = new VBox(4, extremos(titulo, cuantas), nota(grupo.consejo()), lista);
+        if (maquinas.isEmpty()) {
+            lista.getChildren().add(Graficos.vacio("Ninguna en este periodo"));
+        } else {
+            lista.getChildren().add(extremos(nota("Máquina"), nota("Ganaba → gana por día")));
+            maquinas.stream().limit(MAQUINAS_POR_GRUPO).forEach(m -> lista.getChildren().add(filaMaquina(m)));
         }
-        if (c.estado() == EstadoCorrelacion.SIN_VARIACION) {
-            return "No se puede calcular: una de las dos no varía entre máquinas";
+        if (maquinas.size() > MAQUINAS_POR_GRUPO) {
+            Hyperlink ver = new Hyperlink("Ver las " + maquinas.size());
+            ver.setOnAction(e -> {
+                maquinas.stream().skip(MAQUINAS_POR_GRUPO).forEach(m -> lista.getChildren().add(filaMaquina(m)));
+                caja.getChildren().remove(ver);
+            });
+            caja.getChildren().add(ver);
         }
-        String texto = "Asociación " + EstadisticaBi.fuerza(c.spearman()) + (c.spearman() >= 0 ? " positiva" : " negativa");
-        if (!(c.pSpearman() < 0.05)) {
-            texto += "; podría ser azar (p ≥ 0,05)";
+        String color = switch (grupo) {
+            case SIGUEN_ARRIBA -> "#1D4ED8";
+            case BAJARON -> "#FB7185";
+            case SUBIERON -> "#06B6D4";
+            case SIGUEN_ABAJO -> "#94A3B8";
+        };
+        caja.setStyle("-fx-background-color: white; -fx-border-color: #E5E7EB #E5E7EB #E5E7EB " + color
+                + "; -fx-border-width: 1 1 1 4; -fx-border-radius: 10; -fx-background-radius: 10; -fx-padding: 10 14;");
+        caja.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        return caja;
+    }
+
+    private static Node filaMaquina(MaquinaRespuesta m) {
+        String texto = m.clave() + (m.nombre() == null || m.nombre().isBlank() ? "" : " · " + m.nombre());
+        Label nombre = new Label(texto);
+        nombre.setTooltip(new Tooltip(texto));
+        Label valores = new Label(pesos(m.antes()) + " → " + pesos(m.ahora()));
+        valores.setStyle(m.ahora().signum() < 0 ? "-fx-text-fill: #B91C1C;" : "-fx-text-fill: #1A2236;");
+        HBox fila = extremos(nombre, valores);
+        fila.setStyle("-fx-border-color: #EEF0F6 transparent transparent transparent; -fx-padding: 4 0;");
+        return fila;
+    }
+
+    /** El primero a la izquierda (se acorta si no cabe) y el segundo completo a la derecha. */
+    private static HBox extremos(Label izquierda, Label derecha) {
+        izquierda.setMinWidth(0);
+        izquierda.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(izquierda, Priority.ALWAYS);
+        derecha.setMinWidth(Region.USE_PREF_SIZE);
+        HBox fila = new HBox(8, izquierda, derecha);
+        fila.setAlignment(Pos.CENTER_LEFT);
+        return fila;
+    }
+
+    private static Node comoLeerlo(ResultadoRespuesta r) {
+        VBox caja = Graficos.tarjeta("Cómo leer esto", "En palabras sencillas",
+                nota("• Imagina todas las máquinas en fila, de la que menos gana a la que más gana. La del centro es "
+                        + "«la máquina del medio»."),
+                nota("• «Arriba» es ganar por día lo mismo o más que la del medio. «Abajo» es ganar menos que ella."),
+                nota("• Si todo el casino gana menos, una máquina puede seguir arriba aunque también haya bajado. "
+                        + "Por eso se ven los dos valores."),
+                nota("• Si una máquina gana casi lo mismo que la del medio, puede cambiar de grupo por muy poca plata."),
+                nota("• Esto muestra dónde mirar, no por qué cambió. Revisa si hubo un daño, un traslado o un cambio "
+                        + "de juego antes de decidir."));
+        if (!r.sinComparar().isEmpty()) {
+            caja.getChildren().add(nota("• Sin comparar, porque les faltan lecturas en uno de los dos periodos: "
+                    + String.join(", ", r.sinComparar()) + "."));
         }
-        if (c.estado() == EstadoCorrelacion.MUESTRA_PEQUENA) {
-            texto += " · muestra pequeña";
+        return caja;
+    }
+
+    private static Node juegos(List<GrupoJuego> juegos) {
+        VBox caja = Graficos.tarjeta("Qué tipo de juego gana más",
+                "Lo que gana por día la máquina del medio de cada juego");
+        if (juegos.isEmpty()) {
+            caja.getChildren().add(Graficos.vacio("Sin datos en este periodo"));
+            return caja;
         }
-        return texto;
+        double mayor = juegos.stream().mapToDouble(g -> g.medianaDia().doubleValue()).max().orElse(0);
+        for (GrupoJuego g : juegos) {
+            Label nombre = new Label(g.juego() + "  ·  " + g.n() + (g.n() == 1 ? " máquina" : " máquinas"));
+            Label valor = new Label(pesos(g.medianaDia()));
+            valor.setStyle("-fx-font-weight: bold;");
+            Region barra = new Region();
+            barra.setMinSize(0, 8);
+            barra.setPrefHeight(8);
+            barra.setStyle("-fx-background-color: #1D4ED8; -fx-background-radius: 0 4 4 0;");
+            HBox pista = new HBox(barra);
+            double parte = mayor <= 0 ? 0 : Math.max(0, g.medianaDia().doubleValue() / mayor);
+            barra.prefWidthProperty().bind(pista.widthProperty().multiply(parte));
+            caja.getChildren().add(new VBox(2, extremos(nombre, valor), pista));
+        }
+        caja.getChildren().add(nota("Si un juego tiene pocas máquinas, tómalo con cuidado: una sola puede cambiar el "
+                + "resultado."));
+        return caja;
     }
 
     // ==================== PRONÓSTICOS ====================
@@ -508,17 +586,6 @@ public class BiAnalisisController {
         l.setWrapText(true);
         l.setStyle("-fx-text-fill: #64748B; -fx-font-size: 11.5px;");
         return l;
-    }
-
-    private static String numero(double v) {
-        return Double.isNaN(v) ? "—" : String.format(ES, "%.2f", v);
-    }
-
-    private static String valorP(double p) {
-        if (Double.isNaN(p)) {
-            return "—";
-        }
-        return p < 0.001 ? "< 0,001" : String.format(ES, "%.3f", p);
     }
 
     private static String pesos(double v) {

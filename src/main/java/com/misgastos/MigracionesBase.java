@@ -70,7 +70,7 @@ public final class MigracionesBase {
             log.error("No se pudieron aplicar las migraciones de la base de datos", e);
             throw new IllegalStateException(
                     "No se pudieron aplicar las migraciones de la base de datos. "
-                  + "Tus datos están a salvo en la carpeta MisGastos\\respaldos. Motivo: " + e.getMessage(), e);
+                  + "Tus datos están a salvo en la carpeta MisGastos\\respaldos.", e);
         }
     }
 

@@ -43,6 +43,85 @@ Actual: se truncan fracciones antes de sumar billeteros y después de agregar ga
 
 La aprobación de DEC-001–008 y DEC-010 sigue pendiente. Las políticas operativas de autorización, revocación y límites de importación se precisan en los criterios de DT-015–019. Cualquier cambio de contrato se registra antes de implementarlo.
 
+### DEC-084 · Pantalla de carga clara con pasos
+**Aprobado por el propietario el 2026-12-28** sobre un dibujo («Aprobado»). Reemplaza el diseño con cursor de DEC-023; el orden del arranque (carga, login y después licencia e inicio automático) no cambia.
+- Tarjeta blanca con el logo, el nombre, una barra delgada morada, un mensaje corto y el porcentaje. Se quitan el cursor dibujado, el anillo y «CARGANDO».
+- Tres pasos en fila, marcados por las etapas reales del arranque: Preparar, Abrir tus datos (`META_DATOS`) e Iniciar sesión (`META_SESION`). En curso, morado; hecho, ✓ verde.
+- Al terminar: barra al 100 %, «Listo» y los tres en verde; la ventana se desvanece en unos 0,8 s. Se conserva el cierre de seguridad a los 4 s.
+
+### DEC-083 · «¿Qué máquinas responden?» en lugar de Correlación
+**Aprobado por el propietario el 2026-12-28** sobre un dibujo («Como el dibujo»), porque la tabla de correlación no se entendía ni decía qué hacer. Cambia la parte de correlación de DEC-052; alertas, pronósticos y diagnóstico siguen igual.
+- **Grupos:** cada máquina con lecturas en el periodo y en el anterior se compara, por utilidad por día, con la máquina del medio (mediana) de cada periodo. «Arriba» es igual o más; «abajo», menos. Quedan Siguen arriba, Bajaron, Subieron y Siguen abajo, siempre con los dos valores. Los puestos de la ruleta cuentan como máquinas (DEC-063).
+- **Mínimo:** 10 máquinas comparables; con menos se dice que faltan datos. Las que no tienen lecturas en alguno de los dos periodos se nombran aparte.
+- **Conclusión:** según cuántas de las que estaban arriba siguen arriba: 80 % o más «casi siempre las mismas», 60 % o más «en general las mismas», menos «cambiaron bastante».
+- **Juegos:** barras con la mediana por juego, el mismo cálculo de antes.
+- **Textos:** una explicación en palabras sencillas; dice dónde mirar, no la causa.
+- El informe PDF y Excel trae lo mismo en lugar de la correlación. Las funciones de Pearson, Spearman y valor p siguen en `EstadisticaBi`, probadas, pero ninguna pantalla las usa.
+
+### DEC-082 · Colores del Inicio
+**Aprobado por el propietario el 2026-12-28** sobre un dibujo («Salmón intenso») y ajustada por él el mismo día: tras probar `#ff5f66` y `#ffa600`, eligió la paleta «Ocean + Turquesa + Coral». Un color por significado en toda la pantalla, definidos en `.pantalla-inicio` de `styles.css`: utilidad azul `#1d4ed8`, gastos coral `#fb7185`, lo que queda turquesa `#06b6d4`, mes anterior también turquesa (el propietario no quiso el gris en «Gasto por semana»), «Otras» gris `#b8c2cf`, y «Falta» y topes superados rojo oscuro `#b91c1c` para no confundirse con el coral. En «En qué se gasta» cada categoría visible lleva un tono distinto de esa misma paleta (azul, turquesa, coral y sus variantes); no cambia por subir o bajar de puesto, pero sí puede cambiar si cambian las categorías visibles. «Gasto por semana»: este mes en coral y el anterior en turquesa. La barra de cada tope toma el color de su porcentaje (verde, naranja desde 80 %, rojo desde 100 %); antes salía siempre morada porque la hoja de estilos no leía el color indicado. Solo presentación.
+
+### DEC-081 · Inicio con barras del mes, gasto por semana y «Para hoy»
+**Aprobado por el propietario el 2026-12-28** sobre un dibujo, con la indicación de conservar los topes de presupuesto en la parte superior. Cambia la presentación de DEC-060 y DEC-067; los cálculos de utilidad, gastos y resultado son los mismos.
+- **Este mes** (con permiso de negocios): barras de utilidad, gastos y lo que queda; si los gastos superan la utilidad, «Falta» baja en rojo. Reemplaza las tarjetas y su porcentaje «vs. anterior», que comparaba un mes en curso con uno completo.
+- **Gasto por semana:** días 1–7, 8–14, 15–21, 22–28 y 29 al final, junto a los mismos días del mes anterior.
+- **En qué se gasta:** las cinco categorías con más gasto **del mes** y «Otras». Reemplaza la torta y la pestaña «Categorías», que sumaban todo lo registrado sin límite de fecha.
+- **Para hoy:** una franja con tareas, pendientes y alertas, primero lo urgente. Reemplaza «Tareas de hoy», «Pendientes de hoy» y «Alertas».
+- **Topes:** el panel «Presupuesto del mes» sigue igual, debajo del encabezado, y la ayuda de cada categoría dice cuánto lleva de su tope.
+- **Sin permiso de negocios:** no se ven utilidad ni resultado; en el lugar de «Este mes» quedan los gastos de los últimos 7 días.
+
+### DEC-080 · Código de soporte que solo restablece la contraseña de un usuario
+**Pedido por el propietario el 2026-12-28** («que pueda restablecer su propia contraseña»), al ver que un código de DEC-027 daba acceso como Administrador general a quien lo pidiera.
+- **Login:** el enlace dice solo «¿Olvidaste tu contraseña?» y pregunta primero la cuenta. Un usuario activo que no sea el Administrador general recibe una solicitud `U-XXXX-XXXX`; el Administrador general, o la palabra «soporte» si no se conoce su nombre, recibe la `S-XXXX-XXXX` de siempre. Un solo botón: el propietario encontró redundante uno aparte.
+- **Límite:** la clase va en la firma (`USUARIO|` o `SOPORTE|`) y la cuenta queda fija en la solicitud. Un código `U-` solo pone una contraseña nueva (mínimo 8) a esa cuenta: no entra como general ni cambia la clave de Respaldo. Cierra sus sesiones recordadas y se audita como `SOPORTE_USUARIO`.
+- **Generador:** opción «Contraseña de un usuario»; rechaza un código que no corresponde a la opción y pide confirmar los `S-`. En soporte se copia solo el código, sin mensaje; en licencias se conserva el mensaje. El propietario eligió el diseño «A. Lista»: tema oscuro, estados en color, resumen de vencidas, por vencer y al día, y renovar varios.
+- **Queda a cargo del proveedor:** confirmar quién pide el código; el programa no puede saber si escribió el usuario de otra persona.
+- **Compatibilidad:** los códigos `S-` no cambian. Los `U-` necesitan esta versión y el generador nuevo. Sin cambios de esquema.
+
+### DEC-079 · Ventana de códigos del proveedor y recuperación de la clave de Respaldo
+**Aprobado por el propietario el 2026-12-28** sobre un dibujo («Todo en una ventana»).
+- **Ventana (`ventana` en [GeneradorLicencias](../herramientas/GeneradorLicencias.java), se abre con `Codigos.bat`):** renovar uno o varios equipos, equipo nuevo y soporte. Propone las fechas fijas de DEC-034 y copia el mensaje para el cliente. Programa aparte: no va dentro de ExpenseFlow.
+- **Compatibilidad:** misma llave, mismos códigos y mismos registros; los comandos anteriores siguen. `registro_soporte.csv` recibe el motivo como quinta columna y `clientes.csv` (nuevo) guarda nombre y oculto por equipo.
+- **Clave de Respaldo olvidada:** «¿Olvidaste la clave?» (Respaldo y Diagnóstico) pide un código de soporte de DEC-027 y deja crear una clave nueva. Se audita como `SOPORTE_CLAVE_RESPALDO`. Si la autorización falla, la clave no cambia.
+- **Corrección:** cerrar la ventana de soporte devolvía un resultado que no era un código ni una cuenta y causaba una falla; ahora no devuelve nada.
+- No cambia contraseñas, licencias ni esquema. La contraseña de un respaldo exportado (DEC-028) sigue sin recuperación.
+
+### DEC-078 · Calendario: el mes completo a la vista y los pendientes al lado
+**Aprobado por el propietario el 2026-12-28** sobre un dibujo («aprobado pero que se vea completo la tarea pendiente»).
+- El mes ajusta la altura de sus semanas para verse entero; si la ventana es pequeña, aparece la barra. Cada día muestra lo que cabe, con las tareas sin hacer primero, y «+N más».
+- El panel muestra el día elegido con «Tarea» y «Nota» arriba y, debajo, los pendientes (TAR-033) con su texto completo. Al pulsar uno, el calendario va a su día. Se quitó «Nueva tarea» de la esquina, que hacía lo mismo.
+- Con hoy elegido no se repite el grupo «Hoy»: ya está arriba con su detalle.
+- No cambia datos, permisos ni esquema. [CalendarioController](../../src/main/java/com/misgastos/controller/CalendarioController.java) · [CeldaDia](../../src/main/java/com/misgastos/controller/CeldaDia.java)
+
+### DEC-077 · Avisos de éxito que desaparecen solos, con Deshacer al eliminar un gasto
+**Aprobado por el propietario el 2026-12-28**, sobre una muestra («Como la muestra»).
+- Salen abajo a la derecha de la ventana principal, no interrumpen y hay uno a la vez. Duran 4 segundos (8 si el detalle es largo) y esperan mientras el mouse está encima.
+- **Gastos:** registrar, editar y eliminar. Al eliminar dura 8 segundos y trae «Deshacer», que usa la restauración de la Papelera, con su permiso y su registro. Se quita al pasar a otra pantalla; el gasto sigue en la Papelera.
+- **Papelera:** avisa al restaurar, eliminar definitivamente y vaciar. Restaurar trae «Deshacer», que devuelve el gasto a la Papelera con la fecha de ese momento; por eso restaurar **un solo** gasto ya no pregunta (cambia DEC-049; varios sí preguntan). Eliminar definitivamente y vaciar siguen con confirmación y sin «Deshacer». Clic derecho: Restaurar y Eliminar definitivamente, sobre la fila o las seleccionadas. Aprobado el 2026-12-28 («Clic derecho y Deshacer»).
+- **Presupuesto:** si el gasto alcanza el 80 % o supera el tope, el aviso se queda hasta cerrarlo. Antes era una ventana. El cálculo no cambia.
+- **Clientes:** avisa al agregar, editar y eliminar. Eliminar sigue con confirmación y trae «Deshacer», que devuelve las fichas como estaban sin pisar una nueva con la misma cédula. Clic derecho en toda la fila: Editar cliente y, para administradores, Eliminar. Barra inferior con los clientes a la vista y sus bonos, parqueaderos y bingos del periodo. Pedido por el propietario el 2026-12-28 («lo que hicimos en la papelera pero con esta pantalla»).
+- **Billeteros:** eliminar. **Usuarios:** crear, editar, eliminar, permisos y contraseña.
+- Siguen como ventana los errores, advertencias, confirmaciones, importaciones, copias y exportaciones.
+- [Toast](../../src/main/java/com/misgastos/util/Toast.java) · [AvisosGasto](../../src/main/java/com/misgastos/util/AvisosGasto.java)
+
+### DEC-076 · Avisos cuando algo falla, con código y sin detalles técnicos
+**Aprobado por el propietario el 2026-12-28.** Origen: la Papelera no abría y el programa no decía nada.
+- Si una pantalla del menú o de Mis Gastos no abre, sale «No se pudo abrir «X»» con su código (E-XXXXX), el mismo del registro. También avisan la carga de gastos, la categoría de un producto nuevo, las tareas fijas y los totales de Informes y Billeteros, que antes solo se registraban.
+- Una falla que ninguna pantalla atrapa en el hilo de la interfaz avisa «Algo falló», como mucho una vez por minuto. Las internas de JavaFX, sin código nuestro, solo se registran. Sale un aviso a la vez.
+- Editar o eliminar un gasto, abrir el programa y restaurar una copia ya no muestran el detalle técnico: dan el código, y el detalle queda en `MisGastos\logs`.
+- Sin aviso todavía: las fallas en tareas de fondo y los cálculos auxiliares de la ventana de la semana (quedan en Diagnóstico). No hay avisos fuera del programa.
+- No cambia reglas ni datos. [AvisoError](../../src/main/java/com/misgastos/util/AvisoError.java) · [CodigoError](../../src/main/java/com/misgastos/diagnostico/CodigoError.java)
+
+### DEC-075 · Permisos por operación, comprobados al guardar
+**Aprobado por el propietario el 2026-12-28** (opción «Solo registrar»): borrar y corregir gastos queda para administradores. Resuelve la matriz pendiente de [DT-016](09_DEUDA_TECNICA.md#dt-016).
+- **Para cambiar algo se necesita el permiso de su pantalla**, comprobado también en el servicio. **Borrar y corregir en masa** exige además rol de administrador. El Administrador general puede todo.
+- **Solo administradores con permiso:** editar, borrar, restaurar y vaciar gastos; borrar e importar clientes y billeteros; anular o borrar lecturas; borrar máquinas y empleados; borrar un rango de turnos; Corregir datos; cambiar parámetros de nómina.
+- **Usuario normal con permiso:** registrar gastos, crear y editar clientes y billeteros, registrar y editar lecturas, guardar turnos, editar máquinas, empleados y presupuestos.
+- **Al aplicarla:** un usuario normal que cambia el nombre de un cliente no lo cambia en los gastos ya registrados, porque eso es corregir gastos. «Corregir datos» no se le puede marcar. Las lecturas se importan y se borran desde Respaldo, así que piden ese permiso. Lo que la tabla no nombra (importar máquinas, turnos, empleados, horarios y lecturas; eliminar novedades, festivos, horarios y periodos fuera de servicio) sigue pidiendo solo el permiso de la pantalla.
+- Una operación dentro de otra ya autorizada no pide otro permiso: «Ya lo hice» registra su gasto y el plano del casino su lectura.
+- El usuario se lee de la base en cada operación: desactivarlo o quitarle un permiso rige de inmediato. Sin sesión se niega. Un intento negado no cambia nada y queda en Registro de cambios como «Intento sin permiso».
+- [RequierePermiso](../../src/main/java/com/misgastos/service/RequierePermiso.java) declara el permiso en cada método y [PermisosConfig](../../src/main/java/com/misgastos/config/PermisosConfig.java) lo revisa antes de abrir la transacción con [ControlPermisos](../../src/main/java/com/misgastos/service/ControlPermisos.java). Sin migración ni dependencias nuevas.
+
 ### DEC-074 · Cambiar varios gastos a la vez en Buscar y Editar
 **Aprobado por el propietario el 2026-12-22**, a partir del caso de DEC-073 (34 gastos con la subcategoría equivocada que había que corregir uno por uno). Eligió casillas en la tabla y una ventana donde se marca qué cambiar, sobre los bocetos revisados ese día.
 - Cada fila tiene una casilla; la del encabezado marca o desmarca todos los que se ven. Arriba se ve «N seleccionados · $total». Solo cuentan los marcados visibles: lo que oculta el filtro de columna no se cambia. Cada búsqueda nueva desmarca todo.

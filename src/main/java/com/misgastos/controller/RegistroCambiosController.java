@@ -41,6 +41,7 @@ public class RegistroCambiosController {
 
     private static final Map<String, String> NOMBRES_ACCION = Map.ofEntries(
             Map.entry("EDITAR_GASTO", "Editar gasto"),
+            Map.entry("ACCESO_DENEGADO", "Intento sin permiso"),
             Map.entry("BORRAR_GASTO", "Borrar gasto (a la papelera)"),
             Map.entry("RESTAURAR_GASTO", "Restaurar gasto"),
             Map.entry("ELIMINAR_DEFINITIVO", "Eliminar definitivamente"),
@@ -51,7 +52,9 @@ public class RegistroCambiosController {
             Map.entry("CAMBIAR_PASSWORD", "Cambiar contraseña"),
             Map.entry("ELIMINAR_USUARIO", "Eliminar usuario"),
             Map.entry("SOPORTE_ACCESO", "Acceso con código de soporte"),
-            Map.entry("SOPORTE_CONTRASENA", "Contraseña restablecida con código de soporte"));
+            Map.entry("SOPORTE_CONTRASENA", "Contraseña restablecida con código de soporte"),
+            Map.entry("SOPORTE_USUARIO", "Usuario restableció su contraseña con código"),
+            Map.entry("SOPORTE_CLAVE_RESPALDO", "Clave de Respaldo restablecida con código de soporte"));
 
     @FXML private ComboBox<String> cmbUsuario;
     @FXML private ComboBox<String> cmbAccion;

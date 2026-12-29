@@ -1,5 +1,6 @@
 package com.misgastos.service;
 
+import com.misgastos.model.Ventana;
 import com.misgastos.model.HorarioEspecial;
 import com.misgastos.model.TipoDiaHorario;
 import com.misgastos.model.Turno;
@@ -48,6 +49,7 @@ public class HorarioEspecialService {
     }
 
     /** Crea o actualiza el horario especial de un turno para un tipo de día. */
+    @RequierePermiso(Ventana.TURNOS)
     public HorarioEspecial guardar(Long turnoId, TipoDiaHorario tipo, LocalTime inicio, LocalTime fin) {
         if (tipo == null) {
             throw new RuntimeException("Indique el tipo de día del horario");
@@ -81,6 +83,7 @@ public class HorarioEspecialService {
     }
 
     /** Quita el horario especial: ese tipo de día vuelve a usar el horario base del turno. */
+    @RequierePermiso(Ventana.TURNOS)
     public void quitar(Long turnoId, TipoDiaHorario tipo) {
         Optional<HorarioEspecial> existente = horarioRepository.findByTurnoIdAndTipoDia(turnoId, tipo.name());
         if (existente.isEmpty()) {

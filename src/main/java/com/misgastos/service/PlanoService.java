@@ -1,5 +1,6 @@
 package com.misgastos.service;
 
+import com.misgastos.model.Ventana;
 import com.misgastos.model.Maquina;
 import com.misgastos.model.PlanoElemento;
 import com.misgastos.model.PlanoVersion;
@@ -436,6 +437,7 @@ public class PlanoService {
      * fijos de quien no es Administrador general.
      */
     @Transactional
+    @RequierePermiso(Ventana.BI_TABLERO)
     public EstadoPlano guardar(Long versionId, List<ElementoPlano> nuevosElementos, List<ZonaPlano> nuevasZonas,
             List<MaquinaPlano> nuevasMaquinas) {
         return guardar(versionId, nuevosElementos, nuevasZonas, nuevasMaquinas, List.of());
@@ -449,6 +451,7 @@ public class PlanoService {
      * la historia.
      */
     @Transactional
+    @RequierePermiso(Ventana.BI_TABLERO)
     public EstadoPlano guardar(Long versionId, List<ElementoPlano> nuevosElementos, List<ZonaPlano> nuevasZonas,
             List<MaquinaPlano> nuevasMaquinas, List<TrasladoPedido> pedidos) {
         PlanoVersion v = versiones.findById(versionId)

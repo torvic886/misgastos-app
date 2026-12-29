@@ -15,6 +15,7 @@ import com.misgastos.service.ResumenInicioService.Destino;
 import com.misgastos.service.ResumenInicioService.Negocio;
 import com.misgastos.service.ResumenInicioService.Nivel;
 import com.misgastos.service.ResumenInicioService.Pendiente;
+import com.misgastos.service.ResumenInicioService.TramoMes;
 import com.misgastos.service.TableroBiService.FilaEquipo;
 import com.misgastos.service.TableroBiService.Historia;
 import com.misgastos.service.TableroBiService.HistoriaEquipo;
@@ -27,6 +28,7 @@ import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /** Inicio: el negocio del mes y los pendientes (DEC-060). Datos inventados. */
@@ -125,5 +127,30 @@ class ResumenInicioServiceTest {
         List<Pendiente> fin = servicio.pendientes(LocalDate.of(2026, 12, 30), null);
         assertEquals(1, fin.size());
         assertEquals("La quincena de nómina del 16 al 31 cierra mañana: revise turnos y novedades", fin.get(0).texto());
+    }
+
+    @Test
+    void cadaSemanaSeComparaConLosMismosDiasDelMesAnterior() {
+        List<TramoMes> s = ResumenInicioService.gastoPorSemana(Map.of(
+                LocalDate.of(2026, 12, 1), p(10), LocalDate.of(2026, 12, 7), p(5), LocalDate.of(2026, 12, 8), p(3),
+                LocalDate.of(2026, 12, 31), p(7), LocalDate.of(2026, 11, 7), p(20), LocalDate.of(2026, 11, 30), p(4),
+                LocalDate.of(2026, 10, 7), p(99)), YearMonth.of(2026, 12));
+
+        assertEquals(List.of("1–7", "8–14", "15–21", "22–28", "29–31"), s.stream().map(TramoMes::etiqueta).toList());
+        assertEquals(List.of(p(15), p(3), p(0), p(0), p(7)), s.stream().map(TramoMes::actual).toList());
+        assertEquals(List.of(p(20), p(0), p(0), p(0), p(4)), s.stream().map(TramoMes::anterior).toList());
+    }
+
+    @Test
+    void enMesesCortosNoSePierdenLosUltimosDiasDelAnterior() {
+        // Febrero de 28 días contra enero: el tramo final conserva los días 29 a 31 de enero
+        List<TramoMes> febrero = ResumenInicioService.gastoPorSemana(Map.of(LocalDate.of(2027, 1, 31), p(8)),
+                YearMonth.of(2027, 2));
+        assertEquals("29–31", febrero.get(4).etiqueta());
+        assertEquals(p(0), febrero.get(4).actual());
+        assertEquals(p(8), febrero.get(4).anterior());
+        // En enero, el mes anterior es diciembre del otro año
+        assertEquals(p(6), ResumenInicioService.gastoPorSemana(Map.of(LocalDate.of(2026, 12, 2), p(6)),
+                YearMonth.of(2027, 1)).get(0).anterior());
     }
 }

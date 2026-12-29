@@ -1,5 +1,6 @@
 package com.misgastos.service;
 
+import com.misgastos.model.Ventana;
 import com.misgastos.model.Maquina;
 import com.misgastos.repository.MaquinaRepository;
 import org.slf4j.Logger;
@@ -49,6 +50,7 @@ public class MaquinaService {
     }
 
     /** Guarda la ficha de la máquina: marca, modelo, fabricante, fecha y valor de compra (DEC-058). */
+    @RequierePermiso(Ventana.MAQUINAS)
     public Maquina guardarFicha(Long id, String marca, String modelo, String fabricante, LocalDate fechaCompra,
             BigDecimal valorCompra) {
         validarFicha(marca, modelo, fabricante, fechaCompra, valorCompra, LocalDate.now());
@@ -76,6 +78,7 @@ public class MaquinaService {
         return s == null || s.isBlank() ? null : s.trim();
     }
 
+    @RequierePermiso(Ventana.MAQUINAS)
     public Maquina crear(Long codigo, BigDecimal denominacion, String nombre, String serial, String juego,
                          Long contadorIn, Long contadorOut, Long contadorPrem, LocalDate fechaAlta) {
         validarDatos(codigo, denominacion, nombre, serial, juego);
@@ -120,6 +123,7 @@ public class MaquinaService {
         return guardada;
     }
 
+    @RequierePermiso(Ventana.MAQUINAS)
     public Maquina actualizar(Long id, Long codigo, BigDecimal denominacion, String nombre, String serial,
             String juego, Long contadorIn, Long contadorOut, Long contadorPrem) {
 return actualizar(id, codigo, denominacion, nombre, serial, juego,
@@ -127,6 +131,7 @@ contadorIn, contadorOut, contadorPrem, null);
 }
 
 /** denominacionDesde = null: corrige todo el historial; con fecha: solo las lecturas desde esa fecha. */
+@RequierePermiso(Ventana.MAQUINAS)
 public Maquina actualizar(Long id, Long codigo, BigDecimal denominacion, String nombre, String serial,
             String juego, Long contadorIn, Long contadorOut, Long contadorPrem,
             LocalDate denominacionDesde) {
@@ -172,6 +177,7 @@ auditoriaService.registrarCambio("ACTUALIZAR_MAQUINA", "Máquina " + codigo + " 
 return guardada;
 }
 
+    @RequierePermiso(Ventana.MAQUINAS)
     public Maquina darDeBaja(Long id, LocalDate fechaBaja, String motivo) {
         Maquina m = obtener(id);
         if (!m.isActiva()) {
@@ -195,6 +201,7 @@ return guardada;
         return guardada;
     }
 
+    @RequierePermiso(Ventana.MAQUINAS)
     public Maquina reactivar(Long id) {
         Maquina m = obtener(id);
         if (m.isActiva()) {
@@ -212,6 +219,7 @@ return guardada;
     }
     
     /** Cambia la fecha de alta de varias máquinas y mueve su lectura inicial. Todo o nada. */
+    @RequierePermiso(Ventana.MAQUINAS)
     public int cambiarFechaAlta(List<Long> ids, LocalDate nuevaFecha) {
         if (nuevaFecha == null) {
             throw new RuntimeException("La fecha de alta es obligatoria");
@@ -241,6 +249,7 @@ return guardada;
     }
 
     /** Borra para siempre una máquina de baja, junto con sus lecturas. */
+    @RequierePermiso(value = Ventana.MAQUINAS, soloAdministrador = true)
     public void eliminarDefinitivamente(Long id) {
         Maquina m = obtener(id);
         if (m.isActiva()) {

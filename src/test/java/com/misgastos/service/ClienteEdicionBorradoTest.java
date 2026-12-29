@@ -74,6 +74,7 @@ class ClienteEdicionBorradoTest {
         auditoria = mock(AuditoriaService.class);
         servicio = new ClienteService(clientes, auditoria);
         ReflectionTestUtils.setField(servicio, "entityManager", em);
+        ReflectionTestUtils.setField(servicio, "controlPermisos", mock(ControlPermisos.class));
 
         enTransaccion(() -> {
             clientes.save(cliente(CEDULA, "Cliente Sintético"));
@@ -105,6 +106,29 @@ class ClienteEdicionBorradoTest {
         assertThat(contar("SELECT COUNT(*) FROM gastos")).isEqualTo(4);
         assertThat(nombreDelGasto(1)).isEqualTo("Cliente Sintetico");
         assertThat(contar("SELECT COUNT(*) FROM gastos WHERE cedula = '" + CEDULA + "'")).isEqualTo(3);
+    }
+
+    @Test
+    void deshacerElBorradoDevuelveLaFichaCompletaSinPisarUnaNueva() {
+        enTransaccion(() -> servicio.actualizar(CEDULA, "Cliente Sintético", "3000000000", "Tipo 2",
+                java.time.LocalDate.of(1990, 5, 4), false));
+        em.clear();
+        List<Cliente> seleccion = List.copyOf(clientes.findAll());
+        em.clear();
+        enTransaccion(() -> servicio.eliminar(seleccion));
+        enTransaccion(() -> servicio.crear(OTRA, "Creado Después"));
+        em.clear();
+
+        int restaurados = enTransaccion(() -> servicio.restaurarEliminados(seleccion));
+        em.clear();
+
+        assertThat(restaurados).isEqualTo(1);
+        Cliente vuelto = clientes.findById(CEDULA).orElseThrow();
+        assertThat(vuelto.getTelefono()).isEqualTo("3000000000");
+        assertThat(vuelto.getEtiqueta()).isEqualTo("Tipo 2");
+        assertThat(vuelto.getCumpleanos()).isEqualTo(java.time.LocalDate.of(1990, 5, 4));
+        assertThat(clientes.findById(OTRA).orElseThrow().getNombre()).isEqualTo("Creado Después");
+        assertThat(contar("SELECT COUNT(*) FROM gastos")).isEqualTo(4);
     }
 
     @Test

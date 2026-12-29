@@ -1,5 +1,6 @@
 package com.misgastos.service;
 
+import com.misgastos.model.Ventana;
 import java.io.File;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -187,6 +188,7 @@ public class BilleterosImportService {
 
     /** Crea solo los registros nuevos. Devuelve cuántos guardó. */
     @Transactional
+    @RequierePermiso(value = Ventana.BILLETEROS, soloAdministrador = true)
     public int aplicar(VistaPrevia vista) {
         List<Billetero> aGuardar = new ArrayList<>();
         for (Nuevo n : vista.nuevos()) {

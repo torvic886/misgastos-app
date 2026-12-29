@@ -55,11 +55,13 @@ public class UsuarioService {
     }
     
     // ==================== CREAR USUARIO ====================
+    @RequierePermiso(Ventana.USUARIOS)
     public Usuario crearUsuario(String username, String password, String rol, String usuarioCreador) {
         return crearUsuario(username, password, rol, usuarioCreador, null);
     }
 
     // Misma creación, con avatar opcional ("HOMBRE" o "MUJER")
+    @RequierePermiso(Ventana.USUARIOS)
     public Usuario crearUsuario(String username, String password, String rol, String usuarioCreador, String avatar) {
         exigirAdministradorGeneral(usuarioCreador);
         if (Rol.ADMIN_GENERAL.name().equals(rol)) {
@@ -99,11 +101,13 @@ public class UsuarioService {
     }
     
     // ==================== ACTUALIZAR USUARIO ====================
+    @RequierePermiso(Ventana.USUARIOS)
     public Usuario actualizarUsuario(Long id, String username, String rol, Boolean activo, String usuarioModificador) {
         return actualizarUsuario(id, username, rol, activo, usuarioModificador, null);
     }
 
     // Misma actualización, con avatar opcional (si es null, el avatar no cambia)
+    @RequierePermiso(Ventana.USUARIOS)
     public Usuario actualizarUsuario(Long id, String username, String rol, Boolean activo, String usuarioModificador, String avatar) {
         Usuario usuario = usuarioRepository.findById(id)
             .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
@@ -166,6 +170,7 @@ public class UsuarioService {
     }
     
     // ==================== CAMBIAR CONTRASEÑA ====================
+    @RequierePermiso(Ventana.USUARIOS)
     public void cambiarPassword(Long id, String nuevaPassword, String usuarioModificador) {
         exigirAdministradorGeneral(usuarioModificador);
     	Usuario usuario = usuarioRepository.findById(id)
@@ -204,7 +209,7 @@ public class UsuarioService {
     public Usuario entrarConSoporte(CodigoSoporte.Autorizacion autorizacion) {
         Usuario general = buscarAdministradorGeneral()
             .orElseThrow(() -> new IllegalStateException("No hay un Administrador general activo"));
-        autorizacion.gastar();
+        autorizacion.gastarComoGeneral();
         auditoriaService.registrarAccion(general.getId(), "SOPORTE_ACCESO",
             "Acceso con código de soporte (solicitud " + autorizacion.solicitud() + ")");
         log.info("Acceso de soporte como Administrador general (solicitud {})", autorizacion.solicitud());
@@ -220,7 +225,7 @@ public class UsuarioService {
         }
         Usuario general = buscarAdministradorGeneral()
             .orElseThrow(() -> new IllegalStateException("No hay un Administrador general activo"));
-        autorizacion.gastar();
+        autorizacion.gastarComoGeneral();
         general.setPassword(passwordEncoder.encode(nuevaPassword));
         usuarioRepository.save(general);
         sesionRecordadaService.revocarSesiones(general.getId());
@@ -231,7 +236,41 @@ public class UsuarioService {
         return general;
     }
 
+    /** La cuenta activa que puede restablecer su contraseña con un código «U-»; nunca el Administrador general. */
+    public Optional<Usuario> buscarParaRestablecer(String username) {
+        return usuarioRepository.findByUsername(username)
+            .filter(u -> Boolean.TRUE.equals(u.getActivo()) && !Rol.ADMIN_GENERAL.name().equals(u.getRol()));
+    }
+
+    /** Contraseña nueva solo para la cuenta que pidió el código (DEC-080). Cierra sus sesiones recordadas. */
+    @Transactional
+    public Usuario restablecerUsuarioConSoporte(CodigoSoporte.Autorizacion autorizacion, String nuevaPassword) {
+        if (nuevaPassword == null || nuevaPassword.length() < LARGO_MINIMO_SOPORTE) {
+            throw new IllegalArgumentException("La contraseña debe tener al menos " + LARGO_MINIMO_SOPORTE + " caracteres");
+        }
+        Usuario usuario = autorizacion.cuenta().flatMap(this::buscarParaRestablecer)
+            .orElseThrow(() -> new IllegalStateException("Este código no sirve para esa cuenta"));
+        autorizacion.gastar();
+        usuario.setPassword(passwordEncoder.encode(nuevaPassword));
+        usuarioRepository.save(usuario);
+        sesionRecordadaService.revocarSesiones(usuario.getId());
+        auditoriaService.registrarAccion(usuario.getId(), "SOPORTE_USUARIO",
+            "Restableció su propia contraseña con código de soporte (solicitud " + autorizacion.solicitud() + ")");
+        log.info("Contraseña de un usuario restablecida con código de soporte (solicitud {})", autorizacion.solicitud());
+        return usuario;
+    }
+
+    /** Gasta el código de soporte para poner una clave nueva a Respaldo de datos (DEC-079). Queda en la auditoría. */
+    @RequierePermiso({Ventana.RESPALDO, Ventana.DIAGNOSTICO})
+    public void autorizarClaveRespaldo(CodigoSoporte.Autorizacion autorizacion) {
+        autorizacion.gastarComoGeneral();
+        auditoriaService.registrarCambio("SOPORTE_CLAVE_RESPALDO",
+            "Clave de Respaldo de datos restablecida con código de soporte (solicitud " + autorizacion.solicitud() + ")");
+        log.info("Clave de Respaldo restablecida con código de soporte (solicitud {})", autorizacion.solicitud());
+    }
+
     // ==================== ELIMINAR USUARIO ====================
+    @RequierePermiso(Ventana.USUARIOS)
     public void eliminarUsuario(Long id, String usuarioEliminador) {
         Usuario usuario = usuarioRepository.findById(id)
             .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
@@ -272,6 +311,7 @@ public class UsuarioService {
     
     // ==================== PERMISOS POR VENTANA ====================
     /** Guarda las ventanas permitidas de un usuario. ventanas = null: vuelve a los permisos de su rol. */
+    @RequierePermiso(Ventana.USUARIOS)
     public Usuario guardarPermisos(Long id, Set<Ventana> ventanas, String usuarioModificador) {
         exigirAdministradorGeneral(usuarioModificador);
         Usuario usuario = usuarioRepository.findById(id)

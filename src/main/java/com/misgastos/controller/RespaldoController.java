@@ -1,5 +1,8 @@
 package com.misgastos.controller;
 
+import com.misgastos.util.Visibilidad;
+import com.misgastos.service.ControlPermisos;
+import com.misgastos.model.Ventana;
 import com.misgastos.service.RespaldoCifrado;
 import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.MigracionesBase;
@@ -86,6 +89,11 @@ public class RespaldoController {
 	private Button btnCancelarPendiente;
 
 	@Autowired
+	private ControlPermisos controlPermisos;
+	@FXML
+	private Button btnBorrarLecturas;
+
+	@Autowired
 	private DataSource dataSource;
 	
 	@Autowired
@@ -126,8 +134,14 @@ private ContadoresExportService contadoresExportService;
 
 	@FXML
 	public void initialize() {
+		aplicarPermisos();
 		actualizarResumen();
 		actualizarLicencia();
+	}
+
+	/** Borrar lecturas: solo administradores (DEC-075). */
+	private void aplicarPermisos() {
+		Visibilidad.mostrar(btnBorrarLecturas, controlPermisos.puedeAdministrar(Ventana.RESPALDO));
 	}
 
 	/**

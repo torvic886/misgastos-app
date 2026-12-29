@@ -119,7 +119,7 @@
                 </Button>
 
                 <!-- Código de soporte (DEC-027): recuperar el acceso o dar soporte sin contraseña universal -->
-                <Hyperlink text="¿Olvidaste tu contraseña o necesitas soporte?"
+                <Hyperlink text="¿Olvidaste tu contraseña?"
                            onAction="#handleSoporte"
                            maxWidth="Infinity" alignment="CENTER"
                            style="-fx-font-size: 12px;"

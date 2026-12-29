@@ -1,5 +1,6 @@
 package com.misgastos.service;
 
+import com.misgastos.model.Ventana;
 import com.misgastos.model.Festivo;
 import com.misgastos.repository.FestivoRepository;
 import org.slf4j.Logger;
@@ -28,6 +29,7 @@ public class FestivoService {
     @Autowired
     private AuditoriaService auditoriaService;
 
+    @RequierePermiso(Ventana.TURNOS)
     public Festivo crear(LocalDate fecha, String nombre) {
         validar(fecha, nombre);
         String limpio = limpiar(nombre);
@@ -44,6 +46,7 @@ public class FestivoService {
         return guardado;
     }
 
+    @RequierePermiso(Ventana.TURNOS)
     public Festivo actualizar(Long id, LocalDate fecha, String nombre) {
         validar(fecha, nombre);
         Festivo f = obtener(id);
@@ -66,6 +69,7 @@ public class FestivoService {
         return guardado;
     }
 
+    @RequierePermiso(Ventana.TURNOS)
     public void eliminar(Long id) {
         Festivo f = obtener(id);
         festivoRepository.delete(f);

@@ -198,7 +198,7 @@
 				</Button>
 				<Region HBox.hgrow="ALWAYS" />
 				<Separator orientation="VERTICAL" />
-				<Button styleClass="res-boton-4" text="Borrar lecturas…"
+				<Button fx:id="btnBorrarLecturas" styleClass="res-boton-4" text="Borrar lecturas…"
 					onAction="#handleBorrarLecturas" minWidth="-Infinity">
 					<graphic>
 						<Region styleClass="icono, icono-eliminar" />

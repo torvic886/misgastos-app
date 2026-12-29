@@ -60,6 +60,10 @@ logs/
 # Scene Builder
 .scenebuilder/
 
+# Base local del proyecto: tiene datos, no se versiona. La plantilla vacía sí:
+# src/main/resources/plantilla/misgastos.db
+/misgastos.db
+
 # SQLite auxiliares
 *.db-wal
 *.db-shm

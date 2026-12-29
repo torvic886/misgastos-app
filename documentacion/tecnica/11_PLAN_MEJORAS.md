@@ -194,7 +194,7 @@ Hecho: [V18](../../src/main/resources/db/migraciones/V18.sql) con seis columnas 
 
 ### TASK-011
 
-**Autorizar las operaciones sensibles en servicio.** P1 · esfuerzo alto · riesgo alto · Pendiente de dependencias y aprobación aplicable.
+**Autorizar las operaciones sensibles en servicio.** P1 · esfuerzo alto · riesgo alto · En curso: hecho en código el 2026-12-28 ([DEC-075](10_DECISIONES.md)), con pruebas por rol, sin sesión y cuenta inactiva. Falta la revisión del propietario en la app.
 
 - **Objetivo y cambio:** Derivar el actor de la sesión activa; aplicar denegación en el servicio y encapsular borrado masivo de clientes con auditoría.
 - **Deuda y módulos:** [DT-016](09_DEUDA_TECNICA.md#dt-016), [DT-009](09_DEUDA_TECNICA.md#dt-009). Seguridad, clientes, gastos, turnos y contadores.

@@ -1,5 +1,6 @@
 package com.misgastos.service;
 
+import com.misgastos.model.Ventana;
 import com.misgastos.model.ClaveParametro;
 import com.misgastos.model.ParametroNomina;
 import com.misgastos.repository.ParametroNominaRepository;
@@ -31,6 +32,7 @@ public class ParametroNominaService {
     @Autowired
     private AuditoriaService auditoriaService;
 
+    @RequierePermiso(value = Ventana.NOMINA, soloAdministrador = true)
     public ParametroNomina crear(ClaveParametro clave, Integer valor, LocalDate fechaDesde, String nota) {
         validar(clave, valor, fechaDesde, nota);
         if (parametroRepository.existsByClaveAndFechaDesde(clave.name(), fechaDesde)) {
@@ -52,6 +54,7 @@ public class ParametroNominaService {
     }
 
     /** La clave no se cambia: solo valor, fecha de vigencia y nota. */
+    @RequierePermiso(value = Ventana.NOMINA, soloAdministrador = true)
     public ParametroNomina actualizar(Long id, Integer valor, LocalDate fechaDesde, String nota) {
         ParametroNomina p = obtener(id);
         ClaveParametro clave = ClaveParametro.deNombre(p.getClave());
@@ -85,6 +88,7 @@ public class ParametroNominaService {
         return guardado;
     }
 
+    @RequierePermiso(value = Ventana.NOMINA, soloAdministrador = true)
     public void eliminar(Long id) {
         ParametroNomina p = obtener(id);
         parametroRepository.delete(p);

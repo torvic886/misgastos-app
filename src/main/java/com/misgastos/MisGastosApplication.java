@@ -75,11 +75,11 @@ public class MisGastosApplication extends Application {
     /** Cada etapa real del arranque sube el techo de la barra de la pantalla de carga. */
     private void registrarEtapa(ApplicationEvent event) {
         if (event instanceof ApplicationEnvironmentPreparedEvent) {
-            PantallaCarga.etapa(0.30, "Preparando el entorno...");
+            PantallaCarga.etapa(0.30, "Preparando el programa...");
         } else if (event instanceof ApplicationPreparedEvent) {
-            PantallaCarga.etapa(0.80, "Cargando base de datos y módulos...");
+            PantallaCarga.etapa(PantallaCarga.META_DATOS, "Abriendo tus datos...");
         } else if (event instanceof ContextRefreshedEvent) {
-            PantallaCarga.etapa(0.92, "Abriendo pantalla de inicio...");
+            PantallaCarga.etapa(PantallaCarga.META_SESION, "Abriendo el inicio de sesión...");
         }
     }
 
@@ -89,7 +89,7 @@ public class MisGastosApplication extends Application {
     public void start(Stage stage) throws Exception {
         // El login se prepara oculto; se muestra solo cuando la pantalla de carga terminó y se cerró.
         // Después corren la licencia y el inicio automático de «Recordarme» (LoginController).
-        PantallaCarga.etapa(0.95, "Abriendo inicio de sesión...");
+        PantallaCarga.etapa(0.95, "Abriendo el inicio de sesión...");
         LoginController login;
         try {
             login = iniciar(stage);

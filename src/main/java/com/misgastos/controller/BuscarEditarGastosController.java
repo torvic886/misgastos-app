@@ -1,5 +1,6 @@
 package com.misgastos.controller;
 
+import com.misgastos.util.AvisosGasto;
 import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.model.Categoria;
 import com.misgastos.model.Gasto;
@@ -80,6 +81,7 @@ public class BuscarEditarGastosController {
     private boolean marcandoTodos = false;
 
     @Autowired private GastoService gastoService;
+    @Autowired private AvisosGasto avisosGasto;
     @Autowired private com.misgastos.service.MaquinaService maquinaService;
     @Autowired private CategoriaService categoriaService;
 
@@ -651,8 +653,8 @@ public class BuscarEditarGastosController {
         });
 
         dialog.showAndWait().ifPresent(gastoActualizado -> {
-            mostrarAlerta("Éxito", "Gasto actualizado correctamente", Alert.AlertType.INFORMATION);
             handleBuscar();
+            avisosGasto.actualizado();
         });
     }
 
@@ -670,8 +672,8 @@ public class BuscarEditarGastosController {
             if (response == ButtonType.OK) {
                 gastoService.eliminarGasto(gasto.getId());
 
-                mostrarAlerta("Éxito", "Gasto enviado a la papelera", Alert.AlertType.INFORMATION);
                 handleBuscar();
+                avisosGasto.eliminados(List.of(gasto), this::handleBuscar);
             }
         });
     }

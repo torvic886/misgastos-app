@@ -1,5 +1,6 @@
 package com.misgastos.service;
 
+import com.misgastos.model.Ventana;
 import com.misgastos.model.TipoSalario;
 import com.misgastos.model.Empleado;
 import com.misgastos.repository.DescansoRepository;
@@ -47,6 +48,7 @@ public class EmpleadoService {
     @Autowired
     private AuditoriaService auditoriaService;
 
+    @RequierePermiso(Ventana.TURNOS)
     public Empleado crear(String nombre, LocalDate fechaIngreso, boolean esEncargada) {
         validar(nombre, fechaIngreso, null);
         String limpio = limpiarNombre(nombre);
@@ -65,6 +67,7 @@ public class EmpleadoService {
         return guardado;
     }
 
+    @RequierePermiso(Ventana.TURNOS)
     public Empleado actualizar(Long id, String nombre, LocalDate fechaIngreso, boolean esEncargada,
                                LocalDate fechaRetiro) {
         validar(nombre, fechaIngreso, fechaRetiro);
@@ -106,6 +109,7 @@ public class EmpleadoService {
     }
     
     /** Datos para el comprobante de nomina. Metodo aparte: no toca nombre, fechas ni encargada. Salario null = no cambiar. */
+    @RequierePermiso(Ventana.TURNOS)
     public Empleado actualizarDatosNomina(Long id, String nombreCompleto, String cedula, String cargo,
                                           Long salarioMensual, String cuentaBancaria) {
         return actualizarDatosNomina(id, nombreCompleto, cedula, cargo, salarioMensual, cuentaBancaria, null, null);
@@ -115,6 +119,7 @@ public class EmpleadoService {
      * Igual, con el tipo de salario (V20). {@code tipo} null = no cambiar; {@code adicional} null = no cambiar.
      * Con MINIMO_MAS_ADICIONAL el adicional debe ser mayor que cero; con FIJO hace falta un salario.
      */
+    @RequierePermiso(Ventana.TURNOS)
     public Empleado actualizarDatosNomina(Long id, String nombreCompleto, String cedula, String cargo,
                                           Long salarioMensual, String cuentaBancaria, TipoSalario tipo,
                                           Long adicional) {
@@ -206,6 +211,7 @@ public class EmpleadoService {
      * Cambia la posición del empleado en Horas por quincena y Recibos (DEC-041). {@code orden} null = sin
      * posición (va al final, por nombre). Se permiten números repetidos: desempata el nombre.
      */
+    @RequierePermiso(Ventana.TURNOS)
     public Empleado actualizarOrdenNomina(Long id, Integer orden) {
         Empleado e = obtener(id);
         if (orden != null && (orden < 1 || orden > 999)) {
@@ -232,6 +238,7 @@ public class EmpleadoService {
         return limpio.isEmpty() ? null : limpio;
     }
 
+    @RequierePermiso(Ventana.TURNOS)
     public Empleado retirar(Long id, LocalDate fechaRetiro) {
         Empleado e = obtener(id);
         if (e.getFechaRetiro() != null) {
@@ -253,6 +260,7 @@ public class EmpleadoService {
         return guardado;
     }
 
+    @RequierePermiso(Ventana.TURNOS)
     public Empleado reactivar(Long id) {
         Empleado e = obtener(id);
         if (e.getFechaRetiro() == null) {
@@ -268,6 +276,7 @@ public class EmpleadoService {
     }
 
     /** Borra de verdad solo si no tiene historial. Sirve para corregir un empleado creado por error. */
+    @RequierePermiso(value = Ventana.TURNOS, soloAdministrador = true)
     public void eliminar(Long id) {
         Empleado e = obtener(id);
         if (tieneHistorial(id)) {

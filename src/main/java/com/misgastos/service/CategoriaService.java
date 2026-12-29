@@ -1,5 +1,6 @@
 package com.misgastos.service;
 
+import com.misgastos.model.Ventana;
 import com.misgastos.model.Categoria;
 import com.misgastos.model.Subcategoria;
 import com.misgastos.repository.CategoriaRepository;
@@ -65,6 +66,7 @@ public class CategoriaService {
         return categoriaRepository.findById(id);
     }
     
+    @RequierePermiso(Ventana.GASTOS)
     public Categoria crearSiNoExiste(String nombre) {
 
         String limpio = nombre.trim();
@@ -82,6 +84,7 @@ public class CategoriaService {
     }
 
     @Transactional
+    @RequierePermiso(Ventana.GASTOS)
     public Subcategoria crearSubcategoriaSiNoExiste(Long categoriaId, String nombre) {
 
         String limpio = nombre.trim();

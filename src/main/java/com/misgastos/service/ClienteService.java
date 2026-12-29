@@ -1,5 +1,6 @@
 package com.misgastos.service;
 
+import com.misgastos.model.Ventana;
 import com.misgastos.diagnostico.DatoSensible;
 import com.misgastos.model.Cliente;
 import com.misgastos.repository.ClienteRepository;
@@ -9,6 +10,7 @@ import org.slf4j.Logger;
 import java.time.LocalDate;
 import java.util.List;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,6 +38,9 @@ public class ClienteService {
     @PersistenceContext
     private EntityManager entityManager;
 
+    @Autowired
+    private ControlPermisos controlPermisos;
+
     public ClienteService(ClienteRepository clienteRepository, AuditoriaService auditoriaService) {
         this.clienteRepository = clienteRepository;
         this.auditoriaService = auditoriaService;
@@ -54,12 +59,30 @@ public class ClienteService {
      * Elimina los clientes indicados de la lista. Los gastos ya registrados con esas cédulas no
      * se tocan. Es lo mismo que hacía la pantalla llamando al repositorio directamente (DT-009).
      */
+    @RequierePermiso(value = Ventana.CLIENTES, soloAdministrador = true)
     public void eliminar(List<Cliente> clientes) {
         clienteRepository.deleteAll(clientes);
     }
 
+    /**
+     * «Deshacer» de {@link #eliminar}: vuelve a guardar las fichas tal como estaban. Si mientras tanto se creó
+     * otra con la misma cédula, se respeta la nueva.
+     *
+     * @return cuántas fichas volvieron
+     */
+    @Transactional
+    @RequierePermiso(value = Ventana.CLIENTES, soloAdministrador = true)
+    public int restaurarEliminados(List<Cliente> clientes) {
+        List<Cliente> faltantes = clientes.stream()
+            .filter(c -> !clienteRepository.existsById(c.getCedula())).toList();
+        clienteRepository.saveAll(faltantes);
+        log.info("Eliminación de clientes deshecha: {}", faltantes.size());
+        return faltantes.size();
+    }
+
     /** Crea un cliente nuevo. Falla si la cédula ya existe. */
     @Transactional
+    @RequierePermiso(Ventana.CLIENTES)
     public Cliente crear(String cedulaTexto, String nombreTexto) {
         String cedula = normalizarCedula(cedulaTexto);
         String nombre = normalizarNombre(nombreTexto);
@@ -87,6 +110,7 @@ public class ClienteService {
      * Todo ocurre en una sola transacción: si algo falla, no se guarda nada.
      */
     @Transactional
+    @RequierePermiso(Ventana.CLIENTES)
     public ResultadoEdicion actualizarNombre(String cedula, String nombreTexto, boolean corregirGastos) {
         String nombre = normalizarNombre(nombreTexto);
 
@@ -107,6 +131,8 @@ public class ClienteService {
 
         int corregidos = 0;
         if (corregirGastos) {
+            // Cambia gastos ya registrados: reservado a administradores (DEC-075)
+            controlPermisos.exigir("Cliente.corregirGastos", true, Ventana.CLIENTES);
             corregidos = corregirNombreEnGastos(cedula, nombre);
             if (corregidos > 0) {
                 String detalle = cambioNombre
@@ -185,6 +211,7 @@ public class ClienteService {
     
     /** Crea un cliente con teléfono, etiqueta y cumpleaños (los tres son opcionales). */
     @Transactional
+    @RequierePermiso(Ventana.CLIENTES)
     public Cliente crear(String cedulaTexto, String nombreTexto, String telefonoTexto,
                          String etiquetaTexto, LocalDate cumpleanos) {
         String telefono = normalizarTelefono(telefonoTexto);
@@ -198,6 +225,7 @@ public class ClienteService {
 
     /** Edita nombre, teléfono, etiqueta y cumpleaños en una sola transacción. */
     @Transactional
+    @RequierePermiso(Ventana.CLIENTES)
     public ResultadoEdicion actualizar(String cedula, String nombreTexto, String telefonoTexto,
                                        String etiquetaTexto, LocalDate cumpleanos, boolean corregirGastos) {
         String telefono = normalizarTelefono(telefonoTexto);

@@ -7,11 +7,11 @@ import com.itextpdf.kernel.pdf.PdfDocument;
 import com.itextpdf.kernel.pdf.PdfReader;
 import com.itextpdf.kernel.pdf.canvas.parser.PdfTextExtractor;
 import com.misgastos.service.AnalisisBiService.Alerta;
-import com.misgastos.service.AnalisisBiService.Correlacion;
-import com.misgastos.service.AnalisisBiService.EstadoCorrelacion;
+import com.misgastos.service.AnalisisBiService.GrupoRespuesta;
+import com.misgastos.service.AnalisisBiService.MaquinaRespuesta;
 import com.misgastos.service.AnalisisBiService.Pronostico;
 import com.misgastos.service.AnalisisBiService.ResultadoAlertas;
-import com.misgastos.service.AnalisisBiService.ResultadoCorrelacion;
+import com.misgastos.service.AnalisisBiService.ResultadoRespuesta;
 import com.misgastos.service.AnalisisBiService.ResultadoPronosticos;
 import com.misgastos.service.AnalisisBiService.TipoAlerta;
 import com.misgastos.service.DiagnosticoBiService.Diagnostico;
@@ -100,9 +100,10 @@ class InformeBiServiceTest {
                 10, b(60000), b(75000), b(50000), b(52000), true, "CALCULADO"));
         ResultadoAlertas alertas = new ResultadoAlertas(P, true, List.of(new Alerta(TipoAlerta.CAIDA, "9006",
                 "Sintética 5", "$15.000 por día; lo usual es $60.000")), 7, List.of());
-        ResultadoCorrelacion corr = new ResultadoCorrelacion(P, 6, List.of(
-                new Correlacion("Utilidad por día", "Días leídos", 6, EstadoCorrelacion.DATOS_INSUFICIENTES, Double.NaN,
-                        Double.NaN, Double.NaN, Double.NaN)), List.of());
+        ResultadoRespuesta resp = new ResultadoRespuesta(P, 2, List.of(
+                new MaquinaRespuesta("9001", "Sintética 0", b(85000), b(90000), GrupoRespuesta.SIGUEN_ARRIBA),
+                new MaquinaRespuesta("9006", "Sintética 5", b(60000), b(15000), GrupoRespuesta.BAJARON)), b(60000),
+                b(52500), List.of("9007"), List.of());
         Pronostico casino = new Pronostico("Casino", "Casino completo", true, 24, Periodo.quincena(YearMonth.of(2026, 12), 1), "Promedio de las últimas 6 quincenas",
                 400000, 360000, 440000, 30000, 35000, serie);
         ResultadoPronosticos pron = new ResultadoPronosticos(casino, List.of());
@@ -115,7 +116,7 @@ class InformeBiServiceTest {
         List<RentabilidadBiService.Recuperacion> compras = List.of(new RentabilidadBiService.Recuperacion("9001",
                 "Sintética 0", "Marca Impar", LocalDate.of(2026, 1, 10), b(20000000), b(24000000), b(1000000),
                 b(23000000), 115.0, LocalDate.of(2026, 9, 2), 7L, null));
-        return new Datos(P, t, new Tendencias(serie, List.of()), mapa, efectos, alertas, corr, pron, diag, marcas,
+        return new Datos(P, t, new Tendencias(serie, List.of()), mapa, efectos, alertas, resp, pron, diag, marcas,
                 compras);
     }
 
@@ -136,7 +137,7 @@ class InformeBiServiceTest {
         assertTrue(paginas >= 3, "páginas: " + paginas);
         for (String s : List.of("Informe de negocios", "MÁQUINAS POR UTILIDAD POR DÍA", "RULETA", "FRENTE AL PERIODO ANTERIOR",
                 "TENDENCIA DEL CASINO", "UTILIDAD POR ZONA", "EFECTO DE LOS TRASLADOS", "RECOMENDACIONES Y SEGUIMIENTO",
-                "CORRELACIÓN ENTRE MÁQUINAS", "PRONÓSTICO DE LA PRÓXIMA QUINCENA", "$6.650.000", "Zona A", "9006",
+                "¿QUÉ MÁQUINAS RESPONDEN?", "Siguen arriba", "PRONÓSTICO DE LA PRÓXIMA QUINCENA", "$6.650.000", "Zona A", "9006",
                 "RENTABILIDAD POR MARCA", "Marca Impar", "RECUPERACIÓN DE LA COMPRA", "Recuperada el")) {
             assertTrue(t.contains(s), "falta en el PDF: " + s);
         }
@@ -154,7 +155,7 @@ class InformeBiServiceTest {
             }
             assertEquals(List.of("Resumen", "Máquinas", "Ruleta", "Comparativo", "Tendencia", "Por marca",
                     "Recuperación", "Zonas", "Traslados",
-                    "Alertas", "Recomendaciones", "Correlación", "Pronósticos"), hojas);
+                    "Alertas", "Recomendaciones", "Qué máquinas responden", "Pronósticos"), hojas);
             libro.getCreationHelper().createFormulaEvaluator().evaluateAll();
             Sheet zonas = libro.getSheet("Zonas");
             double total = Double.NaN;

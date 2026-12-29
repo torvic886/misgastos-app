@@ -1,5 +1,6 @@
 package com.misgastos.controller;
 
+import com.misgastos.util.AvisoError;
 import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.util.AvisoExportacion;
 import com.misgastos.util.NombreArchivo;
@@ -701,6 +702,7 @@ public class InformesController {
 
 		} catch (Exception e) {
 			log.error("Error al actualizar estadísticas", e);
+			AvisoError.operacion("No se pudieron calcular los totales", e);
 		}
 	}
 

@@ -6,7 +6,6 @@ import com.misgastos.service.TableroBiService.Historia;
 import com.misgastos.service.TableroBiService.HistoriaEquipo;
 import com.misgastos.service.TableroBiService.Medida;
 import com.misgastos.service.TableroBiService.Periodo;
-import com.misgastos.service.TableroBiService.Tablero;
 import com.misgastos.service.TableroBiService.TipoPeriodo;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -17,13 +16,12 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
-import java.util.function.Function;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 /**
- * Inteligencia de negocios, fase 2 (DEC-052): alertas por reglas, correlación entre máquinas y
+ * Inteligencia de negocios, fase 2 (DEC-052): alertas por reglas, qué máquinas responden (DEC-083) y
  * pronóstico de la próxima quincena. Solo consulta. Las cifras salen de {@link TableroBiService},
  * que a su vez toma la utilidad de LecturaService. Con pocos datos no se calcula: se dice.
  */
@@ -46,6 +44,8 @@ public class AnalisisBiService {
     public static final int VALIDACION = 4;
     /** Quincenas del promedio móvil. */
     public static final int VENTANA_PROMEDIO = 6;
+    /** Máquinas con lecturas en los dos periodos que necesita «¿Qué máquinas responden?». */
+    public static final int MINIMO_RESPUESTA = 10;
 
     public enum TipoAlerta {
         CAIDA("Caída fuera de lo normal"),
@@ -74,17 +74,80 @@ public class AnalisisBiService {
             List<String> sinHistoria) {
     }
 
-    public enum EstadoCorrelacion { CALCULADA, MUESTRA_PEQUENA, DATOS_INSUFICIENTES, SIN_VARIACION }
+    /** En qué grupo queda una máquina al comparar su utilidad por día con la de la máquina del medio en dos periodos. */
+    public enum GrupoRespuesta {
+        SIGUEN_ARRIBA("Siguen arriba", "Cuídalas: son las que sostienen el negocio."),
+        BAJARON("Bajaron", "Revísalas: antes ganaban más que la mayoría y ahora no."),
+        SUBIERON("Subieron", "Mira qué cambió en ellas, para repetirlo."),
+        SIGUEN_ABAJO("Siguen abajo", "Piensa en moverlas de lugar o cambiarles el juego.");
 
-    public record Correlacion(String variableA, String variableB, int n, EstadoCorrelacion estado, double pearson,
-            double pPearson, double spearman, double pSpearman) {
+        private final String titulo;
+        private final String consejo;
+
+        GrupoRespuesta(String titulo, String consejo) {
+            this.titulo = titulo;
+            this.consejo = consejo;
+        }
+
+        public String titulo() {
+            return titulo;
+        }
+
+        public String consejo() {
+            return consejo;
+        }
+    }
+
+    /** antes y ahora = utilidad por día en el periodo anterior y en el elegido. */
+    public record MaquinaRespuesta(String clave, String nombre, BigDecimal antes, BigDecimal ahora,
+            GrupoRespuesta grupo) {
     }
 
     public record GrupoJuego(String juego, int n, BigDecimal medianaDia) {
     }
 
-    public record ResultadoCorrelacion(Periodo periodo, int maquinasConDatos, List<Correlacion> pares,
-            List<GrupoJuego> juegos) {
+    /**
+     * maquinas = las que tienen lecturas en los dos periodos, ya en su grupo; vacía si no llegan a
+     * {@link #MINIMO_RESPUESTA}. medioAntes y medioAhora = utilidad por día de la máquina del medio (mediana).
+     */
+    public record ResultadoRespuesta(Periodo periodo, int comparables, List<MaquinaRespuesta> maquinas,
+            BigDecimal medioAntes, BigDecimal medioAhora, List<String> sinComparar, List<GrupoJuego> juegos) {
+
+        public boolean suficiente() {
+            return !maquinas.isEmpty();
+        }
+
+        public List<MaquinaRespuesta> de(GrupoRespuesta grupo) {
+            return maquinas.stream().filter(m -> m.grupo() == grupo).toList();
+        }
+
+        /** La conclusión en una frase corta. */
+        public String titulo() {
+            if (!suficiente()) {
+                return "Todavía no hay datos suficientes para comparar";
+            }
+            int siguen = de(GrupoRespuesta.SIGUEN_ARRIBA).size();
+            int antesArriba = siguen + de(GrupoRespuesta.BAJARON).size();
+            if (siguen >= 0.8 * antesArriba) {
+                return "Casi siempre ganan las mismas máquinas";
+            }
+            return siguen >= 0.6 * antesArriba ? "En general siguen ganando las mismas máquinas"
+                    : "Las máquinas que más ganan cambiaron bastante";
+        }
+
+        public String detalle() {
+            if (!suficiente()) {
+                return "Hay " + comparables + (comparables == 1 ? " máquina" : " máquinas")
+                        + " con lecturas en los dos periodos y se necesitan al menos " + MINIMO_RESPUESTA + ".";
+            }
+            int siguen = de(GrupoRespuesta.SIGUEN_ARRIBA).size();
+            int bajaron = de(GrupoRespuesta.BAJARON).size();
+            int subieron = de(GrupoRespuesta.SUBIERON).size();
+            return "De las " + (siguen + bajaron) + " máquinas que más ganaban, " + siguen
+                    + (siguen == 1 ? " sigue" : " siguen") + " arriba y " + bajaron
+                    + (bajaron == 1 ? " bajó" : " bajaron") + ". De las que ganaban menos, " + subieron
+                    + (subieron == 1 ? " subió." : " subieron.");
+        }
     }
 
     /**
@@ -104,13 +167,6 @@ public class AnalisisBiService {
 
     public record ResultadoPronosticos(Pronostico casino, List<Pronostico> equipos) {
     }
-
-    /** Variables numéricas por máquina para la correlación. La de juego es categórica: va aparte. */
-    private static final List<String> VARIABLES = List.of("Utilidad por día", "Utilidad por día del periodo anterior",
-            "Denominación", "Días leídos");
-    private static final List<Function<FilaEquipo, BigDecimal>> VALORES = List.of(
-            FilaEquipo::utilidadDia, FilaEquipo::utilidadDiaAnterior, FilaEquipo::denominacion,
-            f -> f.utilidadDia() == null ? null : BigDecimal.valueOf(f.diasLeidos()));
 
     private final TableroBiService tableroBiService;
 
@@ -183,56 +239,64 @@ public class AnalisisBiService {
         return new ResultadoAlertas(quincena, cerrada, alertas, revisados, sinHistoria);
     }
 
-    // ==================== CORRELACIÓN ====================
+    // ==================== ¿QUÉ MÁQUINAS RESPONDEN? ====================
 
-    /** Entre las máquinas del periodo, puestos de la ruleta incluidos (DEC-063). Juego se compara por grupos, sin números. */
-    public ResultadoCorrelacion correlacion(Periodo periodo) {
-        Tablero t = tableroBiService.tablero(periodo);
-        List<FilaEquipo> conDatos = t.tragamonedas().stream().filter(f -> f.utilidadDia() != null).toList();
-        List<Correlacion> pares = new ArrayList<>();
-        for (int a = 0; a < VARIABLES.size(); a++) {
-            for (int b = a + 1; b < VARIABLES.size(); b++) {
-                pares.add(par(conDatos, a, b));
+    /**
+     * Cada máquina (puestos de la ruleta incluidos, DEC-063) contra la del medio, en el periodo y en el anterior:
+     * «arriba» es ganar por día lo mismo o más que ella (DEC-083). El juego se compara por grupos, con su mediana.
+     */
+    public ResultadoRespuesta respuesta(Periodo periodo) {
+        List<FilaEquipo> filas = tableroBiService.tablero(periodo).tragamonedas();
+        List<FilaEquipo> comparables = filas.stream()
+                .filter(f -> f.utilidadDia() != null && f.utilidadDiaAnterior() != null).toList();
+        List<String> sinComparar = filas.stream()
+                .filter(f -> f.utilidadDia() == null || f.utilidadDiaAnterior() == null)
+                .filter(f -> f.activa() || f.utilidadDia() != null).map(FilaEquipo::clave).toList();
+        BigDecimal medioAntes = TableroBiService.mediana(comparables.stream().map(FilaEquipo::utilidadDiaAnterior).toList());
+        BigDecimal medioAhora = TableroBiService.mediana(comparables.stream().map(FilaEquipo::utilidadDia).toList());
+        List<MaquinaRespuesta> maquinas = new ArrayList<>();
+        if (comparables.size() >= MINIMO_RESPUESTA) {
+            for (FilaEquipo f : comparables) {
+                maquinas.add(new MaquinaRespuesta(f.clave(), f.nombre(), f.utilidadDiaAnterior(), f.utilidadDia(),
+                        grupo(f.utilidadDiaAnterior().compareTo(medioAntes) >= 0,
+                                f.utilidadDia().compareTo(medioAhora) >= 0)));
             }
+            maquinas.sort(Comparator.comparing(MaquinaRespuesta::grupo).thenComparing(AnalisisBiService::masNotoriaPrimero));
         }
+        return new ResultadoRespuesta(periodo, comparables.size(), List.copyOf(maquinas), medioAntes, medioAhora,
+                sinComparar, porJuego(filas));
+    }
+
+    private static GrupoRespuesta grupo(boolean antesArriba, boolean ahoraArriba) {
+        if (antesArriba) {
+            return ahoraArriba ? GrupoRespuesta.SIGUEN_ARRIBA : GrupoRespuesta.BAJARON;
+        }
+        return ahoraArriba ? GrupoRespuesta.SUBIERON : GrupoRespuesta.SIGUEN_ABAJO;
+    }
+
+    /** Dentro de un grupo: la que más gana, la que más cayó, la que más subió o la que menos gana. */
+    private static int masNotoriaPrimero(MaquinaRespuesta a, MaquinaRespuesta b) {
+        return switch (a.grupo()) {
+            case SIGUEN_ARRIBA -> b.ahora().compareTo(a.ahora());
+            case BAJARON -> a.ahora().subtract(a.antes()).compareTo(b.ahora().subtract(b.antes()));
+            case SUBIERON -> b.ahora().subtract(b.antes()).compareTo(a.ahora().subtract(a.antes()));
+            case SIGUEN_ABAJO -> a.ahora().compareTo(b.ahora());
+        };
+    }
+
+    private static List<GrupoJuego> porJuego(List<FilaEquipo> filas) {
         Map<String, List<BigDecimal>> porJuego = new TreeMap<>();
-        for (FilaEquipo f : conDatos) {
-            String juego = f.juego() == null || f.juego().isBlank() ? "Sin juego" : f.juego().trim();
-            porJuego.computeIfAbsent(juego, k -> new ArrayList<>()).add(f.utilidadDia());
+        for (FilaEquipo f : filas) {
+            if (f.utilidadDia() != null) {
+                String juego = f.juego() == null || f.juego().isBlank() ? "Sin juego" : f.juego().trim();
+                porJuego.computeIfAbsent(juego, k -> new ArrayList<>()).add(f.utilidadDia());
+            }
         }
         List<GrupoJuego> juegos = new ArrayList<>();
         porJuego.forEach((juego, valores) -> juegos.add(new GrupoJuego(juego, valores.size(),
                 TableroBiService.mediana(valores))));
         juegos.sort(Comparator.comparing(GrupoJuego::medianaDia).reversed());
-        return new ResultadoCorrelacion(periodo, conDatos.size(), pares, juegos);
-    }
-
-    private static Correlacion par(List<FilaEquipo> filas, int a, int b) {
-        List<double[]> datos = new ArrayList<>();
-        for (FilaEquipo f : filas) {
-            BigDecimal x = VALORES.get(a).apply(f);
-            BigDecimal y = VALORES.get(b).apply(f);
-            if (x != null && y != null) {
-                datos.add(new double[] { x.doubleValue(), y.doubleValue() });
-            }
-        }
-        int n = datos.size();
-        if (n < EstadisticaBi.MINIMO_CORRELACION) {
-            return new Correlacion(VARIABLES.get(a), VARIABLES.get(b), n, EstadoCorrelacion.DATOS_INSUFICIENTES,
-                    Double.NaN, Double.NaN, Double.NaN, Double.NaN);
-        }
-        double[] x = datos.stream().mapToDouble(d -> d[0]).toArray();
-        double[] y = datos.stream().mapToDouble(d -> d[1]).toArray();
-        double r = EstadisticaBi.pearson(x, y);
-        double rho = EstadisticaBi.spearman(x, y);
-        if (Double.isNaN(r)) {
-            return new Correlacion(VARIABLES.get(a), VARIABLES.get(b), n, EstadoCorrelacion.SIN_VARIACION,
-                    Double.NaN, Double.NaN, Double.NaN, Double.NaN);
-        }
-        EstadoCorrelacion estado = n < EstadisticaBi.AVISO_MUESTRA_PEQUENA ? EstadoCorrelacion.MUESTRA_PEQUENA
-                : EstadoCorrelacion.CALCULADA;
-        return new Correlacion(VARIABLES.get(a), VARIABLES.get(b), n, estado, r, EstadisticaBi.valorP(r, n), rho,
-                EstadisticaBi.valorP(rho, n));
+        return juegos;
     }
 
     // ==================== PRONÓSTICOS ====================

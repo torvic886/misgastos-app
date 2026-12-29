@@ -1,5 +1,6 @@
 package com.misgastos.service;
 
+import com.misgastos.model.Ventana;
 import com.misgastos.model.Billetero;
 import com.misgastos.repository.BilleteroRepository;
 import org.slf4j.Logger;
@@ -32,6 +33,7 @@ public class BilleteroService {
     private BilleteroRepository billeteroRepository;
     
     // Crear nuevo billetero (o guardar cambios si ya tiene id)
+    @RequierePermiso(Ventana.BILLETEROS)
     public Billetero guardar(Billetero billetero) {
         boolean nuevo = billetero.getId() == null;
         Billetero guardado = billeteroRepository.save(billetero);
@@ -41,6 +43,7 @@ public class BilleteroService {
     }
     
     // Actualizar billetero existente
+    @RequierePermiso(Ventana.BILLETEROS)
     public Billetero actualizar(Billetero billetero) {
         Billetero guardado = billeteroRepository.save(billetero);
         log.info("Billetero actualizado");
@@ -49,6 +52,7 @@ public class BilleteroService {
     }
     
     // Eliminar billetero
+    @RequierePermiso(value = Ventana.BILLETEROS, soloAdministrador = true)
     public void eliminar(Long id) {
         billeteroRepository.deleteById(id);
         log.info("Billetero eliminado");

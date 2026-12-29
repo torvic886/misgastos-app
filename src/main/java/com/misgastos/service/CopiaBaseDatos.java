@@ -11,6 +11,8 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.Arrays;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Copias de la base hechas por SQLite y verificadas (DEC-009, fase 1).
@@ -20,6 +22,8 @@ import java.util.Arrays;
  * Sin dependencias de Spring: el launcher la usa antes de que Spring arranque.
  */
 public final class CopiaBaseDatos {
+
+    private static final Logger log = LoggerFactory.getLogger(CopiaBaseDatos.class);
 
     private static final byte[] CABECERA_SQLITE = "SQLite format 3\0".getBytes(StandardCharsets.ISO_8859_1);
 
@@ -86,7 +90,8 @@ public final class CopiaBaseDatos {
                 return "El archivo no es una base de datos de ExpenseFlow.";
             }
         } catch (Exception e) {
-            return "No se pudo leer el archivo: " + e.getMessage();
+            log.error("No se pudo leer la copia", e);
+            return "No se pudo leer el archivo. Revisa que exista y que no esté abierto en otro programa.";
         }
 
         try (Connection c = DriverManager.getConnection(url(archivo)); Statement st = c.createStatement()) {
@@ -102,7 +107,8 @@ public final class CopiaBaseDatos {
                 }
             }
         } catch (Exception e) {
-            return "No se pudo revisar el archivo: " + e.getMessage();
+            log.error("No se pudo revisar la copia", e);
+            return "No se pudo revisar el archivo: puede estar dañado.";
         }
         return null;
     }
@@ -125,7 +131,8 @@ public final class CopiaBaseDatos {
                         + "Actualiza el programa antes de importarla.";
             }
         } catch (Exception e) {
-            return "No se pudo revisar la versión de la copia: " + e.getMessage();
+            log.error("No se pudo revisar la versión de la copia", e);
+            return "No se pudo revisar la versión de la copia.";
         }
         return null;
     }

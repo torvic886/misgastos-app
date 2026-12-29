@@ -1,5 +1,6 @@
 package com.misgastos.service;
 
+import com.misgastos.model.Ventana;
 import com.misgastos.model.Categoria;
 import com.misgastos.model.Gasto;
 import com.misgastos.model.Subcategoria;
@@ -510,6 +511,7 @@ public class TareaFijaService {
      * la tarea sigue pendiente (todo o nada).
      */
     @Transactional
+    @RequierePermiso(Ventana.TAREAS)
     public Tarea hacer(Long tareaId, GastoPedido gasto) {
         Tarea t = tareas.findById(tareaId).orElseThrow(() -> new IllegalArgumentException("La tarea ya no existe"));
         if (!tareaService.puedeCerrar(t)) {

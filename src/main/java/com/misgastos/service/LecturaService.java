@@ -1,5 +1,6 @@
 package com.misgastos.service;
 
+import com.misgastos.model.Ventana;
 import com.misgastos.model.FilaContador;
 import com.misgastos.model.Lectura;
 import com.misgastos.model.Maquina;
@@ -51,11 +52,13 @@ public class LecturaService {
 		return ant != null && (in < ant.getContadorIn() || out < ant.getContadorOut() || prem < ant.getContadorPrem());
 	}
 
+	@RequierePermiso(Ventana.CONTADORES)
 	public Lectura registrar(Long maquinaId, LocalDate fecha, Long in, Long out, Long prem, boolean reinicio,
 			Integer periodoInicial) {
 		return registrar(maquinaId, fecha, in, out, prem, reinicio, periodoInicial, false);
 	}
 
+	@RequierePermiso(Ventana.CONTADORES)
 	public Lectura registrar(Long maquinaId, LocalDate fecha, Long in, Long out, Long prem, boolean reinicio,
 			Integer periodoInicial, boolean intermedia) {
 		Maquina m = maquinaRepository.findById(maquinaId)
@@ -111,10 +114,12 @@ public class LecturaService {
 
 	// ==================== EDITAR Y ANULAR ====================
 
+	@RequierePermiso(Ventana.CONTADORES)
 	public Lectura editar(Long id, LocalDate fecha, Long in, Long out, Long prem) {
 		return editar(id, fecha, in, out, prem, null);
 	}
 
+	@RequierePermiso(Ventana.CONTADORES)
 	public Lectura editar(Long id, LocalDate fecha, Long in, Long out, Long prem, Integer nuevoPeriodo) {
 		Lectura l = obtener(id);
 		if (l.isAnulada()) {
@@ -203,6 +208,7 @@ public class LecturaService {
 		return l;
 	}
 
+	@RequierePermiso(value = Ventana.CONTADORES, soloAdministrador = true)
 	public void anular(Long id, String motivo) {
 		if (motivo == null || motivo.isBlank()) {
 			throw new RuntimeException("El motivo de la anulación es obligatorio");
@@ -337,6 +343,7 @@ public class LecturaService {
 	 * Corrige los contadores de la lectura INICIAL (la primera válida de la
 	 * máquina).
 	 */
+	@RequierePermiso(Ventana.MAQUINAS)
 	public void corregirInicial(Long maquinaId, BigDecimal denominacion, long in, long out, long prem) {
 		List<Lectura> validas = validas(maquinaId);
 		if (validas.isEmpty() || !Lectura.INICIAL.equals(validas.get(0).getTipo())) {
@@ -357,6 +364,7 @@ public class LecturaService {
 		return lecturaRepository.countByMaquinaId(maquinaId);
 	}
 
+	@RequierePermiso(value = Ventana.MAQUINAS, soloAdministrador = true)
 	public void eliminarLecturasDe(Long maquinaId) {
 		lecturaRepository.deleteByMaquinaId(maquinaId);
 	}
@@ -365,6 +373,7 @@ public class LecturaService {
 	 * Cambia la denominación de las lecturas válidas de una máquina. desde = null:
 	 * todo el historial.
 	 */
+	@RequierePermiso(Ventana.MAQUINAS)
 	public int actualizarDenominacion(Long maquinaId, BigDecimal nueva, LocalDate desde) {
 		int afectadas = 0;
 		for (Lectura l : validas(maquinaId)) {
@@ -385,6 +394,7 @@ public class LecturaService {
 	 * {@link #editarDenominacion}. Mismo orden y mismas reglas que llamarlos por separado, pero en
 	 * una sola transacción: si el segundo paso falla, el primero tampoco queda guardado (DT-021).
 	 */
+	@RequierePermiso(Ventana.CONTADORES)
 	public Lectura editarConDenominacion(Long id, LocalDate fecha, Long in, Long out, Long prem,
 			Integer nuevoPeriodo, BigDecimal nuevaDenominacion) {
 		Lectura l = editar(id, fecha, in, out, prem, nuevoPeriodo);
@@ -395,6 +405,7 @@ public class LecturaService {
 	}
 
 	/** Edita la denominación de una sola lectura del historial. */
+	@RequierePermiso(Ventana.CONTADORES)
 	public Lectura editarDenominacion(Long id, BigDecimal nueva) {
 		if (nueva == null || nueva.compareTo(BigDecimal.ZERO) <= 0) {
 			throw new RuntimeException("La denominación debe ser mayor que cero");
@@ -487,6 +498,7 @@ public class LecturaService {
 	 * Lectura inicial de una máquina recién creada: fecha de alta, sus contadores y
 	 * periodo según el día.
 	 */
+	@RequierePermiso(Ventana.MAQUINAS)
 	public Lectura registrarInicial(Maquina m) {
 		LocalDate fecha = m.getFechaAlta();
 		int dia = fecha.getDayOfMonth();
@@ -514,6 +526,7 @@ public class LecturaService {
      * Mueve la lectura INICIAL (y su copia) a una nueva fecha de alta, recalculando el periodo.
      * Solo si la máquina no tiene más lecturas que la inicial y su copia.
      */
+    @RequierePermiso(Ventana.MAQUINAS)
     public void moverInicial(Maquina m, LocalDate nuevaFecha) {
             List<Lectura> validas = validas(m.getId());
             if (validas.isEmpty() || !Lectura.INICIAL.equals(validas.get(0).getTipo())) {

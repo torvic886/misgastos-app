@@ -1,5 +1,8 @@
 package com.misgastos.controller;
 
+import com.misgastos.util.Visibilidad;
+import com.misgastos.service.ControlPermisos;
+import com.misgastos.model.Ventana;
 import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.util.Iconos;
 import com.misgastos.model.Empleado;
@@ -111,6 +114,12 @@ public class GestionTurnosController {
     @FXML private Label lblMesNovedades;
     
     @Autowired
+    private ControlPermisos controlPermisos;
+    @FXML
+    private Button btnBorrarRango;
+    private boolean puedeAdministrar;
+
+    @Autowired
     private EmpleadoService empleadoService;
 
     @Autowired
@@ -142,6 +151,7 @@ public class GestionTurnosController {
     
     @FXML
     public void initialize() {
+        aplicarPermisos();
         log.debug("Inicializando pantalla de turnos");
         configurarTablaEmpleados();
         cargarEmpleados();
@@ -154,6 +164,12 @@ public class GestionTurnosController {
         configurarBotonesCalendario();
         configurarCargaDeReparto();
         configurarCargaDeEstadisticas();
+    }
+
+    /** Eliminar empleados y borrar un rango de turnos: solo administradores (DEC-075). */
+    private void aplicarPermisos() {
+        puedeAdministrar = controlPermisos.puedeAdministrar(Ventana.TURNOS);
+        Visibilidad.mostrar(btnBorrarRango, puedeAdministrar);
     }
 
     private void configurarBotonesCalendario() {
@@ -212,6 +228,7 @@ public class GestionTurnosController {
                 btnEliminar.setStyle("-fx-font-size: 11px; -fx-padding: 5 10; "
                         + "-fx-background-color: -danger; -fx-text-fill: white; -icono-color: white;");
 
+                Visibilidad.mostrar(btnEliminar, puedeAdministrar);
                 btnEditar.setOnAction(e -> {
                     tablaEmpleados.getSelectionModel().select(getIndex());
                     handleEditarEmpleado();
@@ -246,6 +263,7 @@ public class GestionTurnosController {
                     handleEliminarEmpleado();
                 }
             });
+            eliminar.setVisible(puedeAdministrar);
             ContextMenu menu = new ContextMenu(editar, eliminar);
             fila.contextMenuProperty().bind(
                     Bindings.when(fila.emptyProperty()).then((ContextMenu) null).otherwise(menu));

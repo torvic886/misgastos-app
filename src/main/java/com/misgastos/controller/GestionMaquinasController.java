@@ -1,5 +1,7 @@
 package com.misgastos.controller;
 
+import com.misgastos.service.ControlPermisos;
+import com.misgastos.model.Ventana;
 import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.util.AvisoExportacion;
 import com.misgastos.util.NombreArchivo;
@@ -86,6 +88,9 @@ public class GestionMaquinasController {
     @FXML private TableColumn<Maquina, String> colActPrem;
     @FXML private TabPane tabPane;
     
+    @Autowired
+    private ControlPermisos controlPermisos;
+
     @Autowired
     private MaquinaService maquinaService;
 
@@ -756,6 +761,7 @@ public class GestionMaquinasController {
                     handleEliminarVarias(elegidas);
                 }
             });
+            eliminar.setVisible(controlPermisos.puedeAdministrar(Ventana.MAQUINAS));
             ContextMenu menu = new ContextMenu(reactivar, eliminar);
             menu.setOnShowing(e -> {
                 int n = tablaBajas.getSelectionModel().getSelectedItems().size();

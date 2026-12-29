@@ -1,5 +1,6 @@
 package com.misgastos.service;
 
+import com.misgastos.model.Ventana;
 import com.misgastos.model.ClaveParametro;
 import com.misgastos.model.ParametroNomina;
 import java.io.File;
@@ -234,6 +235,7 @@ public class ParametroNominaExcelService {
     }
 
     /** Todo o nada: si una fila falla, no queda nada guardado. */
+    @RequierePermiso(value = Ventana.NOMINA, soloAdministrador = true)
     public int importar(List<Fila> filas, boolean reemplazar) {
         int cambios = 0;
         for (Fila f : filas) {

@@ -1,5 +1,6 @@
 package com.misgastos.service;
 
+import com.misgastos.model.Ventana;
 import com.misgastos.model.Lectura;
 import com.misgastos.model.Maquina;
 import com.misgastos.repository.MaquinaRepository;
@@ -243,6 +244,7 @@ public class ContadoresImportService {
     }
 
     /** No es @Transactional a propósito: cada lectura se guarda sola y un error en una no frena las demás máquinas. */
+    @RequierePermiso(Ventana.RESPALDO)
     public Resultado aplicar(VistaPrevia vista) {
         int importadas = 0;
         int reinicios = 0;

@@ -18,6 +18,8 @@ Mantener fichas, analizar movimientos, importar o exportar y corregir histórico
 
 CLI-001–004, GAS-004, REP-002 en el [catálogo implementado](../06_REGLAS_NEGOCIO.md). Movimientos=conteo de filas por identificación y tipo. Informe monetario suma importes de bonos y parqueaderos; una subcategoría con «bingo» suma como bono en el informe, no en los movimientos ([DEC-073](../10_DECISIONES.md)).
 
+Eliminar pide confirmación y se puede deshacer durante 8 segundos con `ClienteService.restaurarEliminados`; no hay papelera de clientes ([DEC-077](../10_DECISIONES.md)).
+
 Dependencias principales: Gastos, Reportes, Seguridad. [Matriz de impacto](../07_DEPENDENCIAS_MODULOS.md).
 
 ## Pruebas y hallazgos

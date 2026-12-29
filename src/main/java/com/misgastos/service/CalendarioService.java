@@ -32,6 +32,9 @@ public class CalendarioService {
     /** Hasta cuántos meses adelante se muestran los periodos futuros de las tareas fijas (TAR-022). */
     public static final int MESES_FUTUROS = 12;
 
+    /** Hasta cuántos días adelante llega «Próximas» (TAR-033). */
+    public static final int DIAS_PROXIMOS = 14;
+
     public static final int MAX_TEXTO_NOTA = 120;
 
     /** FESTIVO: guardado en la lista de festivos (cuenta en la nómina); FESTIVO_CALCULADO: de Colombia, sin cargar. */
@@ -114,6 +117,35 @@ public class CalendarioService {
         }
         lista.sort(Comparator.comparing(Evento::fecha).thenComparing(CalendarioService::orden));
         return lista;
+    }
+
+    /** Lo que falta por hacer (TAR-033). */
+    public record Pendientes(List<Evento> vencidas, List<Evento> hoy, List<Evento> proximas) {
+    }
+
+    /**
+     * TAR-033: tareas vencidas sin hacer, de cualquier fecha; lo de hoy, y lo de los próximos días. Cuentan las
+     * tareas pendientes, las fijas que vienen y las notas que se repiten (como «Día de pagos»). Las notas de un
+     * solo día y los festivos se ven en el calendario, pero no son algo por hacer.
+     */
+    @Transactional(readOnly = true)
+    public Pendientes pendientes(LocalDateTime ahora) {
+        LocalDate hoy = ahora.toLocalDate();
+        List<Evento> vencidas = tareaService.todas().stream()
+                .filter(t -> t.esPendiente() && TareaService.vencida(t, ahora))
+                .sorted(Comparator.comparing(Tarea::getFechaLimite))
+                .map(t -> new Evento(t.getFechaLimite(), t.getTareaFijaId() == null ? Tipo.TAREA : Tipo.FIJA,
+                        t.getTitulo(), t, null))
+                .toList();
+        List<Evento> porHacer = eventos(hoy, hoy.plusDays(DIAS_PROXIMOS), hoy, false, null).stream()
+                .filter(e -> switch (e.tipo()) {
+                    case TAREA, FIJA -> e.tarea().esPendiente() && !TareaService.vencida(e.tarea(), ahora);
+                    case FIJA_FUTURA -> true;
+                    case NOTA -> e.nota().getRepeticion() != Repeticion.UNA;
+                    default -> false;
+                }).toList();
+        return new Pendientes(vencidas, porHacer.stream().filter(e -> e.fecha().equals(hoy)).toList(),
+                porHacer.stream().filter(e -> e.fecha().isAfter(hoy)).toList());
     }
 
     // ==================== NOTAS DEL DÍA (TAR-030 a TAR-032) ====================

@@ -132,6 +132,11 @@
 	-fx-border-color: transparent;
 }
 
+/* Clientes: con filas de 34 px, menos relleno para que el texto quede centrado y parejo */
+#tablaClientes .table-row-cell .table-cell {
+	-fx-padding: 4 8;
+}
+
 /* Columnas de cifras (clase col-numero en el TableColumn del FXML): a la derecha */
 .table-view .table-cell.col-numero,
 .tree-table-view .tree-table-cell.col-numero {
@@ -817,6 +822,11 @@
 
 .context-menu .menu-item:focused .label {
 	-fx-text-fill: -primary-darker;
+}
+
+.context-menu .menu-item.menu-peligro .label,
+.context-menu .menu-item.menu-peligro:focused .label {
+	-fx-text-fill: -danger;
 }
 
 .context-menu .separator .line {
@@ -2983,6 +2993,12 @@
    Mismos valores; van bajo .pantalla-inicio para que ganen a las reglas generales.
    =========================== */
 .pantalla-inicio {
+	/* Un color por significado en toda la pantalla (DEC-082) */
+	-ini-utilidad: #1d4ed8;
+	-ini-gasto: #fb7185;
+	-ini-queda: #06b6d4;
+	-ini-referencia: #b8c2cf;
+	-ini-exceso: #b91c1c;
 	-fx-background: #f1f5f9;
 	-fx-background-color: #f1f5f9;
 }
@@ -3055,18 +3071,27 @@
 }
 .pantalla-inicio .ini-leyenda-gastos {
 	-fx-font-size: 11px;
-	-fx-text-fill: #4f46e5;
+	-fx-text-fill: #be123c;
 }
 .pantalla-inicio .ini-leyenda-utilidad {
 	-fx-font-size: 11px;
-	-fx-text-fill: #059669;
+	-fx-text-fill: -ini-utilidad;
+}
+.pantalla-inicio .default-color0.chart-bar {
+	-fx-bar-fill: -ini-gasto;
+}
+.pantalla-inicio .default-color0.chart-series-line {
+	-fx-stroke: -ini-gasto;
+}
+.pantalla-inicio .default-color0.chart-line-symbol {
+	-fx-background-color: -ini-gasto, white;
 }
 .pantalla-inicio .default-color1.chart-series-line {
-	-fx-stroke: #059669;
+	-fx-stroke: -ini-utilidad;
 	-fx-stroke-dash-array: 6 4;
 }
 .pantalla-inicio .default-color1.chart-line-symbol {
-	-fx-background-color: #059669, white;
+	-fx-background-color: -ini-utilidad, white;
 }
 .pantalla-inicio .ini-caja-3 {
 	-fx-padding: 8 12;
@@ -3092,6 +3117,103 @@
 }
 .pantalla-inicio .ini-caja-4 {
 	-fx-padding: 6 0 0 0;
+}
+/* Barras y franja «Para hoy» (DEC-081); los colores están en .pantalla-inicio */
+.pantalla-inicio .barra {
+	-fx-background-radius: 4 4 0 0;
+}
+.pantalla-inicio .barra-hacia-abajo {
+	-fx-background-radius: 0 0 4 4;
+}
+.pantalla-inicio .barra-horizontal {
+	-fx-min-height: 7;
+	-fx-max-height: 7;
+	-fx-background-radius: 0 4 4 0;
+}
+.pantalla-inicio .barra-muestra {
+	-fx-min-width: 9;
+	-fx-min-height: 9;
+	-fx-max-width: 9;
+	-fx-max-height: 9;
+	-fx-background-radius: 2;
+}
+.pantalla-inicio .barra-utilidad {
+	-fx-background-color: -ini-utilidad;
+}
+.pantalla-inicio .barra-gasto {
+	-fx-background-color: -ini-gasto;
+}
+/* «En qué se gasta»: un tono de la misma paleta por categoría (InicioController.coloresPorCategoria) */
+.pantalla-inicio .barra-categoria-0 {
+	-fx-background-color: -ini-utilidad;
+}
+.pantalla-inicio .barra-categoria-1 {
+	-fx-background-color: -ini-queda;
+}
+.pantalla-inicio .barra-categoria-2 {
+	-fx-background-color: -ini-gasto;
+}
+.pantalla-inicio .barra-categoria-3 {
+	-fx-background-color: #60a5fa;
+}
+.pantalla-inicio .barra-categoria-4 {
+	-fx-background-color: #0e7490;
+}
+.pantalla-inicio .barra-categoria-5 {
+	-fx-background-color: #fda4af;
+}
+/* Mes anterior en «Gasto por semana» */
+.pantalla-inicio .barra-anterior {
+	-fx-background-color: #06b6d4;
+}
+.pantalla-inicio .barra-queda {
+	-fx-background-color: -ini-queda;
+}
+.pantalla-inicio .barra-falta {
+	-fx-background-color: -ini-exceso;
+}
+.pantalla-inicio .barra-referencia {
+	-fx-background-color: -ini-referencia;
+}
+.pantalla-inicio .progress-bar > .track {
+	-fx-background-color: #e2e8f0;
+}
+.pantalla-inicio .tope-bien > .bar {
+	-fx-background-color: -success;
+}
+.pantalla-inicio .tope-cerca > .bar {
+	-fx-background-color: #d97706;
+}
+.pantalla-inicio .tope-superado > .bar {
+	-fx-background-color: -ini-exceso;
+}
+.pantalla-inicio .barra-base {
+	-fx-background-color: #cbd5e1;
+}
+.pantalla-inicio .barra-etiqueta {
+	-fx-font-size: 11px;
+	-fx-text-fill: -text-label;
+}
+.pantalla-inicio .barra-valor {
+	-fx-font-size: 11px;
+	-fx-font-weight: bold;
+	-fx-text-fill: #1e293b;
+}
+.pantalla-inicio .ini-franja {
+	-fx-padding: 6 12;
+}
+.pantalla-inicio .ini-aviso-hoy {
+	-fx-background-color: transparent;
+	-fx-background-radius: 6;
+	-fx-padding: 3 6;
+	-fx-font-size: 12px;
+	-fx-text-fill: -text-label;
+	-fx-graphic-text-gap: 6;
+	-fx-cursor: hand;
+}
+.pantalla-inicio .ini-aviso-hoy:hover,
+.pantalla-inicio .ini-aviso-hoy:focused {
+	-fx-background-color: -primary-suave;
 }
 
 /* ===========================
@@ -3499,7 +3621,7 @@
 .cal-celda { -fx-background-color: white; -fx-border-color: #E2E8F0; -fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 4 5 4 5; -fx-cursor: hand; }
 .cal-celda:hover { -fx-border-color: #A5B4FC; }
 .cal-fuera { -fx-opacity: 0.5; }
-.cal-hoy .cal-numero { -fx-text-fill: #4F46E5; -fx-font-weight: bold; }
+.cal-hoy .cal-numero { -fx-background-color: -primary; -fx-background-radius: 8; -fx-padding: 0 6 0 6; -fx-text-fill: white; -fx-font-weight: bold; }
 .cal-elegido { -fx-border-color: #4F46E5; -fx-border-width: 1.5; }
 .cal-numero { -fx-font-size: 12px; -fx-text-fill: #64748B; }
 .cal-ev { -fx-font-size: 11px; -fx-padding: 1 5 1 5; -fx-background-radius: 4; }
@@ -3527,6 +3649,13 @@
 .cal-licencia-borde { -fx-border-color: transparent transparent transparent #D4537E; }
 .cal-detalle-titulo { -fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: -text-main; }
 .cal-detalle-sub { -fx-font-size: 11px; -fx-text-fill: #64748B; }
+.cal-pendientes { -fx-border-color: #E2E8F0 transparent transparent transparent; -fx-padding: 8 0 0 0; }
+.cal-grupo { -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: -text-muted; }
+.cal-grupo-vencidas { -fx-text-fill: -danger-dark; }
+.cal-grupo-hoy { -fx-text-fill: -primary; }
+.cal-pendiente { -fx-padding: 4 6 4 8; -fx-border-width: 0 0 0 3; -fx-cursor: hand; }
+.cal-pendiente:hover { -fx-background-color: -superficie-3; }
+.cal-pendiente-titulo { -fx-font-size: 12px; -fx-text-fill: -text-main; }
 .cal-boton-chico { -fx-font-size: 11px; -fx-padding: 3 10 3 10; }
 
 
@@ -3543,3 +3672,31 @@
 .cal-nota-gris-borde { -fx-border-color: transparent transparent transparent #878787; }
 .cal-color { -fx-background-radius: 14; -fx-border-radius: 14; -fx-border-color: transparent; -fx-border-width: 2; -fx-padding: 0; }
 .cal-color:selected { -fx-border-color: #1E293B; }
+
+/* Aviso que desaparece solo (DEC-077) */
+.toast {
+	-fx-background-color: -card-bg;
+	-fx-background-radius: 12;
+	-fx-border-color: -border;
+	-fx-border-radius: 12;
+	-fx-padding: 12 14;
+	-fx-min-width: 300;
+	-fx-max-width: 420;
+	-fx-effect: dropshadow(gaussian, rgba(15,23,42,0.16), 18, 0, 0, 6);
+}
+.toast-icono {
+	-fx-min-width: 26; -fx-min-height: 26; -fx-max-width: 26; -fx-max-height: 26;
+	-fx-alignment: center;
+	-fx-background-radius: 13;
+	-fx-font-size: 13px;
+	-fx-font-weight: bold;
+}
+.toast-exito .toast-icono { -fx-background-color: -success-suave; -fx-text-fill: -success; }
+.toast-atencion .toast-icono { -fx-background-color: -warning-suave; -fx-text-fill: -warning; }
+.toast-atencion { -fx-border-color: -warning; }
+.toast-titulo { -fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: -text-main; }
+.toast-detalle { -fx-font-size: 12px; -fx-text-fill: -text-muted; }
+.toast-accion, .toast-cerrar { -fx-background-color: transparent; -fx-background-radius: 8; -fx-cursor: hand; }
+.toast-accion { -fx-text-fill: -primary; -fx-font-size: 13px; -fx-font-weight: bold; -fx-padding: 6 10; }
+.toast-cerrar { -fx-text-fill: -text-muted; -fx-font-size: 12px; -fx-padding: 6 8; }
+.toast-accion:hover, .toast-cerrar:hover { -fx-background-color: -superficie-3; }

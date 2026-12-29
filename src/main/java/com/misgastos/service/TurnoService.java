@@ -1,5 +1,6 @@
 package com.misgastos.service;
 
+import com.misgastos.model.Ventana;
 import com.misgastos.model.Turno;
 import com.misgastos.repository.EncargadaSemanaRepository;
 import com.misgastos.repository.ProgramacionRepository;
@@ -37,6 +38,7 @@ public class TurnoService {
     @Autowired
     private AuditoriaService auditoriaService;
 
+    @RequierePermiso(Ventana.TURNOS)
     public Turno crear(String nombre, String etiqueta, LocalTime horaInicio, LocalTime horaFin,
                        int cupos, int orden) {
         validar(nombre, etiqueta, horaInicio, horaFin, cupos);
@@ -61,6 +63,7 @@ public class TurnoService {
         return guardado;
     }
 
+    @RequierePermiso(Ventana.TURNOS)
     public Turno actualizar(Long id, String nombre, String etiqueta, LocalTime horaInicio, LocalTime horaFin,
                             int cupos, int orden) {
         validar(nombre, etiqueta, horaInicio, horaFin, cupos);
@@ -113,6 +116,7 @@ public class TurnoService {
      * Marca o desmarca el refuerzo de recaudo del turno: los días 1 y 16 (domingo → lunes)
      * se espera una persona más. No cambia días ya guardados.
      */
+    @RequierePermiso(Ventana.TURNOS)
     public Turno cambiarRefuerzoRecaudo(Long id, boolean refuerzo) {
         Turno t = obtener(id);
         if (t.isRefuerzoRecaudo() == refuerzo) {
@@ -126,6 +130,7 @@ public class TurnoService {
         return guardado;
     }
 
+    @RequierePermiso(Ventana.TURNOS)
     public Turno desactivar(Long id) {
         Turno t = obtener(id);
         if (!t.isActivo()) {
@@ -139,6 +144,7 @@ public class TurnoService {
         return guardado;
     }
 
+    @RequierePermiso(Ventana.TURNOS)
     public Turno reactivar(Long id) {
         Turno t = obtener(id);
         if (t.isActivo()) {
@@ -153,6 +159,7 @@ public class TurnoService {
     }
 
     /** Borra de verdad solo si nunca se usó. Sirve para corregir un turno creado por error. */
+    @RequierePermiso(Ventana.TURNOS)
     public void eliminar(Long id) {
         Turno t = obtener(id);
         if (tieneHistorial(id)) {

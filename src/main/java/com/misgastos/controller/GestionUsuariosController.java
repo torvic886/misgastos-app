@@ -1,5 +1,6 @@
 package com.misgastos.controller;
 
+import com.misgastos.util.Toast;
 import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.model.Usuario;
 import com.misgastos.model.Rol;
@@ -227,7 +228,7 @@ public class GestionUsuariosController {
 			if (general) {
 				casilla.setSelected(true);
 				casilla.setDisable(true);
-			} else if (e.getKey() == Ventana.USUARIOS) {
+			} else if (!e.getKey().sePuedeDarA(rol)) {
 				casilla.setSelected(false);
 				casilla.setDisable(true);
 			} else {
@@ -313,8 +314,7 @@ public class GestionUsuariosController {
 
 			log.info("Permisos de un usuario guardados");
 			log.debug("Permisos guardados: usuario id {}, ventanas {}", id, ventanas);
-			mostrarAlerta("Éxito", "Permisos guardados. Se aplican la próxima vez que ese usuario inicie sesión.",
-					Alert.AlertType.INFORMATION);
+			Toast.exito("Permisos guardados", "Se aplican la próxima vez que ese usuario inicie sesión.");
 
 			cargarUsuarios();
 			reseleccionar(id);
@@ -338,7 +338,7 @@ public class GestionUsuariosController {
 
 			log.info("Usuario creado");
 			log.debug("Usuario creado: nombre '{}', rol {}", txtUsername.getText().trim(), cmbRol.getValue());
-			mostrarAlerta("Éxito", "Usuario creado correctamente", Alert.AlertType.INFORMATION);
+			Toast.exito("Usuario creado", null);
 			handleLimpiar();
 			cargarUsuarios();
 
@@ -375,7 +375,7 @@ public class GestionUsuariosController {
 			log.info("Usuario actualizado");
 			log.debug("Usuario actualizado: id {}, rol {}, activo {}, es el usuario de la sesión: {}",
 					usuarioSeleccionado.getId(), cmbRol.getValue(), chkActivo.isSelected(), esUsuarioActual);
-			mostrarAlerta("Éxito", "Usuario actualizado correctamente", Alert.AlertType.INFORMATION);
+			Toast.exito("Usuario actualizado", null);
 			handleLimpiar();
 			cargarUsuarios();
 
@@ -403,7 +403,7 @@ public class GestionUsuariosController {
 
 			log.info("Contraseña de un usuario cambiada");
 			log.debug("Contraseña cambiada: usuario id {}", usuarioSeleccionado.getId());
-			mostrarAlerta("Éxito", "Contraseña cambiada correctamente", Alert.AlertType.INFORMATION);
+			Toast.exito("Contraseña cambiada", null);
 			txtPassword.clear();
 
 		} catch (Exception e) {
@@ -432,7 +432,7 @@ public class GestionUsuariosController {
 				log.info("Usuario eliminado");
 				log.debug("Usuario eliminado: id {}, nombre '{}'", usuarioSeleccionado.getId(),
 						usuarioSeleccionado.getUsername());
-				mostrarAlerta("Éxito", "Usuario eliminado correctamente", Alert.AlertType.INFORMATION);
+				Toast.exito("Usuario eliminado", null);
 				handleLimpiar();
 				cargarUsuarios();
 

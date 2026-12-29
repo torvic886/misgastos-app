@@ -67,6 +67,52 @@ class UsuarioServiceSoporteTest {
     }
 
     @Test
+    void elCodigoDeUsuarioSoloRestableceSuPropiaContrasena() {
+        Usuario cajero = usuarioRepository.findAll().get(0);
+        when(usuarioRepository.findByUsername("cajero_ficticio")).thenReturn(Optional.of(cajero));
+        when(usuarioRepository.findByUsername("general_ficticio")).thenReturn(Optional.of(general));
+        CodigoSoporte.Autorizacion a = CodigoSoporteTest.autorizacionDeUsuario("cajero_ficticio");
+
+        assertThatThrownBy(() -> service.entrarConSoporte(a)).hasMessageContaining("solo sirve");
+        assertThatThrownBy(() -> service.restablecerConSoporte(a, "nueva-clave-ficticia")).hasMessageContaining("solo sirve");
+        assertThatThrownBy(() -> service.autorizarClaveRespaldo(a)).hasMessageContaining("solo sirve");
+        assertThatThrownBy(() -> service.restablecerUsuarioConSoporte(a, "corta")).hasMessageContaining("al menos");
+        assertThat(general.getPassword()).isEqualTo("hash-anterior-ficticio");
+
+        assertThat(service.restablecerUsuarioConSoporte(a, "nueva-clave-ficticia")).isSameAs(cajero);
+        assertThat(new BCryptPasswordEncoder().matches("nueva-clave-ficticia", cajero.getPassword())).isTrue();
+        assertThat(cajero.getRol()).isEqualTo(Rol.USUARIO.name());
+        verify(sesionRecordadaService).revocarSesiones(2L);
+        verify(auditoriaService).registrarAccion(eq(2L), eq("SOPORTE_USUARIO"), startsWith("Restableció su propia"));
+        assertThatThrownBy(() -> service.restablecerUsuarioConSoporte(a, "otra-clave-ficticia")).hasMessageContaining("ya se usó");
+    }
+
+    @Test
+    void elCodigoDeUsuarioNoSirveParaElGeneralNiParaInactivos() {
+        when(usuarioRepository.findByUsername("general_ficticio")).thenReturn(Optional.of(general));
+        Usuario cajero = usuarioRepository.findAll().get(0);
+        cajero.setActivo(false);
+        when(usuarioRepository.findByUsername("cajero_ficticio")).thenReturn(Optional.of(cajero));
+
+        for (String cuenta : List.of("general_ficticio", "cajero_ficticio")) {
+            assertThatThrownBy(() -> service.restablecerUsuarioConSoporte(
+                CodigoSoporteTest.autorizacionDeUsuario(cuenta), "nueva-clave-ficticia")).hasMessageContaining("no sirve");
+        }
+        verify(usuarioRepository, never()).save(any(Usuario.class));
+    }
+
+    @Test
+    void laClaveDeRespaldoGastaElCodigoYAuditaSinTocarContrasenas() {
+        CodigoSoporte.Autorizacion a = CodigoSoporteTest.autorizacionDePrueba();
+
+        service.autorizarClaveRespaldo(a);
+
+        verify(auditoriaService).registrarCambio(eq("SOPORTE_CLAVE_RESPALDO"), startsWith("Clave de Respaldo"));
+        verify(usuarioRepository, never()).save(any(Usuario.class));
+        assertThatThrownBy(() -> service.autorizarClaveRespaldo(a)).hasMessageContaining("ya se usó");
+    }
+
+    @Test
     void restablecerCambiaLaContrasenaCierraSesionesYAudita() {
         CodigoSoporte.Autorizacion a = CodigoSoporteTest.autorizacionDePrueba();
 

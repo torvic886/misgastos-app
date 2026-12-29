@@ -1,5 +1,6 @@
 package com.misgastos.service;
 
+import com.misgastos.model.Ventana;
 import com.misgastos.diagnostico.DatoSensible;
 import com.misgastos.model.Gasto;
 import com.misgastos.model.Usuario;
@@ -69,6 +70,7 @@ public class GastoService {
     private ClienteRepository clienteRepository;
     
     /** Igual que antes: el gasto queda con la fecha de hoy. */
+    @RequierePermiso(Ventana.GASTOS)
     public Gasto registrarGasto(Long usuarioId, Long categoriaId, Long subcategoriaId, String producto,
             Integer cantidad, BigDecimal valorUnitario, String notas, String cedula, String nombrePersona) {
         return registrarGasto(usuarioId, categoriaId, subcategoriaId, producto, cantidad, valorUnitario,
@@ -78,6 +80,7 @@ public class GastoService {
     /**
      * Igual que el registro normal, y carga el gasto a una máquina (DEC-058); maquinaId null = gasto general.
      */
+    @RequierePermiso(Ventana.GASTOS)
     public Gasto registrarGasto(Long usuarioId, Long categoriaId, Long subcategoriaId, String producto,
             Integer cantidad, BigDecimal valorUnitario, String notas, String cedula, String nombrePersona,
             LocalDate fecha, Long maquinaId) {
@@ -92,6 +95,7 @@ public class GastoService {
     }
 
     /** Carga el gasto a una máquina o lo deja como gasto general (maquinaId null), DEC-058. */
+    @RequierePermiso(value = Ventana.GASTOS, soloAdministrador = true)
     public Gasto asignarMaquina(Long gastoId, Long maquinaId) {
         Gasto gasto = gastoRepository.findById(gastoId)
                 .orElseThrow(() -> new IllegalArgumentException("El gasto ya no existe."));
@@ -108,6 +112,7 @@ public class GastoService {
     }
 
     /** Si fecha es null se usa hoy; si no, el gasto queda con esa fecha (la hora sigue siendo la real). */
+    @RequierePermiso(Ventana.GASTOS)
     public Gasto registrarGasto(Long usuarioId, Long categoriaId, Long subcategoriaId, String producto,
             Integer cantidad, BigDecimal valorUnitario, String notas, String cedula, String nombrePersona,
             LocalDate fecha) {
@@ -163,15 +168,6 @@ public class GastoService {
         return total != null ? total : BigDecimal.ZERO;
     }
 
-    public Map<String, BigDecimal> obtenerGastosPorCategoria() {
-        List<Object[]> resultados = gastoRepository.sumarPorCategoria();
-        Map<String, BigDecimal> mapa = new HashMap<>();
-        for (Object[] obj : resultados) {
-            mapa.put((String) obj[0], (BigDecimal) obj[1]);
-        }
-        return mapa;
-    }
-
     public List<String> buscarProductos(String texto) {
         String t = ProductoNormalizador.clave(texto);
         if (t.isEmpty())
@@ -210,6 +206,7 @@ public class GastoService {
     }
 
     // Borrado lógico: el gasto va a la papelera
+    @RequierePermiso(value = Ventana.GASTOS, soloAdministrador = true)
     public void eliminarGasto(Long id) {
         Gasto gasto = gastoRepository.findById(id).orElseThrow(() -> new RuntimeException("Gasto no encontrado"));
         String etiqueta = etiqueta(gasto);
@@ -265,6 +262,7 @@ public class GastoService {
         return gastoRepository.findByUsuarioAndFechaBetween(usuarioId, inicio, fin);
     }
 
+    @RequierePermiso(value = Ventana.GASTOS, soloAdministrador = true)
     public Gasto actualizarGasto(Long id, Long categoriaId, Long subcategoriaId, String producto, Integer cantidad,
             BigDecimal valorUnitario, String notas, LocalDate fecha, LocalTime hora) {
 
@@ -325,6 +323,7 @@ public class GastoService {
     
     /** Cambia solo la fecha de un gasto y lo deja anotado en el control de cambios. */
     @Transactional
+    @RequierePermiso(value = Ventana.GASTOS, soloAdministrador = true)
     public Gasto actualizarFecha(Long id, LocalDate nuevaFecha) {
         if (nuevaFecha == null) {
             throw new IllegalArgumentException("Escribe una fecha válida.");
@@ -362,6 +361,7 @@ public class GastoService {
      * @return cuántos gastos cambiaron de verdad (los que ya tenían esos datos no cuentan)
      */
     @Transactional
+    @RequierePermiso(value = Ventana.GASTOS, soloAdministrador = true)
     public int cambiarEnGrupo(List<Long> ids, CambioEnGrupo cambio) {
         List<Long> unicos = ids == null ? List.of() : ids.stream().filter(Objects::nonNull).distinct().toList();
         if (unicos.isEmpty()) {
@@ -442,6 +442,7 @@ public class GastoService {
         return gastoRepository.findById(id);
     }
 
+    @RequierePermiso(Ventana.GASTOS)
     public Gasto registrarGasto(Long usuarioId, Long categoriaId, Long subcategoriaId, String producto,
             Integer cantidad, BigDecimal valorUnitario, String notas, String cedula) {
         return registrarGasto(usuarioId, categoriaId, subcategoriaId, producto, cantidad, valorUnitario, notas, cedula,
@@ -485,6 +486,7 @@ public class GastoService {
         return gastoRepository.findEliminados();
     }
 
+    @RequierePermiso(value = Ventana.GASTOS, soloAdministrador = true)
     public void restaurarGasto(Long id) {
         Optional<Gasto> antes = buscarEnPapelera(id);
         if (antes.isEmpty()) {
@@ -500,6 +502,7 @@ public class GastoService {
         });
     }
 
+    @RequierePermiso(value = Ventana.GASTOS, soloAdministrador = true)
     public void eliminarDefinitivamente(Long id) {
         Optional<Gasto> antes = buscarEnPapelera(id);
         if (antes.isEmpty()) {
@@ -515,6 +518,7 @@ public class GastoService {
         });
     }
 
+    @RequierePermiso(value = Ventana.GASTOS, soloAdministrador = true)
     public int vaciarPapelera() {
         List<Gasto> antes = new ArrayList<>(gastoRepository.findEliminados());
         int eliminados = gastoRepository.vaciarPapelera();

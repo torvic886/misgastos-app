@@ -48,15 +48,32 @@ public final class CodigoError {
         if (esParaElUsuario(error)) {
             return error.getMessage();
         }
-        if (!REGISTRADOS.containsKey(error)) {
-            log.error("Error mostrado al usuario sin registro previo", error);
-        }
         String explicacion = tieneCausa(error, IOException.class)
             ? "No se pudo leer o escribir el archivo. Si está abierto en otro programa (por ejemplo, Excel), "
                 + "ciérralo e inténtalo de nuevo."
             : "Ocurrió un error inesperado.";
+        return conCodigo(error, explicacion);
+    }
+
+    /** La explicación dada más el código del error, que queda en el registro si no estaba. */
+    public static String conCodigo(Throwable error, String explicacion) {
+        if (!REGISTRADOS.containsKey(error)) {
+            log.error("Error mostrado al usuario sin registro previo", error);
+        }
         return explicacion + "\n\nCódigo: " + codigo(error)
             + "\nSi se repite, búscalo en «Diagnóstico y registros» o dáselo a quien te da soporte.";
+    }
+
+    /**
+     * Texto para cuando el programa no pudo abrir: el mensaje escrito para el usuario, si lo hay, y el código
+     * cuando detrás hay un error técnico. Sin mencionar Diagnóstico, que todavía no se puede abrir.
+     */
+    public static String textoArranque(Throwable error) {
+        boolean propio = esParaElUsuario(error);
+        String texto = propio ? error.getMessage() : "No se pudo preparar la base de datos. "
+            + "Tus copias están en la carpeta MisGastos\\respaldos.";
+        return propio && error.getCause() == null ? texto : texto + "\n\nCódigo: " + codigo(error)
+            + "\nDáselo a quien te da soporte: el detalle quedó en la carpeta MisGastos\\logs.";
     }
 
     /**

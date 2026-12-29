@@ -1,5 +1,6 @@
 package com.misgastos.service;
 
+import com.misgastos.model.Ventana;
 import com.misgastos.model.FueraServicio;
 import com.misgastos.model.Maquina;
 import com.misgastos.repository.FueraServicioRepository;
@@ -36,6 +37,7 @@ public class FueraServicioService {
 
     /** Registra un periodo nuevo. {@code hasta} vacío = sigue fuera de servicio. */
     @Transactional
+    @RequierePermiso(Ventana.MAQUINAS)
     public FueraServicio registrar(Maquina maquina, LocalDate desde, LocalDate hasta, String motivo, LocalDate hoy) {
         validar(maquina, null, desde, hasta, motivo, hoy);
         FueraServicio f = new FueraServicio();
@@ -52,6 +54,7 @@ public class FueraServicioService {
 
     /** Cambia fechas o motivo de un periodo, por ejemplo para cerrarlo cuando la máquina vuelve a funcionar. */
     @Transactional
+    @RequierePermiso(Ventana.MAQUINAS)
     public FueraServicio actualizar(Long id, LocalDate desde, LocalDate hasta, String motivo, LocalDate hoy) {
         FueraServicio f = repositorio.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("El periodo ya no existe."));
@@ -64,6 +67,7 @@ public class FueraServicioService {
     }
 
     @Transactional
+    @RequierePermiso(Ventana.MAQUINAS)
     public void eliminar(Long id) {
         repositorio.findById(id).ifPresent(f -> {
             repositorio.delete(f);

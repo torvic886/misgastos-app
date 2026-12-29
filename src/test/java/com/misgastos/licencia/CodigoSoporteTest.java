@@ -71,6 +71,20 @@ public class CodigoSoporteTest {
     }
 
     @Test
+    void elCodigoDeUsuarioYElDelGeneralNoSeMezclan() {
+        String u = codigo.nuevaSolicitudUsuario("cajero_ficticio");
+        assertThat(u).matches("U-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}");
+        assertThat(codigo.verificar(firmar(principal, u))).isEmpty();        // firmado como «S-»
+        CodigoSoporte.Autorizacion a = codigo.verificar(firmarUsuario(principal, u)).orElseThrow();
+        assertThat(a.cuenta()).contains("cajero_ficticio");
+        assertThatThrownBy(a::gastarComoGeneral).hasMessageContaining("solo sirve");
+
+        String s = codigo.nuevaSolicitud();
+        assertThat(codigo.verificar(firmarUsuario(principal, s))).isEmpty(); // firmado como «U-»
+        assertThat(codigo.verificar(firmar(principal, s)).orElseThrow().cuenta()).isEmpty();
+    }
+
+    @Test
     void laAutorizacionSeGastaAlUsarla() {
         String s = codigo.nuevaSolicitud();
         CodigoSoporte.Autorizacion a = codigo.verificar(firmar(principal, s)).orElseThrow();
@@ -103,11 +117,19 @@ public class CodigoSoporteTest {
     // ==================== AUXILIARES (hacen lo mismo que GeneradorLicencias soporte) ====================
 
     static String firmar(KeyPair par, String solicitudMostrada) {
+        return firmar(par, solicitudMostrada, "SOPORTE|");
+    }
+
+    static String firmarUsuario(KeyPair par, String solicitudMostrada) {
+        return firmar(par, solicitudMostrada, "USUARIO|");
+    }
+
+    private static String firmar(KeyPair par, String solicitudMostrada, String prefijo) {
         try {
             String datos = solicitudMostrada.substring(2).replace("-", "");
             Signature s = Signature.getInstance("Ed25519");
             s.initSign(par.getPrivate());
-            s.update((CodigoSoporte.PREFIJO_FIRMA + datos).getBytes(StandardCharsets.UTF_8));
+            s.update((prefijo + datos).getBytes(StandardCharsets.UTF_8));
             return CodigoSoporte.codificar(s.sign());
         } catch (Exception e) {
             throw new IllegalStateException(e);
@@ -124,6 +146,12 @@ public class CodigoSoporteTest {
 
     static String publica(KeyPair par) {
         return Base64.getEncoder().encodeToString(par.getPublic().getEncoded());
+    }
+
+    public static CodigoSoporte.Autorizacion autorizacionDeUsuario(String username) {
+        KeyPair p = par();
+        CodigoSoporte c = new CodigoSoporte(List.of(publica(p)));
+        return c.verificar(firmarUsuario(p, c.nuevaSolicitudUsuario(username))).orElseThrow();
     }
 
     /** Una autorización válida para las pruebas de los servicios. */

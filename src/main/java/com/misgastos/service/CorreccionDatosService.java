@@ -1,5 +1,6 @@
 package com.misgastos.service;
 
+import com.misgastos.model.Ventana;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -124,6 +125,7 @@ public class CorreccionDatosService {
      * lista de Clientes de las cédulas afectadas. Todo en una sola transacción.
      */
     @Transactional
+    @RequierePermiso(value = Ventana.CORREGIR_DATOS, soloAdministrador = true)
     public Resultado corregir(Campo campo, List<String> valores, String nuevoTexto, boolean actualizarClientes) {
         if (valores == null || valores.isEmpty()) {
             throw new IllegalArgumentException("Selecciona al menos un valor de la lista.");

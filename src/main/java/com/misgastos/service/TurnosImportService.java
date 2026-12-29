@@ -1,5 +1,6 @@
 package com.misgastos.service;
 
+import com.misgastos.model.Ventana;
 import com.misgastos.model.Empleado;
 import com.misgastos.model.Turno;
 import com.misgastos.service.ProgramacionService.DiaProgramado;
@@ -388,6 +389,7 @@ public class TurnosImportService {
 	 * registro de cambios). Si algo falla, no queda nada a medias.
 	 */
 	@Transactional
+	@RequierePermiso(Ventana.TURNOS)
 	public Resultado aplicar(Analisis analisis, Set<String> marcadas, boolean protegerGuardadas) {
 		List<CeldaImport> aplicar = aplicables(analisis, marcadas, protegerGuardadas);
 		long protegidas = analisis.celdas().stream()

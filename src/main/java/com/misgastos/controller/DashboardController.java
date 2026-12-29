@@ -1,5 +1,7 @@
 package com.misgastos.controller;
 
+import com.misgastos.util.AvisoError;
+import com.misgastos.util.Toast;
 import javafx.scene.Node;
 import javafx.scene.layout.Priority;
 import javafx.scene.control.Alert;
@@ -179,6 +181,7 @@ public class DashboardController {
         reiniciarPermisosDeSesion();
 
         log.debug("Dashboard inicializado");
+        quitarDeshacerAlCambiarDePantalla();
         cargarVista("/fxml/inicio.fxml");
         configurarGruposPlegables();
         configurarBarraYAtajos();
@@ -1158,7 +1161,7 @@ public class DashboardController {
                 Button btnPapelera = botonBarra("Papelera",
                         "M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z",
                         "toolbar-neutral");
-                btnPapelera.setOnAction(e -> cargarVista("/fxml/papelera.fxml"));
+                btnPapelera.setOnAction(e -> cargarVistaConRegreso("/fxml/papelera.fxml"));
                 submenu.getChildren().add(btnPapelera);
             }
 
@@ -1193,6 +1196,7 @@ public class DashboardController {
 
         } catch (Exception e) {
             log.error("No se pudo cargar la pantalla de Mis Gastos", e);
+            AvisoError.pantalla(Ventana.GASTOS.getEtiqueta(), e);
         }
     }
 
@@ -1233,7 +1237,8 @@ public class DashboardController {
             return;
         }
         // Pide la clave propia del respaldo (la primera vez, la crea)
-        if (!ClaveRespaldo.pedirAcceso(mainBorderPane.getScene().getWindow())) {
+        if (!ClaveRespaldo.pedirAcceso(mainBorderPane.getScene().getWindow(),
+                usuarioService::autorizarClaveRespaldo)) {
             return;
         }
         log.debug("Navegando a Respaldo");
@@ -1247,7 +1252,8 @@ public class DashboardController {
             return;
         }
         // Misma clave que el respaldo (la primera vez, la crea)
-        if (!ClaveRespaldo.pedirAcceso(mainBorderPane.getScene().getWindow())) {
+        if (!ClaveRespaldo.pedirAcceso(mainBorderPane.getScene().getWindow(),
+                usuarioService::autorizarClaveRespaldo)) {
             return;
         }
         log.debug("Navegando a Diagnóstico y registros");
@@ -1530,7 +1536,27 @@ public class DashboardController {
             revisarTareas();
         } catch (Exception e) {
             log.error("No se pudo cargar la pantalla {}", fxmlPath, e);
+            AvisoError.pantalla(nombreDe(fxmlPath), e);
         }
+    }
+
+    private void quitarDeshacerAlCambiarDePantalla() {
+        mainBorderPane.centerProperty().addListener((o, antes, nueva) -> Toast.alCambiarPantalla());
+    }
+
+    /** Nombre con el que el usuario conoce la pantalla, para los avisos. */
+    private static String nombreDe(String fxmlPath) {
+        return switch (fxmlPath) {
+            case "/fxml/lista-gastos.fxml" -> "Historial";
+            case "/fxml/buscar-editar-gastos.fxml" -> "Buscar y Editar";
+            case "/fxml/papelera.fxml" -> "Papelera";
+            case "/fxml/bi-analisis.fxml" -> "Análisis";
+            case "/fxml/bi-plano.fxml" -> "Plano del casino";
+            default -> {
+                Ventana ventana = Ventana.deRuta(fxmlPath);
+                yield ventana == null ? "la pantalla" : ventana.getEtiqueta();
+            }
+        };
     }
 
     /** Carga una pantalla de Mis Gastos con una barra superior para volver a Mis Gastos. */
@@ -1574,6 +1600,7 @@ public class DashboardController {
             mainBorderPane.setCenter(contenedor);
         } catch (Exception e) {
             log.error("No se pudo cargar la pantalla {}", fxmlPath, e);
+            AvisoError.pantalla(nombreDe(fxmlPath), e);
         }
     }
 

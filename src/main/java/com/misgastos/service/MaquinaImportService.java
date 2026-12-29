@@ -1,5 +1,6 @@
 package com.misgastos.service;
 
+import com.misgastos.model.Ventana;
 import com.misgastos.model.Maquina;
 import com.misgastos.repository.MaquinaRepository;
 import org.apache.poi.ss.usermodel.Cell;
@@ -247,6 +248,7 @@ public class MaquinaImportService {
     }
 
     /** No es @Transactional a propósito: cada máquina se guarda sola y un error en una no frena las demás. */
+    @RequierePermiso(Ventana.MAQUINAS)
     public Resultado aplicar(VistaPrevia vista, LocalDate fechaAlta) {
         LocalDate fecha = fechaAlta != null ? fechaAlta : LocalDate.now();
         int creadas = 0;

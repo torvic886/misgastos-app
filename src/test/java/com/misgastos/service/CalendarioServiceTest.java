@@ -103,6 +103,30 @@ class CalendarioServiceTest {
     }
 
     @Test
+    void pendientesJuntaVencidasHoyYProximasSinHechasNiNotasSueltas() {
+        Tarea hecha = tarea("Ya hecha", LocalDate.of(2026, 12, 2), Tarea.Prioridad.NORMAL, null, null);
+        hecha.setEstado(Tarea.HECHA);
+        Tarea dePrimeraHora = tarea("De hoy a las 8", HOY, Tarea.Prioridad.NORMAL, null, null);
+        dePrimeraHora.setHoraLimite(java.time.LocalTime.of(8, 0));
+        when(tareas.todas()).thenReturn(List.of(hecha, dePrimeraHora,
+                tarea("Vencida de octubre", LocalDate.of(2026, 10, 5), Tarea.Prioridad.NORMAL, null, null),
+                tarea("De hoy", HOY, Tarea.Prioridad.NORMAL, null, null),
+                tarea("En 14 días", HOY.plusDays(14), Tarea.Prioridad.NORMAL, null, null),
+                tarea("En 15 días", HOY.plusDays(15), Tarea.Prioridad.NORMAL, null, null)));
+        when(fijas.findByActivaTrue()).thenReturn(List.of(fija(7, "Pagar arriendo", Frecuencia.MES, 28)));
+        when(notas.findAll()).thenReturn(List.of(
+                nota("Día de pagos", LocalDate.of(2026, 1, 1), NotaCalendario.Repeticion.MES),
+                nota("Viene el técnico", LocalDate.of(2026, 12, 20), NotaCalendario.Repeticion.UNA)));
+
+        CalendarioService.Pendientes p = servicio.pendientes(HOY.atTime(10, 0));
+
+        assertEquals(List.of("Vencida de octubre", "De hoy a las 8"), p.vencidas().stream().map(Evento::texto).toList());
+        assertEquals(List.of("De hoy"), p.hoy().stream().map(Evento::texto).toList());
+        assertEquals(List.of("Pagar arriendo", "Día de pagos", "En 14 días"),
+                p.proximas().stream().map(Evento::texto).toList());
+    }
+
+    @Test
     void notasFestivosYLicenciaSoloParaElAdministradorGeneral() {
         when(tareas.todas()).thenReturn(List.of());
         when(fijas.findByActivaTrue()).thenReturn(List.of());

@@ -1,5 +1,6 @@
 package com.misgastos.service;
 
+import com.misgastos.model.Ventana;
 import com.misgastos.model.Descanso;
 import com.misgastos.model.EncargadaSemana;
 import com.misgastos.model.Programacion;
@@ -53,6 +54,7 @@ public class TurnosBorradoService {
         return new Conteo(filas(desde, hasta, turnoId).size(), descansos(desde, hasta, turnoId).size());
     }
 
+    @RequierePermiso(value = Ventana.TURNOS, soloAdministrador = true)
     public Conteo borrar(LocalDate desde, LocalDate hasta, Long turnoId, String nombreTurno) {
         validar(desde, hasta);
         List<Programacion> filas = filas(desde, hasta, turnoId);

@@ -12,16 +12,22 @@ import com.misgastos.model.Gasto;
 import com.misgastos.service.GastoService;
 import com.misgastos.service.diseno.Diseno;
 
+import javafx.beans.binding.Bindings;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
+import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.SelectionMode;
+import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import com.misgastos.util.Formatos;
 import com.misgastos.util.Avisos;
+import com.misgastos.util.AvisosGasto;
 
 /**
  * Papelera de gastos: lista los gastos eliminados y permite restaurarlos
@@ -46,20 +52,54 @@ public class PapeleraController {
     @FXML private TableColumn<Gasto, String> colCantidad;
     @FXML private TableColumn<Gasto, String> colTotal;
     @FXML private Label lblResumen;
+    @FXML private Label lblTotal;
 
     @Autowired
     private GastoService gastoService;
+
+    @Autowired
+    private AvisosGasto avisosGasto;
 
     @FXML
     public void initialize() {
         permitirSeleccionMultiple();
         configurarColumnas();
+        configurarMenuContextual();
         mostrarMensajeVacio();
         cargar();
     }
 
     private void permitirSeleccionMultiple() {
         tablaPapelera.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+    }
+
+    /** Clic derecho: las mismas acciones de los botones, sobre la fila o sobre todas las seleccionadas. */
+    private void configurarMenuContextual() {
+        tablaPapelera.setRowFactory(tv -> {
+            TableRow<Gasto> fila = new TableRow<>();
+            MenuItem restaurar = new MenuItem("Restaurar");
+            restaurar.setOnAction(e -> conFilaSeleccionada(fila, this::handleRestaurar));
+            MenuItem eliminar = new MenuItem("Eliminar definitivamente");
+            eliminar.getStyleClass().add("menu-peligro");
+            eliminar.setOnAction(e -> conFilaSeleccionada(fila, this::handleEliminarDefinitivo));
+
+            ContextMenu menu = new ContextMenu(restaurar, new SeparatorMenuItem(), eliminar);
+            fila.contextMenuProperty().bind(Bindings.when(fila.emptyProperty())
+                    .then((ContextMenu) null).otherwise(menu));
+            return fila;
+        });
+    }
+
+    /** Si la fila no estaba seleccionada, la acción va solo sobre ella. */
+    private void conFilaSeleccionada(TableRow<Gasto> fila, Runnable accion) {
+        if (fila.isEmpty()) {
+            return;
+        }
+        var seleccion = tablaPapelera.getSelectionModel();
+        if (!seleccion.getSelectedItems().contains(fila.getItem())) {
+            seleccion.clearAndSelect(fila.getIndex());
+        }
+        accion.run();
     }
 
     private void mostrarMensajeVacio() {
@@ -90,14 +130,12 @@ public class PapeleraController {
         List<Gasto> eliminados = gastoService.listarEliminados();
         tablaPapelera.setItems(FXCollections.observableArrayList(eliminados));
 
-        if (eliminados.isEmpty()) {
-            lblResumen.setText("La papelera está vacía");
-        } else {
-            BigDecimal total = eliminados.stream()
-                .map(Gasto::getValorTotal)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-            lblResumen.setText(eliminados.size() + " gasto(s)  |  " + Diseno.moneda(total));
-        }
+        BigDecimal total = eliminados.stream()
+            .map(Gasto::getValorTotal)
+            .reduce(BigDecimal.ZERO, BigDecimal::add);
+        lblResumen.setText(eliminados.isEmpty()
+            ? "La papelera está vacía" : eliminados.size() + " gasto(s) en la papelera");
+        lblTotal.setText("TOTAL: " + Diseno.moneda(total));
     }
 
     @FXML
@@ -107,7 +145,8 @@ public class PapeleraController {
             avisar("Seleccione uno o más gastos para restaurar");
             return;
         }
-        if (!confirmar("Restaurar gastos", mensajeRestaurar(seleccion))) {
+        // Uno solo no pregunta: el aviso trae «Deshacer» (DEC-077)
+        if (seleccion.size() > 1 && !confirmar("Restaurar gastos", mensajeRestaurar(seleccion))) {
             log.debug("Restauración cancelada por el usuario");
             return;
         }
@@ -116,6 +155,7 @@ public class PapeleraController {
             gastoService.restaurarGasto(g.getId());
         }
         cargar();
+        avisosGasto.restaurados(seleccion, this::cargar);
     }
 
     @FXML
@@ -134,6 +174,7 @@ public class PapeleraController {
             gastoService.eliminarDefinitivamente(g.getId());
         }
         cargar();
+        avisosGasto.eliminadosDefinitivamente(seleccion);
     }
 
     @FXML
@@ -147,8 +188,9 @@ public class PapeleraController {
             return;
         }
         log.debug("Vaciando la papelera");
-        gastoService.vaciarPapelera();
+        int eliminados = gastoService.vaciarPapelera();
         cargar();
+        avisosGasto.papeleraVaciada(eliminados);
     }
 
     private void avisar(String mensaje) {
@@ -160,22 +202,14 @@ public class PapeleraController {
     }
 
     /**
-     * Aviso antes de restaurar: qué vuelve (un gasto con su detalle, o cuántos y por cuánto) y que
+     * Aviso antes de restaurar varios gastos: cuántos vuelven y por cuánto, y que
      * vuelve a contar en la lista, los totales y los informes.
      */
     static String mensajeRestaurar(List<Gasto> seleccion) {
         BigDecimal total = seleccion.stream().map(Gasto::getValorTotal)
                 .filter(java.util.Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
-        String que;
-        if (seleccion.size() == 1) {
-            Gasto g = seleccion.get(0);
-            que = "Se restaurará el gasto «" + (g.getProducto() == null ? "" : g.getProducto()) + "»"
-                    + (g.getFecha() == null ? "" : " del " + g.getFecha().format(com.misgastos.util.Formatos.FECHA))
-                    + " por " + Diseno.moneda(total) + ".";
-        } else {
-            que = "Se restaurarán " + seleccion.size() + " gastos por un total de " + Diseno.moneda(total) + ".";
-        }
-        return que + "\n\nVolverán a aparecer en Mis Gastos y a sumar en los totales, consultas e informes "
+        return "Se restaurarán " + seleccion.size() + " gastos por un total de " + Diseno.moneda(total) + "."
+                + "\n\nVolverán a aparecer en Mis Gastos y a sumar en los totales, consultas e informes "
                 + "de sus fechas. ¿Desea continuar?";
     }
 

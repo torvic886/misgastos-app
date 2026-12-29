@@ -12,7 +12,7 @@ Anota las tareas del negocio con responsable, fecha límite, prioridad y aviso p
 2. **Guardar:** [TareaService](../../../src/main/java/com/misgastos/service/TareaService.java) valida (TAR-001), guarda en `tarea` y deja el registro de cambios.
 3. **Avisos** (`TareaService.avisos`, TAR-008):
    - círculo sobre el ícono de «Tareas» en el menú con todas las pendientes del usuario (TAR-010): rojo con vencidas, naranja con avisos, azul si todo va al día; revisado al cambiar de pantalla y cada 5 minutos;
-   - tarjeta «Tareas de hoy» en Inicio (`InicioController.mostrarTareas`);
+   - franja «Para hoy» en Inicio (DEC-081) (`InicioController.mostrarTareas`);
    - ventana al iniciar sesión ([AvisoTareas](../../../src/main/java/com/misgastos/controller/AvisoTareas.java)) con «Recordarme en 1 hora» (TAR-009).
 4. **Cerrar:** «Marcar como hecha» guarda quién y cuándo. «Reabrir» la devuelve a pendiente (TAR-005, TAR-006).
 
@@ -25,6 +25,8 @@ Anota las tareas del negocio con responsable, fecha límite, prioridad y aviso p
 5. **Exportar o importar:** archivo `.tareas` con las tareas fijas y las pendientes ([ArchivoTareas](../../../src/main/java/com/misgastos/service/ArchivoTareas.java), TAR-018). El historial queda en la base y su respaldo.
 
 ## Calendario (DEC-069)
+
+Desde DEC-078 el mes se ve completo y el panel muestra el día elegido y los pendientes (TAR-033).
 
 Menú «Calendario» ([CalendarioController](../../../src/main/java/com/misgastos/controller/CalendarioController.java), [CalendarioService](../../../src/main/java/com/misgastos/service/CalendarioService.java)): vistas de mes y semana con tareas, tareas fijas y sus periodos futuros (12 meses), notas del día con texto libre, color y repetición (solo ese día, cada mes o cada año; TAR-030 a TAR-032), que reemplazan los días de pago, festivos (guardados y, si faltan, los de Colombia calculados, TAR-027) y, para el Administrador general, la renovación de la licencia. Al elegir un día: su detalle con «Ya lo hice» y «Nueva tarea este día». Clic derecho en un día, una tarea o una nota para sus acciones (TAR-029); «Agregar nota» en el panel. Turnos y nómina no van: tienen su propio calendario. Solo lee, salvo las notas (`nota_calendario`, V30; las tablas de días de pago de V28 y V29 quedan sin uso).
 

@@ -1,5 +1,6 @@
 package com.misgastos.service;
 
+import com.misgastos.model.Ventana;
 import com.misgastos.model.ComprobanteNomina;
 import com.misgastos.model.Empleado;
 import com.misgastos.model.ExportacionRecibo;
@@ -76,6 +77,7 @@ public class ComprobanteNominaService {
      * Anota una exportacion por cada comprobante (quien, cuando y carpeta) y una sola linea en el
      * Registro de cambios con la cantidad y los numeros, sin cedulas ni montos. Devuelve cuantos anoto.
      */
+    @RequierePermiso(Ventana.NOMINA)
     public int registrarExportacion(List<ComprobanteNomina> comprobantes, Long usuarioId, String carpeta) {
         if (comprobantes == null || comprobantes.isEmpty()) {
             throw new RuntimeException("No hay recibos para registrar");

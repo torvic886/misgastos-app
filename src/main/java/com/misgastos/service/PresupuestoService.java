@@ -1,5 +1,6 @@
 package com.misgastos.service;
 
+import com.misgastos.model.Ventana;
 import com.misgastos.model.Categoria;
 import com.misgastos.model.Gasto;
 import com.misgastos.model.PresupuestoCategoria;
@@ -76,6 +77,7 @@ public class PresupuestoService {
         return filas;
     }
 
+    @RequierePermiso(Ventana.PRESUPUESTOS)
     public void fijarTope(Long categoriaId, BigDecimal monto) {
         if (monto == null || monto.signum() <= 0) {
             throw new IllegalArgumentException("El tope debe ser mayor que cero");
@@ -94,6 +96,7 @@ public class PresupuestoService {
         log.debug("Tope fijado: categoría id {}", categoriaId);
     }
 
+    @RequierePermiso(Ventana.PRESUPUESTOS)
     public void quitarTope(Long categoriaId) {
         Optional<PresupuestoCategoria> actual = presupuestoRepository.findById(categoriaId);
         if (actual.isEmpty()) {

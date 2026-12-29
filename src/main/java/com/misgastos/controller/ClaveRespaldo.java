@@ -1,12 +1,14 @@
 package com.misgastos.controller;
 
 import com.misgastos.diagnostico.CodigoError;
+import com.misgastos.licencia.CodigoSoporte;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Dialog;
+import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.layout.VBox;
@@ -22,6 +24,7 @@ import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -45,6 +48,8 @@ public final class ClaveRespaldo {
     private static final int BITS = 256;
     private static final int LARGO_SAL = 16;
     private static final int LARGO_MINIMO = 4;
+    /** Respuesta de la ventana cuando se pulsa «¿Olvidaste la clave?». */
+    private static final String[] OLVIDADA = new String[0];
 
     private ClaveRespaldo() {
     }
@@ -53,21 +58,25 @@ public final class ClaveRespaldo {
         return Paths.get(System.getProperty("user.home"), "MisGastos", "respaldo.clave");
     }
 
-    /** Devuelve true si la persona puede entrar (clave correcta, o clave recién creada). */
-    public static boolean pedirAcceso(Window ventana) {
+    /**
+     * Devuelve true si la persona puede entrar (clave correcta, o clave recién creada).
+     * {@code alRecuperar} gasta la autorización de soporte y la deja en el Registro de cambios (DEC-079).
+     */
+    public static boolean pedirAcceso(Window ventana, Consumer<CodigoSoporte.Autorizacion> alRecuperar) {
         if (!Files.exists(archivo())) {
             log.debug("No existe clave de respaldo: se pide crearla");
-            return crearClave(ventana);
+            return crearClave(ventana, "Aún no hay una clave para el respaldo. Crea una que solo tú conozcas.",
+                    () -> { });
         }
         log.debug("Se pide la clave de respaldo para entrar");
-        return verificarClave(ventana);
+        return verificarClave(ventana, alRecuperar);
     }
 
     // ==================== CREAR ====================
 
-    private static boolean crearClave(Window ventana) {
-        String aviso = "Aún no hay una clave para el respaldo. Crea una que solo tú conozcas.\n"
-                + "Mínimo " + LARGO_MINIMO + " caracteres.";
+    /** {@code antesDeGuardar} se ejecuta con la clave nueva ya aceptada; si falla, la clave no cambia. */
+    private static boolean crearClave(Window ventana, String texto, Runnable antesDeGuardar) {
+        String aviso = texto + "\nMínimo " + LARGO_MINIMO + " caracteres.";
         String error = null;
         while (true) {
             Optional<String[]> r = dialogo(ventana, "Crear clave de respaldo", aviso, true, error);
@@ -85,6 +94,7 @@ public final class ClaveRespaldo {
                 error = "Las dos claves no coinciden.";
             } else {
                 try {
+                    antesDeGuardar.run();
                     guardar(uno.toCharArray());
                     log.info("Clave de respaldo creada");
                     return true;
@@ -107,9 +117,18 @@ public final class ClaveRespaldo {
         Files.writeString(archivo(), texto, StandardCharsets.UTF_8);
     }
 
+    // ==================== RECUPERAR CON CÓDIGO DE SOPORTE (DEC-079) ====================
+
+    /** Pide el código de desbloqueo del proveedor y, si es válido, deja poner una clave nueva. */
+    private static boolean recuperar(Window ventana, Consumer<CodigoSoporte.Autorizacion> alRecuperar) {
+        Optional<CodigoSoporte.Autorizacion> a = DialogoSoporte.autorizar(ventana, "Recuperar la clave de respaldo");
+        return a.isPresent() && crearClave(ventana, "Código aceptado. Crea la clave nueva del respaldo.",
+                () -> alRecuperar.accept(a.get()));
+    }
+
     // ==================== VERIFICAR ====================
 
-    private static boolean verificarClave(Window ventana) {
+    private static boolean verificarClave(Window ventana, Consumer<CodigoSoporte.Autorizacion> alRecuperar) {
         byte[] sal;
         byte[] esperado;
         try {
@@ -122,8 +141,8 @@ public final class ClaveRespaldo {
         } catch (Exception e) {
             log.error("No se pudo leer el archivo de la clave de respaldo (dañado o con formato no reconocido)", e);
             alerta(ventana, Alert.AlertType.ERROR, "Archivo de clave dañado",
-                    "No se puede leer la clave guardada (" + archivo() + ").");
-            return false;
+                    "No se puede leer la clave guardada. Con un código de soporte puedes crear una nueva.");
+            return recuperar(ventana, alRecuperar);
         }
 
         String error = null;
@@ -134,6 +153,13 @@ public final class ClaveRespaldo {
             if (r.isEmpty()) {
                 log.debug("Ingreso al respaldo cancelado por el usuario");
                 return false;
+            }
+            if (r.get() == OLVIDADA) {
+                if (recuperar(ventana, alRecuperar)) {
+                    return true;
+                }
+                error = null;
+                continue;
             }
             try {
                 byte[] intento = resumir(r.get()[0].toCharArray(), sal);
@@ -182,6 +208,14 @@ public final class ClaveRespaldo {
         caja.getChildren().add(uno);
         if (repetir) {
             caja.getChildren().add(dos);
+        }
+        if (!repetir) {
+            Hyperlink olvidada = new Hyperlink("¿Olvidaste la clave?");
+            olvidada.setOnAction(e -> {
+                d.setResult(OLVIDADA);
+                d.close();
+            });
+            caja.getChildren().add(olvidada);
         }
         if (error != null) {
             Label l = new Label(error);

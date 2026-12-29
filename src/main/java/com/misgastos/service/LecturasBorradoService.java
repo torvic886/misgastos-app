@@ -1,5 +1,6 @@
 package com.misgastos.service;
 
+import com.misgastos.model.Ventana;
 import com.misgastos.model.Lectura;
 import com.misgastos.repository.LecturaRepository;
 import org.slf4j.Logger;
@@ -76,6 +77,7 @@ public class LecturasBorradoService {
         return new Seleccion(ids, maquinas.size());
     }
 
+    @RequierePermiso(value = Ventana.RESPALDO, soloAdministrador = true)
     public int borrar(Seleccion seleccion, String descripcion) {
         List<Long> ids = seleccion.ids();
         for (int i = 0; i < ids.size(); i += 500) {

@@ -42,10 +42,10 @@
                                     styleClass="toolbar-button, toolbar-neutral, menu-exportar">
                                     <items>
                                         <MenuItem text="Exportar a Excel" onAction="#handleExportarParametros" />
-                                        <MenuItem text="Importar desde Excel&#8230;" onAction="#handleImportarParametros" />
+                                        <MenuItem fx:id="menuImportarParametros" text="Importar desde Excel&#8230;" onAction="#handleImportarParametros" />
                                     </items>
                                 </MenuButton>
-                                <Button text="Nuevo parámetro"
+                                <Button fx:id="btnNuevoParametro" text="Nuevo parámetro"
 									styleClass="toolbar-button, toolbar-blue"
 									onAction="#handleNuevoParametro">
 									<graphic>

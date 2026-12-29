@@ -80,7 +80,7 @@
 			</Label>
 			<Label text="Gastos registrados" styleClass="panel-title" />
 			<Region HBox.hgrow="ALWAYS" />
-			<Button text="Eliminar" onAction="#handleEliminar"
+			<Button fx:id="btnEliminar" text="Eliminar" onAction="#handleEliminar"
 				styleClass="toolbar-button, toolbar-red">
 				<graphic>
 					<SVGPath styleClass="toolbar-icon"

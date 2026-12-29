@@ -6,6 +6,7 @@ import com.misgastos.model.NotaCalendario;
 import com.misgastos.model.Tarea;
 import com.misgastos.service.CalendarioService;
 import com.misgastos.service.CalendarioService.Evento;
+import com.misgastos.service.CalendarioService.Pendientes;
 import com.misgastos.service.CalendarioService.Tipo;
 import com.misgastos.service.CategoriaService;
 import com.misgastos.service.SesionActual;
@@ -19,6 +20,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.TextStyle;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
@@ -55,8 +57,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Pantalla «Calendario» (DEC-069, TAR-019 a TAR-025): vistas de mes y de semana con tareas, tareas fijas (y sus
- * periodos futuros), notas del día (DEC-072) y festivos; al elegir un día, su detalle con «Ya lo hice», «Nueva
- * tarea» y «Agregar nota»; clic derecho en días, tareas y notas (DEC-071).
+ * periodos futuros), notas del día (DEC-072) y festivos; al lado, el día elegido con «Ya lo hice», «Tarea» y
+ * «Nota», y los pendientes (DEC-078); clic derecho en días, tareas y notas (DEC-071).
  */
 @Component
 @Scope("prototype")
@@ -65,8 +67,8 @@ public class CalendarioController {
     private static final Logger log = LoggerFactory.getLogger(CalendarioController.class);
     private static final Locale CO = Locale.forLanguageTag("es-CO");
     private static final DateTimeFormatter DDMM = DateTimeFormatter.ofPattern("dd/MM");
-    /** Cuántos eventos caben en un día de la vista de mes antes de «+N más». */
-    private static final int EVENTOS_POR_DIA = 3;
+    /** Altura mínima de una semana; si no caben todas, aparece la barra para bajar. */
+    private static final int ALTO_MIN_SEMANA = 62;
     /** Clave en el registro del equipo para las casillas de qué mostrar (TAR-024). */
     static final String CLAVE_MOSTRAR = "calendario.mostrar";
 
@@ -86,8 +88,7 @@ public class CalendarioController {
     @FXML private GridPane cuadricula;
     @FXML private Label lblDia;
     @FXML private VBox listaDia;
-    @FXML private Button btnNuevaEnDia;
-    @FXML private VBox boxNotaDia;
+    @FXML private VBox listaPendientes;
 
     @Autowired
     private CalendarioService calendarioService;
@@ -104,6 +105,7 @@ public class CalendarioController {
     private LocalDate elegido = LocalDate.now();
     private boolean vistaSemana;
     private Map<LocalDate, List<Evento>> porDia = new TreeMap<>();
+    private Pendientes pendientes = new Pendientes(List.of(), List.of(), List.of());
     private Runnable alCambiar = () -> { };
 
     @FXML
@@ -419,6 +421,7 @@ public class CalendarioController {
             for (Evento e : calendarioService.eventos(r[0], r[1], LocalDate.now(), general, licencia)) {
                 porDia.computeIfAbsent(e.fecha(), k -> new ArrayList<>()).add(e);
             }
+            pendientes = calendarioService.pendientes(LocalDateTime.now());
         } catch (Exception e) {
             log.error("No se pudo leer el calendario", e);
             aviso(Alert.AlertType.ERROR, "No se pudo leer el calendario", CodigoError.texto(e));
@@ -470,7 +473,7 @@ public class CalendarioController {
         for (int i = 0; i < semanas; i++) {
             RowConstraints f = new RowConstraints();
             f.setVgrow(Priority.ALWAYS);
-            f.setMinHeight(vistaSemana ? 240 : 84);
+            f.setMinHeight(vistaSemana ? 240 : ALTO_MIN_SEMANA);
             f.setPercentHeight(100.0 / semanas);
             cuadricula.getRowConstraints().add(f);
         }
@@ -481,8 +484,14 @@ public class CalendarioController {
         mostrarDia();
     }
 
-    private VBox celda(LocalDate d) {
-        VBox v = new VBox(2);
+    private Region celda(LocalDate d) {
+        Label numero = new Label(d.getDayOfMonth() == 1 && !vistaSemana
+                ? d.getDayOfMonth() + " " + d.getMonth().getDisplayName(TextStyle.SHORT, CO)
+                : vistaSemana ? d.getDayOfWeek().getDisplayName(TextStyle.SHORT, CO) + " " + d.format(DDMM)
+                        : String.valueOf(d.getDayOfMonth()));
+        numero.getStyleClass().add("cal-numero");
+        CeldaDia v = new CeldaDia(numero, visiblesDe(d).stream()
+                .sorted(Comparator.comparing(e -> !porHacer(e))).map(this::etiqueta).toList());
         v.getStyleClass().add("cal-celda");
         if (!vistaSemana && d.getMonthValue() != referencia.getMonthValue()) {
             v.getStyleClass().add("cal-fuera");
@@ -492,23 +501,6 @@ public class CalendarioController {
         }
         if (d.equals(elegido)) {
             v.getStyleClass().add("cal-elegido");
-        }
-        v.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
-        Label numero = new Label(d.getDayOfMonth() == 1 && !vistaSemana
-                ? d.getDayOfMonth() + " " + d.getMonth().getDisplayName(TextStyle.SHORT, CO)
-                : vistaSemana ? d.getDayOfWeek().getDisplayName(TextStyle.SHORT, CO) + " " + d.format(DDMM)
-                        : String.valueOf(d.getDayOfMonth()));
-        numero.getStyleClass().add("cal-numero");
-        v.getChildren().add(numero);
-        List<Evento> eventos = visiblesDe(d);
-        int caben = vistaSemana ? eventos.size() : Math.min(EVENTOS_POR_DIA, eventos.size());
-        for (int k = 0; k < caben; k++) {
-            v.getChildren().add(etiqueta(eventos.get(k)));
-        }
-        if (eventos.size() > caben) {
-            Label mas = new Label("+" + (eventos.size() - caben) + " más");
-            mas.getStyleClass().add("cal-mas");
-            v.getChildren().add(mas);
         }
         v.setOnMouseClicked(e -> {
             if (e.getButton() == MouseButton.PRIMARY) {
@@ -523,14 +515,17 @@ public class CalendarioController {
         return v;
     }
 
+    /** Las tareas sin hacer van primero en el día, para que no queden detrás de «+N más». */
+    private static boolean porHacer(Evento e) {
+        return e.tarea() != null && e.tarea().esPendiente();
+    }
+
     private Label etiqueta(Evento e) {
         Label l = new Label(e.texto());
         l.getStyleClass().addAll("cal-ev", claseEvento(e));
         l.setMaxWidth(Double.MAX_VALUE);
-        l.setMinWidth(0);
-        // En el mes, hasta dos líneas para que no se corte el nombre
+        l.setMinSize(0, 0);
         l.setWrapText(true);
-        l.setMinHeight(Region.USE_PREF_SIZE);
         l.setTooltip(new javafx.scene.control.Tooltip(e.texto()));
         if (e.tarea() != null) {
             l.setOnMouseClicked(x -> {
@@ -578,8 +573,7 @@ public class CalendarioController {
     // ==================== DETALLE DEL DÍA ====================
 
     private void mostrarDia() {
-        lblDia.setText(mayuscula(elegido.getDayOfWeek().getDisplayName(TextStyle.FULL, CO)) + " "
-                + elegido.getDayOfMonth() + " de " + elegido.getMonth().getDisplayName(TextStyle.FULL, CO));
+        lblDia.setText(fechaLarga(elegido) + (elegido.equals(LocalDate.now()) ? " · hoy" : ""));
         listaDia.getChildren().clear();
         List<Evento> eventos = visiblesDe(elegido);
         if (eventos.isEmpty()) {
@@ -590,19 +584,97 @@ public class CalendarioController {
         for (Evento e : eventos) {
             listaDia.getChildren().add(filaDetalle(e));
         }
-        botonesNotaDia();
+        mostrarPendientes();
     }
 
-    /** En el panel: agregar una nota a este día (TAR-030). */
-    private void botonesNotaDia() {
-        boxNotaDia.getChildren().clear();
-        LocalDate d = elegido;
-        Button nota = new Button("Agregar nota");
-        nota.getStyleClass().addAll("toolbar-button", "toolbar-neutral");
-        nota.setMaxWidth(Double.MAX_VALUE);
-        nota.setOnAction(x -> pedirNota(d, null));
-        boxNotaDia.getChildren().add(nota);
+    // ==================== PENDIENTES (DEC-078, TAR-033) ====================
+
+    private void mostrarPendientes() {
+        listaPendientes.getChildren().clear();
+        List<Evento> vencidas = visibles(pendientes.vencidas());
+        List<Evento> hoy = visibles(pendientes.hoy());
+        List<Evento> proximas = visibles(pendientes.proximas());
+        grupoPendientes("Vencidas", vencidas, "cal-grupo-vencidas");
+        // Con hoy elegido, lo de hoy ya está arriba con su detalle
+        if (!elegido.equals(LocalDate.now())) {
+            grupoPendientes("Hoy", hoy, "cal-grupo-hoy");
+        }
+        grupoPendientes("Próximas", proximas, "cal-grupo-proximas");
+
+        int total = pendientes.vencidas().size() + pendientes.hoy().size() + pendientes.proximas().size();
+        int ocultas = total - vencidas.size() - hoy.size() - proximas.size();
+        if (total == 0) {
+            textoPendientes("No tienes nada pendiente en los próximos " + CalendarioService.DIAS_PROXIMOS + " días.");
+        } else if (ocultas > 0) {
+            textoPendientes("Hay " + ocultas + (ocultas == 1 ? " pendiente oculto" : " pendientes ocultos")
+                    + " por las casillas de arriba.");
+        }
     }
+
+    private List<Evento> visibles(List<Evento> eventos) {
+        return eventos.stream().filter(e -> mostrar(grupo(e.tipo()))).toList();
+    }
+
+    private void textoPendientes(String texto) {
+        Label l = new Label(texto);
+        l.setWrapText(true);
+        l.getStyleClass().add("cal-vacio");
+        listaPendientes.getChildren().add(l);
+    }
+
+    private void grupoPendientes(String nombre, List<Evento> eventos, String estilo) {
+        if (eventos.isEmpty()) {
+            return;
+        }
+        Label titulo = new Label(nombre + " (" + eventos.size() + ")");
+        titulo.getStyleClass().addAll("cal-grupo", estilo);
+        listaPendientes.getChildren().add(titulo);
+        for (Evento e : eventos) {
+            listaPendientes.getChildren().add(filaPendiente(e));
+        }
+    }
+
+    /** El texto va completo, en las líneas que necesite. Un clic lleva al día; clic derecho, las acciones. */
+    private Node filaPendiente(Evento e) {
+        Label titulo = new Label(e.texto());
+        titulo.setWrapText(true);
+        titulo.setMinHeight(Region.USE_PREF_SIZE);
+        titulo.getStyleClass().add("cal-pendiente-titulo");
+        Label sub = new Label(cuando(e, LocalDate.now()));
+        sub.setWrapText(true);
+        sub.setMinHeight(Region.USE_PREF_SIZE);
+        sub.getStyleClass().add("cal-detalle-sub");
+        VBox caja = new VBox(1, titulo, sub);
+        caja.getStyleClass().addAll("cal-pendiente", claseEvento(e) + "-borde");
+        caja.setOnMouseClicked(x -> {
+            if (x.getButton() == MouseButton.SECONDARY && e.tarea() != null) {
+                mostrarMenu(menuTarea(e.tarea()), x);
+            } else if (x.getButton() == MouseButton.SECONDARY && e.nota() != null) {
+                mostrarMenu(menuNota(e.nota()), x);
+            } else if (x.getButton() == MouseButton.PRIMARY) {
+                elegido = e.fecha();
+                referencia = e.fecha();
+                cargar();
+            }
+        });
+        return caja;
+    }
+
+    static String cuando(Evento e, LocalDate hoy) {
+        long dias = e.fecha().toEpochDay() - hoy.toEpochDay();
+        String cerca = dias == 0 ? "Hoy" : dias == 1 ? "Mañana" : dias == -1 ? "Ayer"
+                : dias < 0 ? fechaLarga(e.fecha()) + " · hace " + -dias + " días" : fechaLarga(e.fecha());
+        Tarea t = e.tarea();
+        return cerca + (t == null || t.getHoraLimite() == null ? "" : " · " + t.getHoraLimite())
+                + (t == null || t.getResponsable() == null ? "" : " · " + t.getResponsable().getUsername());
+    }
+
+    private static String fechaLarga(LocalDate d) {
+        return mayuscula(d.getDayOfWeek().getDisplayName(TextStyle.FULL, CO)) + " " + d.getDayOfMonth() + " de "
+                + d.getMonth().getDisplayName(TextStyle.FULL, CO);
+    }
+
+    // ==================== FILAS DEL DÍA ====================
 
     private Node filaDetalle(Evento e) {
         VBox caja = new VBox(4);
@@ -705,13 +777,13 @@ public class CalendarioController {
     }
 
     @FXML
-    private void handleNuevaTarea() {
-        nueva(LocalDate.now().isAfter(elegido) ? LocalDate.now() : elegido);
+    private void handleNuevaEnDia() {
+        nueva(elegido);
     }
 
     @FXML
-    private void handleNuevaEnDia() {
-        nueva(elegido);
+    private void handleNotaEnDia() {
+        pedirNota(elegido, null);
     }
 
     private void nueva(LocalDate fecha) {

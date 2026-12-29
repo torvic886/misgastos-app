@@ -1,5 +1,6 @@
 package com.misgastos;
 
+import com.misgastos.diagnostico.CodigoError;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.scene.control.Alert;
@@ -172,9 +173,10 @@ public class MisGastosLauncher {
     /** Muestra "ExpenseFlow ya está abierto" con JavaFX, antes de que arranque el programa. */
     /** La base no se pudo preparar (versión más nueva, copia previa o migración fallida). */
     private static void avisarErrorBase(RuntimeException e) {
-        String motivo = e.getCause() != null && e.getCause().getMessage() != null
-                ? e.getCause().getMessage() : e.getMessage();
-        System.err.println("No se pudo preparar la base de datos: " + motivo);
+        Throwable causa = e.getCause() != null ? e.getCause() : e;
+        String motivo = CodigoError.textoArranque(causa);
+        System.err.println("[" + CodigoError.codigo(causa) + "] No se pudo preparar la base de datos:");
+        causa.printStackTrace();
         try {
             CountDownLatch cerrado = new CountDownLatch(1);
             Platform.startup(() -> {
@@ -419,7 +421,7 @@ public class MisGastosLauncher {
         try {
             guardada = MigracionesBase.versionGuardada(db);
         } catch (Exception e) {
-            throw new IllegalStateException("No se pudo leer la versión de la base de datos: " + e.getMessage(), e);
+            throw new IllegalStateException("No se pudo leer la versión de la base de datos.", e);
         }
         if (guardada > conocida) {
             throw new IllegalStateException("Esta base de datos es de una versión más nueva de ExpenseFlow "
@@ -430,7 +432,7 @@ public class MisGastosLauncher {
         try {
             pendiente = MigracionesBase.pendiente(db);
         } catch (Exception e) {
-            throw new IllegalStateException("No se pudo leer la versión de la base de datos: " + e.getMessage(), e);
+            throw new IllegalStateException("No se pudo leer la versión de la base de datos.", e);
         }
         if (pendiente != null) {
             try {
@@ -439,7 +441,7 @@ public class MisGastosLauncher {
             } catch (Exception e) {
                 throw new IllegalStateException("No se pudo guardar la copia de seguridad antes de actualizar la "
                         + "base de datos, así que no se actualizó y tus datos quedan como estaban. Revisa que haya "
-                        + "espacio libre en el disco y vuelve a abrir el programa. Motivo: " + e.getMessage(), e);
+                        + "espacio libre en el disco y vuelve a abrir el programa.", e);
             }
         }
         MigracionesBase.aplicar(db);
@@ -579,9 +581,10 @@ public class MisGastosLauncher {
             } catch (Exception ignorada) {
                 // si quedara, al volver a la copia previa no se pierde nada
             }
-            error("no se pudo aplicar la copia importada; la base actual no se modificó: " + e.getMessage());
+            error("[" + CodigoError.codigo(e) + "] no se pudo aplicar la copia importada; la base actual no se modificó: "
+                    + e.getMessage());
             avisar("No se pudo aplicar la copia que importaste. Tus datos actuales no se modificaron "
-                    + "y se intentará de nuevo la próxima vez que abras el programa.\n\nMotivo: " + e.getMessage());
+                    + "y se intentará de nuevo la próxima vez que abras el programa.\n\nCódigo: " + CodigoError.codigo(e));
         }
     }
 
@@ -629,9 +632,9 @@ public class MisGastosLauncher {
                     + "La copia importada quedó en MisGastos\\" + ARCHIVO_FALLIDO + ".");
             return true;
         } catch (Exception e) {
-            error("no se pudo volver a la base anterior a la restauración: " + e.getMessage());
+            error("[" + CodigoError.codigo(e) + "] no se pudo volver a la base anterior a la restauración: " + e.getMessage());
             avisar(motivo + "\n\nNo se pudo volver automáticamente a tus datos anteriores. "
-                    + "Se intentará de nuevo la próxima vez que abras el programa. Motivo: " + e.getMessage());
+                    + "Se intentará de nuevo la próxima vez que abras el programa.\n\nCódigo: " + CodigoError.codigo(e));
             return false;
         }
     }

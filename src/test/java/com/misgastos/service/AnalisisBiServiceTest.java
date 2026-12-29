@@ -9,11 +9,10 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.misgastos.service.AnalisisBiService.Alerta;
-import com.misgastos.service.AnalisisBiService.Correlacion;
-import com.misgastos.service.AnalisisBiService.EstadoCorrelacion;
+import com.misgastos.service.AnalisisBiService.GrupoRespuesta;
 import com.misgastos.service.AnalisisBiService.Pronostico;
 import com.misgastos.service.AnalisisBiService.ResultadoAlertas;
-import com.misgastos.service.AnalisisBiService.ResultadoCorrelacion;
+import com.misgastos.service.AnalisisBiService.ResultadoRespuesta;
 import com.misgastos.service.AnalisisBiService.ResultadoPronosticos;
 import com.misgastos.service.AnalisisBiService.TipoAlerta;
 import com.misgastos.service.TableroBiService.FilaEquipo;
@@ -152,7 +151,7 @@ class AnalisisBiServiceTest {
         assertEquals(16, AnalisisBiService.dias(Periodo.quincena(YearMonth.of(2026, 6), 1)));
     }
 
-    // ==================== CORRELACIÓN ====================
+    // ==================== ¿QUÉ MÁQUINAS RESPONDEN? ====================
 
     private static FilaEquipo fila(int codigo, String juego, Long dia, Long diaAnterior, int den, int diasLeidos) {
         BigDecimal d = dia == null ? null : BigDecimal.valueOf(dia);
@@ -167,59 +166,67 @@ class AnalisisBiServiceTest {
                 BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, filas, null, List.of(), 0, null, ""));
     }
 
-    private static Correlacion par(ResultadoCorrelacion r, String a, String b) {
-        return r.pares().stream().filter(c -> c.variableA().equals(a) && c.variableB().equals(b)).findFirst()
-                .orElseThrow();
+    private static List<String> claves(ResultadoRespuesta r, GrupoRespuesta g) {
+        return r.de(g).stream().map(m -> m.clave()).toList();
     }
 
     @Test
-    void correlacionConAvisoDeMuestraPequenaYSinVariacion() {
+    void cadaMaquinaQuedaEnSuGrupoContraLaDelMedio() {
         List<FilaEquipo> filas = new ArrayList<>();
+        // Antes: 10, 20…120 (la del medio, 65). Ahora igual, salvo la 100 que sube a 500 y la 111 que cae a 5
         for (int i = 0; i < 12; i++) {
-            filas.add(fila(100 + i, i % 2 == 0 ? "A" : "B", (long) (100 + 10 * i), (long) (50 + 5 * i), 1, 15));
+            long antes = 10L * (i + 1);
+            filas.add(fila(100 + i, i % 2 == 0 ? "A" : "B", i == 0 ? 500L : i == 11 ? 5L : antes, antes, 1, 15));
         }
-        filas.add(fila(199, "A", null, 10L, 1, 0)); // sin lecturas: no entra
+        filas.add(fila(199, "A", null, 10L, 1, 0));  // sin lecturas ahora
+        filas.add(fila(198, "A", 40L, null, 1, 15)); // sin lecturas antes
         tablero(filas);
-        ResultadoCorrelacion r = analisis.correlacion(Q);
-        assertEquals(12, r.maquinasConDatos());
-        assertEquals(6, r.pares().size());
-        Correlacion c = par(r, "Utilidad por día", "Utilidad por día del periodo anterior");
-        assertEquals(EstadoCorrelacion.MUESTRA_PEQUENA, c.estado());
-        assertEquals(12, c.n());
-        assertEquals(1.0, c.pearson(), 1e-12);
-        assertEquals(1.0, c.spearman(), 1e-12);
-        assertEquals(EstadoCorrelacion.SIN_VARIACION, par(r, "Utilidad por día", "Denominación").estado());
-        // Juego se compara por grupos, sin números: medianas 150 (A: 100, 120…200) y 160 (B: 110, 130…210)
-        assertEquals(2, r.juegos().size());
-        assertEquals("B", r.juegos().get(0).juego());
-        assertEquals(0, new BigDecimal("160").compareTo(r.juegos().get(0).medianaDia()));
-        assertEquals(0, new BigDecimal("150").compareTo(r.juegos().get(1).medianaDia()));
+        ResultadoRespuesta r = analisis.respuesta(Q);
+        assertTrue(r.suficiente());
+        assertEquals(12, r.comparables());
+        assertEquals(12, r.maquinas().size());
+        assertEquals(0, new BigDecimal("65").compareTo(r.medioAntes()));
+        assertEquals(0, new BigDecimal("65").compareTo(r.medioAhora()));
+        assertEquals(List.of("110", "109", "108", "107", "106"), claves(r, GrupoRespuesta.SIGUEN_ARRIBA));
+        assertEquals(List.of("111"), claves(r, GrupoRespuesta.BAJARON));
+        assertEquals(List.of("100"), claves(r, GrupoRespuesta.SUBIERON));
+        assertEquals(List.of("101", "102", "103", "104", "105"), claves(r, GrupoRespuesta.SIGUEN_ABAJO));
+        assertEquals(List.of("199", "198"), r.sinComparar());
+        assertEquals("Casi siempre ganan las mismas máquinas", r.titulo());
+        assertEquals("De las 6 máquinas que más ganaban, 5 siguen arriba y 1 bajó. De las que ganaban menos, 1 subió.",
+                r.detalle());
+        // Juego: mediana de lo que gana ahora cada uno, también la que no se pudo comparar
+        assertEquals(List.of("A", "B"), r.juegos().stream().map(g -> g.juego()).toList());
+        assertEquals(7, r.juegos().get(0).n());
+        assertEquals(0, new BigDecimal("70").compareTo(r.juegos().get(0).medianaDia()));
+        assertEquals(0, new BigDecimal("50").compareTo(r.juegos().get(1).medianaDia()));
     }
 
     @Test
-    void conMenosDeDiezMaquinasNoSeCalcula() {
+    void siSeInvierteElOrdenLaConclusionDiceQueCambiaron() {
+        List<FilaEquipo> filas = new ArrayList<>();
+        for (int i = 0; i < 10; i++) {
+            filas.add(fila(100 + i, "A", 100L - i, 10L + i, 1, 15));
+        }
+        tablero(filas);
+        ResultadoRespuesta r = analisis.respuesta(Q);
+        assertEquals(5, r.de(GrupoRespuesta.BAJARON).size());
+        assertEquals(5, r.de(GrupoRespuesta.SUBIERON).size());
+        assertEquals("Las máquinas que más ganan cambiaron bastante", r.titulo());
+    }
+
+    @Test
+    void conMenosDeDiezMaquinasNoSeClasifica() {
         List<FilaEquipo> filas = new ArrayList<>();
         for (int i = 0; i < 9; i++) {
-            filas.add(fila(100 + i, "A", (long) (100 + i * 7 % 5), (long) i, 1 + i % 2, 15));
+            filas.add(fila(100 + i, "A", 100L + i, 50L + i, 1, 15));
         }
         tablero(filas);
-        ResultadoCorrelacion r = analisis.correlacion(Q);
-        assertTrue(r.pares().stream().allMatch(c -> c.estado() == EstadoCorrelacion.DATOS_INSUFICIENTES));
-        assertTrue(Double.isNaN(r.pares().get(0).pearson()));
-    }
-
-    @Test
-    void conTreintaOMasSeCalculaSinAvisoYConValorP() {
-        List<FilaEquipo> filas = new ArrayList<>();
-        java.util.Random azar = new java.util.Random(7);
-        for (int i = 0; i < 30; i++) {
-            filas.add(fila(100 + i, "A", 1000L + azar.nextInt(500), 1000L + azar.nextInt(500), 1 + i % 3, 15));
-        }
-        tablero(filas);
-        Correlacion c = par(analisis.correlacion(Q), "Utilidad por día", "Utilidad por día del periodo anterior");
-        assertEquals(EstadoCorrelacion.CALCULADA, c.estado());
-        assertTrue(c.pPearson() > 0 && c.pPearson() <= 1);
-        assertEquals(EstadisticaBi.valorP(c.pearson(), 30), c.pPearson(), 1e-12);
+        ResultadoRespuesta r = analisis.respuesta(Q);
+        assertTrue(!r.suficiente());
+        assertEquals("Hay 9 máquinas con lecturas en los dos periodos y se necesitan al menos 10.", r.detalle());
+        tablero(List.of());
+        assertTrue(!analisis.respuesta(Q).suficiente());
     }
 
     // ==================== PRONÓSTICOS ====================

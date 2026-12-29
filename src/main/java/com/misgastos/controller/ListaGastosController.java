@@ -1,5 +1,6 @@
 package com.misgastos.controller;
 
+import com.misgastos.util.AvisosGasto;
 import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.util.AvisoExportacion;
 import com.misgastos.util.NombreArchivo;
@@ -82,8 +83,12 @@ public class ListaGastosController {
     @FXML private TableColumn<Gasto, String> colUsuario;
     private FiltroExcel<Gasto> filtro;
 
+    @FXML
+    private Button btnEliminar;
+
     @Autowired
     private GastoService gastoService;
+    @Autowired private AvisosGasto avisosGasto;
 
     @Autowired
     private com.misgastos.service.ListaGastosExcelService listaGastosExcelService;
@@ -110,10 +115,17 @@ public class ListaGastosController {
 
     @FXML
     public void initialize() {
+        configurarBotonEliminar();
         configurarTabla();
         configurarFechasPorDefecto();
         cargarGastos();
         escucharCambiosDePeriodo();
+    }
+
+    /** «Eliminar» sigue la misma regla que el clic derecho: solo administradores (DEC-075). */
+    private void configurarBotonEliminar() {
+        btnEliminar.visibleProperty().bind(edicionPermitida);
+        btnEliminar.managedProperty().bind(edicionPermitida);
     }
 
     private void escucharCambiosDePeriodo() {
@@ -365,12 +377,12 @@ public class ListaGastosController {
             return;
         }
 
-        int eliminados = 0;
+        List<Gasto> enviados = new ArrayList<>();
         int fallidos = 0;
         for (Gasto g : seleccionados) {
             try {
                 gastoService.eliminarGasto(g.getId());
-                eliminados++;
+                enviados.add(g);
             } catch (Exception e) {
                 fallidos++;
                 log.error("No se pudo eliminar el gasto id={}", g.getId(), e);
@@ -378,20 +390,18 @@ public class ListaGastosController {
         }
 
         log.info("Eliminación múltiple terminada: {} enviados a la papelera, {} con error",
-                eliminados, fallidos);
+                enviados.size(), fallidos);
 
-        if (fallidos == 0) {
-            mostrarAlerta("Éxito",
-                    eliminados == 1 ? "Gasto enviado a la papelera"
-                                    : eliminados + " gastos enviados a la papelera",
-                    Alert.AlertType.INFORMATION);
-        } else {
+        if (fallidos > 0) {
             mostrarAlerta("Advertencia",
-                    eliminados + " gastos enviados a la papelera, " + fallidos + " no se pudieron eliminar",
+                    enviados.size() + " gastos enviados a la papelera, " + fallidos + " no se pudieron eliminar",
                     Alert.AlertType.WARNING);
         }
 
         recargarConservandoFiltros();
+        if (fallidos == 0) {
+            avisosGasto.eliminados(enviados, this::recargarConservandoFiltros);
+        }
     }
 
     @FXML

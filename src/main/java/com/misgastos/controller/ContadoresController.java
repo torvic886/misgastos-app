@@ -1,5 +1,7 @@
 package com.misgastos.controller;
 
+import com.misgastos.service.ControlPermisos;
+import com.misgastos.model.Ventana;
 import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.model.FilaContador;
 import com.misgastos.model.Lectura;
@@ -117,6 +119,9 @@ public class ContadoresController {
 	private DatePicker dpHasta;
 	@FXML
 	private CheckBox chkIntermedia;
+
+	@Autowired
+	private ControlPermisos controlPermisos;
 
 	@Autowired
 	private MaquinaService maquinaService;
@@ -923,6 +928,7 @@ public class ContadoresController {
 					handleAnular(fila.getItem().fila());
 				}
 			});
+			eliminar.setVisible(controlPermisos.puedeAdministrar(Ventana.CONTADORES));
 			ContextMenu menu = new ContextMenu(editar, eliminar);
 			fila.contextMenuProperty()
 					.bind(Bindings

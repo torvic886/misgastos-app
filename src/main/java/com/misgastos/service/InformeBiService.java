@@ -15,11 +15,10 @@ import com.itextpdf.layout.element.Table;
 import com.itextpdf.layout.properties.AreaBreakType;
 import com.itextpdf.layout.properties.TextAlignment;
 import com.misgastos.service.AnalisisBiService.Alerta;
-import com.misgastos.service.AnalisisBiService.Correlacion;
-import com.misgastos.service.AnalisisBiService.EstadoCorrelacion;
+import com.misgastos.service.AnalisisBiService.MaquinaRespuesta;
 import com.misgastos.service.AnalisisBiService.Pronostico;
 import com.misgastos.service.AnalisisBiService.ResultadoAlertas;
-import com.misgastos.service.AnalisisBiService.ResultadoCorrelacion;
+import com.misgastos.service.AnalisisBiService.ResultadoRespuesta;
 import com.misgastos.service.AnalisisBiService.ResultadoPronosticos;
 import com.misgastos.service.DiagnosticoBiService.Diagnostico;
 import com.misgastos.service.DiagnosticoBiService.Recomendacion;
@@ -59,7 +58,7 @@ import org.springframework.stereotype.Service;
 /**
  * Informe de negocios (BI) en PDF y Excel, DEC-057: un solo informe completo del mes o quincena con resumen,
  * máquinas, ruleta, comparativo, tendencia, plano coloreado y zonas, efecto de traslados, alertas,
- * recomendaciones, correlación y pronóstico. Solo lee: usa los mismos cálculos de las pantallas de BI.
+ * recomendaciones, qué máquinas responden y pronóstico. Solo lee: usa los mismos cálculos de las pantallas de BI.
  */
 @Service
 public class InformeBiService {
@@ -73,7 +72,7 @@ public class InformeBiService {
 
     /** Todo lo que lleva el informe, reunido de una vez. */
     public record Datos(Periodo periodo, Tablero tablero, Tendencias tendencias, MapaCalor mapa,
-            List<EfectoTraslado> efectos, ResultadoAlertas alertas, ResultadoCorrelacion correlacion,
+            List<EfectoTraslado> efectos, ResultadoAlertas alertas, ResultadoRespuesta respuesta,
             ResultadoPronosticos pronosticos, Diagnostico diagnostico, List<GrupoMarca> marcas,
             List<Recuperacion> compras) {
     }
@@ -102,7 +101,7 @@ public class InformeBiService {
         Tablero t = tableroBiService.tablero(periodo);
         return new Datos(periodo, t, tableroBiService.tendencias(periodo),
                 mapaCalorService.mapa(periodo), mapaCalorService.efectos(),
-                analisisBiService.alertas(periodo, LocalDate.now()), analisisBiService.correlacion(periodo),
+                analisisBiService.alertas(periodo, LocalDate.now()), analisisBiService.respuesta(periodo),
                 analisisBiService.pronosticos(periodo), diagnosticoBiService.evaluar(periodo),
                 rentabilidadBiService == null ? List.of() : rentabilidadBiService.porMarca(t),
                 rentabilidadBiService == null ? List.of() : rentabilidadBiService.recuperacion(LocalDate.now()));
@@ -388,25 +387,26 @@ public class InformeBiService {
                 pdf.nota(a);
             }
 
-            ResultadoCorrelacion co = d.correlacion();
-            pdf.seccion("Correlación entre máquinas");
-            Table tc = pdf.tabla(3f, 0.6f, 1f, 1f, 1f, 1f, 2f);
-            pdf.encabezado(tc, new String[] { "Variables", "n", "Pearson r", "p", "Spearman", "p", "Lectura" },
-                    alinear("LRRRRRL"));
-            int ic = 0;
-            for (Correlacion c : co.pares()) {
-                Fila tipo = ic++ % 2 == 0 ? Fila.DATO : Fila.ZEBRA;
-                boolean hay = c.estado() == EstadoCorrelacion.CALCULADA || c.estado() == EstadoCorrelacion.MUESTRA_PEQUENA;
-                tc.addCell(pdf.celda(c.variableA() + " · " + c.variableB(), TextAlignment.LEFT, tipo));
-                tc.addCell(pdf.celda(String.valueOf(c.n()), TextAlignment.RIGHT, tipo));
-                tc.addCell(pdf.celda(hay ? decimal(c.pearson()) : "—", TextAlignment.RIGHT, tipo));
-                tc.addCell(pdf.celda(hay ? valorP(c.pPearson()) : "—", TextAlignment.RIGHT, tipo));
-                tc.addCell(pdf.celda(hay ? decimal(c.spearman()) : "—", TextAlignment.RIGHT, tipo));
-                tc.addCell(pdf.celda(hay ? valorP(c.pSpearman()) : "—", TextAlignment.RIGHT, tipo));
-                tc.addCell(pdf.celda(lecturaCorrelacion(c), TextAlignment.LEFT, tipo));
+            ResultadoRespuesta re = d.respuesta();
+            pdf.seccion("¿Qué máquinas responden?");
+            pdf.nota(re.titulo() + ". " + re.detalle());
+            if (re.suficiente()) {
+                Table tc = pdf.tabla(1.3f, 0.9f, 2f, 1.4f, 1.4f);
+                pdf.encabezado(tc, new String[] { "Grupo", "Código", "Nombre",
+                        "Por día · " + anterior.etiquetaCorta(), "Por día · " + d.periodo().etiquetaCorta() },
+                        alinear("LCLRR"));
+                int ic = 0;
+                for (MaquinaRespuesta mr : re.maquinas()) {
+                    Fila tipo = ic++ % 2 == 0 ? Fila.DATO : Fila.ZEBRA;
+                    tc.addCell(pdf.celda(mr.grupo().titulo(), TextAlignment.LEFT, tipo));
+                    tc.addCell(pdf.celda(mr.clave(), TextAlignment.CENTER, tipo));
+                    tc.addCell(pdf.celda(texto(mr.nombre()), TextAlignment.LEFT, tipo));
+                    tc.addCell(pdf.celda(Diseno.moneda(mr.antes()), TextAlignment.RIGHT, tipo));
+                    tc.addCell(pdf.celda(Diseno.moneda(mr.ahora()), TextAlignment.RIGHT, tipo));
+                }
+                pdf.agregar(tc);
+                pdf.nota(NOTA_RESPUESTA);
             }
-            pdf.agregar(tc);
-            pdf.nota("Correlación no es causalidad: que dos cosas se muevan juntas no dice que una cause la otra.");
 
             ResultadoPronosticos pr = d.pronosticos();
             pdf.seccion("Pronóstico de la próxima quincena");
@@ -832,19 +832,19 @@ public class InformeBiService {
         }
         rec.terminar(true, true);
 
-        HojaExcel cor = new HojaExcel(estilos, "Correlación", 7, true);
-        cor.titulo("Correlación entre máquinas", sub);
-        cor.encabezado(new String[] { "Variables", "n", "Pearson r", "p (Pearson)", "Spearman", "p (Spearman)",
-                "Lectura" }, new HorizontalAlignment[] { izq, der, der, der, der, der, izq });
-        for (Correlacion c : d.correlacion().pares()) {
-            boolean hay = c.estado() == EstadoCorrelacion.CALCULADA || c.estado() == EstadoCorrelacion.MUESTRA_PEQUENA;
-            HojaExcel.FilaExcel fila = cor.fila(Rol.DATO).texto(c.variableA() + " · " + c.variableB()).entero(c.n());
-            fila.texto(hay ? decimal(c.pearson()) : "—").texto(hay ? valorP(c.pPearson()) : "—")
-                    .texto(hay ? decimal(c.spearman()) : "—").texto(hay ? valorP(c.pSpearman()) : "—")
-                    .texto(lecturaCorrelacion(c));
+        HojaExcel res = new HojaExcel(estilos, "Qué máquinas responden", 5, true);
+        res.titulo("¿Qué máquinas responden?", sub);
+        res.encabezado(new String[] { "Grupo", "Código", "Nombre", "Por día " + d.periodo().anterior().etiquetaCorta(),
+                "Por día " + d.periodo().etiquetaCorta() }, new HorizontalAlignment[] { izq, cen, izq, der, der });
+        for (MaquinaRespuesta mr : d.respuesta().maquinas()) {
+            res.fila(Rol.DATO).texto(mr.grupo().titulo()).centro(mr.clave()).texto(texto(mr.nombre())).moneda(mr.antes())
+                    .moneda(mr.ahora());
         }
-        cor.nota("Correlación no es causalidad.");
-        cor.terminar(false, true);
+        res.nota(d.respuesta().titulo() + ". " + d.respuesta().detalle());
+        if (d.respuesta().suficiente()) {
+            res.nota(NOTA_RESPUESTA);
+        }
+        res.terminar(true, true);
 
         HojaExcel pro = new HojaExcel(estilos, "Pronósticos", 6, true);
         pro.titulo("Pronóstico de la próxima quincena", sub);
@@ -922,38 +922,15 @@ public class InformeBiService {
         return v != null && v.signum() < 0 ? Diseno.NEGATIVO : null;
     }
 
+    private static final String NOTA_RESPUESTA = "«Arriba» es ganar por día lo mismo o más que la máquina del medio "
+            + "del casino en cada periodo; «abajo», menos que ella. Muestra dónde mirar, no por qué cambió.";
+
     private static String texto(String s) {
         return s == null ? "" : s;
     }
 
     private static String pesos(double v) {
         return Double.isNaN(v) ? "—" : Diseno.moneda(BigDecimal.valueOf(Math.round(v)));
-    }
-
-    private static String decimal(double v) {
-        return Double.isNaN(v) ? "—" : String.format(new java.util.Locale("es", "CO"), "%.2f", v);
-    }
-
-    private static String valorP(double p) {
-        if (Double.isNaN(p)) {
-            return "—";
-        }
-        return p < 0.001 ? "< 0,001" : String.format(new java.util.Locale("es", "CO"), "%.3f", p);
-    }
-
-    private static String lecturaCorrelacion(Correlacion c) {
-        return switch (c.estado()) {
-            case DATOS_INSUFICIENTES -> "Datos insuficientes (menos de 10 máquinas)";
-            case SIN_VARIACION -> "No se puede calcular: una de las dos no varía";
-            default -> {
-                double r = Math.abs(c.spearman());
-                String fuerza = r >= 0.7 ? "fuerte" : r >= 0.4 ? "moderada" : "débil";
-                String sentido = c.spearman() >= 0 ? "positiva" : "negativa";
-                String azar = c.pSpearman() >= 0.05 ? "; podría ser azar" : "";
-                yield "Asociación " + fuerza + " " + sentido + azar
-                        + (c.estado() == EstadoCorrelacion.MUESTRA_PEQUENA ? " · muestra pequeña" : "");
-            }
-        };
     }
 
     private static String decision(String d) {

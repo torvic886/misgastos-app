@@ -1,5 +1,6 @@
 package com.misgastos.service;
 
+import com.misgastos.model.Ventana;
 import com.misgastos.model.Cliente;
 import com.misgastos.repository.ClienteRepository;
 import org.apache.poi.ss.usermodel.Cell;
@@ -132,6 +133,7 @@ public class ClienteImportService {
     }
 
     @Transactional
+    @RequierePermiso(value = Ventana.CLIENTES, soloAdministrador = true)
     public void aplicar(VistaPrevia vista) {
         clienteRepository.saveAll(vista.nuevos());
         for (Cliente c : vista.actualizados()) {

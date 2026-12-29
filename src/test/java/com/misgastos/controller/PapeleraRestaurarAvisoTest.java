@@ -12,15 +12,9 @@ import org.junit.jupiter.api.Test;
 class PapeleraRestaurarAvisoTest {
 
     @Test
-    void unGastoMuestraProductoFechaYValor() {
-        String m = PapeleraController.mensajeRestaurar(List.of(gasto("Parqueaderos", 80000)));
-        assertThat(m).contains("«Parqueaderos»", "28/11/2026", "80.000", "Mis Gastos", "¿Desea continuar?");
-    }
-
-    @Test
     void variosGastosMuestranCantidadYTotal() {
         String m = PapeleraController.mensajeRestaurar(List.of(gasto("A", 20000), gasto("B", 30000)));
-        assertThat(m).contains("2 gastos", "50.000").doesNotContain("«");
+        assertThat(m).contains("2 gastos", "50.000", "Mis Gastos", "¿Desea continuar?");
     }
 
     private static Gasto gasto(String producto, long total) {

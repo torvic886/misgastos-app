@@ -1,5 +1,6 @@
 package com.misgastos.service;
 
+import com.misgastos.model.Ventana;
 import com.misgastos.model.Descanso;
 import com.misgastos.model.DiaSemanaEs;
 import com.misgastos.model.Empleado;
@@ -1132,6 +1133,7 @@ public class ProgramacionService {
 	 * cosas cambiaron (0 = no se tocó nada). Audita un resumen de lo que cambió, no
 	 * una línea por celda.
 	 */
+	@RequierePermiso(Ventana.TURNOS)
 	public int guardarSemana(LocalDate lunes, List<Asignacion> asignaciones, Map<Long, Long> encargadas) {
 		if (lunes == null || lunes.getDayOfWeek() != DayOfWeek.MONDAY) {
 			throw new RuntimeException("La semana debe empezar un lunes");
@@ -1352,6 +1354,7 @@ public class ProgramacionService {
 	 * cambios.
 	 */
 	@Transactional
+	@RequierePermiso(Ventana.TURNOS)
 	public int recalcularHorasTurno(Long turnoId, LocalDate desde, LocalDate hasta) {
 		List<CambioHora> cambios = previsualizarRecalculoTurno(turnoId, desde, hasta);
 		if (cambios.isEmpty()) {
@@ -1408,6 +1411,7 @@ public class ProgramacionService {
 	 * Aplica el recálculo a la semana en una sola transacción. Devuelve cuántas
 	 * filas cambió.
 	 */
+	@RequierePermiso(Ventana.TURNOS)
 	public int recalcularHoras(LocalDate lunes) {
 		List<CambioHora> cambios = previsualizarRecalculo(lunes);
 		if (cambios.isEmpty()) {
@@ -1497,6 +1501,7 @@ public class ProgramacionService {
      * Cambia las horas reales de una persona en un día (no cambia el turno). Devuelve false si no había nada
      * que cambiar. El motivo es opcional y solo va al Registro de cambios.
      */
+    @RequierePermiso(Ventana.TURNOS)
     public boolean editarHorasDia(Long programacionId, LocalTime entrada, LocalTime salida, String motivo) {
         if (entrada == null || salida == null) {
             throw new RuntimeException("La hora de entrada y la de salida son obligatorias");
@@ -1527,6 +1532,7 @@ public class ProgramacionService {
     }
 
     /** Devuelve las horas de esa fila al horario del turno para ese día (base, sábado, domingo o festivo). */
+    @RequierePermiso(Ventana.TURNOS)
     public boolean restablecerHorasDia(Long programacionId) {
         Programacion p = obtenerFilaDia(programacionId);
         HorarioEspecialService.Horario h = horarioEspecialService.horarioDelDia(p.getTurno(), p.getFecha(),
@@ -1749,6 +1755,7 @@ public class ProgramacionService {
 	 * quien está en {@code dobles} queda en el primer turno con el horario de los dos (motivo «Doble
 	 * turno» en el Registro de cambios); quien dejó de doblar vuelve al horario de su turno.
 	 */
+	@RequierePermiso(Ventana.TURNOS)
 	public int guardarDia(LocalDate fecha, List<Asignacion> delDia, Set<Long> dobles) {
 		Set<Long> conDoble = dobles == null ? Set.of() : dobles;
 		List<Turno> dos = turnosDelDoble();
@@ -1786,6 +1793,7 @@ public class ProgramacionService {
 	 * turnos desde Excel con el código «DT», DEC-048). Para marcarlo la persona ya debe estar guardada
 	 * en el primer turno ese día. Devuelve true si cambió algo.
 	 */
+	@RequierePermiso(Ventana.TURNOS)
 	public boolean ajustarDoble(LocalDate fecha, Long empleadoId, boolean quiere) {
 		List<Turno> dos = turnosDelDoble();
 		if (quiere && (!esFechaDobleTurno(fecha) || dos.isEmpty())) {
@@ -1826,6 +1834,7 @@ public class ProgramacionService {
 	 * registro en el Registro de cambios). Las encargadas de la semana no cambian.
 	 * Devuelve cuántas cosas cambiaron (0 = nada).
 	 */
+	@RequierePermiso(Ventana.TURNOS)
 	public int guardarDia(LocalDate fecha, List<Asignacion> delDia) {
 		LocalDate lunes = lunesDe(fecha);
 		List<Asignacion> semana = semanaConDia(fecha, delDia);

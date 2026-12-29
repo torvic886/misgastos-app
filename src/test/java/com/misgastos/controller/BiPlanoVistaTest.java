@@ -81,6 +81,35 @@ class BiPlanoVistaTest {
         }
     }
 
+    /**
+     * true cuando el contador lleva 1 segundo sin cambiar; false si en 10 segundos no se detuvo. No se mira a una
+     * hora fija: con el equipo ocupado, el último ajuste normal al abrir puede llegar más tarde.
+     */
+    private static boolean quedaQuieto(java.util.function.IntSupplier contador) throws Exception {
+        long limite = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        long desde = System.nanoTime();
+        int[] visto = {-1};
+        while (System.nanoTime() < limite) {
+            int[] ahora = new int[1];
+            enFx(() -> ahora[0] = contador.getAsInt());
+            if (ahora[0] != visto[0]) {
+                visto[0] = ahora[0];
+                desde = System.nanoTime();
+            } else if (ahora[0] > 0 && System.nanoTime() - desde >= TimeUnit.SECONDS.toNanos(1)) {
+                return true;
+            }
+            Thread.sleep(50);
+        }
+        return false;
+    }
+
+    @Test
+    void siElAjusteNoSeDetieneLaEsperaLoDetecta() throws Exception {
+        assumeTrue(javafx, "JavaFX no disponible en este equipo");
+        int[] sinFin = new int[1];
+        assertEquals(false, quedaQuieto(() -> ++sinFin[0]));
+    }
+
     @Test
     void elAjusteDelZoomSeDetieneEnVariosTamanosDeVentana() throws Exception {
         assumeTrue(javafx, "JavaFX no disponible en este equipo");
@@ -128,13 +157,8 @@ class BiPlanoVistaTest {
                     ventana.get().setWidth(tam[0]);
                     ventana.get().setHeight(tam[1]);
                 });
-                Thread.sleep(800);
-                int[] antes = new int[1];
-                enFx(() -> antes[0] = controlador.get().vecesAjustado);
-                Thread.sleep(1000);
-                int[] despues = new int[1];
-                enFx(() -> despues[0] = controlador.get().vecesAjustado);
-                assertEquals(antes[0], despues[0], "el zoom se sigue ajustando solo en " + (int) tam[0] + " x " + (int) tam[1]);
+                assertTrue(quedaQuieto(() -> controlador.get().vecesAjustado),
+                        "el zoom se sigue ajustando solo en " + (int) tam[0] + " x " + (int) tam[1]);
                 double[] vista = new double[8];
                 enFx(() -> {
                     vista[0] = controlador.get().zoomActual();

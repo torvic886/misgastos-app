@@ -1,5 +1,6 @@
 package com.misgastos.service;
 
+import com.misgastos.model.Ventana;
 import com.misgastos.model.DiaSemanaEs;
 import com.misgastos.model.Empleado;
 import com.misgastos.model.HorarioEspecial;
@@ -375,6 +376,7 @@ public class MaestrosExcelService {
     }
 
     /** Todo o nada: si una fila falla, no queda nada guardado. */
+    @RequierePermiso(Ventana.TURNOS)
     public int importar(List<Fila> filas, boolean reemplazar) {
         int n = 0;
         for (Fila f : filas) {

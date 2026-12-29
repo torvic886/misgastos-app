@@ -1,5 +1,6 @@
 package com.misgastos.licencia;
 
+import com.misgastos.util.AvisoError;
 import javafx.application.Platform;
 import javafx.scene.control.Alert;
 
@@ -25,7 +26,7 @@ public final class AvisoSoloConsulta {
         return false;
     }
 
-    /** Se llama en el hilo de JavaFX al arrancar. */
+    /** Se llama en el hilo de JavaFX al arrancar. Las demás fallas sin atrapar se registran y se avisan con código. */
     public static void instalarEnHiloActual() {
         Thread hilo = Thread.currentThread();
         Thread.UncaughtExceptionHandler anterior = hilo.getUncaughtExceptionHandler();
@@ -37,6 +38,7 @@ public final class AvisoSoloConsulta {
             if (anterior != null) {
                 anterior.uncaughtException(h, error);
             }
+            AvisoError.inesperado(error);
         });
     }
 

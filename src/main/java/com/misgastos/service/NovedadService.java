@@ -1,5 +1,6 @@
 package com.misgastos.service;
 
+import com.misgastos.model.Ventana;
 import com.misgastos.model.Empleado;
 import com.misgastos.model.Novedad;
 import com.misgastos.model.TipoNovedad;
@@ -52,6 +53,7 @@ public class NovedadService {
         return ChronoUnit.DAYS.between(n.getFechaDesde(), n.getFechaHasta()) + 1;
     }
 
+    @RequierePermiso(Ventana.TURNOS)
     public Novedad crear(Long empleadoId, TipoNovedad tipo, LocalDate desde, LocalDate hasta,
             Long empleado2Id, String motivo) {
         LocalDate fin = hasta == null ? desde : hasta;
@@ -68,6 +70,7 @@ public class NovedadService {
         return guardada;
     }
 
+    @RequierePermiso(Ventana.TURNOS)
     public Novedad actualizar(Long id, Long empleadoId, TipoNovedad tipo, LocalDate desde, LocalDate hasta,
             Long empleado2Id, String motivo) {
         LocalDate fin = hasta == null ? desde : hasta;
@@ -89,6 +92,7 @@ public class NovedadService {
         return guardada;
     }
 
+    @RequierePermiso(Ventana.TURNOS)
     public void eliminar(Long id) {
         Novedad n = obtener(id);
         String detalle = texto(n);

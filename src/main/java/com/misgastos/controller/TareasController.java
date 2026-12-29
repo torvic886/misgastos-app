@@ -1,5 +1,6 @@
 package com.misgastos.controller;
 
+import com.misgastos.util.AvisoError;
 import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.model.Tarea;
 import com.misgastos.model.Tarea.Prioridad;
@@ -475,6 +476,7 @@ public class TareasController {
             filasFijas = fijaService.filas(java.time.LocalDate.now(), 6);
         } catch (Exception e) {
             log.error("No se pudieron leer las tareas fijas", e);
+            AvisoError.operacion("No se pudieron leer las tareas fijas", e);
             filasFijas = new ArrayList<>();
         }
         filtrarFijas();

@@ -25,6 +25,9 @@ import org.slf4j.LoggerFactory;
  *
  * Cada solicitud sirve una sola vez y solo mientras esté abierta: vive en memoria y se descarta al
  * cerrar la ventana. No hay secretos dentro del programa: solo llaves públicas.
+ *
+ * Hay dos clases (DEC-080): «S-» da acceso al Administrador general; «U-» solo deja que un usuario
+ * restablezca su propia contraseña. La clase va en la firma: un código de una no sirve para la otra.
  */
 public final class CodigoSoporte {
 
@@ -33,6 +36,9 @@ public final class CodigoSoporte {
     /** Base32 de Crockford: sin I, L, O ni U, para que no se confundan al dictar. */
     static final String ALFABETO = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
     static final String PREFIJO_FIRMA = "SOPORTE|";
+    static final String PREFIJO_FIRMA_USUARIO = "USUARIO|";
+    /** Corre el dígito de control de «U-»: si se dicta sin la U, se nota. Igual en GeneradorLicencias. */
+    static final int CORRIMIENTO_USUARIO = 11;
     private static final int LARGO_AZAR = 7;
     private static final SecureRandom AZAR = new SecureRandom();
 
@@ -72,18 +78,25 @@ public final class CodigoSoporte {
 
     /** Una solicitud nueva; la anterior deja de servir. Devuelve el código para mostrar: «S-7KQ2-M9XA». */
     public String nuevaSolicitud() {
+        return abrir(null);
+    }
+
+    /** Solicitud «U-7KQ2-M9XA» para que {@code username} restablezca solo su propia contraseña (DEC-080). */
+    public String nuevaSolicitudUsuario(String username) {
+        if (username == null || username.isBlank()) {
+            throw new IllegalArgumentException("Escribe el usuario");
+        }
+        return abrir(username);
+    }
+
+    private String abrir(String cuenta) {
         StringBuilder sb = new StringBuilder(LARGO_AZAR + 1);
         for (int i = 0; i < LARGO_AZAR; i++) {
             sb.append(ALFABETO.charAt(AZAR.nextInt(32)));
         }
-        sb.append(control(sb));
-        abierta = new Solicitud(sb.toString());
-        return mostrar(abierta.codigo);
-    }
-
-    /** «7KQ2M9XA» → «S-7KQ2-M9XA». */
-    static String mostrar(String codigo) {
-        return "S-" + codigo.substring(0, 4) + "-" + codigo.substring(4);
+        sb.append(cuenta == null ? control(sb) : controlUsuario(sb));
+        abierta = new Solicitud(sb.toString(), cuenta);
+        return abierta.mostrar();
     }
 
     /** Dígito de control: detecta una letra mal dictada o dos letras cambiadas de lugar. */
@@ -93,6 +106,10 @@ public final class CodigoSoporte {
             suma += (i + 1) * ALFABETO.indexOf(datos.charAt(i));
         }
         return ALFABETO.charAt(suma % 31);
+    }
+
+    static char controlUsuario(CharSequence datos) {
+        return ALFABETO.charAt((ALFABETO.indexOf(control(datos)) + CORRIMIENTO_USUARIO) % 31);
     }
 
     /** Descarta la solicitud abierta (al cerrar la ventana). */
@@ -116,7 +133,7 @@ public final class CodigoSoporte {
             log.info("Código de soporte rechazado: formato incorrecto");
             return Optional.empty();
         }
-        byte[] contenido = (PREFIJO_FIRMA + s.codigo).getBytes(StandardCharsets.UTF_8);
+        byte[] contenido = ((s.cuenta == null ? PREFIJO_FIRMA : PREFIJO_FIRMA_USUARIO) + s.codigo).getBytes(StandardCharsets.UTF_8);
         for (PublicKey llave : llaves) {
             try {
                 Signature v = Signature.getInstance("Ed25519");
@@ -124,14 +141,14 @@ public final class CodigoSoporte {
                 v.update(contenido);
                 if (v.verify(firma)) {
                     abierta = null;   // un solo uso
-                    log.info("Código de soporte aceptado para la solicitud {}", mostrar(s.codigo));
-                    return Optional.of(new Autorizacion(mostrar(s.codigo)));
+                    log.info("Código de soporte aceptado para la solicitud {}", s.mostrar());
+                    return Optional.of(new Autorizacion(s.mostrar(), s.cuenta));
                 }
             } catch (Exception e) {
                 log.debug("No se pudo verificar con una de las llaves ({})", e.getClass().getSimpleName());
             }
         }
-        log.info("Código de soporte rechazado: la firma no corresponde a la solicitud {}", mostrar(s.codigo));
+        log.info("Código de soporte rechazado: la firma no corresponde a la solicitud {}", s.mostrar());
         return Optional.empty();
     }
 
@@ -202,7 +219,11 @@ public final class CodigoSoporte {
         return bloques.toString();
     }
 
-    private record Solicitud(String codigo) {
+    /** {@code cuenta}: el usuario que restablece su contraseña, o null si es del Administrador general. */
+    private record Solicitud(String codigo, String cuenta) {
+        String mostrar() {
+            return (cuenta == null ? "S-" : "U-") + codigo.substring(0, 4) + "-" + codigo.substring(4);
+        }
     }
 
     /**
@@ -213,8 +234,24 @@ public final class CodigoSoporte {
         private final String solicitud;
         private boolean usada;
 
-        private Autorizacion(String solicitud) {
+        private final String cuenta;
+
+        private Autorizacion(String solicitud, String cuenta) {
             this.solicitud = solicitud;
+            this.cuenta = cuenta;
+        }
+
+        /** El único usuario que puede restablecer su contraseña con ella; vacío si es del Administrador general. */
+        public Optional<String> cuenta() {
+            return Optional.ofNullable(cuenta);
+        }
+
+        /** Gasta la autorización para algo del Administrador general; una de usuario no sirve. */
+        public void gastarComoGeneral() {
+            if (cuenta != null) {
+                throw new IllegalStateException("Este código solo sirve para restablecer la contraseña de un usuario.");
+            }
+            gastar();
         }
 
         public String solicitud() {

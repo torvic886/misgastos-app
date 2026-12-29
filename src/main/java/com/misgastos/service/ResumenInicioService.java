@@ -16,6 +16,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -130,6 +131,39 @@ public class ResumenInicioService {
             porMes.add(suma);
         }
         return porMes;
+    }
+
+    // ==================== GASTO POR SEMANA (DEC-081) ====================
+
+    /** Gasto de unos mismos días en el mes y en el anterior. */
+    public record TramoMes(int desde, int hasta, BigDecimal actual, BigDecimal anterior) {
+        public String etiqueta() {
+            return desde == hasta ? String.valueOf(desde) : desde + "–" + hasta;
+        }
+    }
+
+    /**
+     * Parte el mes en los días 1–7, 8–14, 15–21, 22–28 y 29 al final, para comparar las mismas fechas de los dos
+     * meses. El último tramo llega hasta el fin del mes más largo de los dos y no sale si ninguno pasa del 28.
+     */
+    public static List<TramoMes> gastoPorSemana(Map<LocalDate, BigDecimal> totalesDia, YearMonth mes) {
+        YearMonth anterior = mes.minusMonths(1);
+        int ultimo = Math.max(mes.lengthOfMonth(), anterior.lengthOfMonth());
+        List<TramoMes> tramos = new ArrayList<>();
+        for (int desde = 1; desde <= ultimo; desde += 7) {
+            int hasta = Math.min(desde + 6, ultimo);
+            tramos.add(new TramoMes(desde, hasta, sumar(totalesDia, mes, desde, hasta),
+                    sumar(totalesDia, anterior, desde, hasta)));
+        }
+        return tramos;
+    }
+
+    private static BigDecimal sumar(Map<LocalDate, BigDecimal> totalesDia, YearMonth mes, int desde, int hasta) {
+        BigDecimal suma = BigDecimal.ZERO;
+        for (int d = desde; d <= Math.min(hasta, mes.lengthOfMonth()); d++) {
+            suma = suma.add(totalesDia.getOrDefault(mes.atDay(d), BigDecimal.ZERO));
+        }
+        return suma;
     }
 
     // ==================== PENDIENTES ====================

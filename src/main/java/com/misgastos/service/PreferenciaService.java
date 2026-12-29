@@ -1,5 +1,6 @@
 package com.misgastos.service;
 
+import com.misgastos.model.Ventana;
 import com.misgastos.model.DiaSemanaEs;
 import com.misgastos.model.Empleado;
 import com.misgastos.model.PreferenciaEmpleado;
@@ -73,6 +74,7 @@ public class PreferenciaService {
      * Deja exactamente esos días como preferidos de la persona: agrega los nuevos y quita los
      * desmarcados. Devuelve true si algo cambió. Lista vacía = sin días preferidos.
      */
+    @RequierePermiso(Ventana.TURNOS)
     public boolean guardarDias(Long empleadoId, Collection<String> dias) {
         Empleado e = empleadoRepository.findById(empleadoId)
                 .orElseThrow(() -> new RuntimeException("El empleado no existe"));

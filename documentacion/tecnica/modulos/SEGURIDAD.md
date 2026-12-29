@@ -16,7 +16,7 @@ Administrar acceso, usuarios y permisos. Consultar auditoría, licencia, diagnó
 
 ## Reglas, fórmulas y dependencias
 
-SEG-001–007 en el [catálogo implementado](../06_REGLAS_NEGOCIO.md). Recuerdo de sesión: 30 días. Permisos efectivos según rol, configuración y exclusiones del catálogo. «Inteligencia de negocios» (Tablero, Análisis y Plano del casino) solo para el Administrador general y quien él marque ([DEC-051](../10_DECISIONES.md), [DEC-052](../10_DECISIONES.md), [DEC-053](../10_DECISIONES.md)); en el plano, el modo estructural además exige Administrador general, también en el servicio. Restauración diferida al reinicio con copia previa.
+SEG-001–010 en el [catálogo implementado](../06_REGLAS_NEGOCIO.md). Recuerdo de sesión: 30 días. Permisos efectivos según rol, configuración y exclusiones del catálogo. «Inteligencia de negocios» (Tablero, Análisis y Plano del casino) solo para el Administrador general y quien él marque ([DEC-051](../10_DECISIONES.md), [DEC-052](../10_DECISIONES.md), [DEC-053](../10_DECISIONES.md)); en el plano, el modo estructural además exige Administrador general, también en el servicio. Restauración diferida al reinicio con copia previa.
 
 Dependencias principales: Todos los módulos administrativos, Persistencia. [Matriz de impacto](../07_DEPENDENCIAS_MODULOS.md).
 
@@ -31,3 +31,7 @@ DT-015 confirmaba que la sesión recordada podía abrir una cuenta inactiva; cor
 ## Ruta para cambios frecuentes
 
 UsuarioService.autenticar (275); Ventana.efectivas (113); RespaldoController.handleImportar (341); MisGastosLauncher (123). Usa los enlaces anteriores para abrir el archivo y confirmar el método antes de cambiar la regla.
+
+**Clave de Respaldo olvidada (DEC-079).** «¿Olvidaste la clave?» usa el código de soporte (SEG-008) y lo audita como `SOPORTE_CLAVE_RESPALDO`.
+
+**Contraseña olvidada de un usuario (DEC-080).** El código «U-» solo cambia la contraseña de la cuenta que lo pidió y se audita como `SOPORTE_USUARIO`; el «S-» sigue siendo el del Administrador general.

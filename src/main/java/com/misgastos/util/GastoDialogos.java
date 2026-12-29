@@ -1,5 +1,7 @@
 package com.misgastos.util;
 
+import java.util.List;
+import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.model.Categoria;
 import com.misgastos.model.Gasto;
 import com.misgastos.model.Subcategoria;
@@ -48,6 +50,9 @@ public class GastoDialogos {
 
     @Autowired
     private GastoService gastoService;
+
+    @Autowired
+    private AvisosGasto avisosGasto;
 
     @Autowired
     private CategoriaService categoriaService;
@@ -217,7 +222,7 @@ public class GastoDialogos {
                     return gasto;
                 } catch (Exception e) {
                     log.error("No se pudo actualizar el gasto id={}", gasto.getId(), e);
-                    mostrarAlerta("Error", "Error al guardar: " + e.getMessage(), Alert.AlertType.ERROR);
+                    mostrarAlerta("Error", "No se pudo guardar el gasto.\n\n" + CodigoError.texto(e), Alert.AlertType.ERROR);
                     return null;
                 }
             }
@@ -226,7 +231,7 @@ public class GastoDialogos {
 
         dialog.showAndWait().ifPresent(gastoActualizado -> {
             log.info("Gasto actualizado desde el formulario de edición (id={})", gastoActualizado.getId());
-            mostrarAlerta("Éxito", "Gasto actualizado correctamente", Alert.AlertType.INFORMATION);
+            avisosGasto.actualizado();
             if (alGuardar != null) {
                 alGuardar.run();
             }
@@ -295,13 +300,13 @@ public class GastoDialogos {
                 try {
                     gastoService.eliminarGasto(gasto.getId());
                     log.info("Gasto enviado a la papelera (id={})", gasto.getId());
-                    mostrarAlerta("Éxito", "Gasto enviado a la papelera", Alert.AlertType.INFORMATION);
                     if (alEliminar != null) {
                         alEliminar.run();
                     }
+                    avisosGasto.eliminados(List.of(gasto), alEliminar);
                 } catch (Exception e) {
                     log.error("No se pudo eliminar el gasto id={}", gasto.getId(), e);
-                    mostrarAlerta("Error", "No se pudo eliminar el gasto: " + e.getMessage(),
+                    mostrarAlerta("Error", "No se pudo eliminar el gasto.\n\n" + CodigoError.texto(e),
                         Alert.AlertType.ERROR);
                 }
             } else {

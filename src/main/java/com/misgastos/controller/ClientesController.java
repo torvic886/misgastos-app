@@ -1,5 +1,8 @@
 package com.misgastos.controller;
 
+import com.misgastos.util.Visibilidad;
+import com.misgastos.service.ControlPermisos;
+import com.misgastos.model.Ventana;
 import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.util.AvisoExportacion;
 import com.misgastos.util.NombreArchivo;
@@ -20,6 +23,7 @@ import javafx.scene.control.DatePicker;
 
 import com.misgastos.util.CopiarTabla;
 import com.misgastos.util.SelectorFecha;
+import com.misgastos.util.Toast;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,6 +36,7 @@ import com.misgastos.service.ClienteImportService.VistaPrevia;
 import com.misgastos.service.ClienteService;
 
 import javafx.application.Platform;
+import javafx.beans.binding.Bindings;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -60,7 +65,9 @@ import javafx.scene.control.ComboBoxBase;
 import javafx.scene.control.ContextMenu;
 //import javafx.scene.control.DatePicker;
 import javafx.scene.control.MenuItem;
+import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.TableCell;
+import javafx.scene.control.TableRow;
 //import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -94,6 +101,7 @@ public class ClientesController {
 	@FXML private TableColumn<Cliente, String> colNombre;
 	@FXML private TextField txtBuscar;
 	@FXML private Label lblResumen;
+	@FXML private Label lblMovimientos;
 	@FXML private ComboBox<String> cmbOrden;
 	@FXML private TableColumn<Cliente, String> colTelefono;
 	@FXML private TableColumn<Cliente, String> colEtiqueta;
@@ -117,13 +125,20 @@ public class ClientesController {
 
 	@Autowired private ClienteImportService importService;
 	@Autowired private ClienteService clienteService;
+	@Autowired private ControlPermisos controlPermisos;
+	@FXML private Button btnImportar;
+	@FXML private Button btnEliminar;
+	/** Borrar, importar y cambiar gastos ya registrados: solo administradores (DEC-075). */
+	private boolean puedeAdministrar;
 
 	private final ObservableList<Cliente> maestro = FXCollections.observableArrayList();
 	private FilteredList<Cliente> filtrados;
 
 	@FXML
 	public void initialize() {
+		aplicarPermisos();
 		configurarSeleccionYCopia();
+		configurarMenuContextual();
 		configurarColumnasDatos();
 		configurarOrdenYItems();
 		configurarEdicionEnCeldas();
@@ -133,9 +148,50 @@ public class ClientesController {
 		cargar();
 	}
 
+	private void aplicarPermisos() {
+		puedeAdministrar = controlPermisos.puedeAdministrar(Ventana.CLIENTES);
+		Visibilidad.mostrar(btnImportar, puedeAdministrar);
+		Visibilidad.mostrar(btnEliminar, puedeAdministrar);
+	}
+
 	private void configurarSeleccionYCopia() {
 		tablaClientes.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
 		CopiarTabla.habilitar(tablaClientes);
+	}
+
+	/** Clic derecho en cualquier parte de la fila: editar ese cliente o eliminar los seleccionados. */
+	private void configurarMenuContextual() {
+		tablaClientes.setRowFactory(tv -> {
+			TableRow<Cliente> fila = new TableRow<>();
+			MenuItem editar = new MenuItem("Editar cliente");
+			editar.setOnAction(e -> {
+				if (!fila.isEmpty()) {
+					abrirFormulario(fila.getItem());
+				}
+			});
+			ContextMenu menu = new ContextMenu(editar);
+			if (puedeAdministrar) {
+				MenuItem eliminar = new MenuItem("Eliminar");
+				eliminar.getStyleClass().add("menu-peligro");
+				eliminar.setOnAction(e -> conFilaSeleccionada(fila, this::handleEliminar));
+				menu.getItems().addAll(new SeparatorMenuItem(), eliminar);
+			}
+			fila.contextMenuProperty().bind(Bindings.when(fila.emptyProperty())
+					.then((ContextMenu) null).otherwise(menu));
+			return fila;
+		});
+	}
+
+	/** Si la fila no estaba seleccionada, la acción va solo sobre ella. */
+	private void conFilaSeleccionada(TableRow<Cliente> fila, Runnable accion) {
+		if (fila.isEmpty()) {
+			return;
+		}
+		var seleccion = tablaClientes.getSelectionModel();
+		if (!seleccion.getSelectedItems().contains(fila.getItem())) {
+			seleccion.clearAndSelect(fila.getIndex());
+		}
+		accion.run();
 	}
 
 	private void configurarColumnasDatos() {
@@ -267,6 +323,7 @@ public class ClientesController {
 		}
 		conteos = movimientoService.contar(desde, hasta);
 		tablaClientes.refresh();
+		actualizarResumen();
 	}
 
 	// ==================== Exportar a Excel ====================
@@ -537,6 +594,16 @@ public class ClientesController {
 
 	private void actualizarResumen() {
 		lblResumen.setText(filtrados.size() + " de " + maestro.size() + " cliente(s)");
+		int bonos = 0;
+		int parqueaderos = 0;
+		int bingos = 0;
+		for (Cliente c : filtrados) {
+			ClienteMovimientoService.Conteo n = conteos.getOrDefault(c.getCedula().trim(), SIN_MOVIMIENTO);
+			bonos += n.bonos();
+			parqueaderos += n.parqueaderos();
+			bingos += n.bingos();
+		}
+		lblMovimientos.setText("Bonos: " + bonos + "  ·  Parqueaderos: " + parqueaderos + "  ·  Bingos: " + bingos);
 	}
 
 	// ==================== Agregar y editar ====================
@@ -602,7 +669,7 @@ public class ClientesController {
 
 		CheckBox chkCorregirGastos = new CheckBox(
 				"Corregir también el nombre en los gastos ya registrados de este cliente");
-		chkCorregirGastos.setSelected(true);
+		chkCorregirGastos.setSelected(puedeAdministrar);
 		chkCorregirGastos.setWrapText(true);
 		chkCorregirGastos.setMaxWidth(380);
 
@@ -632,7 +699,9 @@ public class ClientesController {
 			nota.setWrapText(true);
 			nota.setMaxWidth(380);
 			grid.add(nota, 0, fila++, 2, 1);
-			grid.add(chkCorregirGastos, 0, fila++, 2, 1);
+			if (puedeAdministrar) {
+				grid.add(chkCorregirGastos, 0, fila++, 2, 1);
+			}
 		}
 		grid.add(lblError, 0, fila, 2, 1);
 
@@ -672,9 +741,11 @@ public class ClientesController {
 		Optional<ButtonType> resp = dialogo.showAndWait();
 		if (resp.isPresent() && resp.get() == ButtonType.OK) {
 			cargar();
-			if (editando && gastosCorregidos[0] > 0) {
-				mostrar(Alert.AlertType.INFORMATION, "Cliente actualizado",
-						"Se corrigió el nombre en " + gastosCorregidos[0] + " gasto(s) ya registrado(s).", null);
+			if (editando) {
+				Toast.exito("Cliente actualizado", gastosCorregidos[0] == 0 ? tituloNombre(txtNombreForm.getText())
+						: "Se corrigió el nombre en " + gastosCorregidos[0] + " gasto(s) ya registrado(s).");
+			} else {
+				Toast.exito("Cliente agregado", tituloNombre(txtNombreForm.getText()));
 			}
 		} else {
 			log.debug("Formulario de cliente cerrado sin guardar");
@@ -692,22 +763,13 @@ public class ClientesController {
 		colCumple.setCellFactory(c -> new CeldaEditable(TipoCelda.CUMPLE));
 	}
 
-	/** Celda con doble clic y menú de clic derecho «Editar ...». La cédula no se edita. */
+	/** Celda que se edita con doble clic. La cédula no se edita. */
 	private final class CeldaEditable extends TableCell<Cliente, String> {
 		private final TipoCelda tipo;
-		private final ContextMenu menu = new ContextMenu();
 		private boolean editando = false;
 
 		CeldaEditable(TipoCelda tipo) {
 			this.tipo = tipo;
-			MenuItem item = new MenuItem("Editar");
-			item.setOnAction(e -> {
-				Cliente cliente = getTableRow() == null ? null : getTableRow().getItem();
-				if (cliente != null) {
-					abrirFormulario(cliente);
-				}
-			});
-			menu.getItems().add(item);
 			setOnMouseClicked(ev -> {
 				if (ev.getButton() == MouseButton.PRIMARY && ev.getClickCount() == 2 && !isEmpty()) {
 					iniciarEdicion();
@@ -718,7 +780,6 @@ public class ClientesController {
 		@Override
 		protected void updateItem(String item, boolean empty) {
 			super.updateItem(item, empty);
-			setContextMenu(empty ? null : menu);
 			if (!editando) {
 				setGraphic(null);
 				setText(empty ? null : item);
@@ -879,7 +940,7 @@ public class ClientesController {
 		if (nuevo.equals(c.getNombre())) {
 			return false;
 		}
-		int afectados = clienteService.contarGastosPorCorregir(c.getCedula(), nuevo);
+		int afectados = puedeAdministrar ? clienteService.contarGastosPorCorregir(c.getCedula(), nuevo) : 0;
 		if (afectados > 0) {
 			Optional<ButtonType> resp = mostrar(Alert.AlertType.CONFIRMATION, "Cambiar nombre",
 					"Nombre actual: " + c.getNombre() + "\nNombre nuevo: " + nuevo + "\n\n"
@@ -974,10 +1035,26 @@ public class ClientesController {
 			clienteService.eliminar(seleccion);
 			log.info("Clientes eliminados: {}", seleccion.size());
 			cargar();
+			boolean uno = seleccion.size() == 1;
+			Toast.conAccion(uno ? "Cliente eliminado" : seleccion.size() + " clientes eliminados",
+					uno ? tituloNombre(seleccion.get(0).getNombre()) : null, "Deshacer",
+					() -> deshacerEliminar(seleccion));
 		} catch (Exception e) {
 			log.error("No se pudieron eliminar los clientes", e);
 			mostrar(Alert.AlertType.ERROR, "No se pudo eliminar",
 					"No se eliminó ningún cliente.\n\n" + CodigoError.texto(e), null);
+		}
+	}
+
+	private void deshacerEliminar(List<Cliente> eliminados) {
+		try {
+			int restaurados = clienteService.restaurarEliminados(eliminados);
+			cargar();
+			Toast.exito(restaurados == 1 ? "Cliente restaurado" : restaurados + " clientes restaurados", null);
+		} catch (Exception e) {
+			log.error("No se pudo deshacer la eliminación de clientes", e);
+			mostrar(Alert.AlertType.ERROR, "No se pudo deshacer",
+					"Los clientes siguen eliminados.\n\n" + CodigoError.texto(e), null);
 		}
 	}
 

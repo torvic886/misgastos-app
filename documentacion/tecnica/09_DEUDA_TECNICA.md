@@ -139,7 +139,7 @@
 - **Pruebas sintéticas:** Datos sintéticos trazables en perfiles ordinario/dev, dos cuentas locales y revocación.
 - **Dependencias:** DT-001/015/019.
 - **Decisión pendiente:** Sin nuevo acuerdo funcional registrado; coordinar DEC-009.
-- **Implementación:** parcial 2026-12-10 ([DEC-024](10_DECISIONES.md), [TASK-012](11_PLAN_MEJORAS.md#task-012)): el registro ya no escribe cédulas completas (`DatoSensible.cedula` en GastoService y ClienteService), ni nombres de empleados (ProgramacionService, ModalSemanaController) ni el usuario completo de un inicio de sesión fallido; prueba sintética en `RegistroContextoTest`. Sesión recordada y permisos: [DEC-026](10_DECISIONES.md) (huella SHA-256 en la base, limpieza al arrancar y aviso de cuentas ajenas en la carpeta de datos; `SesionRecordadaHuellaTest`). Vía segura de soporte y recuperación lista ([DEC-027](10_DECISIONES.md)), previa a retirar la contraseña de fábrica. Siguen abiertos la credencial compartida de V5 ([TASK-013](11_PLAN_MEJORAS.md#task-013): cambio obligatorio y plantilla sin usuarios, pendientes). Respaldos exportados cifrados desde [DEC-028](10_DECISIONES.md).
+- **Implementación:** parcial 2026-12-10 ([DEC-024](10_DECISIONES.md), [TASK-012](11_PLAN_MEJORAS.md#task-012)): el registro ya no escribe cédulas completas (`DatoSensible.cedula` en GastoService y ClienteService), ni nombres de empleados (ProgramacionService, ModalSemanaController) ni el usuario completo de un inicio de sesión fallido; prueba sintética en `RegistroContextoTest`. Sesión recordada y permisos: [DEC-026](10_DECISIONES.md) (huella SHA-256 en la base, limpieza al arrancar y aviso de cuentas ajenas en la carpeta de datos; `SesionRecordadaHuellaTest`). Vía segura de soporte y recuperación lista ([DEC-027](10_DECISIONES.md)), previa a retirar la contraseña de fábrica. Siguen abiertos la credencial compartida de V5 ([TASK-013](11_PLAN_MEJORAS.md#task-013): cambio obligatorio y plantilla sin usuarios, pendientes). Respaldos exportados cifrados desde [DEC-028](10_DECISIONES.md). Desde 2026-12-27 `misgastos.db` de la raíz no se versiona; sus versiones anteriores, con gastos y usuarios, siguen en el historial de git (limpieza pendiente de decisión).
 
 ### DT-009
 
@@ -243,7 +243,7 @@
 - **Pruebas sintéticas:** Invocación por UI y servicio con tres roles, sin sesión y cuenta inactiva.
 - **Dependencias:** DT-009/013/015, SEG-001–003.
 - **Decisión pendiente:** Definir matriz de permisos por operación si difiere de la navegación.
-- **Implementación:** abierta, sin evidencia de corrección.
+- **Implementación:** hecha en código el 2026-12-28 ([DEC-075](10_DECISIONES.md)): permiso por operación en 30 servicios, usuario leído de la sesión y de la base, intento negado sin cambios y auditado; pruebas con usuario normal, administrador, sin sesión y cuenta inactiva. Abierta hasta la revisión del propietario en la app. Quien tenga acceso al archivo de la base puede cambiarla por fuera del programa.
 
 ### DT-017
 

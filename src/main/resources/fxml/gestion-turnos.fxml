@@ -28,7 +28,7 @@
 		<Region HBox.hgrow="ALWAYS" />
 		<HBox fx:id="boxBotonesCalendario" spacing="10"
 			alignment="CENTER_RIGHT">
-			<Button text="Borrar rango"
+			<Button fx:id="btnBorrarRango" text="Borrar rango"
 				styleClass="toolbar-button, toolbar-neutral, tur-boton" onAction="#handleCalBorrarRango" />
 			<Button text="Exportar"
 				styleClass="toolbar-button, toolbar-neutral"

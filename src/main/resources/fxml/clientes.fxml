@@ -26,9 +26,6 @@
 					text="Clientes para bonos y parqueaderos. La cédula no se repite: puedes agregarlos a mano o importar un Excel."
 					styleClass="panel-subtitle" />
 			</VBox>
-			<Region HBox.hgrow="ALWAYS" />
-			<Label fx:id="lblResumen" text="" minWidth="-Infinity"
-				styleClass="total-label" />
 		</HBox>
 
 		<!-- Acciones: crear y archivos a la izquierda (bajan de línea si no caben); eliminar aparte, a la derecha -->
@@ -48,7 +45,7 @@
 							content="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" />
 					</graphic>
 				</Button>
-				<Button text="Importar desde Excel" onAction="#handleImportar"
+				<Button fx:id="btnImportar" text="Importar desde Excel" onAction="#handleImportar"
 					styleClass="toolbar-button, toolbar-neutral" minWidth="-Infinity">
 					<graphic>
 						<SVGPath styleClass="toolbar-icon"
@@ -63,7 +60,7 @@
 					</graphic>
 				</Button>
 			</FlowPane>
-			<Button text="Eliminar seleccionados" onAction="#handleEliminar"
+			<Button fx:id="btnEliminar" text="Eliminar seleccionados" onAction="#handleEliminar"
 				styleClass="toolbar-button, toolbar-red" minWidth="-Infinity">
 				<graphic>
 					<SVGPath styleClass="toolbar-icon"
@@ -114,7 +111,8 @@
 					prefWidth="150" minWidth="150" maxWidth="150"
 					style="-fx-alignment: CENTER-LEFT;" />
 				<TableColumn fx:id="colNombre" text="Nombre"
-					prefWidth="320" minWidth="200" />
+					prefWidth="320" minWidth="200"
+					style="-fx-alignment: CENTER-LEFT;" />
 				<TableColumn fx:id="colTelefono" text="Teléfono"
 					prefWidth="130" minWidth="130" maxWidth="130"
 					style="-fx-alignment: CENTER-LEFT;" />
@@ -135,6 +133,13 @@
 					style="-fx-alignment: CENTER;" />
 			</columns>
 		</TableView>
+
+		<!-- Resumen: clientes a la vista y sus movimientos del periodo -->
+		<HBox alignment="CENTER_LEFT" spacing="10" styleClass="total-bar">
+			<Label fx:id="lblResumen" text="" minWidth="-Infinity" styleClass="total-label" />
+			<Region HBox.hgrow="ALWAYS" />
+			<Label fx:id="lblMovimientos" text="" styleClass="total-label" />
+		</HBox>
 
 	</VBox>
 </VBox>

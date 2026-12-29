@@ -1,5 +1,10 @@
 package com.misgastos.controller;
 
+import com.misgastos.util.Toast;
+import com.misgastos.util.AvisoError;
+import com.misgastos.util.Visibilidad;
+import com.misgastos.service.ControlPermisos;
+import com.misgastos.model.Ventana;
 import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.util.Iconos;
 import javafx.beans.property.SimpleStringProperty;
@@ -88,6 +93,12 @@ public class GestionBilleterosController {
 	private Label lblPagina;
 
 	@Autowired
+	private ControlPermisos controlPermisos;
+	@FXML
+	private Button btnImportarExcel;
+	private boolean puedeAdministrar;
+
+	@Autowired
 	private BilleteroService billeteroService;
 	
     @Autowired
@@ -113,6 +124,7 @@ public class GestionBilleterosController {
 
 	@FXML
 	public void initialize() {
+		aplicarPermisos();
 		configurarSelectoresFecha();
 		log.debug("Inicializando gestión de billeteros");
 		configurarTabla();
@@ -121,6 +133,12 @@ public class GestionBilleterosController {
 		actualizarResumen();
 		irAMes(YearMonth.now()); // la pantalla abre en el mes actual
 		escucharRangoDeFechas();
+	}
+
+	/** Borrar e importar: solo administradores (DEC-075). */
+	private void aplicarPermisos() {
+		puedeAdministrar = controlPermisos.puedeAdministrar(Ventana.BILLETEROS);
+		Visibilidad.mostrar(btnImportarExcel, puedeAdministrar);
 	}
 
 	private void configurarSelectoresFecha() {
@@ -215,6 +233,8 @@ public class GestionBilleterosController {
 						"-fx-font-size: 11px; -fx-padding: 5 10; -fx-background-color: -danger; -fx-text-fill: white; -icono-color: white;");
 
 				// container.setAlignment(Pos.CENTER);
+
+				Visibilidad.mostrar(btnEliminar, puedeAdministrar);
 
 				btnEditar.setOnAction(event -> {
 					Billetero billetero = getTableView().getItems().get(getIndex());
@@ -467,7 +487,8 @@ public class GestionBilleterosController {
 				billeteroService.eliminar(billetero.getId());
 				handleBuscar();
 
-				mostrarInfo("Éxito", "Registro eliminado correctamente");
+				Toast.exito("Registro eliminado", billetero.getFecha().format(dateFormatter) + " · "
+						+ formatearMoneda(billetero.getBilletero()));
 			} catch (Exception e) {
 				mostrarError("Error al eliminar", CodigoError.texto(e));
 				log.error("No se pudo eliminar el billetero {}", billetero.getId(), e);
@@ -520,6 +541,7 @@ public class GestionBilleterosController {
 
 		} catch (Exception e) {
 			log.error("No se pudo actualizar el resumen de billeteros", e);
+			AvisoError.operacion("No se pudieron calcular los totales", e);
 		}
 	}
 
@@ -537,6 +559,7 @@ public class GestionBilleterosController {
 
 		} catch (Exception e) {
 			log.error("No se pudo actualizar el resumen por fechas {} a {}", inicio, fin, e);
+			AvisoError.operacion("No se pudieron calcular los totales", e);
 		}
 	}
 

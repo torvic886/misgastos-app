@@ -84,6 +84,16 @@ public enum Ventana {
         return null;
     }
 
+    /** true para los roles que pueden borrar y corregir en masa (DEC-075). */
+    public static boolean esRolAdministrador(String rol) {
+        return "ADMINISTRADOR".equals(rol) || "ADMIN".equals(rol) || "ADMIN_GENERAL".equals(rol);
+    }
+
+    /** true si a ese rol se le puede marcar la ventana en los permisos. */
+    public boolean sePuedeDarA(String rol) {
+        return this != USUARIOS && (this != CORREGIR_DATOS || esRolAdministrador(rol));
+    }
+
     /** Lo que cada rol puede abrir hoy, sin permisos guardados. Es el comportamiento de siempre. */
     public static Set<Ventana> porDefecto(String rol) {
         if ("USUARIO".equals(rol) || "USER".equals(rol)) {
@@ -141,6 +151,7 @@ public enum Ventana {
      * Sin permisos guardados (null) los demás usan los de su rol.
      * Usuarios es exclusiva del Administrador general. Nómina viene desmarcada en todos los roles y
      * solo la tiene quien el Administrador general marque (DEC-046); lo mismo Inteligencia de negocios.
+     * Corregir datos es solo de administradores, aunque a un usuario normal se le haya marcado (DEC-075).
      */
     public static Set<Ventana> efectivas(String rol, String permisosGuardados) {
         if ("ADMIN_GENERAL".equals(rol)) {
@@ -150,7 +161,7 @@ public enum Ventana {
             return porDefecto(rol);
         }
         Set<Ventana> resultado = desdeTexto(permisosGuardados);
-        resultado.remove(USUARIOS);
+        resultado.removeIf(v -> !v.sePuedeDarA(rol));
         resultado.add(TAREAS);
         resultado.add(CALENDARIO);
         return resultado;

@@ -30,9 +30,6 @@ public interface GastoRepository extends JpaRepository<Gasto, Long> {
 	@Query("SELECT SUM(g.valorTotal) FROM Gasto g WHERE g.fecha BETWEEN :inicio AND :fin")
 	BigDecimal sumarGastosPorPeriodo(LocalDate inicio, LocalDate fin);
 
-	@Query("SELECT g.categoria.nombre, SUM(g.valorTotal) FROM Gasto g GROUP BY g.categoria.nombre")
-	List<Object[]> sumarPorCategoria();
-
 	@Query("SELECT g.producto, SUM(g.valorTotal) FROM Gasto g GROUP BY g.producto ORDER BY SUM(g.valorTotal) DESC")
 	List<Object[]> topProductos();
 
@@ -118,7 +115,12 @@ public interface GastoRepository extends JpaRepository<Gasto, Long> {
 		return nombresPorCedula(cedula, PageRequest.of(0, 1)).stream().findFirst();
 	}
 
-	@Query(value = "SELECT * FROM gastos WHERE fecha_eliminacion IS NOT NULL ORDER BY fecha_eliminacion DESC", nativeQuery = true)
+	// La máquina está en gasto_maquina (V25): sin traer maquina_id, Hibernate no puede armar el Gasto
+	@Query(value = """
+			SELECT g.*, gm.maquina_id FROM gastos g
+			LEFT JOIN gasto_maquina gm ON gm.gasto_id = g.id
+			WHERE g.fecha_eliminacion IS NOT NULL ORDER BY g.fecha_eliminacion DESC
+			""", nativeQuery = true)
 	List<Gasto> findEliminados();
 
 	@Modifying(clearAutomatically = true, flushAutomatically = true)
