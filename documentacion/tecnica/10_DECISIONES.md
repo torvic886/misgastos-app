@@ -43,6 +43,13 @@ Actual: se truncan fracciones antes de sumar billeteros y después de agregar ga
 
 La aprobación de DEC-001–008 y DEC-010 sigue pendiente. Las políticas operativas de autorización, revocación y límites de importación se precisan en los criterios de DT-015–019. Cualquier cambio de contrato se registra antes de implementarlo.
 
+### DEC-085 · Tareas dentro de Calendario y una sola ventana para agregar
+**Aprobado por el propietario el 2026-12-28** sobre un dibujo («Todo en Calendario»), porque los menús Tareas y Calendario repetían acciones. Cambia la ubicación definida en DEC-067, DEC-068, DEC-069 y DEC-078; las reglas, permisos, avisos y datos siguen iguales.
+- **Un solo menú:** se quita «Tareas». Calendario tiene cuatro vistas: Mes, Semana, Lista (buscar, filtrar, reabrir, exportar e importar) y Se repiten (las tareas fijas) (TAR-035).
+- **Avisos:** el número de pendientes pasa al menú Calendario; la ventana al entrar y «Para hoy» de Inicio abren la Lista. El permiso interno `Ventana.TAREAS` se conserva.
+- **Una sola ventana, «Agregar al calendario»** (TAR-036): Tarea o Nota, lo básico a la vista y «Más opciones» para hora, prioridad, aviso y detalle. Reemplaza las de nueva tarea, nueva tarea fija y nueva nota. Para editar siguen las fichas de siempre.
+- Sin cambios de esquema. [CalendarioController](../../src/main/java/com/misgastos/controller/CalendarioController.java) · [DialogoAgregar](../../src/main/java/com/misgastos/controller/DialogoAgregar.java) · [TareasController](../../src/main/java/com/misgastos/controller/TareasController.java)
+
 ### DEC-084 · Pantalla de carga clara con pasos
 **Aprobado por el propietario el 2026-12-28** sobre un dibujo («Aprobado»). Reemplaza el diseño con cursor de DEC-023; el orden del arranque (carga, login y después licencia e inicio automático) no cambia.
 - Tarjeta blanca con el logo, el nombre, una barra delgada morada, un mensaje corto y el porcentaje. Se quitan el cursor dibujado, el anillo y «CARGANDO».
@@ -90,6 +97,7 @@ La aprobación de DEC-001–008 y DEC-010 sigue pendiente. Las políticas operat
 **Aprobado por el propietario el 2026-12-28** sobre un dibujo («aprobado pero que se vea completo la tarea pendiente»).
 - El mes ajusta la altura de sus semanas para verse entero; si la ventana es pequeña, aparece la barra. Cada día muestra lo que cabe, con las tareas sin hacer primero, y «+N más».
 - El panel muestra el día elegido con «Tarea» y «Nota» arriba y, debajo, los pendientes (TAR-033) con su texto completo. Al pulsar uno, el calendario va a su día. Se quitó «Nueva tarea» de la esquina, que hacía lo mismo.
+- El panel se puede ocultar y volver a mostrar, a pedido del propietario el 2026-12-28 (TAR-034).
 - Con hoy elegido no se repite el grupo «Hoy»: ya está arriba con su detalle.
 - No cambia datos, permisos ni esquema. [CalendarioController](../../src/main/java/com/misgastos/controller/CalendarioController.java) · [CeldaDia](../../src/main/java/com/misgastos/controller/CeldaDia.java)
 

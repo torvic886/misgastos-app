@@ -91,7 +91,6 @@ public class DashboardController {
 
     // Referencias a los botones del menú
     @FXML private Button btnInicio;
-    @FXML private Button btnTareas;
     @FXML private Button btnCalendario;
     @FXML private Button btnGastos;
     @FXML private Button btnInformes;
@@ -133,7 +132,7 @@ public class DashboardController {
     /** Revisa cada minuto los errores de hoy para el número sobre el botón de Diagnóstico. */
     private Timeline revisionErrores;
     private Label avisoErrores;
-    /** Número de tareas sobre el ícono de «Tareas» y su revisión cada 5 minutos (DEC-067). */
+    /** Número de tareas sobre el ícono de «Calendario» y su revisión cada 5 minutos (DEC-067). */
     private Label avisoTareas;
     private Timeline revisionTareas;
     private javafx.animation.PauseTransition recordatorioTareas;
@@ -298,6 +297,8 @@ public class DashboardController {
         log.debug("Permisos de '{}': {} (personalizados: {})", username, permisos, permisosPersonalizados);
     }
 
+    private boolean abrirCalendarioEnLista;
+
     private boolean permitida(Ventana ventana) {
         return !permisosListos || permisos.contains(ventana);
     }
@@ -315,7 +316,7 @@ public class DashboardController {
     private Button botonDe(Ventana ventana) {
         return switch (ventana) {
             case INICIO -> btnInicio;
-            case TAREAS -> btnTareas;
+            case TAREAS -> null; // dentro de Calendario (DEC-085)
             case CALENDARIO -> btnCalendario;
             case GASTOS -> btnGastos;
             case INFORMES -> btnInformes;
@@ -952,14 +953,14 @@ public class DashboardController {
         btnToggleMenu.setTooltip(new Tooltip(menuColapsado ? "Expandir menú" : "Contraer menú"));
     }
 
-    @FXML
-    public void handleTareas() {
-        if (sinPermiso(Ventana.TAREAS)) {
-            return;
+    /** Los avisos de tareas abren el Calendario en su vista «Lista» (DEC-085). */
+    private void abrirListaDeTareas() {
+        abrirCalendarioEnLista = true;
+        try {
+            handleCalendario();
+        } finally {
+            abrirCalendarioEnLista = false;
         }
-        log.debug("Navegando a Tareas");
-        establecerBotonActivo(btnTareas);
-        cargarVista("/fxml/tareas.fxml");
     }
 
     @FXML
@@ -974,13 +975,13 @@ public class DashboardController {
 
     // ==================== AVISOS DE TAREAS (DEC-067, TAR-008, TAR-009) ====================
 
-    /** Pone el número sobre el ícono de «Tareas», lo revisa cada 5 minutos y muestra la ventana al entrar. */
+    /** Pone el número sobre el ícono de «Calendario», lo revisa cada 5 minutos y muestra la ventana al entrar. */
     private void iniciarAvisoTareas() {
         if (revisionTareas != null) {
             revisionTareas.stop();
             revisionTareas = null;
         }
-        if (btnTareas == null || btnTareas.getParent() == null || !permitida(Ventana.TAREAS)) {
+        if (btnCalendario == null || btnCalendario.getParent() == null || !permitida(Ventana.TAREAS)) {
             return;
         }
         if (avisoTareas == null) {
@@ -989,7 +990,7 @@ public class DashboardController {
             avisoTareas.setMouseTransparent(true);
             avisoTareas.setVisible(false);
             avisoTareas.setManaged(false);
-            Node icono = btnTareas.getGraphic();
+            Node icono = btnCalendario.getGraphic();
             StackPane conAviso = new StackPane(icono, avisoTareas) {
                 @Override
                 protected void layoutChildren() {
@@ -999,7 +1000,7 @@ public class DashboardController {
                             -avisoTareas.getHeight() / 2 + 1);
                 }
             };
-            btnTareas.setGraphic(conAviso);
+            btnCalendario.setGraphic(conAviso);
         }
         crearPeriodosFijos();
         revisarTareas();
@@ -1022,7 +1023,7 @@ public class DashboardController {
         }
     }
 
-    /** Actualiza el número del menú. Lo llaman el reloj de 5 minutos, el cambio de pantalla y Tareas. */
+    /** Actualiza el número del menú. Lo llaman el reloj de 5 minutos, el cambio de pantalla y Calendario. */
     void revisarTareas() {
         if (avisoTareas == null) {
             return;
@@ -1055,7 +1056,7 @@ public class DashboardController {
         }
         String texto = n + (n == 1 ? " tarea pendiente" : " tareas pendientes")
                 + (i.avisos().vacio() ? ", ninguna por ahora en aviso." : ". " + AvisoTareas.resumen(i.avisos()));
-        btnTareas.setTooltip(hay ? new Tooltip(texto) : null);
+        btnCalendario.setTooltip(hay ? new Tooltip(texto) : null);
     }
 
     /** TAR-008 y TAR-009: la ventana al entrar; «Recordarme en 1 hora» la vuelve a mostrar. */
@@ -1076,7 +1077,7 @@ public class DashboardController {
         AvisoTareas.Respuesta r = AvisoTareas.mostrar(mainBorderPane.getScene().getWindow(),
                 mainBorderPane.getScene().getStylesheets(), username, a);
         if (r == AvisoTareas.Respuesta.VER) {
-            handleTareas();
+            abrirListaDeTareas();
         } else if (r == AvisoTareas.Respuesta.RECORDAR) {
             if (recordatorioTareas != null) {
                 recordatorioTareas.stop();
@@ -1509,8 +1510,11 @@ public class DashboardController {
                 controller.setAlActualizarUsuarioActual(this::actualizarAvatar);
             }
             
-            if (loader.getController() instanceof TareasController tareas) {
-                tareas.setAlCambiar(this::revisarTareas);
+            if (loader.getController() instanceof CalendarioController calendario) {
+                calendario.setAlCambiar(this::revisarTareas);
+                if (abrirCalendarioEnLista) {
+                    calendario.verLista();
+                }
             }
 
             if (loader.getController() instanceof InicioController inicio) {
@@ -1528,7 +1532,7 @@ public class DashboardController {
                         case NOMINA -> handleNomina();
                     }
                 });
-                inicio.mostrarTareas(permitida(Ventana.TAREAS), this::handleTareas);
+                inicio.mostrarTareas(permitida(Ventana.TAREAS), this::abrirListaDeTareas);
             }
 
             recordarVista(loader.getController());

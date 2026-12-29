@@ -61,7 +61,7 @@ public class TareaFijaService {
         A_TIEMPO, TARDE, PENDIENTE
     }
 
-    /** Una fila de la pestaña «Fijas»: la tarea fija, la tarea del periodo actual y los últimos periodos. */
+    /** Una fila de la vista «Se repiten»: la tarea fija, la tarea del periodo actual y los últimos periodos. */
     public record Fila(TareaFija fija, Tarea actual, List<Punto> historial) {
     }
 

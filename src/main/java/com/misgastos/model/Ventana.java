@@ -10,7 +10,10 @@ import java.util.Set;
 public enum Ventana {
 
     INICIO("Inicio", "GASTOS", "/fxml/inicio.fxml"),
-    /** Tareas con avisos (DEC-067): de todos los usuarios, siempre; no se marca ni se desmarca. */
+    /**
+     * Tareas con avisos (DEC-067): de todos los usuarios, siempre; no se marca ni se desmarca. No tiene botón en el
+     * menú: son las vistas «Lista» y «Se repiten» de Calendario (DEC-085).
+     */
     TAREAS("Tareas", "GASTOS", "/fxml/tareas.fxml"),
     /** Calendario del negocio (DEC-069): de todos, como Tareas. */
     CALENDARIO("Calendario", "GASTOS", "/fxml/calendario.fxml"),

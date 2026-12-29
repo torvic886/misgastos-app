@@ -19,6 +19,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Consumer;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
@@ -34,6 +35,7 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
 import javafx.scene.shape.Circle;
 import javafx.stage.Window;
 import org.slf4j.Logger;
@@ -43,8 +45,9 @@ import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 
 /**
- * Pantalla «Tareas» (DEC-067): todas las tareas, de todos, con filtros. Los botones se habilitan según
- * quién puede editar o cerrar la tarea elegida (TAR-005). Pestaña «Fijas» (DEC-068): lo que se repite, con
+ * Vistas «Lista» y «Se repiten» del Calendario (DEC-085; antes, la pantalla «Tareas» de DEC-067). Lista: todas las
+ * tareas, de todos, con filtros. Los botones se habilitan según
+ * quién puede editar o cerrar la tarea elegida (TAR-005). «Se repiten» (DEC-068): las tareas fijas, con
  * «Ya lo hice» que puede registrar el gasto, y exportar o importar a un archivo .tareas.
  */
 @Component
@@ -56,6 +59,9 @@ public class TareasController {
     private static final String TODOS = "Todos";
     private static final List<String> ESTADOS = List.of("Pendientes", "Hechas", "Todas");
 
+    @FXML private VBox vistaLista;
+    @FXML private VBox vistaRepiten;
+    @FXML private TextField txtBuscar;
     @FXML private Label lblResumen;
     @FXML private Button btnEditar;
     @FXML private Button btnHecha;
@@ -100,6 +106,7 @@ public class TareasController {
     private List<Fila> filasFijas = new ArrayList<>();
     private boolean soloMias = true;
     private Runnable alCambiar = () -> { };
+    private Consumer<DialogoAgregar.Repite> alAgregar = r -> { };
 
     @FXML
     public void initialize() {
@@ -107,10 +114,32 @@ public class TareasController {
         configurarFiltros();
         configurarSeleccion();
         configurarFijas();
+    }
+
+    /** Vista «Lista»: todas las tareas. */
+    void mostrarLista() {
+        ver(true);
+    }
+
+    /** Vista «Se repiten»: las tareas fijas. */
+    void mostrarRepiten() {
+        ver(false);
+    }
+
+    private void ver(boolean lista) {
+        vistaLista.setVisible(lista);
+        vistaLista.setManaged(lista);
+        vistaRepiten.setVisible(!lista);
+        vistaRepiten.setManaged(!lista);
         cargar();
     }
 
-    /** El Dashboard lo usa para actualizar el número del menú después de un cambio. */
+    /** La ventana para agregar es la del Calendario (DEC-085); recibe cómo viene «¿Se repite?». */
+    void setAlAgregar(Consumer<DialogoAgregar.Repite> alAgregar) {
+        this.alAgregar = alAgregar;
+    }
+
+    /** El Calendario lo usa para actualizar el número del menú después de un cambio. */
     public void setAlCambiar(Runnable alCambiar) {
         this.alCambiar = alCambiar == null ? () -> { } : alCambiar;
     }
@@ -226,6 +255,7 @@ public class TareasController {
         cmbEstado.setValue(ESTADOS.get(0));
         cmbEstado.valueProperty().addListener((o, a, b) -> filtrar());
         cmbResponsable.valueProperty().addListener((o, a, b) -> filtrar());
+        txtBuscar.textProperty().addListener((o, a, b) -> filtrar());
         marcarMias(true);
     }
 
@@ -272,8 +302,10 @@ public class TareasController {
         Tarea elegida = tabla.getSelectionModel().getSelectedItem();
         String estado = cmbEstado.getValue();
         String quien = cmbResponsable.getValue();
+        String buscar = txtBuscar.getText() == null ? "" : txtBuscar.getText().trim().toLowerCase();
         Long yo = sesion.getUsuarioId();
         List<Tarea> visibles = todas.stream()
+                .filter(t -> buscar.isEmpty() || t.getTitulo().toLowerCase().contains(buscar))
                 .filter(t -> !soloMias || Objects.equals(t.getResponsable().getId(), yo)
                         || Objects.equals(t.getCreadaPor().getId(), yo))
                 .filter(t -> soloMias || quien == null || TODOS.equals(quien)
@@ -314,8 +346,7 @@ public class TareasController {
 
     @FXML
     private void handleNueva() {
-        DialogoTarea.pedir(ventana(), estilos(), tareaService.responsablesPosibles(), sesion.getUsuarioId(), null)
-                .ifPresent(d -> hacer(() -> tareaService.crear(d), "No se pudo crear la tarea"));
+        alAgregar.accept(DialogoAgregar.Repite.NO);
     }
 
     @FXML
@@ -512,9 +543,7 @@ public class TareasController {
 
     @FXML
     private void handleNuevaFija() {
-        DialogoTareaFija.pedir(ventana(), estilos(), tareaService.responsablesPosibles(), sesion.getUsuarioId(),
-                categoriaService.listarCategorias(), categoriaService::listarSubcategoriasPorCategoria, null)
-                .ifPresent(d -> hacer(() -> fijaService.crear(d), "No se pudo crear la tarea fija"));
+        alAgregar.accept(DialogoAgregar.Repite.MES);
     }
 
     @FXML

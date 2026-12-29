@@ -6,6 +6,10 @@
 
 Anota las tareas del negocio con responsable, fecha límite, prioridad y aviso previo, y avisa a tiempo. Todos los usuarios ven las tareas de todos.
 
+## Dónde está (DEC-085)
+
+No hay menú «Tareas»: todo está en **Calendario**, en las vistas Mes, Semana, Lista (antes la pantalla Tareas) y Se repiten (antes la pestaña «Fijas»). Las tareas, las que se repiten y las notas se agregan con una sola ventana (TAR-036). Donde esta ficha diga «Nueva tarea», «Nueva fija» o «Agregar nota», es el botón «Agregar».
+
 ## Flujo
 
 1. **Crear:** «Tareas» → «Nueva tarea». La ficha ([DialogoTarea](../../../src/main/java/com/misgastos/controller/DialogoTarea.java)) muestra desde qué día avisará. Sin otro responsable, la tarea queda a nombre de quien la crea.
@@ -26,7 +30,7 @@ Anota las tareas del negocio con responsable, fecha límite, prioridad y aviso p
 
 ## Calendario (DEC-069)
 
-Desde DEC-078 el mes se ve completo y el panel muestra el día elegido y los pendientes (TAR-033).
+Desde DEC-078 el mes se ve completo y el panel muestra el día elegido y los pendientes (TAR-033); se puede ocultar (TAR-034).
 
 Menú «Calendario» ([CalendarioController](../../../src/main/java/com/misgastos/controller/CalendarioController.java), [CalendarioService](../../../src/main/java/com/misgastos/service/CalendarioService.java)): vistas de mes y semana con tareas, tareas fijas y sus periodos futuros (12 meses), notas del día con texto libre, color y repetición (solo ese día, cada mes o cada año; TAR-030 a TAR-032), que reemplazan los días de pago, festivos (guardados y, si faltan, los de Colombia calculados, TAR-027) y, para el Administrador general, la renovación de la licencia. Al elegir un día: su detalle con «Ya lo hice» y «Nueva tarea este día». Clic derecho en un día, una tarea o una nota para sus acciones (TAR-029); «Agregar nota» en el panel. Turnos y nómina no van: tienen su propio calendario. Solo lee, salvo las notas (`nota_calendario`, V30; las tablas de días de pago de V28 y V29 quedan sin uso).
 

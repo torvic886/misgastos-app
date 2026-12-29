@@ -19,14 +19,14 @@
 			</Label>
 			<Label text="Calendario" styleClass="panel-title" minWidth="-Infinity">
 				<tooltip>
-					<Tooltip text="Clic derecho en un día para agregar una nota o una tarea. Los turnos y la nómina tienen su propio calendario." />
+					<Tooltip text="Doble clic o clic derecho en un día para agregar una tarea o una nota. Los turnos y la nómina tienen su propio calendario." />
 				</tooltip>
 			</Label>
 			<FlowPane HBox.hgrow="ALWAYS" hgap="12" vgap="8" alignment="CENTER_LEFT" minWidth="0">
-				<HBox spacing="6" alignment="CENTER_LEFT" minWidth="-Infinity">
+				<HBox fx:id="barraPeriodo" spacing="6" alignment="CENTER_LEFT" minWidth="-Infinity">
 					<Button text="‹" onAction="#handleAnterior" styleClass="toolbar-button, toolbar-neutral"
 						minWidth="-Infinity" />
-					<Label fx:id="lblPeriodo" styleClass="cal-periodo" minWidth="220" alignment="CENTER" />
+					<Label fx:id="lblPeriodo" styleClass="cal-periodo" minWidth="140" alignment="CENTER" />
 					<Button text="›" onAction="#handleSiguiente" styleClass="toolbar-button, toolbar-neutral"
 						minWidth="-Infinity" />
 					<Button text="Hoy" onAction="#handleHoy" styleClass="toolbar-button, toolbar-neutral"
@@ -35,10 +35,22 @@
 				<HBox styleClass="segmentado" spacing="0" alignment="CENTER_LEFT" minWidth="-Infinity">
 					<Button fx:id="btnMes" text="Mes" onAction="#handleMes" styleClass="seg, seg-primero"
 						minWidth="-Infinity" />
-					<Button fx:id="btnSemana" text="Semana" onAction="#handleSemana" styleClass="seg, seg-ultimo"
+					<Button fx:id="btnSemana" text="Semana" onAction="#handleSemana" styleClass="seg"
 						minWidth="-Infinity" />
+					<Button fx:id="btnLista" text="Lista" onAction="#handleLista" styleClass="seg"
+						minWidth="-Infinity">
+						<tooltip>
+							<Tooltip text="Todas las tareas: buscar, filtrar, reabrir, exportar e importar" />
+						</tooltip>
+					</Button>
+					<Button fx:id="btnRepiten" text="Se repiten" onAction="#handleRepiten" styleClass="seg, seg-ultimo"
+						minWidth="-Infinity">
+						<tooltip>
+							<Tooltip text="Lo que se repite cada semana, quincena, mes o año: pausar, editar y ver su historial" />
+						</tooltip>
+					</Button>
 				</HBox>
-				<HBox spacing="14" alignment="CENTER_LEFT" minWidth="-Infinity">
+				<HBox fx:id="barraCasillas" spacing="10" alignment="CENTER_LEFT" minWidth="-Infinity">
 					<CheckBox fx:id="chkTareas" text="Tareas" styleClass="cal-chk, cal-chk-tarea" />
 					<CheckBox fx:id="chkFijas" text="Fijas y pagos" styleClass="cal-chk, cal-chk-fija" />
 					<CheckBox fx:id="chkNotas" text="Notas" styleClass="cal-chk, cal-chk-nota" />
@@ -47,7 +59,7 @@
 			</FlowPane>
 		</HBox>
 
-		<HBox spacing="12" VBox.vgrow="ALWAYS">
+		<HBox fx:id="zonaCalendario" spacing="12" VBox.vgrow="ALWAYS">
 			<VBox spacing="4" HBox.hgrow="ALWAYS" minWidth="0">
 				<GridPane fx:id="encabezadoDias" hgap="4" />
 				<ScrollPane fitToWidth="true" fitToHeight="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS" minHeight="0"
@@ -55,14 +67,35 @@
 					<GridPane fx:id="cuadricula" hgap="4" vgap="4" />
 				</ScrollPane>
 			</VBox>
-			<VBox spacing="8" prefWidth="280" minWidth="280" maxWidth="280" styleClass="cal-panel-dia">
-				<Label fx:id="lblDia" styleClass="cal-dia-titulo" wrapText="true" minHeight="-Infinity" />
-				<HBox spacing="6">
-					<Button text="+ Tarea" onAction="#handleNuevaEnDia" styleClass="toolbar-button, toolbar-blue"
-						maxWidth="Infinity" HBox.hgrow="ALWAYS" />
-					<Button text="+ Nota" onAction="#handleNotaEnDia" styleClass="toolbar-button, toolbar-neutral"
-						maxWidth="Infinity" HBox.hgrow="ALWAYS" />
+			<VBox fx:id="tiraPanel" spacing="6" alignment="TOP_CENTER" minWidth="-Infinity" visible="false" managed="false">
+				<Button fx:id="btnMostrarPanel" text="‹" onAction="#handleMostrarPanel"
+					styleClass="toolbar-button, toolbar-neutral" minWidth="-Infinity"
+					accessibleText="Mostrar el día y los pendientes">
+					<tooltip>
+						<Tooltip text="Mostrar el día y los pendientes" />
+					</tooltip>
+				</Button>
+				<Button text="+" onAction="#handleAgregar" styleClass="toolbar-button, toolbar-blue"
+					minWidth="-Infinity" accessibleText="Agregar en el día elegido">
+					<tooltip>
+						<Tooltip text="Agregar en el día elegido" />
+					</tooltip>
+				</Button>
+			</VBox>
+			<VBox fx:id="panelDia" spacing="8" prefWidth="280" minWidth="280" maxWidth="280" styleClass="cal-panel-dia">
+				<HBox spacing="6" alignment="CENTER_LEFT" minHeight="-Infinity">
+					<Label fx:id="lblDia" styleClass="cal-dia-titulo, cal-dia-plegar" wrapText="true" minHeight="-Infinity"
+						maxWidth="Infinity" HBox.hgrow="ALWAYS" onMouseClicked="#handleOcultarPanel" />
+					<Button fx:id="btnOcultarPanel" text="›" onAction="#handleOcultarPanel"
+						styleClass="toolbar-button, toolbar-neutral" minWidth="-Infinity"
+						accessibleText="Ocultar este panel">
+						<tooltip>
+							<Tooltip text="Ocultar este panel" />
+						</tooltip>
+					</Button>
 				</HBox>
+				<Button text="+ Agregar" onAction="#handleAgregar" styleClass="toolbar-button, toolbar-blue"
+					maxWidth="Infinity" minHeight="-Infinity" />
 				<ScrollPane fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS" minHeight="0" styleClass="cal-scroll">
 					<VBox spacing="10">
 						<VBox fx:id="listaDia" spacing="6" />
@@ -71,5 +104,7 @@
 				</ScrollPane>
 			</VBox>
 		</HBox>
+
+		<fx:include fx:id="tareas" source="tareas.fxml" VBox.vgrow="ALWAYS" />
 	</VBox>
 </VBox>

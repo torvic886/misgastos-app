@@ -69,7 +69,7 @@ public class TareaService {
     }
 
     /**
-     * Círculo sobre «Tareas» en el menú (TAR-010): cuántas tareas tiene pendientes el usuario (las suyas, más
+     * Círculo sobre «Calendario» en el menú (TAR-010): cuántas tareas tiene pendientes el usuario (las suyas, más
      * las que le avisan aunque no sean suyas) y el color según la más urgente. total = 0: no se muestra.
      */
     public record Insignia(int total, Nivel nivel, Avisos avisos) {

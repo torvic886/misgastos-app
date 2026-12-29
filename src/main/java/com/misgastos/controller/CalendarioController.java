@@ -12,6 +12,7 @@ import com.misgastos.service.CategoriaService;
 import com.misgastos.service.SesionActual;
 import com.misgastos.service.TareaFijaService;
 import com.misgastos.service.TareaService;
+import com.misgastos.util.Toast;
 import com.misgastos.service.TareaService.Situacion;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -32,6 +33,7 @@ import java.util.prefs.Preferences;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
@@ -57,8 +59,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Pantalla «Calendario» (DEC-069, TAR-019 a TAR-025): vistas de mes y de semana con tareas, tareas fijas (y sus
- * periodos futuros), notas del día (DEC-072) y festivos; al lado, el día elegido con «Ya lo hice», «Tarea» y
- * «Nota», y los pendientes (DEC-078); clic derecho en días, tareas y notas (DEC-071).
+ * periodos futuros), notas del día (DEC-072) y festivos; al lado, el día elegido con «Ya lo hice» y «Agregar»,
+ * y los pendientes (DEC-078). «Lista» y «Se repiten» son la antigua pantalla Tareas (DEC-085); clic derecho en días, tareas y notas (DEC-071).
  */
 @Component
 @Scope("prototype")
@@ -71,6 +73,14 @@ public class CalendarioController {
     private static final int ALTO_MIN_SEMANA = 62;
     /** Clave en el registro del equipo para las casillas de qué mostrar (TAR-024). */
     static final String CLAVE_MOSTRAR = "calendario.mostrar";
+
+    /** Clave en el registro del equipo: si el panel del día está a la vista (TAR-034). */
+    static final String CLAVE_PANEL = "calendario.panel";
+
+    /** Las cuatro vistas de la pantalla (DEC-085, TAR-035). */
+    enum Vista {
+        MES, SEMANA, LISTA, REPITEN
+    }
 
     /** Grupos de las casillas. */
     enum Grupo {
@@ -89,6 +99,18 @@ public class CalendarioController {
     @FXML private Label lblDia;
     @FXML private VBox listaDia;
     @FXML private VBox listaPendientes;
+    @FXML private VBox panelDia;
+    @FXML private VBox tiraPanel;
+    @FXML private Button btnOcultarPanel;
+    @FXML private Button btnMostrarPanel;
+    @FXML private Button btnLista;
+    @FXML private Button btnRepiten;
+    @FXML private HBox barraPeriodo;
+    @FXML private HBox barraCasillas;
+    @FXML private HBox zonaCalendario;
+    /** La vista de tareas incluida con fx:include (fx:id «tareas»): «Lista» y «Se repiten». */
+    @FXML private Parent tareas;
+    @FXML private TareasController tareasController;
 
     @Autowired
     private CalendarioService calendarioService;
@@ -103,6 +125,8 @@ public class CalendarioController {
 
     private LocalDate referencia = LocalDate.now();
     private LocalDate elegido = LocalDate.now();
+    private Vista vista = Vista.MES;
+    /** Entre Mes y Semana, la última usada. */
     private boolean vistaSemana;
     private Map<LocalDate, List<Evento>> porDia = new TreeMap<>();
     private Pendientes pendientes = new Pendientes(List.of(), List.of(), List.of());
@@ -112,13 +136,24 @@ public class CalendarioController {
     public void initialize() {
         configurarCasillas();
         configurarEncabezado();
-        marcarVista(false);
-        cargar();
+        configurarTareas();
+        verPanel(leerPanelVisible());
+        verVista(Vista.MES);
     }
 
     /** El Dashboard lo usa para actualizar el número del menú después de un cambio. */
     public void setAlCambiar(Runnable alCambiar) {
         this.alCambiar = alCambiar == null ? () -> { } : alCambiar;
+    }
+
+    /** El Dashboard la abre así desde los avisos de tareas. */
+    void verLista() {
+        verVista(Vista.LISTA);
+    }
+
+    private void configurarTareas() {
+        tareasController.setAlCambiar(() -> alCambiar.run());
+        tareasController.setAlAgregar(repite -> agregar(LocalDate.now(), repite));
     }
 
     // ==================== CASILLAS (TAR-024) ====================
@@ -190,13 +225,52 @@ public class CalendarioController {
         };
     }
 
+    // ==================== OCULTAR Y MOSTRAR EL PANEL (TAR-034) ====================
+
+    @FXML
+    private void handleOcultarPanel() {
+        verPanel(false);
+        guardarPanelVisible(false);
+        btnMostrarPanel.requestFocus();
+    }
+
+    @FXML
+    private void handleMostrarPanel() {
+        verPanel(true);
+        guardarPanelVisible(true);
+        btnOcultarPanel.requestFocus();
+    }
+
+    /** Oculto, el calendario toma su ancho y queda solo el botón para volver a mostrarlo. */
+    private void verPanel(boolean visible) {
+        panelDia.setVisible(visible);
+        panelDia.setManaged(visible);
+        tiraPanel.setVisible(!visible);
+        tiraPanel.setManaged(!visible);
+    }
+
+    private static boolean leerPanelVisible() {
+        try {
+            return Preferences.userNodeForPackage(CalendarioController.class).getBoolean(CLAVE_PANEL, true);
+        } catch (Exception e) {
+            return true;
+        }
+    }
+
+    private static void guardarPanelVisible(boolean visible) {
+        try {
+            Preferences.userNodeForPackage(CalendarioController.class).putBoolean(CLAVE_PANEL, visible);
+        } catch (Exception e) {
+            log.debug("No se pudo recordar si el panel del calendario está a la vista", e);
+        }
+    }
+
     // ==================== NOTAS DEL DÍA (DEC-072, TAR-030 a TAR-032) ====================
 
-    /** Ventana de una nota: texto, si se repite y color. null en existente = nueva en el día d. */
-    private void pedirNota(LocalDate d, NotaCalendario existente) {
-        LocalDate base = existente == null ? d : existente.getFecha();
-        javafx.scene.control.TextField texto = new javafx.scene.control.TextField(
-                existente == null ? "" : existente.getTexto());
+    /** Ventana para cambiar una nota: texto, si se repite y color. Las nuevas se agregan con {@link DialogoAgregar}. */
+    private void editarNota(NotaCalendario existente) {
+        LocalDate base = existente.getFecha();
+        javafx.scene.control.TextField texto = new javafx.scene.control.TextField(existente.getTexto());
         texto.setPromptText("Viene el técnico, Nómina, Cumpleaños de Ana…");
         texto.setPrefColumnCount(28);
         javafx.scene.control.ComboBox<NotaCalendario.Repeticion> repeticion = new javafx.scene.control.ComboBox<>();
@@ -208,7 +282,7 @@ public class CalendarioController {
             case ANIO -> "Cada año, el " + base.getDayOfMonth() + " de "
                     + base.getMonth().getDisplayName(TextStyle.FULL, CO);
         }));
-        repeticion.setValue(existente == null ? NotaCalendario.Repeticion.UNA : existente.getRepeticion());
+        repeticion.setValue(existente.getRepeticion());
         repeticion.setMaxWidth(Double.MAX_VALUE);
         javafx.scene.control.ToggleGroup grupoColor = new javafx.scene.control.ToggleGroup();
         HBox colores = new HBox(6);
@@ -219,7 +293,7 @@ public class CalendarioController {
             b.getStyleClass().addAll("cal-color", "cal-nota-" + c.name().toLowerCase(Locale.ROOT));
             b.setPrefSize(28, 28);
             b.setTooltip(new javafx.scene.control.Tooltip(mayuscula(c.name().toLowerCase(CO))));
-            b.setSelected(c == (existente == null ? NotaCalendario.Color.NARANJA : existente.getColor()));
+            b.setSelected(c == existente.getColor());
             colores.getChildren().add(b);
         }
         Label error = new Label();
@@ -231,8 +305,8 @@ public class CalendarioController {
         g.addRow(1, new Label("Se ve"), repeticion);
         g.addRow(2, new Label("Color"), colores);
         javafx.scene.control.Dialog<ButtonType> dlg = new javafx.scene.control.Dialog<>();
-        dlg.setTitle(existente == null ? "Agregar nota" : "Editar nota");
-        dlg.setHeaderText((existente == null ? "Nota para el " : "Nota del ") + base.getDayOfMonth() + " de "
+        dlg.setTitle("Editar nota");
+        dlg.setHeaderText("Nota del " + base.getDayOfMonth() + " de "
                 + base.getMonth().getDisplayName(TextStyle.FULL, CO));
         ButtonType guardar = new ButtonType("Guardar", ButtonBar.ButtonData.OK_DONE);
         dlg.getDialogPane().getButtonTypes().addAll(guardar, ButtonType.CANCEL);
@@ -243,11 +317,7 @@ public class CalendarioController {
             NotaCalendario.Color color = grupoColor.getSelectedToggle() == null ? NotaCalendario.Color.NARANJA
                     : (NotaCalendario.Color) grupoColor.getSelectedToggle().getUserData();
             try {
-                if (existente == null) {
-                    calendarioService.crearNota(texto.getText(), base, repeticion.getValue(), color);
-                } else {
-                    calendarioService.editarNota(existente.getId(), texto.getText(), repeticion.getValue(), color);
-                }
+                calendarioService.editarNota(existente.getId(), texto.getText(), repeticion.getValue(), color);
             } catch (IllegalArgumentException | IllegalStateException ex) {
                 error.setText(ex.getMessage());
                 e.consume();
@@ -285,7 +355,7 @@ public class CalendarioController {
         ContextMenu m = new ContextMenu();
         if (calendarioService.puedeEditar(n)) {
             MenuItem editar = new MenuItem("Editar nota…");
-            editar.setOnAction(x -> pedirNota(null, n));
+            editar.setOnAction(x -> editarNota(n));
             MenuItem borrar = new MenuItem("Borrar nota");
             borrar.setOnAction(x -> borrarNota(n));
             m.getItems().addAll(editar, borrar);
@@ -299,16 +369,10 @@ public class CalendarioController {
 
     // ==================== CLIC DERECHO ====================
 
-    /** Menú del día: nueva tarea y agregar nota. */
     private ContextMenu menuDia(LocalDate d) {
-        ContextMenu m = new ContextMenu();
-        MenuItem nueva = new MenuItem("Nueva tarea este día");
-        nueva.setOnAction(x -> nueva(d));
-        m.getItems().add(nueva);
-        MenuItem nota = new MenuItem("Agregar nota…");
-        nota.setOnAction(x -> pedirNota(d, null));
-        m.getItems().add(nota);
-        return m;
+        MenuItem agregar = new MenuItem("Agregar este día…");
+        agregar.setOnAction(x -> agregar(d, DialogoAgregar.Repite.NO));
+        return new ContextMenu(agregar);
     }
 
     /** Menú de una tarea: «Ya lo hice», editar y borrar, según los permisos de Tareas (TAR-005). */
@@ -377,23 +441,57 @@ public class CalendarioController {
 
     @FXML
     private void handleMes() {
-        marcarVista(false);
         referencia = elegido;
-        cargar();
+        verVista(Vista.MES);
     }
 
     @FXML
     private void handleSemana() {
-        marcarVista(true);
         referencia = elegido;
-        cargar();
+        verVista(Vista.SEMANA);
     }
 
-    private void marcarVista(boolean semana) {
-        vistaSemana = semana;
-        btnMes.getStyleClass().remove("seg-activo");
-        btnSemana.getStyleClass().remove("seg-activo");
-        (semana ? btnSemana : btnMes).getStyleClass().add("seg-activo");
+    @FXML
+    private void handleLista() {
+        verVista(Vista.LISTA);
+    }
+
+    @FXML
+    private void handleRepiten() {
+        verVista(Vista.REPITEN);
+    }
+
+    /** Muestra una vista con sus datos al día. En las listas no aplican el periodo ni las casillas. */
+    private void verVista(Vista nueva) {
+        vista = nueva;
+        boolean calendario = nueva == Vista.MES || nueva == Vista.SEMANA;
+        if (calendario) {
+            vistaSemana = nueva == Vista.SEMANA;
+        }
+        for (Button b : List.of(btnMes, btnSemana, btnLista, btnRepiten)) {
+            b.getStyleClass().remove("seg-activo");
+        }
+        (switch (nueva) {
+            case MES -> btnMes;
+            case SEMANA -> btnSemana;
+            case LISTA -> btnLista;
+            case REPITEN -> btnRepiten;
+        }).getStyleClass().add("seg-activo");
+        for (Node n : List.of(barraPeriodo, barraCasillas, zonaCalendario)) {
+            n.setVisible(calendario);
+            n.setManaged(calendario);
+        }
+        tareas.setVisible(!calendario);
+        tareas.setManaged(!calendario);
+        refrescar();
+    }
+
+    private void refrescar() {
+        switch (vista) {
+            case MES, SEMANA -> cargar();
+            case LISTA -> tareasController.mostrarLista();
+            case REPITEN -> tareasController.mostrarRepiten();
+        }
     }
 
     /** Primer y último día que se dibujan: semanas completas de lunes a domingo. */
@@ -504,8 +602,13 @@ public class CalendarioController {
         }
         v.setOnMouseClicked(e -> {
             if (e.getButton() == MouseButton.PRIMARY) {
-                elegido = d;
-                dibujar();
+                if (!d.equals(elegido)) {
+                    elegido = d;
+                    dibujar();
+                }
+                if (e.getClickCount() == 2) {
+                    agregar(d, DialogoAgregar.Repite.NO);
+                }
             } else if (e.getButton() == MouseButton.SECONDARY) {
                 elegido = d;
                 dibujar();
@@ -534,6 +637,9 @@ public class CalendarioController {
                     elegido = e.fecha();
                     dibujar();
                     mostrarMenu(menuTarea(e.tarea()), x);
+                } else if (x.getClickCount() == 2) {
+                    x.consume();
+                    editar(e.tarea());
                 }
             });
         } else if (e.nota() != null) {
@@ -543,6 +649,11 @@ public class CalendarioController {
                     elegido = e.fecha();
                     dibujar();
                     mostrarMenu(menuNota(e.nota()), x);
+                } else if (x.getClickCount() == 2) {
+                    x.consume();
+                    if (calendarioService.puedeEditar(e.nota())) {
+                        editarNota(e.nota());
+                    }
                 }
             });
         }
@@ -710,7 +821,7 @@ public class CalendarioController {
                 if (x.getButton() == MouseButton.SECONDARY) {
                     mostrarMenu(menuNota(n), x);
                 } else if (x.getClickCount() == 2 && calendarioService.puedeEditar(n)) {
-                    pedirNota(null, n);
+                    editarNota(n);
                 }
             });
         }
@@ -776,19 +887,35 @@ public class CalendarioController {
         }
     }
 
-    @FXML
-    private void handleNuevaEnDia() {
-        nueva(elegido);
-    }
+    // ==================== AGREGAR (DEC-085, TAR-036) ====================
 
     @FXML
-    private void handleNotaEnDia() {
-        pedirNota(elegido, null);
+    private void handleAgregar() {
+        agregar(elegido, DialogoAgregar.Repite.NO);
     }
 
-    private void nueva(LocalDate fecha) {
-        DialogoTarea.pedir(ventana(), estilos(), tareaService.responsablesPosibles(), sesion.getUsuarioId(), null,
-                fecha).ifPresent(d -> hacer(() -> tareaService.crear(d), "No se pudo crear la tarea"));
+    /** Ventana única para una tarea, una que se repite o una nota; guarda con los servicios de siempre. */
+    private void agregar(LocalDate dia, DialogoAgregar.Repite repite) {
+        DialogoAgregar d = new DialogoAgregar(tareaService.responsablesPosibles(), sesion.getUsuarioId(),
+                categoriaService.listarCategorias(), categoriaService::listarSubcategoriasPorCategoria, dia, repite);
+        if (d.mostrar(ventana(), estilos(), this::guardar)) {
+            refrescar();
+            alCambiar.run();
+        }
+    }
+
+    private void guardar(DialogoAgregar.Pedido p) {
+        if (p.tarea() != null) {
+            tareaService.crear(p.tarea());
+            Toast.exito("Tarea agregada", p.tarea().titulo());
+        } else if (p.fija() != null) {
+            fijaService.crear(p.fija());
+            Toast.exito("Tarea agregada", p.fija().nombre() + " · " + TareaFijaService.cuando(
+                    p.fija().frecuencia(), p.fija().dia(), p.fija().mes()).toLowerCase(CO));
+        } else {
+            calendarioService.crearNota(p.nota().texto(), p.nota().fecha(), p.nota().repeticion(), p.nota().color());
+            Toast.exito("Nota agregada", p.nota().texto());
+        }
     }
 
     private void hacer(java.util.function.Supplier<?> accion, String titulo) {

@@ -45,7 +45,7 @@ final class AvisoTareas {
         lista.getChildren().add(resumen);
         avisos.lista().stream().limit(MAXIMO).forEach(a -> lista.getChildren().add(fila(a)));
         if (avisos.lista().size() > MAXIMO) {
-            Label mas = new Label("y " + (avisos.lista().size() - MAXIMO) + " más en «Tareas».");
+            Label mas = new Label("y " + (avisos.lista().size() - MAXIMO) + " más en la lista del Calendario.");
             mas.setStyle("-fx-text-fill: -text-subtle; -fx-font-size: 12px;");
             lista.getChildren().add(mas);
         }

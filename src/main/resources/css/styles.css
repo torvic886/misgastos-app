@@ -3636,6 +3636,10 @@
 .cal-mas { -fx-font-size: 11px; -fx-text-fill: #4F46E5; }
 .cal-panel-dia { -fx-background-color: white; -fx-border-color: #E2E8F0; -fx-border-radius: 12; -fx-background-radius: 12; -fx-padding: 12; }
 .cal-dia-titulo { -fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: -text-main; }
+.cal-dia-plegar { -fx-cursor: hand; }
+.agregar-explica { -fx-text-fill: -text-subtle; -fx-font-size: 12px; }
+.agregar-confirma { -fx-text-fill: -primary-darker; -fx-font-size: 12px; -fx-background-color: -primary-suave; -fx-background-radius: 6; -fx-padding: 8 10; }
+.agregar-error { -fx-text-fill: #B91C1C; -fx-font-size: 12px; }
 .cal-scroll, .cal-scroll > .viewport { -fx-background-color: transparent; -fx-background: transparent; }
 .cal-vacio { -fx-text-fill: #94A3B8; -fx-font-size: 12px; }
 .cal-detalle { -fx-padding: 6 8 6 10; -fx-border-color: transparent transparent transparent #CBD5E1; -fx-border-width: 0 0 0 3; -fx-background-color: #F8FAFC; }
@@ -3672,6 +3676,11 @@
 .cal-nota-gris-borde { -fx-border-color: transparent transparent transparent #878787; }
 .cal-color { -fx-background-radius: 14; -fx-border-radius: 14; -fx-border-color: transparent; -fx-border-width: 2; -fx-padding: 0; }
 .cal-color:selected { -fx-border-color: #1E293B; }
+.cal-color.cal-nota-naranja:selected { -fx-background-color: #FAEEDA; }
+.cal-color.cal-nota-azul:selected { -fx-background-color: #E6F1FB; }
+.cal-color.cal-nota-verde:selected { -fx-background-color: #EAF3DE; }
+.cal-color.cal-nota-rosa:selected { -fx-background-color: #FBEAF0; }
+.cal-color.cal-nota-gris:selected { -fx-background-color: #EFEFEF; }
 
 /* Aviso que desaparece solo (DEC-077) */
 .toast {
