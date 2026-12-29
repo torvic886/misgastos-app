@@ -6,6 +6,7 @@ Enlaza las tareas, hallazgos, reglas, decisiones, pruebas y Markdown afectados q
 
 | Fecha | Descripción | Módulo | Referencias | Estado | Commit |
 |---|---|---|---|---|---|
+| 2026-12-28 | Limpieza de dos avisos del editor: se quita un campo sin uso de `RentabilidadBiService` y `BiTableroController.elegirAjuste` usa `var` en lugar del tipo sin parámetro de JavaFX. Sin cambios de comportamiento; ninguna ficha técnica cambia por eso. | Reportes | [08_PRUEBAS](08_PRUEBAS.md) | Ver pruebas | Sin commit |
 | 2026-12-28 | Se quita el menú Tareas: sus listas pasan a Calendario (Lista y Se repiten) y una sola ventana agrega tareas, tareas que se repiten y notas. Sin cambios de esquema, permisos ni avisos. | Tareas | [DEC-085](10_DECISIONES.md) · [06_REGLAS_NEGOCIO](06_REGLAS_NEGOCIO.md) · [03_INDICE_CLASES](03_INDICE_CLASES.md) · [TAREAS](modulos/TAREAS.md) · [08_PRUEBAS](08_PRUEBAS.md) | Ver pruebas; falta verlo en la app | Sin commit |
 | 2026-12-28 | Calendario: el panel del día se puede ocultar y mostrar, y se recuerda en el equipo. | Tareas | [DEC-078](10_DECISIONES.md) · [06_REGLAS_NEGOCIO](06_REGLAS_NEGOCIO.md) · [08_PRUEBAS](08_PRUEBAS.md) | Ver pruebas; falta verlo en la app | Sin commit |
 | 2026-12-28 | Pantalla de carga clara, con barra delgada y tres pasos según las etapas reales; se quitan el cursor y el anillo. Solo aspecto y mensajes. | Infra | [DEC-084](10_DECISIONES.md) · [03_INDICE_CLASES](03_INDICE_CLASES.md) · [08_PRUEBAS](08_PRUEBAS.md) | Ver pruebas; falta verla en el arranque real | Sin commit |

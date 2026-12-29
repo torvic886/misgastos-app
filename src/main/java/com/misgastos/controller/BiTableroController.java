@@ -517,7 +517,7 @@ public class BiTableroController {
         if (tabla.getWidth() <= 0) {
             return;
         }
-        javafx.util.Callback<TableView.ResizeFeatures, Boolean> ajuste = columnasCaben(tabla)
+        var ajuste = columnasCaben(tabla)
                 ? TableView.CONSTRAINED_RESIZE_POLICY : TableView.UNCONSTRAINED_RESIZE_POLICY;
         if (tabla.getColumnResizePolicy() != ajuste) {
             tabla.setColumnResizePolicy(ajuste);

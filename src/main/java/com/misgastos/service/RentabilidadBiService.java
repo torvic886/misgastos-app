@@ -45,14 +45,12 @@ public class RentabilidadBiService {
             LocalDate fechaRecuperada, Long mesesParaRecuperar, Double mesesRestantes) {
     }
 
-    private final TableroBiService tableroBiService;
     private final MaquinaService maquinaService;
     private final LecturaService lecturaService;
     private final GastoService gastoService;
 
-    public RentabilidadBiService(TableroBiService tableroBiService, MaquinaService maquinaService,
-            LecturaService lecturaService, GastoService gastoService) {
-        this.tableroBiService = tableroBiService;
+    public RentabilidadBiService(MaquinaService maquinaService, LecturaService lecturaService,
+            GastoService gastoService) {
         this.maquinaService = maquinaService;
         this.lecturaService = lecturaService;
         this.gastoService = gastoService;
