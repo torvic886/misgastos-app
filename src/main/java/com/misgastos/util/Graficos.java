@@ -9,6 +9,7 @@ import com.misgastos.service.EstadisticasService.Punto;
 import com.misgastos.service.EstadisticasService.Recargos;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.DoubleFunction;
 import javafx.geometry.HPos;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -27,6 +28,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 import javafx.util.StringConverter;
 
@@ -244,7 +246,7 @@ public final class Graficos {
         return linea(puntos, n -> EstadisticasService.pesos(Math.round(n)));
     }
 
-    private static Node linea(List<Punto> puntos, java.util.function.DoubleFunction<String> eje) {
+    private static Node linea(List<Punto> puntos, DoubleFunction<String> eje) {
         CategoryAxis x = new CategoryAxis();
         NumberAxis y = new NumberAxis();
         y.setForceZeroInRange(false);
@@ -322,7 +324,7 @@ public final class Graficos {
             item.setAlignment(Pos.CENTER_LEFT);
             leyenda.getChildren().add(item);
         }
-        Circle hueco = new Circle(44, javafx.scene.paint.Color.WHITE);
+        Circle hueco = new Circle(44, Color.WHITE);
         Label c1 = new Label("Devengado");
         c1.setStyle("-fx-font-size: 11px; -fx-text-fill: #64748B;");
         Label c2 = new Label(centro);

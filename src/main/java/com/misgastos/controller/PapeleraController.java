@@ -28,6 +28,7 @@ import javafx.scene.control.TableView;
 import com.misgastos.util.Formatos;
 import com.misgastos.util.Avisos;
 import com.misgastos.util.AvisosGasto;
+import java.util.Objects;
 
 /**
  * Papelera de gastos: lista los gastos eliminados y permite restaurarlos
@@ -207,7 +208,7 @@ public class PapeleraController {
      */
     static String mensajeRestaurar(List<Gasto> seleccion) {
         BigDecimal total = seleccion.stream().map(Gasto::getValorTotal)
-                .filter(java.util.Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+                .filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
         return "Se restaurarán " + seleccion.size() + " gastos por un total de " + Diseno.moneda(total) + "."
                 + "\n\nVolverán a aparecer en Mis Gastos y a sumar en los totales, consultas e informes "
                 + "de sus fechas. ¿Desea continuar?";

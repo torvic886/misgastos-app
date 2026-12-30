@@ -1,5 +1,6 @@
 package com.misgastos.util;
 
+import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.model.Gasto;
 import com.misgastos.service.GastoService;
 import java.math.BigDecimal;
@@ -72,7 +73,7 @@ public class AvisosGasto {
         if (falla != null) {
             Avisos.mostrar(Alert.AlertType.ERROR, "No se pudo deshacer",
                     "Se deshicieron " + revertidos + " de " + gastos.size() + ". Los demás quedaron como estaban.\n\n"
-                            + com.misgastos.diagnostico.CodigoError.texto(falla));
+                            + CodigoError.texto(falla));
             return;
         }
         exito(gastos, uno, varios);

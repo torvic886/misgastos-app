@@ -19,13 +19,16 @@ import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.Month;
 import java.time.format.DateTimeFormatter;
 import java.time.format.TextStyle;
 import java.time.temporal.IsoFields;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import org.slf4j.Logger;
@@ -148,7 +151,7 @@ public class TareaFijaService {
             case QUINCENA -> "Cada quincena, días " + dia + " y " + (dia + 15);
             case MES -> "Cada mes, día " + dia;
             case ANIO -> "Cada año, " + dia + " de "
-                    + java.time.Month.of(mes == null ? 1 : mes).getDisplayName(TextStyle.FULL, CO);
+                    + Month.of(mes == null ? 1 : mes).getDisplayName(TextStyle.FULL, CO);
         };
     }
 
@@ -389,7 +392,7 @@ public class TareaFijaService {
     @Transactional(readOnly = true)
     public ArchivoTareas.Contenido exportar() {
         List<ArchivoTareas.FijaArchivo> lf = new ArrayList<>();
-        java.util.Map<Long, String> nombres = new java.util.HashMap<>();
+        Map<Long, String> nombres = new HashMap<>();
         for (TareaFija f : fijas.findAllByOrderByNombreAsc()) {
             nombres.put(f.getId(), f.getNombre());
             lf.add(new ArchivoTareas.FijaArchivo(f.getNombre(), f.getDetalle(), f.getFrecuencia(), f.getDia(), f.getMes(),
@@ -417,7 +420,7 @@ public class TareaFijaService {
     public ResultadoImportar importar(ArchivoTareas.Contenido c) {
         Usuario yo = exigirUsuario();
         List<String> avisos = new ArrayList<>();
-        java.util.Map<String, TareaFija> porNombre = new java.util.HashMap<>();
+        Map<String, TareaFija> porNombre = new HashMap<>();
         for (TareaFija f : fijas.findAll()) {
             porNombre.putIfAbsent(f.getNombre().toLowerCase(CO), f);
         }

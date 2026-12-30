@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Locale;
 import javafx.fxml.FXML;
 import javafx.geometry.HPos;
+import javafx.geometry.Pos;
 import javafx.scene.control.Label;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
@@ -125,7 +126,7 @@ public class ModalVerReciboController {
             l.setMaxWidth(Double.MAX_VALUE);
             String color = i == 3 && deduccion ? " -fx-text-fill: #B91C1C;" : i == 1 || i == 2 ? " -fx-text-fill: #475569;" : "";
             l.setStyle(base + color + (i == 0 ? " -fx-padding: 2 6;" : " -fx-padding: 2 6 2 0;"));
-            l.setAlignment(i == 0 ? javafx.geometry.Pos.CENTER_LEFT : javafx.geometry.Pos.CENTER_RIGHT);
+            l.setAlignment(i == 0 ? Pos.CENTER_LEFT : Pos.CENTER_RIGHT);
             grid.add(l, i, fila);
         }
     }

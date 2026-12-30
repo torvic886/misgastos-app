@@ -14,6 +14,10 @@ import java.util.stream.Collectors;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.Alert;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
@@ -23,7 +27,9 @@ import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
+import javafx.stage.Modality;
 import javafx.stage.Stage;
+import javafx.stage.Window;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
@@ -74,26 +80,26 @@ public class ModalHorasDiaController {
     }
 
     /** Abre la ventana «Horas día por día» de la quincena con esa persona. */
-    public static void abrir(ApplicationContext contexto, javafx.stage.Window dueno, LocalDate desde, LocalDate hasta,
+    public static void abrir(ApplicationContext contexto, Window dueno, LocalDate desde, LocalDate hasta,
             Long empleadoId) {
         try {
-            javafx.fxml.FXMLLoader loader = new javafx.fxml.FXMLLoader(
+            FXMLLoader loader = new FXMLLoader(
                     ModalHorasDiaController.class.getResource("/fxml/modal-horas-dia.fxml"));
             loader.setControllerFactory(contexto::getBean);
-            javafx.scene.Parent root = loader.load();
+            Parent root = loader.load();
             ModalHorasDiaController controller = loader.getController();
             controller.mostrar(desde, hasta, empleadoId);
             Stage stage = new Stage();
             stage.setTitle("Horas día por día");
             stage.initOwner(dueno);
-            stage.initModality(javafx.stage.Modality.APPLICATION_MODAL);
-            stage.setScene(new javafx.scene.Scene(root));
+            stage.initModality(Modality.APPLICATION_MODAL);
+            stage.setScene(new Scene(root));
             stage.getScene().getStylesheets().add(
                     ModalHorasDiaController.class.getResource("/css/styles.css").toExternalForm());
             stage.showAndWait();
         } catch (Exception e) {
             log.error("No se pudo abrir la ventana de horas día por día", e);
-            javafx.scene.control.Alert alerta = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.ERROR,
+            Alert alerta = new Alert(Alert.AlertType.ERROR,
                     "No se pudo abrir la ventana: " + CodigoError.texto(e));
             alerta.setHeaderText(null);
             alerta.showAndWait();

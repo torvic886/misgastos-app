@@ -5,9 +5,13 @@ import com.misgastos.service.TareaService.Aviso;
 import com.misgastos.service.TareaService.Avisos;
 import com.misgastos.service.TareaService.Situacion;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Dialog;
@@ -57,8 +61,8 @@ final class AvisoTareas {
         d.getDialogPane().setContent(lista);
         d.getDialogPane().getStylesheets().addAll(estilos);
         for (ButtonType b : d.getDialogPane().getButtonTypes()) {
-            javafx.scene.Node n = d.getDialogPane().lookupButton(b);
-            if (n instanceof javafx.scene.control.Button boton) {
+            Node n = d.getDialogPane().lookupButton(b);
+            if (n instanceof Button boton) {
                 boton.setMinWidth(Region.USE_PREF_SIZE);
             }
         }
@@ -70,7 +74,7 @@ final class AvisoTareas {
     }
 
     static String saludo(String usuario) {
-        int hora = java.time.LocalTime.now().getHour();
+        int hora = LocalTime.now().getHour();
         return (hora < 12 ? "Buenos días" : hora < 19 ? "Buenas tardes" : "Buenas noches") + ", " + usuario;
     }
 
@@ -83,7 +87,7 @@ final class AvisoTareas {
         long vencidas = a.vencidas();
         long hoy = a.deHoy();
         long pronto = total - vencidas - hoy;
-        java.util.List<long[]> partes = new java.util.ArrayList<>();
+        List<long[]> partes = new ArrayList<>();
         if (vencidas > 0) {
             partes.add(new long[] { 0, vencidas });
         }

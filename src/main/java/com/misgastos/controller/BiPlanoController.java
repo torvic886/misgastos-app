@@ -2,8 +2,12 @@ package com.misgastos.controller;
 
 import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.service.ArchivoPlano;
+import com.misgastos.service.EstadisticasService;
 import com.misgastos.service.GeometriaPlano;
 import com.misgastos.service.GeometriaPlano.Vertice;
+import com.misgastos.service.InformeBiService;
+import com.misgastos.service.MapaCalorService;
+import com.misgastos.service.PaletaMapaCalor;
 import com.misgastos.service.PlanoService;
 import com.misgastos.service.TableroBiService;
 import com.misgastos.service.PlanoService.ElementoPlano;
@@ -11,26 +15,48 @@ import com.misgastos.service.PlanoService.EstadoPlano;
 import com.misgastos.service.PlanoService.ItemInventario;
 import com.misgastos.service.PlanoService.MaquinaPlano;
 import com.misgastos.service.PlanoService.ZonaPlano;
+import com.misgastos.service.SimulacionBiService;
+import java.io.File;
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Deque;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
+import javafx.application.Platform;
+import javafx.beans.value.ChangeListener;
 import javafx.collections.FXCollections;
 import javafx.concurrent.Task;
+import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
+import javafx.geometry.Insets;
 import javafx.geometry.Point2D;
 import javafx.geometry.Pos;
 import javafx.scene.Cursor;
 import javafx.scene.Group;
 import javafx.scene.Node;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.ChoiceDialog;
+import javafx.scene.control.ColorPicker;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.DatePicker;
+import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
@@ -38,21 +64,32 @@ import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TextInputDialog;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
+import javafx.scene.control.Tooltip;
 import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.input.ScrollEvent;
 import javafx.scene.input.TransferMode;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import javafx.scene.paint.CycleMethod;
+import javafx.scene.paint.LinearGradient;
+import javafx.scene.paint.Stop;
+import javafx.scene.shape.Arc;
+import javafx.scene.shape.ArcType;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.Line;
 import javafx.scene.shape.Polygon;
@@ -60,10 +97,16 @@ import javafx.scene.shape.Rectangle;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import javafx.scene.text.Text;
+import javafx.scene.text.TextAlignment;
 import javafx.scene.transform.Rotate;
 import javafx.scene.transform.Scale;
+import javafx.stage.FileChooser;
+import javafx.stage.Stage;
+import javafx.stage.Window;
+import javafx.util.Callback;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 
 /**
@@ -76,7 +119,7 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 // Una instancia nueva cada vez que se abre la pantalla: el plano, el zoom y los modos no pasan de una vez a otra
-@org.springframework.context.annotation.Scope("prototype")
+@Scope("prototype")
 public class BiPlanoController implements SalidaConCambios {
 
     private static final double REJILLA = 25;
@@ -101,27 +144,27 @@ public class BiPlanoController implements SalidaConCambios {
     @FXML private HBox boxEstructura;
     @FXML private ScrollPane panelDerecho;
     @FXML private ToggleButton tglMaximizar;
-    @FXML private javafx.scene.control.DatePicker dpFecha;
+    @FXML private DatePicker dpFecha;
     @FXML private ToggleButton tglAnalisis;
     @FXML private ToggleButton tglSimulacion;
 
     @Autowired
-    private com.misgastos.service.SimulacionBiService simulacionService;
+    private SimulacionBiService simulacionService;
     private boolean simulando;
     private String firmaSimulacion;
     private int consultaSimulacion;
     @FXML private HBox boxFecha;
-    @FXML private javafx.scene.layout.FlowPane barraAnalisis;
+    @FXML private FlowPane barraAnalisis;
     @FXML private HBox boxLeyenda;
-    @FXML private javafx.scene.control.ComboBox<String> cmbTipo;
-    @FXML private javafx.scene.control.ComboBox<java.time.YearMonth> cmbMes;
+    @FXML private ComboBox<String> cmbTipo;
+    @FXML private ComboBox<YearMonth> cmbMes;
     @FXML private Label lblQuincena;
-    @FXML private javafx.scene.control.ComboBox<String> cmbQuincena;
+    @FXML private ComboBox<String> cmbQuincena;
     @FXML private ScrollPane panelAnalisis;
     @FXML private VBox boxAnalisis;
 
     @Autowired
-    private com.misgastos.service.MapaCalorService mapaCalorService;
+    private MapaCalorService mapaCalorService;
     @FXML private MenuButton mnuAgregarElemento;
     @FXML private CheckBox chkCuadricula;
     @FXML private CheckBox chkAjustar;
@@ -185,7 +228,7 @@ public class BiPlanoController implements SalidaConCambios {
         double ancho;
         double alto;
         /** Desde cuándo está en su lugar y en qué zona estaba al abrir (para saber si es un traslado). */
-        java.time.LocalDate desde;
+        LocalDate desde;
         String zonaGuardada = "";
         /** Zona a la que pasó, solo para la ventana de traslados. */
         String zonaNueva;
@@ -316,7 +359,7 @@ public class BiPlanoController implements SalidaConCambios {
 
     /** Rueda del mouse = zoom, manteniendo fijo el punto bajo el cursor. */
     private void configurarZoomConRueda() {
-        scrollPlano.addEventFilter(javafx.scene.input.ScrollEvent.SCROLL, e -> {
+        scrollPlano.addEventFilter(ScrollEvent.SCROLL, e -> {
             if (e.getDeltaY() == 0 || boxEditor == null || !boxEditor.isVisible()) {
                 return;
             }
@@ -353,7 +396,7 @@ public class BiPlanoController implements SalidaConCambios {
         // aparecer y desaparecer las barras de desplazamiento sin fin con la escala de Windows al 125 %.
         centrado = new StackPane(new Group(plano));
         centrado.setAlignment(Pos.TOP_LEFT);
-        centrado.setPadding(new javafx.geometry.Insets(10));
+        centrado.setPadding(new Insets(10));
         scrollPlano.setContent(centrado);
     }
 
@@ -361,7 +404,7 @@ public class BiPlanoController implements SalidaConCambios {
         // Mientras el usuario no haga zoom a mano, el plano se ajusta solo cuando cambia el tamaño de la ventana
         // Se mira el tamaño del recuadro (no el área visible, que cambia al aparecer las barras de
         // desplazamiento): así el ajuste no se dispara a sí mismo.
-        javafx.beans.value.ChangeListener<Number> alCambiarTamano = (o, a, b) -> {
+        ChangeListener<Number> alCambiarTamano = (o, a, b) -> {
             if (zoomManual || ajustePendiente) {
                 return;
             }
@@ -370,7 +413,7 @@ public class BiPlanoController implements SalidaConCambios {
                 return;
             }
             ajustePendiente = true;
-            javafx.application.Platform.runLater(() -> {
+            Platform.runLater(() -> {
                 ajustePendiente = false;
                 ajustarAlContenido();
             });
@@ -542,7 +585,7 @@ public class BiPlanoController implements SalidaConCambios {
         }
         refrescar();
         // Al guardar, descartar o cambiar de fecha se respeta el zoom que el usuario puso a mano
-        javafx.application.Platform.runLater(() -> {
+        Platform.runLater(() -> {
             if (!zoomManual) {
                 ajustarAlContenido();
             }
@@ -551,7 +594,7 @@ public class BiPlanoController implements SalidaConCambios {
 
     /** Fechas «16/12/2026» en el subtítulo. */
     private static final class Periodo {
-        static String fecha(java.time.LocalDate f) {
+        static String fecha(LocalDate f) {
             return f == null ? "" : String.format("%02d/%02d/%d", f.getDayOfMonth(), f.getMonthValue(), f.getYear());
         }
     }
@@ -765,9 +808,9 @@ public class BiPlanoController implements SalidaConCambios {
         partes.add(aro);
         int casillas = 18;
         for (int i = 0; i < casillas; i++) {
-            javafx.scene.shape.Arc a = new javafx.scene.shape.Arc(c.x(), c.y(), r * 0.8, r * 0.8,
+            Arc a = new Arc(c.x(), c.y(), r * 0.8, r * 0.8,
                     i * 360.0 / casillas, 360.0 / casillas);
-            a.setType(javafx.scene.shape.ArcType.ROUND);
+            a.setType(ArcType.ROUND);
             a.setFill(Color.web(i % 2 == 0 ? "#DC2626" : "#111827"));
             a.setStroke(Color.web("#E5E7EB"));
             a.setStrokeWidth(0.6);
@@ -826,7 +869,7 @@ public class BiPlanoController implements SalidaConCambios {
         Group g = new Group(r, t);
         g.getTransforms().add(new Rotate(m.rot, m.x, m.y));
         g.setCursor(Cursor.MOVE);
-        javafx.scene.control.Tooltip.install(g, new javafx.scene.control.Tooltip(m.codigo
+        Tooltip.install(g, new Tooltip(m.codigo
                 + (m.nombre.isEmpty() ? "" : " · " + m.nombre) + (m.juego.isEmpty() ? "" : " · " + m.juego)
                 + "\n" + (z == null ? "Sin zona" : z.nombre)));
         g.setOnMousePressed(ev -> {
@@ -930,7 +973,7 @@ public class BiPlanoController implements SalidaConCambios {
         Group g = new Group(r, t);
         Rotate giro = new Rotate(m.rot, m.x, m.y);
         g.getTransforms().add(giro);
-        javafx.scene.control.Tooltip.install(g, new javafx.scene.control.Tooltip(m.codigo
+        Tooltip.install(g, new Tooltip(m.codigo
                 + (m.nombre.isEmpty() ? "" : " · " + m.nombre) + "\nPuesto de la ruleta: se mueve alrededor de la rueda"));
         if (simulando) {
             g.setOnMousePressed(ev -> {
@@ -983,7 +1026,7 @@ public class BiPlanoController implements SalidaConCambios {
             c.setStroke(color);
             c.setStrokeWidth(2.5);
             c.setCursor(Cursor.CROSSHAIR);
-            javafx.scene.control.Tooltip.install(c, new javafx.scene.control.Tooltip(
+            Tooltip.install(c, new Tooltip(
                     "Arrastre para mover el punto · clic derecho para quitarlo"));
             c.setOnMousePressed(ev -> {
                 if (ev.getButton() == MouseButton.SECONDARY) {
@@ -1148,7 +1191,7 @@ public class BiPlanoController implements SalidaConCambios {
         if (seleccion instanceof EZona z) {
             lblPropiedades.setText("Propiedades de " + z.nombre);
             TextField nombre = new TextField(z.nombre);
-            javafx.scene.control.ComboBox<String> color = selectorColor(z.color);
+            ComboBox<String> color = selectorColor(z.color);
             TextField capacidad = new TextField(z.capacidad == null ? "" : String.valueOf(z.capacidad));
             capacidad.setPromptText("Sin límite");
             g.addRow(0, etiqueta("Código"), new Label(z.codigo));
@@ -1316,7 +1359,7 @@ public class BiPlanoController implements SalidaConCambios {
 
     private boolean cambiandoFecha;
 
-    private void verFecha(java.time.LocalDate fecha) {
+    private void verFecha(LocalDate fecha) {
         if (cambiandoFecha) {
             return;
         }
@@ -1327,7 +1370,7 @@ public class BiPlanoController implements SalidaConCambios {
             mensaje("Guarde o descarte los cambios antes de ver otro día.", true);
             return;
         }
-        java.time.LocalDate hoy = java.time.LocalDate.now();
+        LocalDate hoy = LocalDate.now();
         if (fecha == null || !fecha.isBefore(hoy)) {
             cambiandoFecha = true;
             dpFecha.setValue(null);
@@ -1680,7 +1723,7 @@ public class BiPlanoController implements SalidaConCambios {
         // Centra lo dibujado con un margen fijo; si el lienzo completo no cabe, se usan las barras
         double izquierda = Math.max(10, Math.floor((vw - (maxX - minX) * zoom) / 2 - minX * zoom));
         double arriba = Math.max(10, Math.floor((vh - (maxY - minY) * zoom) / 2 - minY * zoom));
-        centrado.setPadding(new javafx.geometry.Insets(arriba, 10, 10, izquierda));
+        centrado.setPadding(new Insets(arriba, 10, 10, izquierda));
         scrollPlano.layout();
         double sobranteX = GeometriaPlano.ANCHO * zoom + izquierda + 10 - scrollPlano.getViewportBounds().getWidth();
         double sobranteY = GeometriaPlano.ALTO * zoom + arriba + 10 - scrollPlano.getViewportBounds().getHeight();
@@ -1719,21 +1762,21 @@ public class BiPlanoController implements SalidaConCambios {
             return;
         }
         Node principal = raiz.getScene().lookup("#mainBorderPane");
-        javafx.stage.Window ventana = raiz.getScene().getWindow();
+        Window ventana = raiz.getScene().getWindow();
         if (si) {
-            if (principal instanceof javafx.scene.layout.BorderPane bp) {
+            if (principal instanceof BorderPane bp) {
                 menuOculto = bp.getLeft();
                 encabezadoOculto = bp.getTop();
                 bp.setLeft(null);
                 bp.setTop(null);
             }
-            if (ventana instanceof javafx.stage.Stage st) {
+            if (ventana instanceof Stage st) {
                 ventanaYaMaximizada = st.isMaximized();
                 st.setMaximized(true);
             }
             tglMaximizar.setText("Restaurar vista");
         } else {
-            if (principal instanceof javafx.scene.layout.BorderPane bp) {
+            if (principal instanceof BorderPane bp) {
                 if (menuOculto != null) {
                     bp.setLeft(menuOculto);
                 }
@@ -1743,12 +1786,12 @@ public class BiPlanoController implements SalidaConCambios {
             }
             menuOculto = null;
             encabezadoOculto = null;
-            if (ventana instanceof javafx.stage.Stage st && !ventanaYaMaximizada) {
+            if (ventana instanceof Stage st && !ventanaYaMaximizada) {
                 st.setMaximized(false);
             }
             tglMaximizar.setText("Maximizar plano");
         }
-        javafx.application.Platform.runLater(this::handleAjustarVista);
+        Platform.runLater(this::handleAjustarVista);
     }
 
     private void cambiarZoom(double nuevo) {
@@ -1815,7 +1858,7 @@ public class BiPlanoController implements SalidaConCambios {
                     x.puesto));
         }
         List<EMaq> movidas = new ArrayList<>();
-        java.time.LocalDate hoy = java.time.LocalDate.now();
+        LocalDate hoy = LocalDate.now();
         for (EMaq x : maqs) {
             if (x.puesto) {
                 continue; // un puesto de la ruleta nunca pide traslado (DEC-066)
@@ -1898,15 +1941,15 @@ public class BiPlanoController implements SalidaConCambios {
         if (!hayCambios || base == null || base.soloConsulta()) {
             return true;
         }
-        javafx.scene.control.ButtonType guardar = new javafx.scene.control.ButtonType("Guardar",
-                javafx.scene.control.ButtonBar.ButtonData.YES);
+        ButtonType guardar = new ButtonType("Guardar",
+                ButtonBar.ButtonData.YES);
         // OTHER y no NO: NO cuenta como «cancelar» y la tecla Esc podía descartar los cambios
-        javafx.scene.control.ButtonType descartar = new javafx.scene.control.ButtonType("Descartar cambios",
-                javafx.scene.control.ButtonBar.ButtonData.OTHER);
-        javafx.scene.control.ButtonType cancelar = new javafx.scene.control.ButtonType("Cancelar",
-                javafx.scene.control.ButtonBar.ButtonData.CANCEL_CLOSE);
-        javafx.scene.control.Alert aviso = new javafx.scene.control.Alert(
-                javafx.scene.control.Alert.AlertType.CONFIRMATION,
+        ButtonType descartar = new ButtonType("Descartar cambios",
+                ButtonBar.ButtonData.OTHER);
+        ButtonType cancelar = new ButtonType("Cancelar",
+                ButtonBar.ButtonData.CANCEL_CLOSE);
+        Alert aviso = new Alert(
+                Alert.AlertType.CONFIRMATION,
                 "El plano del casino tiene cambios sin guardar. ¿Quiere guardarlos antes de salir?",
                 guardar, descartar, cancelar);
         aviso.setTitle("Cambios sin guardar");
@@ -1914,7 +1957,7 @@ public class BiPlanoController implements SalidaConCambios {
         if (raiz.getScene() != null) {
             aviso.initOwner(raiz.getScene().getWindow());
         }
-        javafx.scene.control.ButtonType r = aviso.showAndWait().orElse(cancelar);
+        ButtonType r = aviso.showAndWait().orElse(cancelar);
         if (r == guardar) {
             return guardarAhora() != null;
         }
@@ -1943,10 +1986,10 @@ public class BiPlanoController implements SalidaConCambios {
         return motivo == null;
     }
 
-    private javafx.stage.FileChooser selectorPlano(String titulo) {
-        javafx.stage.FileChooser selector = new javafx.stage.FileChooser();
+    private FileChooser selectorPlano(String titulo) {
+        FileChooser selector = new FileChooser();
         selector.setTitle(titulo);
-        selector.getExtensionFilters().add(new javafx.stage.FileChooser.ExtensionFilter(
+        selector.getExtensionFilters().add(new FileChooser.ExtensionFilter(
                 "Plano de ExpenseFlow (*." + ArchivoPlano.EXTENSION + ")", "*." + ArchivoPlano.EXTENSION));
         return selector;
     }
@@ -1957,9 +2000,9 @@ public class BiPlanoController implements SalidaConCambios {
         if (!puedeUsarArchivo(false)) {
             return;
         }
-        javafx.stage.FileChooser selector = selectorPlano("Exportar plano del casino");
-        selector.setInitialFileName("plano-casino-" + java.time.LocalDate.now() + "." + ArchivoPlano.EXTENSION);
-        java.io.File destino = selector.showSaveDialog(raiz.getScene().getWindow());
+        FileChooser selector = selectorPlano("Exportar plano del casino");
+        selector.setInitialFileName("plano-casino-" + LocalDate.now() + "." + ArchivoPlano.EXTENSION);
+        File destino = selector.showSaveDialog(raiz.getScene().getWindow());
         if (destino == null) {
             return;
         }
@@ -1976,8 +2019,8 @@ public class BiPlanoController implements SalidaConCambios {
             m.add(new ArchivoPlano.MaquinaArchivo(x.codigo, x.x, x.y, x.rot, x.ancho, x.alto));
         }
         String texto = ArchivoPlano.escribir(new ArchivoPlano.Contenido(e, z, m));
-        enSegundoPlano(() -> java.nio.file.Files.writeString(destino.toPath(), texto,
-                java.nio.charset.StandardCharsets.UTF_8), ruta -> {
+        enSegundoPlano(() -> Files.writeString(destino.toPath(), texto,
+                StandardCharsets.UTF_8), ruta -> {
                     log.info("Plano del casino exportado: {} zonas, {} máquinas", z.size(), m.size());
                     mensaje("Plano exportado: " + z.size() + " zonas y " + m.size() + " máquinas ubicadas, en «"
                             + destino.getName() + "».", false);
@@ -1995,12 +2038,12 @@ public class BiPlanoController implements SalidaConCambios {
         if (!puedeUsarArchivo(true)) {
             return;
         }
-        java.io.File origen = selectorPlano("Importar plano del casino").showOpenDialog(raiz.getScene().getWindow());
+        File origen = selectorPlano("Importar plano del casino").showOpenDialog(raiz.getScene().getWindow());
         if (origen == null) {
             return;
         }
-        enSegundoPlano(() -> ArchivoPlano.leer(java.nio.file.Files.readString(origen.toPath(),
-                java.nio.charset.StandardCharsets.UTF_8)), c -> importarYGuardar(c, origen.getName()),
+        enSegundoPlano(() -> ArchivoPlano.leer(Files.readString(origen.toPath(),
+                StandardCharsets.UTF_8)), c -> importarYGuardar(c, origen.getName()),
                 "No se pudo importar el plano");
     }
 
@@ -2010,18 +2053,18 @@ public class BiPlanoController implements SalidaConCambios {
      * queda en el editor sin guardar, con el motivo.
      */
     private void importarYGuardar(ArchivoPlano.Contenido c, String archivo) {
-        javafx.scene.control.ButtonType guardar = new javafx.scene.control.ButtonType("Guardar",
-                javafx.scene.control.ButtonBar.ButtonData.OK_DONE);
-        javafx.scene.control.Alert aviso = new javafx.scene.control.Alert(
-                javafx.scene.control.Alert.AlertType.CONFIRMATION,
+        ButtonType guardar = new ButtonType("Guardar",
+                ButtonBar.ButtonData.OK_DONE);
+        Alert aviso = new Alert(
+                Alert.AlertType.CONFIRMATION,
                 "«" + archivo + "» trae " + c.zonas().size() + " zonas, " + c.elementos().size()
                         + " elementos fijos y " + c.maquinas().size() + " máquinas ubicadas. Reemplaza el plano de "
                         + "hoy.\n\n¿Guardar el plano importado?",
-                guardar, javafx.scene.control.ButtonType.CANCEL);
+                guardar, ButtonType.CANCEL);
         aviso.setTitle("Importar plano del casino");
         aviso.setHeaderText(null);
         aviso.initOwner(raiz.getScene().getWindow());
-        if (aviso.showAndWait().orElse(javafx.scene.control.ButtonType.CANCEL) != guardar) {
+        if (aviso.showAndWait().orElse(ButtonType.CANCEL) != guardar) {
             mensaje("No se importó el plano.", false);
             return;
         }
@@ -2056,9 +2099,9 @@ public class BiPlanoController implements SalidaConCambios {
             ez.pts = aPuntos(z.vertices());
             zonas.add(ez);
         }
-        java.util.Map<Long, EMaq> ubicadas = new java.util.HashMap<>();
+        Map<Long, EMaq> ubicadas = new HashMap<>();
         maqs.forEach(m -> ubicadas.put(m.codigo, m));
-        java.util.Map<Long, ItemInventario> libres = new java.util.HashMap<>();
+        Map<Long, ItemInventario> libres = new HashMap<>();
         sinUbicar.forEach(i -> libres.put(i.codigo(), i));
         List<EMaq> nuevas = new ArrayList<>();
         List<Long> faltan = new ArrayList<>();
@@ -2098,9 +2141,9 @@ public class BiPlanoController implements SalidaConCambios {
         log.info("Plano del casino importado al editor: {} zonas, {} máquinas puestas, {} no encontradas",
                 zonas.size(), nuevas.size(), faltan.size());
         refrescar();
-        javafx.application.Platform.runLater(this::ajustarAlContenido);
+        Platform.runLater(this::ajustarAlContenido);
         return faltan.isEmpty() ? "" : " No están activas aquí y no se pusieron: "
-                + faltan.stream().map(String::valueOf).collect(java.util.stream.Collectors.joining(", ")) + ".";
+                + faltan.stream().map(String::valueOf).collect(Collectors.joining(", ")) + ".";
     }
 
     // ==================== MODO ANÁLISIS (fase 4, DEC-055) ====================
@@ -2110,7 +2153,7 @@ public class BiPlanoController implements SalidaConCambios {
     private static final String[] QUINCENAS = { "1 al 16", "17 al fin de mes" };
     private static final String SIN_DATOS = "#CBD5E1";
 
-    private com.misgastos.service.MapaCalorService.MapaCalor mapaActual;
+    private MapaCalorService.MapaCalor mapaActual;
     private int consultaAnalisis;
 
     private void configurarAnalisis() {
@@ -2118,9 +2161,9 @@ public class BiPlanoController implements SalidaConCambios {
         cmbTipo.setValue(QUINCENA);
         SelectorMes.configurar(cmbMes);
         cmbQuincena.setItems(FXCollections.observableArrayList(QUINCENAS));
-        java.time.LocalDate hoy = java.time.LocalDate.now();
+        LocalDate hoy = LocalDate.now();
         if (hoy.getDayOfMonth() <= 16) {
-            cmbMes.setValue(java.time.YearMonth.from(hoy).minusMonths(1));
+            cmbMes.setValue(YearMonth.from(hoy).minusMonths(1));
             cmbQuincena.getSelectionModel().select(1);
         } else {
             cmbQuincena.getSelectionModel().select(0);
@@ -2144,9 +2187,9 @@ public class BiPlanoController implements SalidaConCambios {
         cmbQuincena.setManaged(q);
     }
 
-    @FXML private javafx.scene.control.MenuButton mnuExportar;
+    @FXML private MenuButton mnuExportar;
     @Autowired
-    private com.misgastos.service.InformeBiService informeBiService;
+    private InformeBiService informeBiService;
 
     /** Botón «Exportar»: el informe de negocios completo del periodo elegido (DEC-057). */
     private void configurarExportar() {
@@ -2154,7 +2197,7 @@ public class BiPlanoController implements SalidaConCambios {
     }
 
     private TableroBiService.Periodo periodoElegido() {
-        java.time.YearMonth mes = cmbMes.getValue();
+        YearMonth mes = cmbMes.getValue();
         if (mes == null) {
             return null;
         }
@@ -2210,9 +2253,9 @@ public class BiPlanoController implements SalidaConCambios {
                 return;
             }
             @SuppressWarnings("unchecked")
-            List<com.misgastos.service.MapaCalorService.EfectoTraslado> efectos =
-                    (List<com.misgastos.service.MapaCalorService.EfectoTraslado>) r[1];
-            mapaActual = (com.misgastos.service.MapaCalorService.MapaCalor) r[0];
+            List<MapaCalorService.EfectoTraslado> efectos =
+                    (List<MapaCalorService.EfectoTraslado>) r[1];
+            mapaActual = (MapaCalorService.MapaCalor) r[0];
             dibujarAnalisis(mapaActual);
             panelAnalisis(mapaActual, efectos);
         }, "No se pudo calcular el mapa de calor");
@@ -2267,14 +2310,14 @@ public class BiPlanoController implements SalidaConCambios {
     }
 
     /** Máquinas que en la simulación están en otro lugar que en el plano oficial. */
-    private List<com.misgastos.service.SimulacionBiService.Movimiento> movimientosSimulados() {
-        java.util.Map<Long, MaquinaPlano> oficial = new java.util.HashMap<>();
+    private List<SimulacionBiService.Movimiento> movimientosSimulados() {
+        Map<Long, MaquinaPlano> oficial = new HashMap<>();
         base.maquinas().forEach(m -> oficial.put(m.maquinaId(), m));
-        List<com.misgastos.service.SimulacionBiService.Movimiento> r = new ArrayList<>();
+        List<SimulacionBiService.Movimiento> r = new ArrayList<>();
         for (EMaq m : maqs) {
             MaquinaPlano o = oficial.get(m.id);
             if (o != null && (Math.abs(o.x() - m.x) > 0.5 || Math.abs(o.y() - m.y) > 0.5)) {
-                r.add(new com.misgastos.service.SimulacionBiService.Movimiento(m.id, m.x, m.y));
+                r.add(new SimulacionBiService.Movimiento(m.id, m.x, m.y));
             }
         }
         return r;
@@ -2285,7 +2328,7 @@ public class BiPlanoController implements SalidaConCambios {
         if (periodo == null || base == null) {
             return;
         }
-        List<com.misgastos.service.SimulacionBiService.Movimiento> movs = movimientosSimulados();
+        List<SimulacionBiService.Movimiento> movs = movimientosSimulados();
         String firma = periodo.etiqueta() + "|" + movs;
         if (firma.equals(firmaSimulacion)) {
             return;
@@ -2299,7 +2342,7 @@ public class BiPlanoController implements SalidaConCambios {
         }, "No se pudo calcular la simulación");
     }
 
-    private void panelSimulacion(com.misgastos.service.SimulacionBiService.ResultadoSimulacion r) {
+    private void panelSimulacion(SimulacionBiService.ResultadoSimulacion r) {
         List<Node> partes = new ArrayList<>();
         Label titulo = new Label("Simulación · base " + r.base().etiqueta());
         titulo.setStyle("-fx-font-weight: bold; -fx-font-size: 13px;");
@@ -2317,7 +2360,7 @@ public class BiPlanoController implements SalidaConCambios {
             g.setVgap(4);
             g.addRow(0, negrita("Máq."), negrita("Zona"), negrita("Hoy/día"), negrita("Estimado"));
             int fila = 1;
-            for (com.misgastos.service.SimulacionBiService.FilaSimulacion f : r.filas()) {
+            for (SimulacionBiService.FilaSimulacion f : r.filas()) {
                 g.addRow(fila++, new Label(String.valueOf(f.codigo())),
                         new Label((f.zonaAntes().isEmpty() ? "—" : f.zonaAntes()) + " → "
                                 + (f.zonaDespues().isEmpty() ? "—" : f.zonaDespues())),
@@ -2334,7 +2377,7 @@ public class BiPlanoController implements SalidaConCambios {
             }
             partes.add(g);
             Label total = new Label("Cambio estimado: " + signo(r.cambioPorDia()) + " por día · "
-                    + signo(r.cambioQuincena()) + " por quincena (" + com.misgastos.service.SimulacionBiService
+                    + signo(r.cambioQuincena()) + " por quincena (" + SimulacionBiService
                             .DIAS_QUINCENA + " días)");
             total.setWrapText(true);
             total.setMinHeight(Region.USE_PREF_SIZE);
@@ -2362,18 +2405,18 @@ public class BiPlanoController implements SalidaConCambios {
             cargarEstado(base);
             mensaje("La simulación volvió a como está el plano oficial.", false);
         });
-        javafx.scene.layout.FlowPane botones = new javafx.scene.layout.FlowPane(8, 8, guardar, abrir, borrar,
+        FlowPane botones = new FlowPane(8, 8, guardar, abrir, borrar,
                 reiniciar);
         botones.setStyle("-fx-padding: 8 0 0 0;");
         partes.add(botones);
         boxAnalisis.getChildren().setAll(partes);
     }
 
-    private static String signo(java.math.BigDecimal v) {
+    private static String signo(BigDecimal v) {
         return (v.signum() > 0 ? "+" : "") + pesos(v);
     }
 
-    private void estilo(javafx.scene.control.Dialog<?> d) {
+    private void estilo(Dialog<?> d) {
         if (raiz.getScene() != null) {
             d.getDialogPane().getStylesheets().addAll(raiz.getScene().getStylesheets());
             d.initOwner(raiz.getScene().getWindow());
@@ -2381,12 +2424,12 @@ public class BiPlanoController implements SalidaConCambios {
     }
 
     private void guardarEscenario() {
-        List<com.misgastos.service.SimulacionBiService.Movimiento> movs = movimientosSimulados();
+        List<SimulacionBiService.Movimiento> movs = movimientosSimulados();
         if (movs.isEmpty()) {
             mensaje("Mueva al menos una máquina antes de guardar el escenario.", true);
             return;
         }
-        javafx.scene.control.TextInputDialog d = new javafx.scene.control.TextInputDialog();
+        TextInputDialog d = new TextInputDialog();
         d.setTitle("Guardar escenario");
         d.setHeaderText("Nombre del escenario (" + movs.size() + " máquinas movidas)");
         d.setContentText("Nombre:");
@@ -2403,12 +2446,12 @@ public class BiPlanoController implements SalidaConCambios {
                 mensaje("Todavía no hay escenarios guardados.", false);
                 return;
             }
-            java.util.Map<String, Long> ids = new java.util.LinkedHashMap<>();
-            for (com.misgastos.service.SimulacionBiService.ResumenEscenario r : lista) {
+            Map<String, Long> ids = new LinkedHashMap<>();
+            for (SimulacionBiService.ResumenEscenario r : lista) {
                 ids.put(r.nombre() + " · " + Periodo.fecha(r.creadoEn().toLocalDate()) + " · " + r.maquinas()
                         + " máquinas" + (r.creadoPor() == null ? "" : " · " + r.creadoPor()) + " #" + r.id(), r.id());
             }
-            javafx.scene.control.ChoiceDialog<String> d = new javafx.scene.control.ChoiceDialog<>(
+            ChoiceDialog<String> d = new ChoiceDialog<>(
                     ids.keySet().iterator().next(), ids.keySet());
             d.setTitle(eliminar ? "Eliminar escenario" : "Abrir escenario");
             d.setHeaderText(eliminar ? "Elija el escenario que quiere eliminar" : "Elija el escenario");
@@ -2429,11 +2472,11 @@ public class BiPlanoController implements SalidaConCambios {
         }, "No se pudieron leer los escenarios");
     }
 
-    private void aplicarEscenario(List<com.misgastos.service.SimulacionBiService.Movimiento> movs) {
+    private void aplicarEscenario(List<SimulacionBiService.Movimiento> movs) {
         cargarEstado(base);
         registrar(foto());
         int omitidas = 0;
-        for (com.misgastos.service.SimulacionBiService.Movimiento mov : movs) {
+        for (SimulacionBiService.Movimiento mov : movs) {
             EMaq m = maqs.stream().filter(x -> x.id.equals(mov.maquinaId())).findFirst().orElse(null);
             if (m == null || enRestringida(mov.x(), mov.y())) {
                 omitidas++;
@@ -2449,23 +2492,23 @@ public class BiPlanoController implements SalidaConCambios {
 
     /** Valor entre 0 y 1 → color de la escala (morado, azul en la mediana, verde). */
     static Color termico(double t) {
-        int[] c = com.misgastos.service.MapaCalorService.color(t);
+        int[] c = MapaCalorService.color(t);
         return Color.rgb(c[0], c[1], c[2]);
     }
 
     /** Escala común de máquinas y zonas (utilidad por día), con el color del medio en la mediana (DEC-064). */
     private record Escala(double min, double mediana, double max) {
-        double t(java.math.BigDecimal v) {
-            return com.misgastos.service.MapaCalorService.posicion(v.doubleValue(), new double[] { min, mediana, max });
+        double t(BigDecimal v) {
+            return MapaCalorService.posicion(v.doubleValue(), new double[] { min, mediana, max });
         }
     }
 
-    private static Escala escala(com.misgastos.service.MapaCalorService.MapaCalor m) {
-        double[] e = com.misgastos.service.MapaCalorService.escala(m);
+    private static Escala escala(MapaCalorService.MapaCalor m) {
+        double[] e = MapaCalorService.escala(m);
         return new Escala(e[0], e[1], e[2]);
     }
 
-    private void dibujarAnalisis(com.misgastos.service.MapaCalorService.MapaCalor m) {
+    private void dibujarAnalisis(MapaCalorService.MapaCalor m) {
         List<Node> nodos = new ArrayList<>();
         Rectangle fondo = new Rectangle(GeometriaPlano.ANCHO, GeometriaPlano.ALTO, Color.WHITE);
         nodos.add(fondo);
@@ -2491,11 +2534,11 @@ public class BiPlanoController implements SalidaConCambios {
                 nodos.add(t);
             }
         }
-        java.util.Map<String, com.misgastos.service.MapaCalorService.CeldaZona> porCodigo = new java.util.HashMap<>();
+        Map<String, MapaCalorService.CeldaZona> porCodigo = new HashMap<>();
         m.zonas().forEach(z -> porCodigo.put(z.codigo(), z));
         List<Node> placas = new ArrayList<>();
         for (ZonaPlano z : m.plano().zonas()) {
-            com.misgastos.service.MapaCalorService.CeldaZona c = porCodigo.get(z.codigo());
+            MapaCalorService.CeldaZona c = porCodigo.get(z.codigo());
             Polygon p = poligono(aPuntos(z.vertices()));
             boolean conDatos = c != null && c.porDia() != null;
             p.setFill(conDatos ? termico(esc.t(c.porDia())).deriveColor(0, 1, 1, 0.45)
@@ -2505,7 +2548,7 @@ public class BiPlanoController implements SalidaConCambios {
             if (c != null && c.estimado()) {
                 p.getStrokeDashArray().setAll(8.0, 5.0);
             }
-            javafx.scene.control.Tooltip.install(p, new javafx.scene.control.Tooltip(z.nombre() + "\n"
+            Tooltip.install(p, new Tooltip(z.nombre() + "\n"
                     + (conDatos ? (c.estimado() ? "≈ " : "") + pesos(c.porDia()) + " por día-máquina · "
                             + pesos(c.utilidad()) + " en el periodo · " + c.maquinas() + " máquinas"
                             : "Sin datos en el periodo")));
@@ -2519,10 +2562,10 @@ public class BiPlanoController implements SalidaConCambios {
             ez.pts = aPuntos(z.vertices());
             placas.add(etiquetaZonaTexto(ez, ez.nombre));
         }
-        java.util.Map<Long, com.misgastos.service.MapaCalorService.CeldaMaquina> celdas = new java.util.HashMap<>();
+        Map<Long, MapaCalorService.CeldaMaquina> celdas = new HashMap<>();
         m.maquinas().forEach(c -> celdas.put(c.maquinaId(), c));
         for (MaquinaPlano mp : m.plano().maquinas()) {
-            com.misgastos.service.MapaCalorService.CeldaMaquina c = celdas.get(mp.maquinaId());
+            MapaCalorService.CeldaMaquina c = celdas.get(mp.maquinaId());
             boolean conDatos = c != null && c.porDia() != null;
             Rectangle r = new Rectangle(mp.x() - mp.ancho() / 2, mp.y() - mp.alto() / 2, mp.ancho(), mp.alto());
             r.setArcWidth(8);
@@ -2535,14 +2578,14 @@ public class BiPlanoController implements SalidaConCambios {
                 r.getStrokeDashArray().setAll(4.0, 3.0);
                 r.setStrokeWidth(1.5);
             }
-            boolean oscuro = conDatos && com.misgastos.service.MapaCalorService.textoOscuro(
-                    com.misgastos.service.MapaCalorService.color(t));
+            boolean oscuro = conDatos && MapaCalorService.textoOscuro(
+                    MapaCalorService.color(t));
             Text tx = textoCentrado(String.valueOf(mp.codigo()), new Vertice(mp.x(), mp.y()), 11, FontWeight.BOLD,
                     oscuro ? "#111827" : (conDatos ? "#FFFFFF" : "#334155"));
             tx.setMouseTransparent(true);
             Group g = new Group(r, tx);
             g.getTransforms().add(new Rotate(mp.rotacion(), mp.x(), mp.y()));
-            javafx.scene.control.Tooltip.install(g, new javafx.scene.control.Tooltip(mp.codigo()
+            Tooltip.install(g, new Tooltip(mp.codigo()
                     + (mp.nombre().isEmpty() ? "" : " · " + mp.nombre()) + "\n" + (conDatos
                             ? (c.estimado() ? "≈ estimado · " : "") + pesos(c.porDia()) + " por día · "
                                     + pesos(c.utilidad()) + " en el periodo · " + c.dias() + " días leídos"
@@ -2577,26 +2620,26 @@ public class BiPlanoController implements SalidaConCambios {
 
     private void leyenda(Escala esc, boolean hayEstimado) {
         Rectangle barraColor = new Rectangle(140, 12);
-        List<javafx.scene.paint.Stop> stops = new ArrayList<>();
-        String[] colores = com.misgastos.service.PaletaMapaCalor.actual();
+        List<Stop> stops = new ArrayList<>();
+        String[] colores = PaletaMapaCalor.actual();
         for (int i = 0; i < colores.length; i++) {
-            stops.add(new javafx.scene.paint.Stop((double) i / (colores.length - 1), Color.web(colores[i])));
+            stops.add(new Stop((double) i / (colores.length - 1), Color.web(colores[i])));
         }
-        barraColor.setFill(new javafx.scene.paint.LinearGradient(0, 0, 1, 0, true,
-                javafx.scene.paint.CycleMethod.NO_CYCLE, stops));
+        barraColor.setFill(new LinearGradient(0, 0, 1, 0, true,
+                CycleMethod.NO_CYCLE, stops));
         barraColor.setArcWidth(4);
         barraColor.setArcHeight(4);
         Rectangle gris = new Rectangle(12, 12, Color.web(SIN_DATOS));
         boxLeyenda.getChildren().setAll(gris("Utilidad por día:"),
-                gris(pesos(java.math.BigDecimal.valueOf(Math.round(esc.min())))), barraColor,
-                gris(pesos(java.math.BigDecimal.valueOf(Math.round(esc.max())))),
-                gris("· color del medio = mediana " + pesos(java.math.BigDecimal.valueOf(Math.round(esc.mediana())))),
+                gris(pesos(BigDecimal.valueOf(Math.round(esc.min())))), barraColor,
+                gris(pesos(BigDecimal.valueOf(Math.round(esc.max())))),
+                gris("· color del medio = mediana " + pesos(BigDecimal.valueOf(Math.round(esc.mediana())))),
                 gris, gris("sin datos"));
         if (hayEstimado) {
             boxLeyenda.getChildren().add(gris("· borde punteado y ≈ = estimado"));
         }
         Button colores2 = new Button("Colores");
-        colores2.setTooltip(new javafx.scene.control.Tooltip("Escoger los colores de baja, media y alta"));
+        colores2.setTooltip(new Tooltip("Escoger los colores de baja, media y alta"));
         colores2.setMinWidth(Region.USE_PREF_SIZE);
         colores2.setOnAction(e -> escogerColores());
         boxLeyenda.getChildren().add(colores2);
@@ -2613,25 +2656,25 @@ public class BiPlanoController implements SalidaConCambios {
      * al guardar se vuelve a pintar el plano. Restablecer pone los predeterminados sin cerrar la ventana.
      */
     private void escogerColores() {
-        String[] actuales = com.misgastos.service.PaletaMapaCalor.actual();
+        String[] actuales = PaletaMapaCalor.actual();
         String[] nombres = { "Baja", "Media (mediana)", "Alta" };
-        javafx.scene.control.ColorPicker[] selectores = new javafx.scene.control.ColorPicker[3];
+        ColorPicker[] selectores = new ColorPicker[3];
         Rectangle muestra = new Rectangle(330, 18);
         muestra.setArcWidth(8);
         muestra.setArcHeight(8);
         Runnable pintarMuestra = () -> {
-            List<javafx.scene.paint.Stop> stops = new ArrayList<>();
+            List<Stop> stops = new ArrayList<>();
             for (int i = 0; i < 3; i++) {
-                stops.add(new javafx.scene.paint.Stop(i / 2.0, selectores[i].getValue()));
+                stops.add(new Stop(i / 2.0, selectores[i].getValue()));
             }
-            muestra.setFill(new javafx.scene.paint.LinearGradient(0, 0, 1, 0, true,
-                    javafx.scene.paint.CycleMethod.NO_CYCLE, stops));
+            muestra.setFill(new LinearGradient(0, 0, 1, 0, true,
+                    CycleMethod.NO_CYCLE, stops));
         };
         GridPane grilla = new GridPane();
         grilla.setHgap(12);
         grilla.setVgap(10);
         for (int i = 0; i < 3; i++) {
-            selectores[i] = new javafx.scene.control.ColorPicker(Color.web(actuales[i]));
+            selectores[i] = new ColorPicker(Color.web(actuales[i]));
             selectores[i].setPrefWidth(200);
             selectores[i].setOnAction(e -> pintarMuestra.run());
             grilla.addRow(i, new Label(nombres[i] + ":"), selectores[i]);
@@ -2643,17 +2686,17 @@ public class BiPlanoController implements SalidaConCambios {
         nota.setMaxWidth(330);
         VBox contenido = new VBox(12, grilla, muestra, nota);
 
-        javafx.scene.control.Dialog<ButtonType> d = new javafx.scene.control.Dialog<>();
+        Dialog<ButtonType> d = new Dialog<>();
         d.setTitle("Colores del plano");
         d.setHeaderText("Colores de la utilidad por día");
         ButtonType guardar = new ButtonType("Guardar", ButtonBar.ButtonData.OK_DONE);
         ButtonType restablecer = new ButtonType("Restablecer", ButtonBar.ButtonData.LEFT);
         d.getDialogPane().getButtonTypes().addAll(restablecer, guardar, ButtonType.CANCEL);
         d.getDialogPane().setContent(contenido);
-        d.getDialogPane().lookupButton(restablecer).addEventFilter(javafx.event.ActionEvent.ACTION, e -> {
+        d.getDialogPane().lookupButton(restablecer).addEventFilter(ActionEvent.ACTION, e -> {
             e.consume();
             for (int i = 0; i < 3; i++) {
-                selectores[i].setValue(Color.web(com.misgastos.service.PaletaMapaCalor.PREDETERMINADA[i]));
+                selectores[i].setValue(Color.web(PaletaMapaCalor.PREDETERMINADA[i]));
             }
             pintarMuestra.run();
         });
@@ -2665,10 +2708,10 @@ public class BiPlanoController implements SalidaConCambios {
         for (int i = 0; i < 3; i++) {
             hex[i] = aHex(selectores[i].getValue());
         }
-        if (java.util.Arrays.equals(hex, com.misgastos.service.PaletaMapaCalor.PREDETERMINADA)) {
-            com.misgastos.service.PaletaMapaCalor.restablecer();
+        if (Arrays.equals(hex, PaletaMapaCalor.PREDETERMINADA)) {
+            PaletaMapaCalor.restablecer();
         } else {
-            com.misgastos.service.PaletaMapaCalor.guardar(hex[0], hex[1], hex[2]);
+            PaletaMapaCalor.guardar(hex[0], hex[1], hex[2]);
         }
         if (mapaActual != null) {
             dibujarAnalisis(mapaActual);
@@ -2681,8 +2724,8 @@ public class BiPlanoController implements SalidaConCambios {
                 (int) Math.round(c.getBlue() * 255));
     }
 
-    private void panelAnalisis(com.misgastos.service.MapaCalorService.MapaCalor m,
-            List<com.misgastos.service.MapaCalorService.EfectoTraslado> efectos) {
+    private void panelAnalisis(MapaCalorService.MapaCalor m,
+            List<MapaCalorService.EfectoTraslado> efectos) {
         List<Node> partes = new ArrayList<>();
         Label titulo = new Label("Utilidad por zona · " + m.periodo().etiqueta());
         titulo.setStyle("-fx-font-weight: bold; -fx-font-size: 13px;");
@@ -2699,13 +2742,13 @@ public class BiPlanoController implements SalidaConCambios {
         g.setHgap(8);
         g.setVgap(5);
         g.addRow(0, new Label(""), negrita("Zona"), negrita("Máq."), negrita("Utilidad"), negrita("Por día"));
-        javafx.scene.layout.ColumnConstraints nombreCol = new javafx.scene.layout.ColumnConstraints();
-        nombreCol.setHgrow(javafx.scene.layout.Priority.ALWAYS);
+        ColumnConstraints nombreCol = new ColumnConstraints();
+        nombreCol.setHgrow(Priority.ALWAYS);
         nombreCol.setMinWidth(70);
-        g.getColumnConstraints().setAll(new javafx.scene.layout.ColumnConstraints(), nombreCol);
+        g.getColumnConstraints().setAll(new ColumnConstraints(), nombreCol);
         int fila = 1;
         Escala esc = escala(m);
-        for (com.misgastos.service.MapaCalorService.CeldaZona z : m.zonas()) {
+        for (MapaCalorService.CeldaZona z : m.zonas()) {
             Rectangle muestra = new Rectangle(12, 12, z.porDia() == null ? Color.web(SIN_DATOS)
                     : termico(esc.t(z.porDia())));
             muestra.setStroke(Color.web(z.color()));
@@ -2740,7 +2783,7 @@ public class BiPlanoController implements SalidaConCambios {
         if (efectos.isEmpty()) {
             partes.add(gris("Todavía no hay traslados registrados."));
         }
-        for (com.misgastos.service.MapaCalorService.EfectoTraslado e : efectos) {
+        for (MapaCalorService.EfectoTraslado e : efectos) {
             Label cab = new Label(e.codigo() + " · " + Periodo.fecha(e.fecha()) + " · " + e.zonaAntes() + " → "
                     + e.zonaDespues());
             cab.setStyle("-fx-font-weight: bold;");
@@ -2752,7 +2795,7 @@ public class BiPlanoController implements SalidaConCambios {
                         + pesos(e.casinoDespuesPorDia()) + " (" + cambio(e.casinoAntesPorDia(),
                                 e.casinoDespuesPorDia()) + ").";
                 case "SIN_LECTURAS" -> "Sin lecturas antes del traslado para comparar.";
-                default -> "Pocos datos: se necesitan " + com.misgastos.service.MapaCalorService.MINIMO_DIAS_EFECTO
+                default -> "Pocos datos: se necesitan " + MapaCalorService.MINIMO_DIAS_EFECTO
                         + " días leídos después del traslado.";
             };
             partes.add(gris(detalle + (e.conLectura() ? "" : " Sin lectura al trasladar: el tramo del traslado "
@@ -2763,18 +2806,18 @@ public class BiPlanoController implements SalidaConCambios {
     }
 
     /** Dónde cuenta la ruleta: sus puestos son máquinas de la zona donde está dibujada (DEC-063). */
-    static String notaRuleta(com.misgastos.service.MapaCalorService.MapaCalor m) {
+    static String notaRuleta(MapaCalorService.MapaCalor m) {
         if (m.ruleta() == null || m.ruleta().signum() == 0 && m.ruletaPorDia() == null) {
             return "";
         }
-        String zona = com.misgastos.service.MapaCalorService.zonaDeLaRuleta(m.plano());
+        String zona = MapaCalorService.zonaDeLaRuleta(m.plano());
         return "La ruleta (total " + pesos(m.ruleta()) + ") ya está incluida "
                 + (zona == null ? "en «Fuera de las zonas»" : "en la Zona " + zona)
                 + ": cada puesto cuenta como una máquina donde está dibujada la ruleta.";
     }
 
-    private int filaResumen(GridPane g, int fila, String nombre, java.math.BigDecimal utilidad,
-            java.math.BigDecimal porDia) {
+    private int filaResumen(GridPane g, int fila, String nombre, BigDecimal utilidad,
+            BigDecimal porDia) {
         if (utilidad == null || utilidad.signum() == 0) {
             return fila;
         }
@@ -2783,7 +2826,7 @@ public class BiPlanoController implements SalidaConCambios {
         return fila + 1;
     }
 
-    private static String cambio(java.math.BigDecimal antes, java.math.BigDecimal despues) {
+    private static String cambio(BigDecimal antes, BigDecimal despues) {
         if (antes == null || despues == null || antes.signum() == 0) {
             return "—";
         }
@@ -2806,8 +2849,8 @@ public class BiPlanoController implements SalidaConCambios {
         return l;
     }
 
-    private static String pesos(java.math.BigDecimal v) {
-        return v == null ? "—" : com.misgastos.service.EstadisticasService.pesos(v.longValue());
+    private static String pesos(BigDecimal v) {
+        return v == null ? "—" : EstadisticasService.pesos(v.longValue());
     }
 
     // ==================== DESHACER ====================
@@ -2889,7 +2932,7 @@ public class BiPlanoController implements SalidaConCambios {
         Text t = new Text(texto);
         t.setFont(Font.font("Segoe UI", peso, tamano));
         t.setFill(Color.web(color));
-        t.setTextAlignment(javafx.scene.text.TextAlignment.CENTER);
+        t.setTextAlignment(TextAlignment.CENTER);
         double w = t.getLayoutBounds().getWidth();
         double h = t.getLayoutBounds().getHeight();
         t.setX(centro.x() - w / 2);
@@ -2916,7 +2959,7 @@ public class BiPlanoController implements SalidaConCambios {
     }
 
     /** Colores de zona con nombre (los de las zonas A–F y algunos más). */
-    private static final java.util.LinkedHashMap<String, String> COLORES_ZONA = new java.util.LinkedHashMap<>();
+    private static final LinkedHashMap<String, String> COLORES_ZONA = new LinkedHashMap<>();
     static {
         COLORES_ZONA.put("#6366F1", "Índigo");
         COLORES_ZONA.put("#06B6D4", "Turquesa");
@@ -2932,15 +2975,15 @@ public class BiPlanoController implements SalidaConCambios {
         COLORES_ZONA.put("#A16207", "Café");
     }
 
-    private static javafx.scene.control.ComboBox<String> selectorColor(String actual) {
-        String hex = actual == null ? "#6366F1" : actual.toUpperCase(java.util.Locale.ROOT);
+    private static ComboBox<String> selectorColor(String actual) {
+        String hex = actual == null ? "#6366F1" : actual.toUpperCase(Locale.ROOT);
         List<String> opciones = new ArrayList<>(COLORES_ZONA.keySet());
         if (!opciones.contains(hex)) {
             opciones.add(0, hex);
         }
-        javafx.scene.control.ComboBox<String> cb = new javafx.scene.control.ComboBox<>(
+        ComboBox<String> cb = new ComboBox<>(
                 FXCollections.observableArrayList(opciones));
-        javafx.util.Callback<javafx.scene.control.ListView<String>, ListCell<String>> celdas = l -> new ListCell<>() {
+        Callback<ListView<String>, ListCell<String>> celdas = l -> new ListCell<>() {
             @Override
             protected void updateItem(String c, boolean vacio) {
                 super.updateItem(c, vacio);

@@ -5,6 +5,8 @@ import com.misgastos.service.EstadisticasService;
 import com.misgastos.service.EstadisticasService.Indicador;
 import com.misgastos.service.EstadisticasService.Puesto;
 import com.misgastos.service.EstadisticasService.Tono;
+import com.misgastos.service.InformeBiService;
+import com.misgastos.service.RentabilidadBiService;
 import com.misgastos.service.TableroBiService;
 import com.misgastos.service.TableroBiService.FilaEquipo;
 import com.misgastos.service.TableroBiService.Periodo;
@@ -29,11 +31,15 @@ import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.MenuButton;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import javafx.scene.text.Font;
+import javafx.scene.text.FontWeight;
+import javafx.scene.text.Text;
 import javafx.util.StringConverter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -69,15 +75,15 @@ public class BiTableroController {
     @Autowired
     private TableroBiService tableroBiService;
     @Autowired
-    private com.misgastos.service.RentabilidadBiService rentabilidadBiService;
+    private RentabilidadBiService rentabilidadBiService;
     @FXML private VBox boxRentabilidad;
 
     /** Evita pintar un cálculo viejo si el usuario cambió el periodo mientras tanto. */
     private int consulta;
 
     private record Resultado(Tablero tablero, Tendencias tendencias,
-            List<com.misgastos.service.RentabilidadBiService.GrupoMarca> marcas,
-            List<com.misgastos.service.RentabilidadBiService.Recuperacion> compras) {
+            List<RentabilidadBiService.GrupoMarca> marcas,
+            List<RentabilidadBiService.Recuperacion> compras) {
     }
 
     @FXML
@@ -121,9 +127,9 @@ public class BiTableroController {
         cmbQuincena.setManaged(q);
     }
 
-    @FXML private javafx.scene.control.MenuButton mnuExportar;
+    @FXML private MenuButton mnuExportar;
     @Autowired
-    private com.misgastos.service.InformeBiService informeBiService;
+    private InformeBiService informeBiService;
 
     /** Botón «Exportar»: el informe de negocios completo del periodo elegido (DEC-057). */
     private void configurarExportar() {
@@ -154,7 +160,7 @@ public class BiTableroController {
             protected Resultado call() {
                 Tablero t = tableroBiService.tablero(periodo);
                 return new Resultado(t, tableroBiService.tendencias(periodo), rentabilidadBiService.porMarca(t),
-                        rentabilidadBiService.recuperacion(java.time.LocalDate.now()));
+                        rentabilidadBiService.recuperacion(LocalDate.now()));
             }
         };
         tarea.setOnSucceeded(e -> {
@@ -199,16 +205,16 @@ public class BiTableroController {
 
     // ==================== RENTABILIDAD (fase 6, DEC-058) ====================
 
-    private List<Node> rentabilidad(Tablero t, List<com.misgastos.service.RentabilidadBiService.GrupoMarca> marcas,
-            List<com.misgastos.service.RentabilidadBiService.Recuperacion> compras) {
+    private List<Node> rentabilidad(Tablero t, List<RentabilidadBiService.GrupoMarca> marcas,
+            List<RentabilidadBiService.Recuperacion> compras) {
         List<Node> nodos = new ArrayList<>();
         boolean sinMarcas = marcas.stream()
-                .allMatch(g -> com.misgastos.service.RentabilidadBiService.SIN_MARCA.equals(g.marca()));
+                .allMatch(g -> RentabilidadBiService.SIN_MARCA.equals(g.marca()));
         if (marcas.isEmpty() || sinMarcas) {
             nodos.add(Graficos.tarjeta("Por marca", "Máquinas de " + t.periodo().etiqueta(),
                     Graficos.vacio("Todavía no hay marcas: escríbalas al editar cada máquina en Gestión de Máquinas")));
         } else {
-            TableView<com.misgastos.service.RentabilidadBiService.GrupoMarca> tm =
+            TableView<RentabilidadBiService.GrupoMarca> tm =
                     new TableView<>(FXCollections.observableArrayList(marcas));
             tm.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
             tm.getColumns().add(col("Marca", g -> g.marca(), false));
@@ -229,7 +235,7 @@ public class BiTableroController {
             nodos.add(Graficos.tarjeta("Recuperación de la compra", "Desde la fecha de compra hasta hoy",
                     Graficos.vacio("Todavía no hay valores de compra: escríbalos al editar cada máquina")));
         } else {
-            TableView<com.misgastos.service.RentabilidadBiService.Recuperacion> tc =
+            TableView<RentabilidadBiService.Recuperacion> tc =
                     new TableView<>(FXCollections.observableArrayList(compras));
             tc.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
             tc.getColumns().add(col("Código", c -> c.clave(), false));
@@ -252,7 +258,7 @@ public class BiTableroController {
         return nodos;
     }
 
-    static String estadoCompra(com.misgastos.service.RentabilidadBiService.Recuperacion c) {
+    static String estadoCompra(RentabilidadBiService.Recuperacion c) {
         if (c.fechaRecuperada() != null) {
             return "Recuperada el " + Periodo.fechaCorta(c.fechaRecuperada())
                     + (c.mesesParaRecuperar() == null ? "" : " (" + c.mesesParaRecuperar() + " meses)");
@@ -481,13 +487,13 @@ public class BiTableroController {
      * sobra se reparte. Si no cabe, la tabla muestra su barra horizontal.
      */
     static <T> void anchoSegunTexto(TableView<T> tabla) {
-        javafx.scene.text.Text medida = new javafx.scene.text.Text();
-        medida.setFont(javafx.scene.text.Font.font("Segoe UI", javafx.scene.text.FontWeight.BOLD, 13));
+        Text medida = new Text();
+        medida.setFont(Font.font("Segoe UI", FontWeight.BOLD, 13));
         for (TableColumn<T, ?> c : tabla.getColumns()) {
-            medida.setFont(javafx.scene.text.Font.font("Segoe UI", javafx.scene.text.FontWeight.BOLD, 12));
+            medida.setFont(Font.font("Segoe UI", FontWeight.BOLD, 12));
             medida.setText(c.getText());
             double ancho = medida.getLayoutBounds().getWidth();
-            medida.setFont(javafx.scene.text.Font.font("Segoe UI", 12.5));
+            medida.setFont(Font.font("Segoe UI", 12.5));
             for (T fila : tabla.getItems()) {
                 Object v = c.getCellObservableValue(fila) == null ? null : c.getCellObservableValue(fila).getValue();
                 if (v != null) {

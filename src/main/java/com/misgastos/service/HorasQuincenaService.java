@@ -15,9 +15,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -25,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import org.springframework.beans.factory.annotation.Autowired;
 
 /**
  * Horas de cada empleado en un rango de fechas (una quincena), clasificadas por
@@ -64,7 +67,7 @@ public class HorasQuincenaService {
     /** Parte el doble turno del 24 y el 31 en sus dos turnos (DEC-048). Sin él, las filas se usan tal cual. */
     private ProgramacionService programacionService;
 
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @Autowired(required = false)
     void setProgramacionService(ProgramacionService programacionService) {
         this.programacionService = programacionService;
     }
@@ -155,8 +158,8 @@ public class HorasQuincenaService {
 	 * Un turno con sus minutos por clase, tal como entran en la fila de la quincena (la suma de los
 	 * días es la fila). {@code turno} es el nombre del turno; {@code etiqueta}, su marca corta.
 	 */
-	public record DiaHoras(LocalDate fecha, String turno, String etiqueta, java.time.LocalTime entrada,
-			java.time.LocalTime salida, int minTotal, int minOrdinariaDiurna, int minRN, int minHED, int minHEN,
+	public record DiaHoras(LocalDate fecha, String turno, String etiqueta, LocalTime entrada,
+			LocalTime salida, int minTotal, int minOrdinariaDiurna, int minRN, int minHED, int minHEN,
 			int minHDF, int minHFN) {
 	}
 
@@ -348,7 +351,7 @@ int clase = ClaseHora.de(domingoOFestivo, nocturna, k >= minutosOrdinarios).ordi
 a.minutos[clase]++;
 delTurno[clase]++;
 }
-int contados = java.util.Arrays.stream(delTurno).sum();
+int contados = Arrays.stream(delTurno).sum();
 if (contados > 0) {
 a.detalle.add(new DiaHoras(p.getFecha(), p.getTurno() == null ? "" : p.getTurno().getNombre(),
         p.getTurno() == null ? "" : p.getTurno().getEtiqueta(), p.getHoraEntrada(), p.getHoraSalida(), contados,

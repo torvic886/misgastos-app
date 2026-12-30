@@ -29,7 +29,10 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.Supplier;
 import java.util.prefs.Preferences;
+import javafx.application.Platform;
+import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -39,10 +42,17 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.ContextMenu;
+import javafx.scene.control.Dialog;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.control.ToggleGroup;
+import javafx.scene.control.Tooltip;
 import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
@@ -270,10 +280,10 @@ public class CalendarioController {
     /** Ventana para cambiar una nota: texto, si se repite y color. Las nuevas se agregan con {@link DialogoAgregar}. */
     private void editarNota(NotaCalendario existente) {
         LocalDate base = existente.getFecha();
-        javafx.scene.control.TextField texto = new javafx.scene.control.TextField(existente.getTexto());
+        TextField texto = new TextField(existente.getTexto());
         texto.setPromptText("Viene el técnico, Nómina, Cumpleaños de Ana…");
         texto.setPrefColumnCount(28);
-        javafx.scene.control.ComboBox<NotaCalendario.Repeticion> repeticion = new javafx.scene.control.ComboBox<>();
+        ComboBox<NotaCalendario.Repeticion> repeticion = new ComboBox<>();
         repeticion.getItems().setAll(NotaCalendario.Repeticion.values());
         repeticion.setConverter(DialogoTareaFija.convertidor(x -> switch (x) {
             case UNA -> "Solo el " + base.getDayOfMonth() + " de " + base.getMonth().getDisplayName(TextStyle.FULL, CO)
@@ -284,15 +294,15 @@ public class CalendarioController {
         }));
         repeticion.setValue(existente.getRepeticion());
         repeticion.setMaxWidth(Double.MAX_VALUE);
-        javafx.scene.control.ToggleGroup grupoColor = new javafx.scene.control.ToggleGroup();
+        ToggleGroup grupoColor = new ToggleGroup();
         HBox colores = new HBox(6);
         for (NotaCalendario.Color c : NotaCalendario.Color.values()) {
-            javafx.scene.control.ToggleButton b = new javafx.scene.control.ToggleButton();
+            ToggleButton b = new ToggleButton();
             b.setUserData(c);
             b.setToggleGroup(grupoColor);
             b.getStyleClass().addAll("cal-color", "cal-nota-" + c.name().toLowerCase(Locale.ROOT));
             b.setPrefSize(28, 28);
-            b.setTooltip(new javafx.scene.control.Tooltip(mayuscula(c.name().toLowerCase(CO))));
+            b.setTooltip(new Tooltip(mayuscula(c.name().toLowerCase(CO))));
             b.setSelected(c == existente.getColor());
             colores.getChildren().add(b);
         }
@@ -304,7 +314,7 @@ public class CalendarioController {
         g.addRow(0, new Label("Nota"), texto);
         g.addRow(1, new Label("Se ve"), repeticion);
         g.addRow(2, new Label("Color"), colores);
-        javafx.scene.control.Dialog<ButtonType> dlg = new javafx.scene.control.Dialog<>();
+        Dialog<ButtonType> dlg = new Dialog<>();
         dlg.setTitle("Editar nota");
         dlg.setHeaderText("Nota del " + base.getDayOfMonth() + " de "
                 + base.getMonth().getDisplayName(TextStyle.FULL, CO));
@@ -313,7 +323,7 @@ public class CalendarioController {
         dlg.getDialogPane().setContent(new VBox(10, g, error));
         dlg.getDialogPane().getStylesheets().addAll(estilos());
         dueno(dlg);
-        dlg.getDialogPane().lookupButton(guardar).addEventFilter(javafx.event.ActionEvent.ACTION, e -> {
+        dlg.getDialogPane().lookupButton(guardar).addEventFilter(ActionEvent.ACTION, e -> {
             NotaCalendario.Color color = grupoColor.getSelectedToggle() == null ? NotaCalendario.Color.NARANJA
                     : (NotaCalendario.Color) grupoColor.getSelectedToggle().getUserData();
             try {
@@ -328,7 +338,7 @@ public class CalendarioController {
             }
         });
         texto.textProperty().addListener((o, a, b) -> error.setText(""));
-        javafx.application.Platform.runLater(texto::requestFocus);
+        Platform.runLater(texto::requestFocus);
         if (dlg.showAndWait().filter(b -> b == guardar).isPresent()) {
             cargar();
         }
@@ -399,7 +409,7 @@ public class CalendarioController {
         return m;
     }
 
-    private void mostrarMenu(ContextMenu m, javafx.scene.input.MouseEvent e) {
+    private void mostrarMenu(ContextMenu m, MouseEvent e) {
         if (ventana() != null) {
             m.show(ventana(), e.getScreenX(), e.getScreenY());
         }
@@ -629,7 +639,7 @@ public class CalendarioController {
         l.setMaxWidth(Double.MAX_VALUE);
         l.setMinSize(0, 0);
         l.setWrapText(true);
-        l.setTooltip(new javafx.scene.control.Tooltip(e.texto()));
+        l.setTooltip(new Tooltip(e.texto()));
         if (e.tarea() != null) {
             l.setOnMouseClicked(x -> {
                 if (x.getButton() == MouseButton.SECONDARY) {
@@ -881,7 +891,7 @@ public class CalendarioController {
         }
     }
 
-    private void dueno(javafx.scene.control.Dialog<?> d) {
+    private void dueno(Dialog<?> d) {
         if (ventana() != null) {
             d.initOwner(ventana());
         }
@@ -918,7 +928,7 @@ public class CalendarioController {
         }
     }
 
-    private void hacer(java.util.function.Supplier<?> accion, String titulo) {
+    private void hacer(Supplier<?> accion, String titulo) {
         try {
             accion.get();
         } catch (IllegalArgumentException | IllegalStateException e) {

@@ -2,6 +2,7 @@ package com.misgastos.controller;
 
 import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.service.CalculadoraRecibo.Resultado;
+import com.misgastos.service.HorasDiaService;
 import com.misgastos.service.HorasQuincenaService;
 import com.misgastos.service.ReciboService;
 import com.misgastos.service.ReciboService.Recibo;
@@ -36,6 +37,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.ToLongFunction;
+import javafx.application.Platform;
+import javafx.beans.binding.Bindings;
+import javafx.scene.control.ContextMenu;
+import javafx.scene.control.MenuItem;
+import javafx.scene.control.SeparatorMenuItem;
+import javafx.scene.control.TableRow;
 
 /** Pestaña "Recibos" de Nómina: devengado, deducciones y neto de cada empleado en la quincena. */
 @Slf4j
@@ -162,20 +169,20 @@ public class RecibosQuincenaController {
     /** Clic derecho: ver recibo, horas día por día o exportar el de esa persona; doble clic: ver recibo (DEC-044). */
     private void configurarMenuDeFila() {
         tablaRecibos.setRowFactory(t -> {
-            javafx.scene.control.TableRow<Recibo> fila = new javafx.scene.control.TableRow<>();
-            javafx.scene.control.MenuItem ver = new javafx.scene.control.MenuItem("Ver recibo");
+            TableRow<Recibo> fila = new TableRow<>();
+            MenuItem ver = new MenuItem("Ver recibo");
             ver.setStyle("-fx-font-weight: bold;");
             ver.setOnAction(ev -> verRecibo(fila.getItem()));
-            javafx.scene.control.MenuItem horas = new javafx.scene.control.MenuItem("Ver horas día por día");
+            MenuItem horas = new MenuItem("Ver horas día por día");
             horas.setOnAction(ev -> verHoras(fila.getItem()));
-            javafx.scene.control.MenuItem exportar = new javafx.scene.control.MenuItem("Exportar el recibo de esta persona…");
+            MenuItem exportar = new MenuItem("Exportar el recibo de esta persona…");
             exportar.setOnAction(ev -> abrirExportar(fila.getItem().empleado().getId()));
-            javafx.scene.control.MenuItem ayuda = new javafx.scene.control.MenuItem("También: doble clic en la fila");
+            MenuItem ayuda = new MenuItem("También: doble clic en la fila");
             ayuda.setDisable(true);
-            javafx.scene.control.ContextMenu menu = new javafx.scene.control.ContextMenu(ver, horas, exportar,
-                    new javafx.scene.control.SeparatorMenuItem(), ayuda);
-            fila.contextMenuProperty().bind(javafx.beans.binding.Bindings.when(fila.emptyProperty())
-                    .then((javafx.scene.control.ContextMenu) null).otherwise(menu));
+            ContextMenu menu = new ContextMenu(ver, horas, exportar,
+                    new SeparatorMenuItem(), ayuda);
+            fila.contextMenuProperty().bind(Bindings.when(fila.emptyProperty())
+                    .then((ContextMenu) null).otherwise(menu));
             fila.setOnMouseClicked(ev -> {
                 if (ev.getClickCount() == 2 && !fila.isEmpty()) {
                     verRecibo(fila.getItem());
@@ -203,8 +210,8 @@ public class RecibosQuincenaController {
             ModalVerReciboController controller = loader.getController();
             Long id = r.empleado().getId();
             // «Exportar PDF» cierra esta ventana y abre la de exportar con la persona elegida
-            controller.mostrar(r, com.misgastos.service.HorasDiaService.quincenaTexto(q.desde(), q.hasta()),
-                    () -> javafx.application.Platform.runLater(() -> abrirExportar(id)));
+            controller.mostrar(r, HorasDiaService.quincenaTexto(q.desde(), q.hasta()),
+                    () -> Platform.runLater(() -> abrirExportar(id)));
             Stage stage = new Stage();
             stage.setTitle("Recibo");
             stage.initOwner(tablaRecibos.getScene().getWindow());

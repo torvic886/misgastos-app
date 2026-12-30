@@ -18,8 +18,12 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.RadioButton;
+import javafx.scene.control.ToggleGroup;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
@@ -42,12 +46,12 @@ public class ModalExportarHorasDiaController {
     @FXML private Label lblElegidos;
     @FXML private Label lblError;
     @FXML private VBox panelElegir;
-    @FXML private javafx.scene.control.RadioButton rbQuincena;
-    @FXML private javafx.scene.control.RadioButton rbMes;
+    @FXML private RadioButton rbQuincena;
+    @FXML private RadioButton rbMes;
     @FXML private VBox panelListo;
     @FXML private VBox boxAviso;
-    @FXML private javafx.scene.control.Button btnExportar;
-    @FXML private javafx.scene.control.Button btnAbrirArchivo;
+    @FXML private Button btnExportar;
+    @FXML private Button btnAbrirArchivo;
 
     @Autowired
     private HorasDiaService horasDiaService;
@@ -100,7 +104,7 @@ public class ModalExportarHorasDiaController {
         this.desde = desde;
         this.hasta = hasta;
         lblQuincena.setText(HorasDiaService.quincenaTexto(desde, hasta));
-        javafx.scene.control.ToggleGroup periodo = new javafx.scene.control.ToggleGroup();
+        ToggleGroup periodo = new ToggleGroup();
         rbQuincena.setToggleGroup(periodo);
         rbMes.setToggleGroup(periodo);
         rbQuincena.setText("Solo esta quincena (" + (desde.getDayOfMonth() == 1 ? "1 al 15" : "16 al "
@@ -199,7 +203,7 @@ public class ModalExportarHorasDiaController {
         btnAbrirArchivo.setDefaultButton(true);
         Stage stage = ventana();
         stage.setTitle("Horas exportadas");
-        ((javafx.scene.layout.Region) panelListo.getScene().getRoot()).setPrefHeight(javafx.scene.layout.Region.USE_COMPUTED_SIZE);
+        ((Region) panelListo.getScene().getRoot()).setPrefHeight(Region.USE_COMPUTED_SIZE);
         stage.sizeToScene();
         btnAbrirArchivo.requestFocus();
         log.debug("Aviso de exportación mostrado en la misma ventana");

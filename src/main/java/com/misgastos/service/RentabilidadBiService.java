@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.TreeMap;
+import java.util.function.Function;
 import org.springframework.stereotype.Service;
 
 /**
@@ -75,7 +76,7 @@ public class RentabilidadBiService {
         });
     }
 
-    public static List<GrupoMarca> agrupar(List<FilaEquipo> filas, java.util.function.Function<String, String> marcaDe) {
+    public static List<GrupoMarca> agrupar(List<FilaEquipo> filas, Function<String, String> marcaDe) {
         Map<String, List<FilaEquipo>> grupos = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         for (FilaEquipo f : filas) {
             String marca = marcaDe.apply(f.clave());

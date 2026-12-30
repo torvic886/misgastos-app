@@ -14,15 +14,23 @@ import com.misgastos.service.TareaFijaService.Fila;
 import com.misgastos.service.TareaFijaService.Punto;
 import com.misgastos.service.TareaService;
 import com.misgastos.service.TareaService.Situacion;
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
+import javafx.geometry.Pos;
+import javafx.scene.Group;
+import javafx.scene.Node;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
@@ -37,6 +45,8 @@ import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Circle;
+import javafx.scene.shape.SVGPath;
+import javafx.stage.FileChooser;
 import javafx.stage.Window;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -217,13 +227,13 @@ public class TareasController {
     }
 
     /** Ícono de las tareas que vienen de una tarea fija. */
-    private static javafx.scene.Node iconoRepetida() {
-        javafx.scene.shape.SVGPath p = new javafx.scene.shape.SVGPath();
+    private static Node iconoRepetida() {
+        SVGPath p = new SVGPath();
         p.setContent("M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z");
         p.getStyleClass().add("tarea-icono-fija");
         p.setScaleX(0.6);
         p.setScaleY(0.6);
-        javafx.scene.Group g = new javafx.scene.Group(p);
+        Group g = new Group(p);
         Tooltip.install(g, new Tooltip("Viene de una tarea fija"));
         return g;
     }
@@ -281,7 +291,7 @@ public class TareasController {
 
     private void cargar() {
         try {
-            fijaService.crearPeriodosPendientes(java.time.LocalDate.now());
+            fijaService.crearPeriodosPendientes(LocalDate.now());
             todas = tareaService.todas();
             List<String> nombres = new ArrayList<>();
             nombres.add(TODOS);
@@ -478,7 +488,7 @@ public class TareasController {
                     return;
                 }
                 HBox puntos = new HBox(4);
-                puntos.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+                puntos.setAlignment(Pos.CENTER_LEFT);
                 for (Punto p : fila.historial()) {
                     Circle ci = new Circle(5);
                     ci.getStyleClass().add(p == Punto.A_TIEMPO ? "punto-a-tiempo" : p == Punto.TARDE ? "punto-tarde"
@@ -504,7 +514,7 @@ public class TareasController {
 
     private void cargarFijas() {
         try {
-            filasFijas = fijaService.filas(java.time.LocalDate.now(), 6);
+            filasFijas = fijaService.filas(LocalDate.now(), 6);
         } catch (Exception e) {
             log.error("No se pudieron leer las tareas fijas", e);
             AvisoError.operacion("No se pudieron leer las tareas fijas", e);
@@ -603,26 +613,26 @@ public class TareasController {
 
     // ==================== EXPORTAR E IMPORTAR (TAR-018) ====================
 
-    private javafx.stage.FileChooser selector(String titulo) {
-        javafx.stage.FileChooser s = new javafx.stage.FileChooser();
+    private FileChooser selector(String titulo) {
+        FileChooser s = new FileChooser();
         s.setTitle(titulo);
-        s.getExtensionFilters().add(new javafx.stage.FileChooser.ExtensionFilter(
+        s.getExtensionFilters().add(new FileChooser.ExtensionFilter(
                 "Tareas de ExpenseFlow (*." + ArchivoTareas.EXTENSION + ")", "*." + ArchivoTareas.EXTENSION));
         return s;
     }
 
     @FXML
     private void handleExportar() {
-        javafx.stage.FileChooser s = selector("Exportar tareas");
-        s.setInitialFileName("tareas-" + java.time.LocalDate.now() + "." + ArchivoTareas.EXTENSION);
-        java.io.File destino = s.showSaveDialog(ventana());
+        FileChooser s = selector("Exportar tareas");
+        s.setInitialFileName("tareas-" + LocalDate.now() + "." + ArchivoTareas.EXTENSION);
+        File destino = s.showSaveDialog(ventana());
         if (destino == null) {
             return;
         }
         try {
             ArchivoTareas.Contenido c = fijaService.exportar();
-            java.nio.file.Files.writeString(destino.toPath(), ArchivoTareas.escribir(c),
-                    java.nio.charset.StandardCharsets.UTF_8);
+            Files.writeString(destino.toPath(), ArchivoTareas.escribir(c),
+                    StandardCharsets.UTF_8);
             log.info("Tareas exportadas: {} fijas, {} pendientes", c.fijas().size(), c.tareas().size());
             aviso(Alert.AlertType.INFORMATION, "Tareas exportadas", c.fijas().size() + " tareas fijas y "
                     + c.tareas().size() + " tareas pendientes en «" + destino.getName() + "».\n\nEl historial de "
@@ -635,13 +645,13 @@ public class TareasController {
 
     @FXML
     private void handleImportar() {
-        java.io.File origen = selector("Importar tareas").showOpenDialog(ventana());
+        File origen = selector("Importar tareas").showOpenDialog(ventana());
         if (origen == null) {
             return;
         }
         ArchivoTareas.Contenido c;
         try {
-            c = ArchivoTareas.leer(java.nio.file.Files.readString(origen.toPath(), java.nio.charset.StandardCharsets.UTF_8));
+            c = ArchivoTareas.leer(Files.readString(origen.toPath(), StandardCharsets.UTF_8));
         } catch (IllegalArgumentException e) {
             aviso(Alert.AlertType.WARNING, "No se pudo leer el archivo", e.getMessage());
             return;
@@ -679,7 +689,7 @@ public class TareasController {
         }, "No se pudieron importar las tareas");
     }
 
-    private void hacer(java.util.function.Supplier<?> accion, String titulo) {
+    private void hacer(Supplier<?> accion, String titulo) {
         try {
             accion.get();
         } catch (IllegalArgumentException | IllegalStateException e) {

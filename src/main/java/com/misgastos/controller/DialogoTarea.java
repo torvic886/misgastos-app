@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
+import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.scene.Node;
 import javafx.scene.control.ButtonBar;
@@ -172,7 +173,7 @@ final class DialogoTarea {
                     fecha.getValue(), h, prioridad.getValue(), aviso.getValue());
         });
         titulo.textProperty().addListener((o, a, b) -> error.setText(""));
-        javafx.application.Platform.runLater(titulo::requestFocus);
+        Platform.runLater(titulo::requestFocus);
         return d.showAndWait().filter(b -> b == guardar).map(b -> resultado[0]);
     }
 

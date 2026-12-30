@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 @Service
@@ -55,10 +56,10 @@ public class MaquinaService {
             BigDecimal valorCompra) {
         validarFicha(marca, modelo, fabricante, fechaCompra, valorCompra, LocalDate.now());
         Maquina m = obtener(id);
-        boolean cambia = !java.util.Objects.equals(m.getMarca(), vacioANulo(marca))
-                || !java.util.Objects.equals(m.getModelo(), vacioANulo(modelo))
-                || !java.util.Objects.equals(m.getFabricante(), vacioANulo(fabricante))
-                || !java.util.Objects.equals(m.getFechaCompra(), fechaCompra)
+        boolean cambia = !Objects.equals(m.getMarca(), vacioANulo(marca))
+                || !Objects.equals(m.getModelo(), vacioANulo(modelo))
+                || !Objects.equals(m.getFabricante(), vacioANulo(fabricante))
+                || !Objects.equals(m.getFechaCompra(), fechaCompra)
                 || (m.getValorCompra() == null ? valorCompra != null
                         : valorCompra == null || m.getValorCompra().compareTo(valorCompra) != 0);
         if (!cambia) {

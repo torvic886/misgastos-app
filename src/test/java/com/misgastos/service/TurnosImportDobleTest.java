@@ -20,6 +20,7 @@ import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentMatchers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -60,7 +61,7 @@ class TurnosImportDobleTest {
     void dtGuardaElPrimerTurnoYMarcaElDoble() {
         servicio.aplicar(analisis(celda(1L, null, "DT", Estado.NUEVA)), null, false);
 
-        verify(programacionService).guardarSemana(any(), org.mockito.ArgumentMatchers.argThat(
+        verify(programacionService).guardarSemana(any(), ArgumentMatchers.argThat(
                 l -> l.contains(new ProgramacionService.Asignacion(DIA_24, 1L, 1L))), anyMap());
         verify(programacionService).ajustarDoble(DIA_24, 1L, true);
     }

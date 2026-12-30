@@ -7,6 +7,7 @@ import com.itextpdf.kernel.font.PdfFontFactory;
 import com.itextpdf.kernel.geom.Rectangle;
 import com.itextpdf.kernel.pdf.PdfDocument;
 import com.itextpdf.kernel.pdf.canvas.PdfCanvas;
+import com.itextpdf.kernel.pdf.extgstate.PdfExtGState;
 import com.itextpdf.kernel.pdf.xobject.PdfFormXObject;
 import com.itextpdf.layout.Document;
 import com.itextpdf.layout.element.AreaBreak;
@@ -51,8 +52,12 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.function.DoubleUnaryOperator;
+import java.util.function.IntFunction;
 import org.apache.poi.ss.usermodel.HorizontalAlignment;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /**
@@ -84,7 +89,7 @@ public class InformeBiService {
     private RentabilidadBiService rentabilidadBiService;
 
     /** Opcional: sin él el informe sale sin la sección de rentabilidad. */
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @Autowired(required = false)
     public void setRentabilidadBiService(RentabilidadBiService rentabilidadBiService) {
         this.rentabilidadBiService = rentabilidadBiService;
     }
@@ -482,7 +487,7 @@ public class InformeBiService {
         }
         long minimo = min;
         long maximo = max;
-        java.util.function.IntFunction<float[]> punto = i -> new float[] {
+        IntFunction<float[]> punto = i -> new float[] {
                 izq + (serie.size() == 1 ? anchoUtil / 2 : anchoUtil * i / (serie.size() - 1f)),
                 abajo + (float) (altoUtil * (serie.get(i).valor() - minimo) / (double) (maximo - minimo)) };
         cv.setStrokeColor(color(Diseno.MARCA)).setLineWidth(1.6f);
@@ -523,7 +528,7 @@ public class InformeBiService {
         PdfCanvas cv = new PdfCanvas(x, pdfDoc);
         EstadoPlano e = m.plano();
         double[] esc = escala(m);
-        java.util.function.DoubleUnaryOperator t = v -> MapaCalorService.posicion(v, esc);
+        DoubleUnaryOperator t = v -> MapaCalorService.posicion(v, esc);
 
         for (ElementoPlano el : e.elementos()) {
             boolean contorno = "CONTORNO".equals(el.tipo());
@@ -557,7 +562,7 @@ public class InformeBiService {
             int[] fondo = datos ? termico(t.applyAsDouble(c.porDia().doubleValue())) : SIN_DATOS;
             poligono(cv, z.vertices(), h);
             cv.saveState();
-            cv.setExtGState(new com.itextpdf.kernel.pdf.extgstate.PdfExtGState().setFillOpacity(0.4f));
+            cv.setExtGState(new PdfExtGState().setFillOpacity(0.4f));
             cv.setFillColor(color(fondo)).fill();
             cv.restoreState();
             poligono(cv, z.vertices(), h);
@@ -900,7 +905,7 @@ public class InformeBiService {
     }
 
     private static String porcentaje(Double v) {
-        return v == null ? "—" : String.format(new java.util.Locale("es", "CO"), "%.0f %%", v);
+        return v == null ? "—" : String.format(new Locale("es", "CO"), "%.0f %%", v);
     }
 
     static String estadoCompra(Recuperacion c) {

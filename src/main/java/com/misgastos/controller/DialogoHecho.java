@@ -2,20 +2,27 @@ package com.misgastos.controller;
 
 import com.misgastos.model.Categoria;
 import com.misgastos.model.Subcategoria;
+import com.misgastos.model.Tarea;
 import com.misgastos.model.TareaFija;
+import com.misgastos.service.CategoriaService;
+import com.misgastos.service.TareaFijaService;
 import com.misgastos.service.TareaFijaService.GastoPedido;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.text.NumberFormat;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Function;
+import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.scene.Node;
+import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.Control;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
@@ -43,8 +50,8 @@ final class DialogoHecho {
      * «Ya lo hice» de cualquier tarea: si viene de una tarea fija que es un pago, pregunta por el gasto; si no,
      * responde «solo marcar hecho» sin preguntar. Vacío si se canceló. Lo usan Tareas y Calendario.
      */
-    static Optional<Respuesta> preguntar(Window dueno, List<String> hojasDeEstilo, com.misgastos.model.Tarea t,
-            com.misgastos.service.TareaFijaService fijaService, com.misgastos.service.CategoriaService categorias) {
+    static Optional<Respuesta> preguntar(Window dueno, List<String> hojasDeEstilo, Tarea t,
+            TareaFijaService fijaService, CategoriaService categorias) {
         TareaFija fija = t.getTareaFijaId() == null ? null : fijaService.buscar(t.getTareaFijaId()).orElse(null);
         if (fija == null || !fija.esPago()) {
             return Optional.of(new Respuesta(null));
@@ -105,8 +112,8 @@ final class DialogoHecho {
         d.getDialogPane().setContent(new VBox(10, g, error));
         d.getDialogPane().getStylesheets().addAll(hojasDeEstilo);
         for (ButtonType b : d.getDialogPane().getButtonTypes()) {
-            if (d.getDialogPane().lookupButton(b) instanceof javafx.scene.control.Button boton) {
-                boton.setMinWidth(javafx.scene.control.Control.USE_PREF_SIZE);
+            if (d.getDialogPane().lookupButton(b) instanceof Button boton) {
+                boton.setMinWidth(Control.USE_PREF_SIZE);
             }
         }
         if (dueno != null) {
@@ -129,7 +136,7 @@ final class DialogoHecho {
                     fecha.getValue());
         });
         valor.textProperty().addListener((o, a, b) -> error.setText(""));
-        javafx.application.Platform.runLater(() -> {
+        Platform.runLater(() -> {
             valor.requestFocus();
             valor.selectAll();
         });
@@ -148,7 +155,7 @@ final class DialogoHecho {
 
     static String pesos(BigDecimal v) {
         NumberFormat f = NumberFormat.getIntegerInstance(CO);
-        return f.format(v.setScale(0, java.math.RoundingMode.HALF_UP));
+        return f.format(v.setScale(0, RoundingMode.HALF_UP));
     }
 
     private static Label etiqueta(String texto) {

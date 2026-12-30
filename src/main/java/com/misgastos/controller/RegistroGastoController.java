@@ -29,9 +29,11 @@ import javafx.scene.control.TableRow;
 import com.misgastos.model.Categoria;
 import com.misgastos.model.Cliente;
 import com.misgastos.model.Gasto;
+import com.misgastos.model.Maquina;
 import com.misgastos.model.Subcategoria;
 import com.misgastos.service.CategoriaService;
 import com.misgastos.service.GastoService;
+import com.misgastos.service.MaquinaService;
 import javafx.fxml.FXML;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -73,6 +75,8 @@ import com.misgastos.util.Avisos;
 import com.misgastos.util.GastoDialogos;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
@@ -83,6 +87,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.skin.ComboBoxListViewSkin;
 import javafx.scene.input.MouseEvent;
 import javafx.util.Duration;
+import javafx.util.StringConverter;
 
 @Slf4j
 @Component
@@ -95,9 +100,9 @@ public class RegistroGastoController {
     @FXML private TextField txtValorUnitario;
     @FXML private TextField txtValorTotal;
     @FXML private TextArea txtNotas;
-    @FXML private ComboBox<com.misgastos.model.Maquina> cmbMaquina;
+    @FXML private ComboBox<Maquina> cmbMaquina;
     @Autowired
-    private com.misgastos.service.MaquinaService maquinaService;
+    private MaquinaService maquinaService;
     @FXML private TableView<Gasto> tblUltimosGastos;
     @FXML private DatePicker dpDesde;
     @FXML private DatePicker dpHasta;
@@ -591,15 +596,15 @@ public class RegistroGastoController {
     /** Máquinas activas para cargarles el gasto (DEC-058); vacío = gasto general del casino. */
     private void configurarMaquina() {
         try {
-            List<com.misgastos.model.Maquina> activas = new java.util.ArrayList<>(maquinaService.listarActivas());
-            activas.sort(java.util.Comparator.comparing(com.misgastos.model.Maquina::getCodigo));
+            List<Maquina> activas = new ArrayList<>(maquinaService.listarActivas());
+            activas.sort(Comparator.comparing(Maquina::getCodigo));
             cmbMaquina.getItems().setAll(activas);
         } catch (Exception e) {
             log.warn("No se pudieron cargar las máquinas para el gasto", e);
         }
-        javafx.util.StringConverter<com.misgastos.model.Maquina> texto = new javafx.util.StringConverter<>() {
+        StringConverter<Maquina> texto = new StringConverter<>() {
             @Override
-            public String toString(com.misgastos.model.Maquina m) {
+            public String toString(Maquina m) {
                 if (m == null) {
                     return "";
                 }
@@ -607,14 +612,14 @@ public class RegistroGastoController {
             }
 
             @Override
-            public com.misgastos.model.Maquina fromString(String s) {
+            public Maquina fromString(String s) {
                 return null;
             }
         };
         cmbMaquina.setConverter(texto);
         // Botón para dejarlo otra vez como gasto general
         cmbMaquina.setOnKeyPressed(e -> {
-            if (e.getCode() == javafx.scene.input.KeyCode.DELETE || e.getCode() == javafx.scene.input.KeyCode.BACK_SPACE) {
+            if (e.getCode() == KeyCode.DELETE || e.getCode() == KeyCode.BACK_SPACE) {
                 cmbMaquina.setValue(null);
             }
         });

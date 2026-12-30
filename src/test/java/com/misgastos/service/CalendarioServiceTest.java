@@ -18,10 +18,13 @@ import com.misgastos.repository.UsuarioRepository;
 import com.misgastos.service.CalendarioService.Evento;
 import com.misgastos.service.CalendarioService.Tipo;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentMatchers;
+import org.mockito.Mockito;
 
 /** Calendario del negocio (DEC-069, TAR-019 a TAR-025), con tareas y festivos inventados. */
 class CalendarioServiceTest {
@@ -107,7 +110,7 @@ class CalendarioServiceTest {
         Tarea hecha = tarea("Ya hecha", LocalDate.of(2026, 12, 2), Tarea.Prioridad.NORMAL, null, null);
         hecha.setEstado(Tarea.HECHA);
         Tarea dePrimeraHora = tarea("De hoy a las 8", HOY, Tarea.Prioridad.NORMAL, null, null);
-        dePrimeraHora.setHoraLimite(java.time.LocalTime.of(8, 0));
+        dePrimeraHora.setHoraLimite(LocalTime.of(8, 0));
         when(tareas.todas()).thenReturn(List.of(hecha, dePrimeraHora,
                 tarea("Vencida de octubre", LocalDate.of(2026, 10, 5), Tarea.Prioridad.NORMAL, null, null),
                 tarea("De hoy", HOY, Tarea.Prioridad.NORMAL, null, null),
@@ -215,7 +218,7 @@ class CalendarioServiceTest {
         when(usuarios.findById(1L)).thenReturn(Optional.of(admin));
         when(usuarios.findById(2L)).thenReturn(Optional.of(ana));
         when(usuarios.findById(3L)).thenReturn(Optional.of(beto));
-        when(notas.save(org.mockito.ArgumentMatchers.any())).thenAnswer(i -> i.getArgument(0));
+        when(notas.save(ArgumentMatchers.any())).thenAnswer(i -> i.getArgument(0));
         sesion.iniciar(2L, "x");
         NotaCalendario n = servicio.crearNota("  Viene el técnico ", LocalDate.of(2026, 12, 21),
                 NotaCalendario.Repeticion.UNA, NotaCalendario.Color.AZUL);
@@ -241,6 +244,6 @@ class CalendarioServiceTest {
         assertTrue(!servicio.puedeEditar(deLosPagos));
         sesion.iniciar(1L, "x");
         servicio.borrarNota(9L);
-        org.mockito.Mockito.verify(notas).delete(n);
+        Mockito.verify(notas).delete(n);
     }
 }

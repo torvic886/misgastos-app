@@ -12,9 +12,11 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -189,7 +191,7 @@ public class AnalisisBiService {
         List<Alerta> alertas = new ArrayList<>();
         List<String> sinHistoria = new ArrayList<>();
         // Fuera de servicio algún día de la quincena: no es una falta de lecturas (DEC-058)
-        java.util.Set<String> fuera = tableroBiService.fueraDeServicio(quincena);
+        Set<String> fuera = tableroBiService.fueraDeServicio(quincena);
         int revisados = 0;
         for (HistoriaEquipo e : h.equipos()) {
             Medida actual = e.porQuincena().get(ultima);
@@ -365,7 +367,7 @@ public class AnalisisBiService {
         double[] errTend = new double[VALIDACION];
         for (int k = 0; k < VALIDACION; k++) {
             int corte = n - VALIDACION + k;
-            double[] antes = java.util.Arrays.copyOf(v, corte);
+            double[] antes = Arrays.copyOf(v, corte);
             errProm[k] = v[corte] - promedioMovil(antes);
             errTend[k] = v[corte] - tendencia(antes);
         }
@@ -374,8 +376,8 @@ public class AnalisisBiService {
         boolean usaTendencia = maeTend < maeProm;
         double[] errores = usaTendencia ? errTend : errProm;
         double valor = usaTendencia ? tendencia(v) : promedioMovil(v);
-        double min = java.util.Arrays.stream(errores).min().orElse(0);
-        double max = java.util.Arrays.stream(errores).max().orElse(0);
+        double min = Arrays.stream(errores).min().orElse(0);
+        double max = Arrays.stream(errores).max().orElse(0);
         return new Pronostico(clave, nombre, true, n, siguiente,
                 usaTendencia ? "Tendencia en línea recta" : "Promedio de las últimas " + VENTANA_PROMEDIO + " quincenas",
                 valor, valor + Math.min(0, min), valor + Math.max(0, max), maeProm, maeTend, historia);
@@ -383,7 +385,7 @@ public class AnalisisBiService {
 
     static double promedioMovil(double[] v) {
         int desde = Math.max(0, v.length - VENTANA_PROMEDIO);
-        return EstadisticaBi.promedio(java.util.Arrays.copyOfRange(v, desde, v.length));
+        return EstadisticaBi.promedio(Arrays.copyOfRange(v, desde, v.length));
     }
 
     /** La recta de mínimos cuadrados sobre la posición de cada quincena, evaluada en la siguiente. */

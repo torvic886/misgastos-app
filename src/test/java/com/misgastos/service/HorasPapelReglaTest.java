@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import com.misgastos.repository.NovedadRepository;
+import org.mockito.Mockito;
 
 class HorasPapelReglaTest {
 
@@ -172,7 +173,7 @@ class HorasPapelReglaTest {
 
         FilaHoras f = servicio.calcular(LocalDate.of(2026, 11, 16), LocalDate.of(2026, 11, 30)).get(0);
 
-        org.mockito.Mockito.verify(programacionRepo).findByFechaBetweenOrderByFechaAscTurnoOrdenAscPosicionAsc(
+        Mockito.verify(programacionRepo).findByFechaBetweenOrderByFechaAscTurnoOrdenAscPosicionAsc(
                 LocalDate.of(2026, 11, 15), LocalDate.of(2026, 11, 30));
         assertThat(f.minHEN()).as("un solo turno de 7,5 h ya deja media hora extra").isEqualTo(30);
     }

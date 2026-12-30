@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.misgastos.model.AuditoriaLog;
 import com.misgastos.model.Gasto;
+import com.misgastos.model.Tarea;
 import com.misgastos.model.Usuario;
 import com.misgastos.model.Ventana;
 import com.misgastos.repository.AuditoriaLogRepository;
@@ -26,6 +27,9 @@ import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import javafx.application.Platform;
@@ -180,7 +184,7 @@ class MisGastosApplicationTests {
         Long id = entrar("USUARIO", "INICIO");
         assertThatThrownBy(() -> registrar(id)).isInstanceOf(PermisoDenegadoException.class);
         var tarea = tareaService.crear(new TareaService.Datos("Tarea sintetica", null, id, LocalDate.now(), null,
-                com.misgastos.model.Tarea.Prioridad.MEDIA, 0));
+                Tarea.Prioridad.MEDIA, 0));
         var cat = categoriaService.crearCategoria("Cat tarea", "x", "#000000");
         var sub = categoriaService.crearSubcategoria("Sub tarea", cat.getId());
         tareaFijaService.hacer(tarea.getId(), new TareaFijaService.GastoPedido(new BigDecimal("1000"),
@@ -190,7 +194,7 @@ class MisGastosApplicationTests {
 
     @Test
     void lasPantallasOcultanLoReservadoAAdministradores() throws Exception {
-        String todas = Stream.of(Ventana.values()).map(Enum::name).collect(java.util.stream.Collectors.joining(","));
+        String todas = Stream.of(Ventana.values()).map(Enum::name).collect(Collectors.joining(","));
         for (String rol : List.of("USUARIO", "ADMINISTRADOR")) {
             entrar(rol, todas);
             boolean admin = rol.equals("ADMINISTRADOR");
@@ -206,14 +210,14 @@ class MisGastosApplicationTests {
     }
 
     private boolean visible(String pantalla, String control) throws Exception {
-        var tarea = new java.util.concurrent.FutureTask<Boolean>(() -> {
+        var tarea = new FutureTask<Boolean>(() -> {
             FXMLLoader cargador = new FXMLLoader(getClass().getResource("/fxml/" + pantalla + ".fxml"));
             cargador.setControllerFactory(contexto::getBean);
             cargador.load();
             return control != null && ((Node) cargador.getNamespace().get(control)).isVisible();
         });
         Platform.runLater(tarea);
-        return tarea.get(60, java.util.concurrent.TimeUnit.SECONDS);
+        return tarea.get(60, TimeUnit.SECONDS);
     }
 
     private Long entrar(String rol, String permisos) {

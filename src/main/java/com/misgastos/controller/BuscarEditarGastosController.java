@@ -4,9 +4,11 @@ import com.misgastos.util.AvisosGasto;
 import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.model.Categoria;
 import com.misgastos.model.Gasto;
+import com.misgastos.model.Maquina;
 import com.misgastos.model.Subcategoria;
 import com.misgastos.service.CategoriaService;
 import com.misgastos.service.GastoService;
+import com.misgastos.service.MaquinaService;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
 import javafx.scene.control.*;
@@ -31,6 +33,8 @@ import lombok.extern.slf4j.Slf4j;
 import javafx.beans.property.SimpleStringProperty;
 import com.misgastos.util.Formatos;
 import com.misgastos.util.Avisos;
+import java.util.ArrayList;
+import java.util.Comparator;
 import javafx.beans.binding.Bindings;
 import javafx.beans.binding.BooleanBinding;
 import javafx.scene.input.Clipboard;
@@ -42,6 +46,7 @@ import javafx.beans.property.SimpleBooleanProperty;
 import javafx.scene.control.cell.CheckBoxTableCell;
 import java.util.HashMap;
 import java.util.Map;
+import javafx.util.StringConverter;
 
 @Slf4j
 @Component
@@ -82,7 +87,7 @@ public class BuscarEditarGastosController {
 
     @Autowired private GastoService gastoService;
     @Autowired private AvisosGasto avisosGasto;
-    @Autowired private com.misgastos.service.MaquinaService maquinaService;
+    @Autowired private MaquinaService maquinaService;
     @Autowired private CategoriaService categoriaService;
 
     private List<Gasto> gastosActuales;
@@ -592,26 +597,26 @@ public class BuscarEditarGastosController {
         grid.add(txtNotas, 1, row++);
 
         // Máquina a la que se carga el gasto (DEC-058); la primera opción deja el gasto general
-        ComboBox<com.misgastos.model.Maquina> cmbMaquina = new ComboBox<>();
+        ComboBox<Maquina> cmbMaquina = new ComboBox<>();
         cmbMaquina.setMaxWidth(Double.MAX_VALUE);
-        java.util.List<com.misgastos.model.Maquina> opciones = new java.util.ArrayList<>();
+        List<Maquina> opciones = new ArrayList<>();
         opciones.add(null);
-        java.util.List<com.misgastos.model.Maquina> activas = new java.util.ArrayList<>(maquinaService.listarActivas());
-        activas.sort(java.util.Comparator.comparing(com.misgastos.model.Maquina::getCodigo));
+        List<Maquina> activas = new ArrayList<>(maquinaService.listarActivas());
+        activas.sort(Comparator.comparing(Maquina::getCodigo));
         opciones.addAll(activas);
         if (gasto.getMaquina() != null && activas.stream().noneMatch(m -> m.getId().equals(gasto.getMaquina().getId()))) {
             opciones.add(gasto.getMaquina());
         }
         cmbMaquina.getItems().setAll(opciones);
-        cmbMaquina.setConverter(new javafx.util.StringConverter<>() {
+        cmbMaquina.setConverter(new StringConverter<>() {
             @Override
-            public String toString(com.misgastos.model.Maquina m) {
+            public String toString(Maquina m) {
                 return m == null ? "Gasto general del casino"
                         : m.getCodigo() + (m.getNombre() == null || m.getNombre().isBlank() ? "" : " · " + m.getNombre());
             }
 
             @Override
-            public com.misgastos.model.Maquina fromString(String s) {
+            public Maquina fromString(String s) {
                 return null;
             }
         });

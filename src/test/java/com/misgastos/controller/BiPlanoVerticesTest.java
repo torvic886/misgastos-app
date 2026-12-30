@@ -17,6 +17,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import javafx.application.Platform;
 import javafx.event.Event;
+import javafx.event.EventType;
 import javafx.fxml.FXMLLoader;
 import javafx.geometry.Point2D;
 import javafx.scene.Group;
@@ -81,7 +82,7 @@ class BiPlanoVerticesTest {
         return null;
     }
 
-    private static void clic(Node n, Point2D enEscena, javafx.event.EventType<MouseEvent> t, int veces) {
+    private static void clic(Node n, Point2D enEscena, EventType<MouseEvent> t, int veces) {
         Event.fireEvent(n, new MouseEvent(t, enEscena.getX(), enEscena.getY(), enEscena.getX(), enEscena.getY(), MouseButton.PRIMARY, veces,
                 false, false, false, false, true, false, false, true, false, true, null));
     }

@@ -26,6 +26,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.DoubleFunction;
+import java.util.function.ToDoubleFunction;
 import java.util.function.ToLongFunction;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -397,8 +399,8 @@ public class EstadisticasService {
         return sb.toString().trim();
     }
 
-    private static List<Puesto> ranking(List<FilaReparto> filas, java.util.function.ToDoubleFunction<FilaReparto> valor,
-            java.util.function.DoubleFunction<String> texto) {
+    private static List<Puesto> ranking(List<FilaReparto> filas, ToDoubleFunction<FilaReparto> valor,
+            DoubleFunction<String> texto) {
         return filas.stream().map(f -> new Puesto(primerNombre(f.empleado().getNombre()), valor.applyAsDouble(f),
                 texto.apply(valor.applyAsDouble(f)))).filter(p -> p.valor() > 0)
                 .sorted(Comparator.comparingDouble(Puesto::valor).reversed()).toList();

@@ -7,6 +7,7 @@ import com.misgastos.util.AvisoExportacion;
 import com.misgastos.util.NombreArchivo;
 import com.misgastos.model.Lectura;
 import com.misgastos.model.Maquina;
+import com.misgastos.service.FueraServicioService;
 import com.misgastos.service.LecturaService;
 import com.misgastos.service.MaquinaService;
 import com.misgastos.util.CopiarTabla;
@@ -95,7 +96,7 @@ public class GestionMaquinasController {
     private MaquinaService maquinaService;
 
     @Autowired
-    private com.misgastos.service.FueraServicioService fueraServicioService;
+    private FueraServicioService fueraServicioService;
     
     @Autowired
     private LecturaService lecturaService;

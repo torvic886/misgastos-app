@@ -1,11 +1,13 @@
 package com.misgastos.controller;
 
+import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.service.InformeBiService;
 import com.misgastos.service.TableroBiService.Periodo;
 import com.misgastos.util.AvisoExportacion;
 import com.misgastos.util.Avisos;
 import com.misgastos.util.NombreArchivo;
 import java.io.File;
+import java.util.function.Supplier;
 import javafx.concurrent.Task;
 import javafx.scene.Node;
 import javafx.scene.control.Alert;
@@ -25,7 +27,7 @@ final class ExportarInformeBi {
     }
 
     /** Llena el menú del botón con «PDF» y «Excel». */
-    static void configurar(MenuButton boton, InformeBiService servicio, java.util.function.Supplier<Periodo> periodo) {
+    static void configurar(MenuButton boton, InformeBiService servicio, Supplier<Periodo> periodo) {
         MenuItem pdf = new MenuItem("Informe completo en PDF");
         MenuItem excel = new MenuItem("Informe completo en Excel");
         pdf.setOnAction(e -> exportar(boton, servicio, periodo.get(), true));
@@ -67,7 +69,7 @@ final class ExportarInformeBi {
             log.error("No se pudo exportar el informe de negocios", tarea.getException());
             Avisos.mostrar(Alert.AlertType.ERROR, "No se pudo exportar",
                     "Revise que el archivo no esté abierto en otro programa.\n\n"
-                            + com.misgastos.diagnostico.CodigoError.texto(tarea.getException()));
+                            + CodigoError.texto(tarea.getException()));
         });
         Thread hilo = new Thread(tarea, "informe-bi");
         hilo.setDaemon(true);

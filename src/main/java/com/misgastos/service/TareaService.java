@@ -11,8 +11,10 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -185,7 +187,7 @@ public class TareaService {
     @Transactional(readOnly = true)
     public Insignia insignia(Long usuarioId, LocalDateTime ahora) {
         Avisos a = avisos(usuarioId, ahora);
-        java.util.Set<Long> ids = new java.util.HashSet<>();
+        Set<Long> ids = new HashSet<>();
         a.lista().forEach(x -> ids.add(x.tarea().getId()));
         if (usuarioId != null) {
             for (Tarea t : tareas.findByEstadoOrderByFechaLimiteAscIdAsc(Tarea.PENDIENTE)) {

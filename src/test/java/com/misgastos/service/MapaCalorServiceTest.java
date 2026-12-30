@@ -32,7 +32,9 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
@@ -86,7 +88,7 @@ class MapaCalorServiceTest {
     /** DEC-063: ruleta fuera de toda zona → «fuera de las zonas»; sin ruleta en el plano → sin ubicación. */
     @Test
     void losPuestosVanDondeEstaLaRuleta() {
-        java.util.Map<String, Long> ids = java.util.Map.of("A", 1L, "B", 2L);
+        Map<String, Long> ids = Map.of("A", 1L, "B", 2L);
         assertEquals(2L, MapaCalorService.lugarDeLaRuleta(planoConRuleta(GeometriaPlano.circulo(25, 5, 3, 12)), ids,
                 false).zonaId());
         assertEquals(Destino.FUERA_DE_ZONAS, MapaCalorService.lugarDeLaRuleta(
@@ -116,11 +118,11 @@ class MapaCalorServiceTest {
         assertEquals(1.0, MapaCalorService.posicion(200, e), 1e-9);
         assertTrue(MapaCalorService.posicion(20, e) < 0.5 && MapaCalorService.posicion(30, e) > 0.5);
 
-        assertEquals(List.of(0x93, 0x33, 0xEA), java.util.Arrays.stream(MapaCalorService.color(0, PaletaMapaCalor.PREDETERMINADA)).boxed().toList(),
+        assertEquals(List.of(0x93, 0x33, 0xEA), Arrays.stream(MapaCalorService.color(0, PaletaMapaCalor.PREDETERMINADA)).boxed().toList(),
                 "bajo = morado");
-        assertEquals(List.of(0x3B, 0x82, 0xF6), java.util.Arrays.stream(MapaCalorService.color(0.5, PaletaMapaCalor.PREDETERMINADA)).boxed().toList(),
+        assertEquals(List.of(0x3B, 0x82, 0xF6), Arrays.stream(MapaCalorService.color(0.5, PaletaMapaCalor.PREDETERMINADA)).boxed().toList(),
                 "mediana = azul");
-        assertEquals(List.of(0x10, 0xB9, 0x81), java.util.Arrays.stream(MapaCalorService.color(1, PaletaMapaCalor.PREDETERMINADA)).boxed().toList(),
+        assertEquals(List.of(0x10, 0xB9, 0x81), Arrays.stream(MapaCalorService.color(1, PaletaMapaCalor.PREDETERMINADA)).boxed().toList(),
                 "alto = verde esmeralda");
         assertFalse(MapaCalorService.textoOscuro(MapaCalorService.color(0.5, PaletaMapaCalor.PREDETERMINADA)), "sobre azul, texto blanco");
         assertFalse(MapaCalorService.textoOscuro(MapaCalorService.color(0, PaletaMapaCalor.PREDETERMINADA)), "sobre morado, texto blanco");

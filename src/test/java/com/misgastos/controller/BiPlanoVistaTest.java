@@ -16,14 +16,23 @@ import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.IntSupplier;
+import java.util.stream.Stream;
 import javafx.application.Platform;
 import javafx.scene.control.ButtonBar;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.DialogPane;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.Pane;
+import javafx.scene.layout.Region;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.annotation.Scope;
 import org.springframework.test.util.ReflectionTestUtils;
 
 /**
@@ -69,9 +78,9 @@ class BiPlanoVistaTest {
 
     /** Cambios del área visible y del desplazamiento mientras nadie toca nada. */
     private final int[] cambiosVista = new int[1];
-    private javafx.scene.control.ScrollPane observado;
+    private ScrollPane observado;
 
-    private void contarCambios(javafx.scene.control.ScrollPane sp) {
+    private void contarCambios(ScrollPane sp) {
         cambiosVista[0] = 0;
         if (observado != sp) {
             observado = sp;
@@ -85,7 +94,7 @@ class BiPlanoVistaTest {
      * true cuando el contador lleva 1 segundo sin cambiar; false si en 10 segundos no se detuvo. No se mira a una
      * hora fija: con el equipo ocupado, el último ajuste normal al abrir puede llegar más tarde.
      */
-    private static boolean quedaQuieto(java.util.function.IntSupplier contador) throws Exception {
+    private static boolean quedaQuieto(IntSupplier contador) throws Exception {
         long limite = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
         long desde = System.nanoTime();
         int[] visto = {-1};
@@ -133,11 +142,11 @@ class BiPlanoVistaTest {
                 });
                 Parent raiz = loader.load();
                 // Como en el programa: menú a la izquierda y la pantalla en el centro
-                javafx.scene.layout.BorderPane marco = new javafx.scene.layout.BorderPane(raiz);
-                javafx.scene.layout.Region menu = new javafx.scene.layout.Region();
+                BorderPane marco = new BorderPane(raiz);
+                Region menu = new Region();
                 menu.setPrefWidth(230);
                 marco.setLeft(menu);
-                javafx.scene.layout.Region barra = new javafx.scene.layout.Region();
+                Region barra = new Region();
                 barra.setPrefHeight(56);
                 marco.setTop(barra);
                 Stage st = new Stage();
@@ -162,7 +171,7 @@ class BiPlanoVistaTest {
                 double[] vista = new double[8];
                 enFx(() -> {
                     vista[0] = controlador.get().zoomActual();
-                    javafx.scene.control.ScrollPane sp = (javafx.scene.control.ScrollPane) ventana.get().getScene().lookup("#scrollPlano");
+                    ScrollPane sp = (ScrollPane) ventana.get().getScene().lookup("#scrollPlano");
                     vista[1] = sp.getWidth();
                     vista[4] = sp.getViewportBounds().getWidth() + 1000 * sp.getViewportBounds().getHeight();
                     vista[5] = sp.getHvalue() + 10 * sp.getVvalue();
@@ -171,7 +180,7 @@ class BiPlanoVistaTest {
                 Thread.sleep(700);
                 enFx(() -> {
                     vista[2] = controlador.get().zoomActual();
-                    javafx.scene.control.ScrollPane sp = (javafx.scene.control.ScrollPane) ventana.get().getScene().lookup("#scrollPlano");
+                    ScrollPane sp = (ScrollPane) ventana.get().getScene().lookup("#scrollPlano");
                     vista[3] = sp.getWidth();
                     vista[6] = sp.getViewportBounds().getWidth() + 1000 * sp.getViewportBounds().getHeight();
                     vista[7] = sp.getHvalue() + 10 * sp.getVvalue();
@@ -245,13 +254,13 @@ class BiPlanoVistaTest {
                 ReflectionTestUtils.invokeMethod(ctl, "registrar", (Object) ReflectionTestUtils.invokeMethod(ctl, "foto"));
                 // Cuando aparezca el aviso, pulsar «Cancelar»
                 Platform.runLater(() -> Stage.getWindows().stream()
-                        .filter(w -> w.getScene() != null && w.getScene().getRoot() instanceof javafx.scene.control.DialogPane)
+                        .filter(w -> w.getScene() != null && w.getScene().getRoot() instanceof DialogPane)
                         .findFirst().ifPresent(w -> {
-                            javafx.scene.control.DialogPane dp = (javafx.scene.control.DialogPane) w.getScene().getRoot();
+                            DialogPane dp = (DialogPane) w.getScene().getRoot();
                             texto[0] = dp.getContentText();
                             dp.getButtonTypes().stream()
                                     .filter(b -> b.getButtonData() == ButtonBar.ButtonData.CANCEL_CLOSE)
-                                    .findFirst().ifPresent(b -> ((javafx.scene.control.Button) dp.lookupButton(b)).fire());
+                                    .findFirst().ifPresent(b -> ((Button) dp.lookupButton(b)).fire());
                         }));
                 puede[0] = ctl.confirmarSalida();
             } catch (Exception e) {
@@ -261,7 +270,7 @@ class BiPlanoVistaTest {
         enFx(() -> ventana.get().close());
         assertTrue(texto[0] != null && texto[0].contains("cambios sin guardar"), "debe aparecer el aviso");
         assertTrue(!puede[0], "con «Cancelar» se queda en el plano");
-        long cancelan = java.util.stream.Stream.of(ButtonBar.ButtonData.CANCEL_CLOSE, ButtonBar.ButtonData.OTHER,
+        long cancelan = Stream.of(ButtonBar.ButtonData.CANCEL_CLOSE, ButtonBar.ButtonData.OTHER,
                 ButtonBar.ButtonData.YES).filter(ButtonBar.ButtonData::isCancelButton).count();
         assertEquals(1, cancelan, "solo «Cancelar» responde a la tecla Esc; «Descartar cambios» no");
     }
@@ -269,8 +278,8 @@ class BiPlanoVistaTest {
     @Test
     void abrirLaPantallaOtraVezNoAchicaElPlano() throws Exception {
         assumeTrue(javafx, "JavaFX no disponible en este equipo");
-        org.springframework.context.annotation.Scope alcance =
-                BiPlanoController.class.getAnnotation(org.springframework.context.annotation.Scope.class);
+        Scope alcance =
+                BiPlanoController.class.getAnnotation(Scope.class);
         assertTrue(alcance != null && "prototype".equals(alcance.value()),
                 "cada vez que se abre la pantalla debe usar un controlador nuevo");
         PlanoService servicio = mock(PlanoService.class);
@@ -302,7 +311,7 @@ class BiPlanoVistaTest {
             });
             Thread.sleep(1500);
             enFx(() -> {
-                javafx.scene.layout.Pane plano = (javafx.scene.layout.Pane) ReflectionTestUtils.getField(ctl, "plano");
+                Pane plano = (Pane) ReflectionTestUtils.getField(ctl, "plano");
                 assertEquals(1, plano.getTransforms().size(), "el plano tiene el zoom repetido");
                 escalaEnPantalla[v] = plano.localToScene(0, 0).distance(plano.localToScene(100, 0));
             });

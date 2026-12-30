@@ -30,6 +30,8 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import org.hibernate.SessionFactory;
 import org.hibernate.cfg.Configuration;
 import org.junit.jupiter.api.AfterEach;
@@ -344,7 +346,7 @@ class TableroBiServiceTest {
         arreglo.setMaquina(m101);
         gastos.add(arreglo);
         FueraServicioService fuera = mock(FueraServicioService.class);
-        when(fuera.diasFuera(any(), any(), any())).thenReturn(java.util.Map.of(m102.getId(), 11));
+        when(fuera.diasFuera(any(), any(), any())).thenReturn(Map.of(m102.getId(), 11));
         tablero.setFueraServicio(fuera);
 
         Tablero t = tablero.tablero(Periodo.mes(YearMonth.of(2026, 3)));
@@ -427,7 +429,7 @@ class TableroBiServiceTest {
         // 103 activa sin lecturas: sale, pero sin medidas; 104 de baja sale porque tuvo lecturas
         TableroBiService.HistoriaEquipo e103 = h.equipos().stream().filter(e -> e.clave().equals("103")).findFirst()
                 .orElseThrow();
-        assertTrue(e103.porQuincena().stream().allMatch(java.util.Objects::isNull));
+        assertTrue(e103.porQuincena().stream().allMatch(Objects::isNull));
         assertTrue(h.equipos().stream().anyMatch(e -> e.clave().equals("104") && !e.activa()));
     }
 

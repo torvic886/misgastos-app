@@ -8,8 +8,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -85,13 +87,13 @@ public class FueraServicioService {
     }
 
     static Map<Long, Integer> contar(List<FueraServicio> periodos, LocalDate desde, LocalDate hasta, LocalDate hoy) {
-        Map<Long, java.util.Set<LocalDate>> dias = new HashMap<>();
+        Map<Long, Set<LocalDate>> dias = new HashMap<>();
         for (FueraServicio f : periodos) {
             LocalDate fin = f.getHasta() != null ? f.getHasta() : hoy;
             LocalDate a = f.getDesde().isAfter(desde) ? f.getDesde() : desde;
             LocalDate b = fin.isBefore(hasta) ? fin : hasta;
             for (LocalDate d = a; !d.isAfter(b); d = d.plusDays(1)) {
-                dias.computeIfAbsent(f.getMaquina().getId(), k -> new java.util.HashSet<>()).add(d);
+                dias.computeIfAbsent(f.getMaquina().getId(), k -> new HashSet<>()).add(d);
             }
         }
         Map<Long, Integer> r = new HashMap<>();

@@ -3,6 +3,8 @@ package com.misgastos.model;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -67,7 +69,7 @@ public class Tarea {
     private LocalTime horaLimite;
 
     @Column(nullable = false, length = 10)
-    @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
+    @Enumerated(EnumType.STRING)
     private Prioridad prioridad = Prioridad.NORMAL;
 
     @Column(name = "aviso_dias", nullable = false)

@@ -10,6 +10,7 @@ import com.misgastos.service.TurnosImportService.FilaLectura;
 import com.misgastos.service.TurnosImportService.Lectura;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.sql.Date;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -162,7 +163,7 @@ class TurnosImportServiceTest {
             estiloFecha.setDataFormat(libro.getCreationHelper().createDataFormat().getFormat("dd/mm/yyyy"));
             Row r = hoja.createRow(1);
             var cf = r.createCell(0);
-            cf.setCellValue(java.sql.Date.valueOf(LUN));
+            cf.setCellValue(Date.valueOf(LUN));
             cf.setCellStyle(estiloFecha);
             r.createCell(1).setCellValue("t1");
             Row r2 = hoja.createRow(2);

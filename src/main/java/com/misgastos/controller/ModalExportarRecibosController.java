@@ -34,8 +34,13 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import javafx.scene.control.Button;
+import javafx.scene.control.Tooltip;
+import javafx.scene.layout.VBox;
+import javafx.stage.Window;
 
 /**
  * Modal para exportar los recibos a PDF: rango de fechas, empleado (o todos) y
@@ -62,17 +67,17 @@ public class ModalExportarRecibosController {
 	@FXML
 	private ComboBox<Opcion> cmbEmpleado;
 	@FXML
-	private javafx.scene.layout.VBox panelElegir;
+	private VBox panelElegir;
 	@FXML
-	private javafx.scene.layout.VBox panelListo;
+	private VBox panelListo;
 	@FXML
-	private javafx.scene.layout.VBox boxAviso;
+	private VBox boxAviso;
 	@FXML
-	private javafx.scene.control.Button btnExportar;
+	private Button btnExportar;
 	@FXML
-	private javafx.scene.control.Button btnAbrirCarpeta;
+	private Button btnAbrirCarpeta;
 	@FXML
-	private javafx.scene.control.Button btnAbrirArchivo;
+	private Button btnAbrirArchivo;
 	/** El PDF guardado cuando se exportó un solo recibo (para «Abrir archivo»); null con varios. */
 	private File unico;
 	@FXML
@@ -126,7 +131,7 @@ public class ModalExportarRecibosController {
 		carpeta = elegida;
 		lblCarpetaNombre.setText(elegida == null ? "Elija una carpeta" : NombreArchivo.nombreCarpeta(elegida));
 		lblCarpetaRuta.setText(elegida == null ? "" : elegida.getAbsolutePath());
-		lblCarpetaRuta.setTooltip(elegida == null ? null : new javafx.scene.control.Tooltip(elegida.getAbsolutePath()));
+		lblCarpetaRuta.setTooltip(elegida == null ? null : new Tooltip(elegida.getAbsolutePath()));
 	}
 
 	private void configurarFechas() {
@@ -151,7 +156,7 @@ public class ModalExportarRecibosController {
 
 	/** Deja elegida a esa persona (desde el clic derecho de Recibos); null = todos. */
 	public void setEmpleadoInicial(Long empleadoId) {
-		cmbEmpleado.getItems().stream().filter(o -> java.util.Objects.equals(o.id(), empleadoId)).findFirst()
+		cmbEmpleado.getItems().stream().filter(o -> Objects.equals(o.id(), empleadoId)).findFirst()
 				.ifPresent(o -> cmbEmpleado.getSelectionModel().select(o));
 	}
 
@@ -273,7 +278,7 @@ public class ModalExportarRecibosController {
 		panelListo.setVisible(true);
 		panelListo.setManaged(true);
 		btnExportar.setDefaultButton(false);
-		javafx.scene.control.Button principal = unico != null ? btnAbrirArchivo : btnAbrirCarpeta;
+		Button principal = unico != null ? btnAbrirArchivo : btnAbrirCarpeta;
 		principal.setDefaultButton(true);
 		ventana().setTitle("Recibos exportados");
 		ventana().sizeToScene();
@@ -290,7 +295,7 @@ public class ModalExportarRecibosController {
 
 	@FXML
 	private void handleAbrirCarpeta() {
-		javafx.stage.Window dueno = ventana().getOwner();
+		Window dueno = ventana().getOwner();
 		ventana().close();
 		if (unico != null) {
 			AvisoExportacion.abrirCarpeta(unico, dueno);   // con el PDF seleccionado
@@ -301,7 +306,7 @@ public class ModalExportarRecibosController {
 
 	@FXML
 	private void handleAbrirArchivo() {
-		javafx.stage.Window dueno = ventana().getOwner();
+		Window dueno = ventana().getOwner();
 		ventana().close();
 		AvisoExportacion.abrirArchivo(unico, dueno);
 	}

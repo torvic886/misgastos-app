@@ -17,6 +17,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** Modal para crear o editar un parámetro de nómina. Al editar, el concepto queda bloqueado. */
 @Slf4j
@@ -145,7 +147,7 @@ public class ModalParametroNominaController {
             log.warn("No se guardó el parámetro de nómina: falta la hora");
             throw new RuntimeException("Escriba la hora, por ejemplo 20:30");
         }
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d{1,2})(?:[:.](\\d{2}))?").matcher(texto);
+        Matcher m = Pattern.compile("(\\d{1,2})(?:[:.](\\d{2}))?").matcher(texto);
         if (m.matches()) {
             int horas = Integer.parseInt(m.group(1));
             int minutos = m.group(2) == null ? 0 : Integer.parseInt(m.group(2));

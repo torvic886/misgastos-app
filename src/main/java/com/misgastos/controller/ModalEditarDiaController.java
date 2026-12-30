@@ -33,6 +33,8 @@ import org.springframework.stereotype.Component;
 import com.misgastos.service.ImpactoNominaService;
 import javafx.scene.control.Tooltip;
 import com.misgastos.util.ColoresTurno;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * "Editar este día" del calendario: cambia el turno, descanso o vacío de cada
@@ -239,8 +241,8 @@ public class ModalEditarDiaController {
     }
 
     /** Quiénes tienen «×2» elegido en la ventana. */
-    private java.util.Set<Long> doblesDelDia() {
-        java.util.Set<Long> dobles = new java.util.HashSet<>();
+    private Set<Long> doblesDelDia() {
+        Set<Long> dobles = new HashSet<>();
         grupos.forEach((id, grupo) -> {
             if (DOBLE.equals(valor(grupo))) {
                 dobles.add(id);
@@ -268,7 +270,7 @@ public class ModalEditarDiaController {
             LocalDate lunes = ProgramacionService.lunesDe(fecha);
             List<String> delDia = new ArrayList<>();
             // Dobles de la semana: los guardados de otros días y los de la ventana para este día
-            java.util.Set<String> dobles = new java.util.HashSet<>();
+            Set<String> dobles = new HashSet<>();
             for (String clave : programacionService.clavesDobleTurno(lunes, lunes.plusDays(6))) {
                 if (!clave.startsWith(fecha + "|")) {
                     dobles.add(clave);
@@ -297,7 +299,7 @@ public class ModalEditarDiaController {
         }
         try {
             List<ProgramacionService.Asignacion> delDia = celdasDelDia();
-            java.util.Set<Long> dobles = doblesDelDia();
+            Set<Long> dobles = doblesDelDia();
             int[] cambios = { 0 };
             if (!AvisoQuincenaCerrada.guardar(impactoNominaService, List.of(fecha), "editar el día " + fecha,
                     () -> cambios[0] = programacionService.guardarDia(fecha, delDia, dobles))) {

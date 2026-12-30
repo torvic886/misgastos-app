@@ -38,6 +38,7 @@ import java.text.Normalizer;
 import java.util.Locale;
 import com.misgastos.util.Formatos;
 import java.time.LocalTime;
+import org.apache.poi.ss.usermodel.Cell;
 
 @Slf4j
 @Service
@@ -1578,7 +1579,7 @@ public class InformeService {
             CellStyle titleStyle = crearEstiloTitulo(workbook);
 
             Row titleRow = sheet.createRow(0);
-            org.apache.poi.ss.usermodel.Cell titleCell = titleRow.createCell(0);
+            Cell titleCell = titleRow.createCell(0);
             titleCell.setCellValue("INFORME POR CATEGORÍA: " + categoria.toUpperCase());
             titleCell.setCellStyle(titleStyle);
 
@@ -1586,7 +1587,7 @@ public class InformeService {
             String[] columnas = {"Fecha", "Hora", "Subcategoría", "Producto", "Cantidad", "Valor Unit.", "Total", "Notas"};
         
             for (int i = 0; i < columnas.length; i++) {
-                org.apache.poi.ss.usermodel.Cell cell = headerRow.createCell(i);
+                Cell cell = headerRow.createCell(i);
                 cell.setCellValue(columnas[i]);
                 cell.setCellStyle(headerStyle);
             }
@@ -1597,7 +1598,7 @@ public class InformeService {
             for (Gasto gasto : gastos) {
                 Row row = sheet.createRow(rowNum++);
             
-                org.apache.poi.ss.usermodel.Cell dateCell = row.createCell(0);
+                Cell dateCell = row.createCell(0);
                 dateCell.setCellValue(formatearFecha(gasto.getFecha()));
                 dateCell.setCellStyle(dateStyle);
             
@@ -1606,11 +1607,11 @@ public class InformeService {
                 row.createCell(3).setCellValue(gasto.getProducto());
                 row.createCell(4).setCellValue(gasto.getCantidad());
             
-                org.apache.poi.ss.usermodel.Cell valorUnitCell = row.createCell(5);
+                Cell valorUnitCell = row.createCell(5);
                 valorUnitCell.setCellValue(gasto.getValorUnitario().doubleValue());
                 valorUnitCell.setCellStyle(moneyStyle);
             
-                org.apache.poi.ss.usermodel.Cell totalCell = row.createCell(6);
+                Cell totalCell = row.createCell(6);
                 totalCell.setCellValue(gasto.getValorTotal().doubleValue());
                 totalCell.setCellStyle(moneyStyle);
             
@@ -1620,11 +1621,11 @@ public class InformeService {
             }
 
             Row totalRow = sheet.createRow(rowNum + 1);
-            org.apache.poi.ss.usermodel.Cell totalLabelCell = totalRow.createCell(5);
+            Cell totalLabelCell = totalRow.createCell(5);
             totalLabelCell.setCellValue("TOTAL:");
             totalLabelCell.setCellStyle(headerStyle);
         
-            org.apache.poi.ss.usermodel.Cell totalValueCell = totalRow.createCell(6);
+            Cell totalValueCell = totalRow.createCell(6);
             totalValueCell.setCellValue(totalGastado.doubleValue());
             totalValueCell.setCellStyle(crearEstiloTotal(workbook));
 
@@ -1653,7 +1654,7 @@ public class InformeService {
             CellStyle titleStyle = crearEstiloTitulo(workbook);
 
             Row titleRow = sheet.createRow(0);
-            org.apache.poi.ss.usermodel.Cell titleCell = titleRow.createCell(0);
+            Cell titleCell = titleRow.createCell(0);
             titleCell.setCellValue("ANÁLISIS DE PRODUCTO: " + producto.toUpperCase());
             titleCell.setCellStyle(titleStyle);
 
@@ -1661,7 +1662,7 @@ public class InformeService {
             String[] columnas = {"Fecha", "Hora", "Cantidad", "Precio Unitario", "Total", "Notas"};
         
             for (int i = 0; i < columnas.length; i++) {
-                org.apache.poi.ss.usermodel.Cell cell = headerRow.createCell(i);
+                Cell cell = headerRow.createCell(i);
                 cell.setCellValue(columnas[i]);
                 cell.setCellStyle(headerStyle);
             }
@@ -1673,18 +1674,18 @@ public class InformeService {
             for (Gasto gasto : gastos) {
                 Row row = sheet.createRow(rowNum++);
             
-                org.apache.poi.ss.usermodel.Cell dateCell = row.createCell(0);
+                Cell dateCell = row.createCell(0);
                 dateCell.setCellValue(formatearFecha(gasto.getFecha()));
                 dateCell.setCellStyle(dateStyle);
             
                 row.createCell(1).setCellValue(formatearHora(gasto));
                 row.createCell(2).setCellValue(gasto.getCantidad());
             
-                org.apache.poi.ss.usermodel.Cell precioCell = row.createCell(3);
+                Cell precioCell = row.createCell(3);
                 precioCell.setCellValue(gasto.getValorUnitario().doubleValue());
                 precioCell.setCellStyle(moneyStyle);
             
-                org.apache.poi.ss.usermodel.Cell totalCell = row.createCell(4);
+                Cell totalCell = row.createCell(4);
                 totalCell.setCellValue(gasto.getValorTotal().doubleValue());
                 totalCell.setCellStyle(moneyStyle);
             
@@ -1698,7 +1699,7 @@ public class InformeService {
             totalRow.createCell(0).setCellValue("TOTALES:");
             totalRow.createCell(2).setCellValue(cantidadTotal);
         
-            org.apache.poi.ss.usermodel.Cell totalValueCell = totalRow.createCell(4);
+            Cell totalValueCell = totalRow.createCell(4);
             totalValueCell.setCellValue(totalGastado.doubleValue());
             totalValueCell.setCellStyle(crearEstiloTotal(workbook));
 

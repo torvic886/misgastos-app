@@ -29,6 +29,7 @@ import java.util.Locale;
 import java.util.Set;
 import com.misgastos.model.HorarioEspecial;
 import com.misgastos.model.TipoDiaHorario;
+import com.misgastos.service.MaestrosExcelService;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -744,7 +745,7 @@ colTurDomingo.setCellValueFactory(c ->
     }
 
     @Autowired
-    private com.misgastos.service.MaestrosExcelService maestrosExcel;
+    private MaestrosExcelService maestrosExcel;
 
     @FXML
     private void handleExportarEmpleados() {

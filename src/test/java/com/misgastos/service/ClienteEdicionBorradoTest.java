@@ -17,6 +17,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -111,7 +112,7 @@ class ClienteEdicionBorradoTest {
     @Test
     void deshacerElBorradoDevuelveLaFichaCompletaSinPisarUnaNueva() {
         enTransaccion(() -> servicio.actualizar(CEDULA, "Cliente Sintético", "3000000000", "Tipo 2",
-                java.time.LocalDate.of(1990, 5, 4), false));
+                LocalDate.of(1990, 5, 4), false));
         em.clear();
         List<Cliente> seleccion = List.copyOf(clientes.findAll());
         em.clear();
@@ -126,7 +127,7 @@ class ClienteEdicionBorradoTest {
         Cliente vuelto = clientes.findById(CEDULA).orElseThrow();
         assertThat(vuelto.getTelefono()).isEqualTo("3000000000");
         assertThat(vuelto.getEtiqueta()).isEqualTo("Tipo 2");
-        assertThat(vuelto.getCumpleanos()).isEqualTo(java.time.LocalDate.of(1990, 5, 4));
+        assertThat(vuelto.getCumpleanos()).isEqualTo(LocalDate.of(1990, 5, 4));
         assertThat(clientes.findById(OTRA).orElseThrow().getNombre()).isEqualTo("Creado Después");
         assertThat(contar("SELECT COUNT(*) FROM gastos")).isEqualTo(4);
     }

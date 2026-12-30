@@ -8,6 +8,7 @@ import com.misgastos.repository.SesionRecordadaRepository;
 import jakarta.persistence.EntityManagerFactory;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
@@ -69,7 +70,7 @@ class SesionRecordadaHuellaTest {
         return tx.execute(s -> service.validarSesionLocal());
     }
 
-    private java.util.List<SesionRecordada> todas() {
+    private List<SesionRecordada> todas() {
         return tx.execute(s -> repo.findAll());
     }
 

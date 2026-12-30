@@ -14,11 +14,14 @@ import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.sql.Types;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -213,7 +216,7 @@ class MigracionesActualizacionTest {
     /** Todas las columnas de la fila vieja están en la nueva con el mismo valor (la nueva puede tener más). */
     private static boolean contiene(Map<String, String> nueva, Map<String, String> vieja) {
         for (Map.Entry<String, String> e : vieja.entrySet()) {
-            if (!nueva.containsKey(e.getKey()) || !java.util.Objects.equals(nueva.get(e.getKey()), e.getValue())) {
+            if (!nueva.containsKey(e.getKey()) || !Objects.equals(nueva.get(e.getKey()), e.getValue())) {
                 return false;
             }
         }
@@ -311,16 +314,16 @@ class MigracionesActualizacionTest {
             ps.setInt(2, 3);
             ps.setString(3, "2025-03-31");
             ps.setString(4, "23:59");
-            ps.setNull(5, java.sql.Types.VARCHAR);
+            ps.setNull(5, Types.VARCHAR);
             ps.setString(6, "Producto sin notas");
             ps.setDouble(7, 4500.75);
             ps.setDouble(8, 1500.25);
             ps.setInt(9, ID);
             ps.setInt(10, ID);
             ps.setInt(11, ID);
-            ps.setNull(12, java.sql.Types.VARCHAR);
-            ps.setNull(13, java.sql.Types.VARCHAR);
-            ps.setNull(14, java.sql.Types.VARCHAR);
+            ps.setNull(12, Types.VARCHAR);
+            ps.setNull(13, Types.VARCHAR);
+            ps.setNull(14, Types.VARCHAR);
             ps.executeUpdate();
             // Gasto en la papelera, con tildes, comillas y notas de 500 caracteres
             ps.setInt(1, ID + 2);
@@ -350,7 +353,7 @@ class MigracionesActualizacionTest {
             valores.add(valorInventado(nombre.toLowerCase(Locale.ROOT), col.get("type").toUpperCase(Locale.ROOT)));
         }
         String sql = "INSERT INTO \"" + tabla + "\" (" + String.join(", ", nombres) + ") VALUES ("
-                + String.join(", ", java.util.Collections.nCopies(nombres.size(), "?")) + ")";
+                + String.join(", ", Collections.nCopies(nombres.size(), "?")) + ")";
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             for (int i = 0; i < valores.size(); i++) {
                 ps.setObject(i + 1, valores.get(i));

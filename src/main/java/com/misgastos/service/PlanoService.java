@@ -1,5 +1,6 @@
 package com.misgastos.service;
 
+import com.misgastos.model.Lectura;
 import com.misgastos.model.Ventana;
 import com.misgastos.model.Maquina;
 import com.misgastos.model.PlanoElemento;
@@ -25,6 +26,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -595,7 +597,7 @@ public class PlanoService {
                 guardarUbicacion(nuevaUbicacion(m.maquinaId(), destino.getId(), hoy), m, zonaNueva);
                 continue;
             }
-            boolean cambiaDeZona = !java.util.Objects.equals(previa.getZonaId(), zonaNueva);
+            boolean cambiaDeZona = !Objects.equals(previa.getZonaId(), zonaNueva);
             boolean correccion = !previa.getVigenteDesde().isBefore(hoy);
             if (cambiaDeZona && !correccion && !puesto) {
                 TrasladoPedido p = porMaquina.get(m.maquinaId());
@@ -692,8 +694,8 @@ public class PlanoService {
         } else {
             lecturaId = lecturaService.historial(m.maquinaId()).stream()
                     .filter(l -> p.fecha().equals(l.getFecha()) && !l.isAnulada()
-                            && !com.misgastos.model.Lectura.COPIA.equals(l.getTipo()))
-                    .map(com.misgastos.model.Lectura::getId).reduce((a, b) -> b).orElse(null);
+                            && !Lectura.COPIA.equals(l.getTipo()))
+                    .map(Lectura::getId).reduce((a, b) -> b).orElse(null);
         }
 
         TrasladoMaquina t = new TrasladoMaquina();

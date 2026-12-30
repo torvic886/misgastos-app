@@ -8,12 +8,14 @@ import com.misgastos.util.Avisos;
 import com.misgastos.util.SelectorFecha;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.function.Function;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Dialog;
@@ -23,6 +25,7 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 /**
@@ -45,7 +48,7 @@ final class DialogoFueraServicio {
             d.initOwner(dueno.getScene().getWindow());
             d.getDialogPane().getStylesheets().addAll(dueno.getScene().getStylesheets());
         }
-        d.getDialogPane().getButtonTypes().add(new ButtonType("Cerrar", javafx.scene.control.ButtonBar.ButtonData.CANCEL_CLOSE));
+        d.getDialogPane().getButtonTypes().add(new ButtonType("Cerrar", ButtonBar.ButtonData.CANCEL_CLOSE));
 
         TableView<FueraServicio> tabla = new TableView<>();
         tabla.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
@@ -106,7 +109,7 @@ final class DialogoFueraServicio {
         Label ayuda = new Label("Los días fuera de servicio no cuentan en el reparto de gastos de Inteligencia de "
                 + "negocios ni disparan la alerta «sin lecturas».");
         ayuda.setWrapText(true);
-        ayuda.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
+        ayuda.setMinHeight(Region.USE_PREF_SIZE);
         ayuda.setStyle("-fx-font-size: 11px; -fx-text-fill: -text-subtle;");
         HBox acciones = new HBox(8, agregar, volvio, eliminar);
         VBox contenido = new VBox(10, tabla, form, acciones, ayuda);
@@ -127,7 +130,7 @@ final class DialogoFueraServicio {
     }
 
     private static TableColumn<FueraServicio, String> columna(String titulo,
-            java.util.function.Function<FueraServicio, String> valor) {
+            Function<FueraServicio, String> valor) {
         TableColumn<FueraServicio, String> c = new TableColumn<>(titulo);
         c.setCellValueFactory(x -> new SimpleStringProperty(valor.apply(x.getValue())));
         c.setSortable(false);

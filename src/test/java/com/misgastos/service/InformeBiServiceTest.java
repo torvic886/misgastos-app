@@ -34,11 +34,13 @@ import java.io.FileInputStream;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
 import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.CellType;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -174,7 +176,7 @@ class InformeBiServiceTest {
         int n = 0;
         for (Row r : hoja) {
             Cell c = r.getCell(columna);
-            if (c != null && c.getCellType() == org.apache.poi.ss.usermodel.CellType.NUMERIC) {
+            if (c != null && c.getCellType() == CellType.NUMERIC) {
                 n++;
             }
         }
@@ -184,7 +186,7 @@ class InformeBiServiceTest {
     private static void copiarSiSePide(File f) throws Exception {
         String dir = System.getProperty("informe.dir");
         if (dir != null) {
-            Files.copy(f.toPath(), Path.of(dir, f.getName()), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            Files.copy(f.toPath(), Path.of(dir, f.getName()), StandardCopyOption.REPLACE_EXISTING);
         }
     }
 }

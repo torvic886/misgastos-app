@@ -3,6 +3,7 @@ package com.misgastos.controller;
 import com.misgastos.model.Ventana;
 import com.misgastos.controller.GraficoBarras.Barra;
 import com.misgastos.controller.GraficoBarras.Grupo;
+import com.misgastos.model.Tarea;
 import com.misgastos.service.PresupuestoService.EstadoPresupuesto;
 import com.misgastos.service.ResumenInicioService.TramoMes;
 import com.misgastos.service.SesionActual;
@@ -536,7 +537,7 @@ public class InicioController {
         avisosTareas.clear();
         try {
             for (TareaService.Aviso av : tareaService.avisos(sesionActual.getUsuarioId(), LocalDateTime.now()).lista()) {
-                com.misgastos.model.Tarea t = av.tarea();
+                Tarea t = av.tarea();
                 avisosTareas.add(new AvisoHoy(av.situacion() == TareaService.Situacion.VENCIDA,
                         t.getTitulo() + (av.propia() ? "" : " · de " + t.getResponsable().getUsername()) + " · "
                                 + AvisoTareas.cuando(t, av.situacion()), abrirTareas));

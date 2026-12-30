@@ -6,6 +6,7 @@ import com.misgastos.util.AvisoExportacion;
 import com.misgastos.util.NombreArchivo;
 import com.misgastos.model.Gasto;
 import com.misgastos.service.GastoService;
+import com.misgastos.service.ListaGastosExcelService;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
@@ -91,7 +92,7 @@ public class ListaGastosController {
     @Autowired private AvisosGasto avisosGasto;
 
     @Autowired
-    private com.misgastos.service.ListaGastosExcelService listaGastosExcelService;
+    private ListaGastosExcelService listaGastosExcelService;
 
     @Autowired
     private GastoDialogos gastoDialogos;

@@ -305,7 +305,7 @@ public class HorasDiaService {
     public static String observaciones(String novedades, List<LocalDate> dobles) {
         String doble = dobles.isEmpty() ? "" : "Doble turno " + dobles.stream()
                 .map(d -> String.format("%02d/%02d", d.getDayOfMonth(), d.getMonthValue()))
-                .collect(java.util.stream.Collectors.joining(", "));
+                .collect(Collectors.joining(", "));
         if (novedades == null || novedades.isBlank()) {
             return doble;
         }
@@ -366,7 +366,7 @@ public class HorasDiaService {
 
     /** Suma por persona las dos quincenas, en el orden de la nómina; las observaciones se unen con su quincena. */
     static List<FilaResumen> sumarMes(List<FilaResumen> primera, List<FilaResumen> segunda) {
-        Map<Long, FilaResumen> suma = new java.util.LinkedHashMap<>();
+        Map<Long, FilaResumen> suma = new LinkedHashMap<>();
         for (FilaResumen f : primera) {
             suma.put(f.empleado().getId(), conQuincena(f, "1.ª"));
         }

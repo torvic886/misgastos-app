@@ -41,6 +41,7 @@ import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Supplier;
@@ -50,6 +51,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.mockito.Mockito;
 import org.springframework.data.jpa.repository.support.JpaRepositoryFactory;
 
 /**
@@ -290,7 +292,7 @@ class TareaFijaServiceTest {
                 isNull(), isNull(), any(LocalDate.class))).thenReturn(g);
         Tarea hecha = enTransaccion(() -> servicio.hacer(t.getId(), pedido));
         assertFalse(hecha.esPendiente());
-        verify(gastoService, org.mockito.Mockito.atLeastOnce()).registrarGasto(eq(ana), eq(servicios), eq(energia),
+        verify(gastoService, Mockito.atLeastOnce()).registrarGasto(eq(ana), eq(servicios), eq(energia),
                 eq("Recibo de energía"), eq(1), eq(new BigDecimal("480000")), anyString(), isNull(), isNull(),
                 eq(LocalDate.of(2027, 1, 20)));
         assertEquals(77L, deLaFija(f).get(0).getGastoId());
@@ -325,10 +327,10 @@ class TareaFijaServiceTest {
     void elArchivoVaYVuelveIgualYConTextosRaros() {
         var c = new ArchivoTareas.Contenido(
                 List.of(new ArchivoTareas.FijaArchivo("Recibo\tde energía", "línea 1\nlínea 2 \\ fin",
-                        Frecuencia.ANIO, 30, 4, "fija_sintetica_ana", com.misgastos.model.Tarea.Prioridad.ALTA, 7,
+                        Frecuencia.ANIO, 30, 4, "fija_sintetica_ana", Tarea.Prioridad.ALTA, 7,
                         "Servicios sintéticos", "Energía sintética", false)),
                 List.of(new ArchivoTareas.TareaArchivo("Llamar", null, "fija_sintetico_beto", LocalDate.of(2027, 1, 5),
-                        java.time.LocalTime.of(9, 30), com.misgastos.model.Tarea.Prioridad.NORMAL, 3, null, null)));
+                        LocalTime.of(9, 30), Tarea.Prioridad.NORMAL, 3, null, null)));
         assertEquals(c, ArchivoTareas.leer(ArchivoTareas.escribir(c)));
         assertThrows(IllegalArgumentException.class, () -> ArchivoTareas.leer("EXPENSEFLOW-PLANO\t1\n"));
         var e = assertThrows(IllegalArgumentException.class,
@@ -357,9 +359,9 @@ class TareaFijaServiceTest {
 
         var ajeno = new ArchivoTareas.Contenido(
                 List.of(new ArchivoTareas.FijaArchivo("Pagar internet", null, Frecuencia.MES, 28, null, "no_existe",
-                        com.misgastos.model.Tarea.Prioridad.NORMAL, 3, "Categoría inexistente", "Nada", true)),
+                        Tarea.Prioridad.NORMAL, 3, "Categoría inexistente", "Nada", true)),
                 List.of(new ArchivoTareas.TareaArchivo("Pagar internet · enero 2027", null, "no_existe",
-                        LocalDate.of(2027, 1, 28), null, com.misgastos.model.Tarea.Prioridad.NORMAL, 3,
+                        LocalDate.of(2027, 1, 28), null, Tarea.Prioridad.NORMAL, 3,
                         "Pagar internet", "2027-01")));
         var r = enTransaccion(() -> servicio.importar(ajeno));
         assertEquals(1, r.fijasNuevas());

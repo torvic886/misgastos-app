@@ -44,6 +44,7 @@ Toda implementación, corrección o refactorización autorizada incluye estos pa
 ## Convenciones y límites
 
 - Conserva las convenciones Java y Maven del proyecto. Usa nombres descriptivos y cambios pequeños. Reutiliza lógica y entradas existentes.
+- Declara las clases con `import` y usa su nombre corto en el código. Evita escribir el paquete completo dentro de campos, métodos o parámetros, por ejemplo `javafx.scene.control.TextField`. Única excepción: dos clases con el mismo nombre en un archivo; importa la más usada y escribe completa la otra.
 - Mantén la UI en controladores, los casos de uso y sus transacciones en servicios y el acceso JPA en repositorios. Si el código vigente se aparta de ese patrón, considera el alcance autorizado y registra el impacto antes de mover responsabilidades.
 - Trata gastos, nómina, clientes, sesiones, licencias y respaldos como datos sensibles. Usa datos sintéticos en pruebas. Mantén bases y respaldos reales fuera de diagnósticos y salidas. Omite credenciales, identificadores personales, tokens y detalles sensibles de activación.
 - Revisa el [historial de migraciones](documentacion/tecnica/05_MIGRACIONES.md) antes de cambiar persistencia. Conserva migraciones distribuidas y usa la siguiente versión para evoluciones autorizadas. La autoridad única del esquema y la retirada de Hibernate DDL requieren decisión aprobada y verificación de una instalación limpia y de actualizaciones representativas.

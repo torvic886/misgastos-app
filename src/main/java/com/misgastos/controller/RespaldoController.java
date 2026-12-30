@@ -54,6 +54,7 @@ import com.misgastos.util.Formatos;
 import com.misgastos.licencia.ModoSoloConsulta;
 import com.misgastos.util.AvisoExportacion;
 import com.misgastos.util.NombreArchivo;
+import java.time.YearMonth;
 import javafx.concurrent.Task;
 import javafx.scene.Cursor;
 import org.springframework.beans.factory.ObjectProvider;
@@ -732,7 +733,7 @@ private ContadoresExportService contadoresExportService;
 
                     // Mismo «Guardar como» y aviso que las demás exportaciones (DEC-023)
                     File archivo = NombreArchivo.elegir(ventana(), "Exportar contadores a Excel",
-                                    NombreArchivo.armar("Contadores", NombreArchivo.mesAnio(java.time.YearMonth.of(anio, mes))),
+                                    NombreArchivo.armar("Contadores", NombreArchivo.mesAnio(YearMonth.of(anio, mes))),
                                     "xlsx");
                     if (archivo == null) {
                             return;

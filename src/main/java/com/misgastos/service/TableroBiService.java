@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -174,7 +175,7 @@ public class TableroBiService {
     /** Códigos de las máquinas (también los puestos de la ruleta) fuera de servicio algún día del periodo. */
     public Set<String> fueraDeServicio(Periodo p) {
         Map<Long, Integer> dias = diasFuera(p);
-        Set<String> claves = new java.util.HashSet<>();
+        Set<String> claves = new HashSet<>();
         if (dias.isEmpty()) {
             return claves;
         }

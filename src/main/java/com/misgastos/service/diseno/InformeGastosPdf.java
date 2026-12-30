@@ -34,6 +34,7 @@ import com.misgastos.model.Gasto;
 import javax.imageio.ImageIO;
 import java.awt.BasicStroke;
 import java.awt.Color;
+import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
@@ -370,14 +371,14 @@ public final class InformeGastosPdf {
         int tam = 52;
         FontMetrics fm;
         do {
-            g.setFont(new java.awt.Font("SansSerif", java.awt.Font.BOLD, tam));
+            g.setFont(new Font("SansSerif", Font.BOLD, tam));
             fm = g.getFontMetrics();
             tam -= 2;
         } while (fm.stringWidth(monto) > d * 0.86 && tam > 14);
         g.setColor(new Color(30, 58, 138));
         g.drawString(monto, (s - fm.stringWidth(monto)) / 2, s / 2 + fm.getAscent() / 3);
 
-        g.setFont(new java.awt.Font("SansSerif", java.awt.Font.PLAIN, 30));
+        g.setFont(new Font("SansSerif", Font.PLAIN, 30));
         fm = g.getFontMetrics();
         g.setColor(new Color(100, 116, 139));
         g.drawString("Total gastado", (s - fm.stringWidth("Total gastado")) / 2, s / 2 - 40);

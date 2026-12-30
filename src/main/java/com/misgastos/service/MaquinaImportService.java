@@ -19,10 +19,14 @@ import java.io.File;
 import java.math.BigDecimal;
 import java.text.Normalizer;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import org.apache.poi.ss.usermodel.DateUtil;
 
 /**
  * Importa máquinas desde un Excel. Primera fila con títulos:
@@ -226,7 +230,7 @@ public class MaquinaImportService {
         if (col < 0) return null;
         Cell c = fila.getCell(col);
         if (c == null) return null;
-        if (c.getCellType() == CellType.NUMERIC && org.apache.poi.ss.usermodel.DateUtil.isCellDateFormatted(c)) {
+        if (c.getCellType() == CellType.NUMERIC && DateUtil.isCellDateFormatted(c)) {
             return c.getLocalDateTimeCellValue().toLocalDate();
         }
         String t = fmt.formatCellValue(c).trim();
@@ -234,9 +238,9 @@ public class MaquinaImportService {
         // Estricto: una fecha que no existe (31/02) es un error, no se corrige sola
         for (String patron : new String[] { "d/M/uuuu", "uuuu-M-d", "d-M-uuuu" }) {
             try {
-                return LocalDate.parse(t, java.time.format.DateTimeFormatter.ofPattern(patron)
-                        .withResolverStyle(java.time.format.ResolverStyle.STRICT));
-            } catch (java.time.format.DateTimeParseException ignorada) {
+                return LocalDate.parse(t, DateTimeFormatter.ofPattern(patron)
+                        .withResolverStyle(ResolverStyle.STRICT));
+            } catch (DateTimeParseException ignorada) {
                 // se prueba el siguiente formato
             }
         }

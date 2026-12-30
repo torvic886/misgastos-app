@@ -7,7 +7,9 @@ import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.util.Iconos;
 import com.misgastos.model.ClaveParametro;
 import com.misgastos.model.ParametroNomina;
+import com.misgastos.service.ParametroNominaExcelService;
 import com.misgastos.service.ParametroNominaService;
+import com.misgastos.util.AvisoExportacion;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.beans.property.SimpleStringProperty;
@@ -48,7 +50,15 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 import com.misgastos.util.Formatos;
 import com.misgastos.util.Avisos;
+import com.misgastos.util.NombreArchivo;
+import java.io.File;
 import java.util.Locale;
+import java.util.function.Function;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.Dialog;
+import javafx.scene.layout.VBox;
+import javafx.stage.FileChooser;
+import javafx.stage.Window;
 
 /**
  * Pantalla Nómina (solo Administrador general). Por ahora solo la pestaña
@@ -375,19 +385,19 @@ public class NominaController {
 	}
 
 	@Autowired
-    private com.misgastos.service.ParametroNominaExcelService excelService;
+    private ParametroNominaExcelService excelService;
 
     @FXML
     private void handleExportarParametros() {
-        javafx.stage.Window ventana = tablaParametros.getScene().getWindow();
-        java.io.File archivo = com.misgastos.util.NombreArchivo.elegir(ventana, "Exportar par\u00e1metros",
-                com.misgastos.util.NombreArchivo.armar("Parametros de nomina", LocalDate.now().toString()), "xlsx");
+        Window ventana = tablaParametros.getScene().getWindow();
+        File archivo = NombreArchivo.elegir(ventana, "Exportar par\u00e1metros",
+                NombreArchivo.armar("Parametros de nomina", LocalDate.now().toString()), "xlsx");
         if (archivo == null) {
             return;
         }
         try {
             int n = excelService.exportar(archivo);
-            com.misgastos.util.AvisoExportacion.mostrar(ventana, "Par\u00e1metros exportados",
+            AvisoExportacion.mostrar(ventana, "Par\u00e1metros exportados",
                     "Todo el historial  \u00b7  " + n + " registros", archivo);
         } catch (Exception e) {
             log.error("No se pudieron exportar los par\u00e1metros", e);
@@ -397,12 +407,12 @@ public class NominaController {
 
     @FXML
     private void handleImportarParametros() {
-        javafx.stage.Window ventana = tablaParametros.getScene().getWindow();
-        javafx.stage.FileChooser selector = new javafx.stage.FileChooser();
+        Window ventana = tablaParametros.getScene().getWindow();
+        FileChooser selector = new FileChooser();
         selector.setTitle("Importar par\u00e1metros");
         selector.getExtensionFilters().add(
-                new javafx.stage.FileChooser.ExtensionFilter("Libro de Excel (*.xlsx)", "*.xlsx"));
-        java.io.File archivo = selector.showOpenDialog(ventana);
+                new FileChooser.ExtensionFilter("Libro de Excel (*.xlsx)", "*.xlsx"));
+        File archivo = selector.showOpenDialog(ventana);
         if (archivo == null) {
             return;
         }
@@ -416,7 +426,7 @@ public class NominaController {
             long nuevos = revision.filas().stream().filter(f -> f.estado().equals("Nuevo")).count();
             long distintos = revision.filas().stream().filter(f -> f.estado().equals("Distinto")).count();
 
-            TableView<com.misgastos.service.ParametroNominaExcelService.Fila> tabla = new TableView<>(
+            TableView<ParametroNominaExcelService.Fila> tabla = new TableView<>(
                     FXCollections.observableArrayList(revision.filas()));
             columna(tabla, "Concepto", 280, f -> etiquetaDe(f.dato().getClave()));
             columna(tabla, "Vigente desde", 100, f -> formatoFecha.format(f.dato().getFechaDesde()));
@@ -425,18 +435,18 @@ public class NominaController {
             columna(tabla, "Resultado", 80, f -> f.estado());
             tabla.setPrefSize(680, 340);
 
-            javafx.scene.control.Dialog<ButtonType> dialogo = new javafx.scene.control.Dialog<>();
+            Dialog<ButtonType> dialogo = new Dialog<>();
             dialogo.setTitle("Revisar antes de importar");
             dialogo.initOwner(ventana);
             dialogo.getDialogPane().getStylesheets().add(getClass().getResource("/css/styles.css").toExternalForm());
-            dialogo.getDialogPane().setContent(new javafx.scene.layout.VBox(10,
+            dialogo.getDialogPane().setContent(new VBox(10,
                     new Label(nuevos + " nuevos  \u00b7  " + distintos + " distintos  \u00b7  "
                             + (revision.filas().size() - nuevos - distintos) + " iguales"),
                     tabla));
-            ButtonType todo = new ButtonType("Importar y reemplazar", javafx.scene.control.ButtonBar.ButtonData.OTHER);
+            ButtonType todo = new ButtonType("Importar y reemplazar", ButtonBar.ButtonData.OTHER);
             ButtonType soloNuevos = new ButtonType("Importar solo nuevos",
-                    javafx.scene.control.ButtonBar.ButtonData.OTHER);
-            ButtonType cancelar = new ButtonType("Cancelar", javafx.scene.control.ButtonBar.ButtonData.CANCEL_CLOSE);
+                    ButtonBar.ButtonData.OTHER);
+            ButtonType cancelar = new ButtonType("Cancelar", ButtonBar.ButtonData.CANCEL_CLOSE);
             dialogo.getDialogPane().getButtonTypes().add(cancelar);
             if (distintos > 0) {
                 dialogo.getDialogPane().getButtonTypes().add(todo);
@@ -459,7 +469,7 @@ public class NominaController {
     }
 
     private static <T> void columna(TableView<T> tabla, String titulo, double ancho,
-            java.util.function.Function<T, String> valor) {
+            Function<T, String> valor) {
         TableColumn<T, String> c = new TableColumn<>(titulo);
         c.setPrefWidth(ancho);
         c.setCellValueFactory(d -> new SimpleStringProperty(valor.apply(d.getValue())));

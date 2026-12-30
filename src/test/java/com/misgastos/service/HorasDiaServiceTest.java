@@ -26,9 +26,11 @@ import java.io.File;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.function.ToIntFunction;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -169,10 +171,10 @@ class HorasDiaServiceTest {
                     d % 2 == 0 ? 30 : 0, d % 2 == 0 ? 16 : 23, d % 2 == 0 ? 0 : 30));
         }
         File mes = destino(carpeta, "mes.pdf");
-        assertThat(servicio.exportarPdfMes(java.time.YearMonth.of(2026, 11), List.of(ana.getId(), beto.getId()), mes))
+        assertThat(servicio.exportarPdfMes(YearMonth.of(2026, 11), List.of(ana.getId(), beto.getId()), mes))
                 .isTrue();
         assertThat(paginas(mes)).isEqualTo(1);
-        assertThat(servicio.exportarPdfMes(java.time.YearMonth.of(2026, 11), List.of(99L),
+        assertThat(servicio.exportarPdfMes(YearMonth.of(2026, 11), List.of(99L),
                 carpeta.resolve("nadie.pdf").toFile())).isFalse();
     }
 
@@ -216,7 +218,7 @@ class HorasDiaServiceTest {
         return t.filas().stream().filter(f -> f.fecha().getDayOfMonth() == diaDelMes).findFirst().orElseThrow();
     }
 
-    private static int suma(Detalle d, java.util.function.ToIntFunction<DiaHoras> campo) {
+    private static int suma(Detalle d, ToIntFunction<DiaHoras> campo) {
         return d.dias().stream().mapToInt(campo).sum();
     }
 

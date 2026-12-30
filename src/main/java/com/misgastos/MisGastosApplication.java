@@ -26,6 +26,7 @@ import com.misgastos.licencia.AvisoSoloConsulta;
 import com.misgastos.util.EstilosVentanas;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.control.Alert;
+import javafx.scene.paint.Color;
 import javafx.stage.Screen;
 import javax.sql.DataSource;
 
@@ -172,7 +173,7 @@ public class MisGastosApplication extends Application {
 
         Scene scene = new Scene(root, loginWidth, loginHeight);
         // Mismo tono que el borde del fondo del login: sin franjas blancas al redimensionar
-        scene.setFill(javafx.scene.paint.Color.web("#121214"));
+        scene.setFill(Color.web("#121214"));
 
         SceneManager.applyStyles(scene);
 

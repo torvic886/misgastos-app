@@ -25,9 +25,13 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentMatchers;
+import org.mockito.Mockito;
 
 /** Fase 2 de BI (DEC-052) con historias y tableros inventados; sin base. */
 class AnalisisBiServiceTest {
@@ -72,9 +76,9 @@ class AnalisisBiServiceTest {
     @Test
     void caidaFueraDeLoNormalConSeisQuincenasPrevias() {
         Double[] normal = { 1000.0, 1040.0, 980.0, 1010.0, 990.0, 1020.0, 1005.0, 995.0, 1030.0, 970.0, 1000.0, 1015.0 };
-        Double[] cae = java.util.Arrays.copyOf(normal, 13);
+        Double[] cae = Arrays.copyOf(normal, 13);
         cae[12] = 100.0;
-        Double[] bien = java.util.Arrays.copyOf(normal, 13);
+        Double[] bien = Arrays.copyOf(normal, 13);
         bien[12] = 960.0;
         historia(Q, equipo("101", false, true, cae), equipo("102", false, true, bien));
         ResultadoAlertas r = analisis.alertas(Q, DESPUES);
@@ -134,8 +138,8 @@ class AnalisisBiServiceTest {
         Double[] v = new Double[13];
         v[11] = 100.0;
         historia(Q, equipo("101", false, true, v), equipo("102", false, true, v));
-        org.mockito.Mockito.when(tablero.fueraDeServicio(org.mockito.ArgumentMatchers.any()))
-                .thenReturn(java.util.Set.of("101"));
+        Mockito.when(tablero.fueraDeServicio(ArgumentMatchers.any()))
+                .thenReturn(Set.of("101"));
         ResultadoAlertas r = analisis.alertas(Q, DESPUES);
         assertTrue(tipos(r, "101").isEmpty());
         assertEquals(List.of(TipoAlerta.SIN_LECTURAS), tipos(r, "102"));

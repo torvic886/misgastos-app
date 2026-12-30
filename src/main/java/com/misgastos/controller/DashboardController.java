@@ -1,5 +1,6 @@
 package com.misgastos.controller;
 
+import com.misgastos.MisGastosApplication;
 import com.misgastos.util.AvisoError;
 import com.misgastos.util.Toast;
 import javafx.scene.Node;
@@ -48,6 +49,9 @@ import com.misgastos.diagnostico.ContextoLog;
 import com.misgastos.diagnostico.ErroresHoy;
 import com.misgastos.licencia.LicenciaService;
 import com.misgastos.licencia.ModoSoloConsulta;
+import com.misgastos.service.SesionActual;
+import com.misgastos.service.TareaFijaService;
+import com.misgastos.service.TareaService;
 import java.text.Normalizer;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -60,6 +64,7 @@ import java.util.Objects;
 import java.util.stream.Stream;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
+import javafx.animation.PauseTransition;
 import javafx.animation.Timeline;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.control.ListCell;
@@ -69,6 +74,7 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.paint.Color;
 import javafx.stage.Popup;
 import javafx.stage.Screen;
 import javafx.stage.Window;
@@ -135,7 +141,7 @@ public class DashboardController {
     /** Número de tareas sobre el ícono de «Calendario» y su revisión cada 5 minutos (DEC-067). */
     private Label avisoTareas;
     private Timeline revisionTareas;
-    private javafx.animation.PauseTransition recordatorioTareas;
+    private PauseTransition recordatorioTareas;
     private boolean avisoTareasMostrado;
     private static final DateTimeFormatter FORMATO_FECHA_BARRA =
             DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM 'de' yyyy",
@@ -154,12 +160,12 @@ public class DashboardController {
     private UsuarioService usuarioService;
 
     @Autowired
-    private com.misgastos.service.TareaService tareaService;
+    private TareaService tareaService;
     @Autowired
-    private com.misgastos.service.TareaFijaService tareaFijaService;
+    private TareaFijaService tareaFijaService;
 
     @Autowired
-    private com.misgastos.service.SesionActual sesionActual;
+    private SesionActual sesionActual;
 
     @FXML private Button btnClientes;
 
@@ -555,7 +561,7 @@ public class DashboardController {
 
     private void actualizarTituloVentana() {
         if (sidebar != null && sidebar.getScene() != null
-                && sidebar.getScene().getWindow() instanceof javafx.stage.Stage stage) {
+                && sidebar.getScene().getWindow() instanceof Stage stage) {
             stage.setTitle(tituloVentana());
         }
     }
@@ -1017,7 +1023,7 @@ public class DashboardController {
     /** TAR-013: al iniciar sesión, antes del aviso, crea la tarea del periodo actual de cada tarea fija. */
     private void crearPeriodosFijos() {
         try {
-            tareaFijaService.crearPeriodosPendientes(java.time.LocalDate.now());
+            tareaFijaService.crearPeriodosPendientes(LocalDate.now());
         } catch (Exception e) {
             log.warn("No se pudieron crear los periodos de las tareas fijas", e);
         }
@@ -1031,8 +1037,8 @@ public class DashboardController {
         Long yo = sesionActual.getUsuarioId();
         Thread hilo = new Thread(() -> {
             try {
-                tareaFijaService.crearPeriodosPendientes(java.time.LocalDate.now());
-                com.misgastos.service.TareaService.Insignia i = tareaService.insignia(yo, LocalDateTime.now());
+                tareaFijaService.crearPeriodosPendientes(LocalDate.now());
+                TareaService.Insignia i = tareaService.insignia(yo, LocalDateTime.now());
                 Platform.runLater(() -> mostrarNumeroTareas(i));
             } catch (Exception e) {
                 log.warn("No se pudieron revisar las tareas", e);
@@ -1043,7 +1049,7 @@ public class DashboardController {
     }
 
     /** TAR-010: siempre el número de pendientes; rojo con vencidas, naranja con avisos, azul si todo va al día. */
-    private void mostrarNumeroTareas(com.misgastos.service.TareaService.Insignia i) {
+    private void mostrarNumeroTareas(TareaService.Insignia i) {
         int n = i.total();
         boolean hay = n > 0;
         avisoTareas.setVisible(hay);
@@ -1064,7 +1070,7 @@ public class DashboardController {
         if (mainBorderPane.getScene() == null || !permitida(Ventana.TAREAS)) {
             return;
         }
-        com.misgastos.service.TareaService.Avisos a;
+        TareaService.Avisos a;
         try {
             a = tareaService.avisos(sesionActual.getUsuarioId(), LocalDateTime.now());
         } catch (Exception e) {
@@ -1082,7 +1088,7 @@ public class DashboardController {
             if (recordatorioTareas != null) {
                 recordatorioTareas.stop();
             }
-            recordatorioTareas = new javafx.animation.PauseTransition(Duration.hours(1));
+            recordatorioTareas = new PauseTransition(Duration.hours(1));
             recordatorioTareas.setOnFinished(e -> mostrarVentanaTareas());
             recordatorioTareas.play();
         }
@@ -1452,13 +1458,13 @@ public class DashboardController {
                 getClass().getResource("/css/styles.css").toExternalForm()
             );
             // Mismo tono que el borde del fondo del login: sin franjas blancas al redimensionar
-            scene.setFill(javafx.scene.paint.Color.web("#121214"));
+            scene.setFill(Color.web("#121214"));
 
             // El login va en una ventana nueva, como al arrancar. Desmaximizar y achicar la misma
             // ventana dejaba en Windows la barra y el borde sin pintar (marco blanco y restos del panel).
             Stage ventanaLogin = new Stage();
             ventanaLogin.getIcons().setAll(stage.getIcons());
-            ventanaLogin.setTitle(com.misgastos.MisGastosApplication.TITULO_LOGIN);
+            ventanaLogin.setTitle(MisGastosApplication.TITULO_LOGIN);
             ventanaLogin.setScene(scene);
             ventanaLogin.setMinWidth(Math.min(500, screenBounds.getWidth()));
             ventanaLogin.setMinHeight(Math.min(700, screenBounds.getHeight()));

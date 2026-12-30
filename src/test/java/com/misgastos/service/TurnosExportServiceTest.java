@@ -12,6 +12,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -65,7 +66,7 @@ class TurnosExportServiceTest {
         when(programacionService.leerRango(dic.atDay(1), dic.atEndOfMonth()))
                 .thenReturn(List.of(dia(d24, List.of(prog(d24, t1, kathe), prog(d24, t1, cris)), List.of())));
         when(programacionService.clavesDobleTurno(dic.atDay(1), dic.atEndOfMonth()))
-                .thenReturn(java.util.Set.of("2026-12-24|1"));
+                .thenReturn(Set.of("2026-12-24|1"));
 
         TurnosExportService.Tabla tabla = servicio.tabla(dic);
 

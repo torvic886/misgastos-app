@@ -19,7 +19,9 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
+import javafx.application.Platform;
 import javafx.event.ActionEvent;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
@@ -75,7 +77,7 @@ final class DialogoTareaFija {
         mes.setValue(existente == null || existente.getMes() == null ? 1 : existente.getMes());
         Label etiquetaMes = new Label("de");
         HBox cuando = new HBox(8, dia, etiquetaMes, mes);
-        cuando.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        cuando.setAlignment(Pos.CENTER_LEFT);
 
         ComboBox<Usuario> responsable = new ComboBox<>();
         responsable.getItems().setAll(responsables);
@@ -226,7 +228,7 @@ final class DialogoTareaFija {
                     pago ? subcategoria.getValue().getId() : null);
         });
         nombre.textProperty().addListener((o, a, b) -> error.setText(""));
-        javafx.application.Platform.runLater(nombre::requestFocus);
+        Platform.runLater(nombre::requestFocus);
         return d.showAndWait().filter(b -> b == guardar).map(b -> resultado[0]);
     }
 

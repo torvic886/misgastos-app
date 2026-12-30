@@ -28,6 +28,7 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 
 /**
@@ -99,7 +100,7 @@ public class TurnosExportService {
         Map<Long, Empleado> conDatos = new TreeMap<>();
         List<LocalDate> fechas = new ArrayList<>();
         // Quien dobla sale con DT; si no, el Excel diría solo T1 y al importarlo se perdería el doble
-        java.util.Set<String> dobles = programacionService.clavesDobleTurno(mes.atDay(1), mes.atEndOfMonth());
+        Set<String> dobles = programacionService.clavesDobleTurno(mes.atDay(1), mes.atEndOfMonth());
         for (DiaProgramado d : dias) {
             fechas.add(d.fecha());
             for (Programacion p : d.trabajan()) {

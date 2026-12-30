@@ -10,11 +10,14 @@ import java.util.concurrent.atomic.AtomicReference;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
+import javafx.geometry.Orientation;
 import javafx.scene.Scene;
 import javafx.scene.control.ScrollBar;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.layout.StackPane;
+import javafx.scene.text.Font;
+import javafx.scene.text.Text;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -78,7 +81,7 @@ class AnchoColumnasBiTest {
         escena.snapshot(null);
         escena.snapshot(null);
         return t.lookupAll(".scroll-bar").stream().map(n -> (ScrollBar) n)
-                .anyMatch(b -> b.getOrientation() == javafx.geometry.Orientation.HORIZONTAL && b.isVisible());
+                .anyMatch(b -> b.getOrientation() == Orientation.HORIZONTAL && b.isVisible());
     }
 
     @Test
@@ -112,8 +115,8 @@ class AnchoColumnasBiTest {
                     new double[] { 0.3, 0.04, 0.07, 0.06, 0.08, 0.06, 0.39 });
             barraHorizontal(t, 900);
             TableColumn<String[], ?> ultima = t.getColumns().get(6);
-            javafx.scene.text.Text medida = new javafx.scene.text.Text(lectura);
-            medida.setFont(javafx.scene.text.Font.font("Segoe UI", 12.5));
+            Text medida = new Text(lectura);
+            medida.setFont(Font.font("Segoe UI", 12.5));
             anchos[0] = ultima.getWidth();
             anchos[1] = medida.getLayoutBounds().getWidth();
         });

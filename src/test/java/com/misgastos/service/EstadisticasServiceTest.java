@@ -24,6 +24,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.Test;
 
 /** DEC-045: estadísticas de Nómina y Turnos. Datos sintéticos, sin base de datos. */
@@ -120,8 +121,8 @@ class EstadisticasServiceTest {
         var beto = new EstadisticasService.FilaMapa("Beto", List.of("2", "2", "2", "I", "1", "D", "", "1"));
         assertThat(EstadisticasService.diasSeguidos(List.of(beto, ana), fechas))
                 .extracting(EstadisticasService.Puesto::nombre, EstadisticasService.Puesto::texto)
-                .containsExactly(org.assertj.core.groups.Tuple.tuple("Ana", "5 días (del 4 al 8)"),
-                        org.assertj.core.groups.Tuple.tuple("Beto", "3 días (del 1 al 3)"));
+                .containsExactly(Tuple.tuple("Ana", "5 días (del 4 al 8)"),
+                        Tuple.tuple("Beto", "3 días (del 1 al 3)"));
     }
 
     private static Programacion fila(LocalDate f, Turno t, Empleado e) {

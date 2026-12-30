@@ -1,6 +1,7 @@
 package com.misgastos.controller;
 
 import com.misgastos.diagnostico.CodigoError;
+import com.misgastos.model.SeguimientoBi;
 import com.misgastos.service.AnalisisBiService;
 import com.misgastos.service.AnalisisBiService.Alerta;
 import com.misgastos.service.AnalisisBiService.GrupoJuego;
@@ -10,9 +11,11 @@ import com.misgastos.service.AnalisisBiService.Pronostico;
 import com.misgastos.service.AnalisisBiService.ResultadoAlertas;
 import com.misgastos.service.AnalisisBiService.ResultadoRespuesta;
 import com.misgastos.service.AnalisisBiService.ResultadoPronosticos;
+import com.misgastos.service.DiagnosticoBiService;
 import com.misgastos.service.EstadisticasService;
 import com.misgastos.service.EstadisticasService.Indicador;
 import com.misgastos.service.EstadisticasService.Tono;
+import com.misgastos.service.InformeBiService;
 import com.misgastos.service.TableroBiService.Periodo;
 import com.misgastos.util.Graficos;
 import java.math.BigDecimal;
@@ -21,6 +24,7 @@ import java.time.LocalTime;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Function;
@@ -35,11 +39,17 @@ import javafx.scene.layout.HBox;
 import javafx.scene.control.Tooltip;
 import javafx.scene.control.Hyperlink;
 import javafx.scene.Node;
+import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.MenuButton;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.scene.control.TextField;
 import javafx.scene.layout.VBox;
+import javafx.scene.text.Font;
+import javafx.scene.text.FontWeight;
+import javafx.scene.text.Text;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -72,11 +82,11 @@ public class BiAnalisisController {
     private int consulta;
 
     private record Resultado(ResultadoAlertas alertas, ResultadoRespuesta respuesta,
-            ResultadoPronosticos pronosticos, com.misgastos.service.DiagnosticoBiService.Diagnostico diagnostico) {
+            ResultadoPronosticos pronosticos, DiagnosticoBiService.Diagnostico diagnostico) {
     }
 
     @Autowired
-    private com.misgastos.service.DiagnosticoBiService diagnosticoBiService;
+    private DiagnosticoBiService diagnosticoBiService;
     @FXML private VBox boxDiagnostico;
 
     @FXML
@@ -127,9 +137,9 @@ public class BiAnalisisController {
         cmbQuincena.setManaged(q);
     }
 
-    @FXML private javafx.scene.control.MenuButton mnuExportar;
+    @FXML private MenuButton mnuExportar;
     @Autowired
-    private com.misgastos.service.InformeBiService informeBiService;
+    private InformeBiService informeBiService;
 
     /** Botón «Exportar»: el informe de negocios completo del periodo elegido (DEC-057). */
     private void configurarExportar() {
@@ -197,12 +207,12 @@ public class BiAnalisisController {
 
     // ==================== DIAGNÓSTICO (fase 5, DEC-056) ====================
 
-    private List<Node> diagnostico(com.misgastos.service.DiagnosticoBiService.Diagnostico d) {
+    private List<Node> diagnostico(DiagnosticoBiService.Diagnostico d) {
         List<Node> nodos = new ArrayList<>();
         long pendientes = d.recomendaciones().stream()
-                .filter(r -> com.misgastos.model.SeguimientoBi.PENDIENTE.equals(r.decision())).count();
+                .filter(r -> SeguimientoBi.PENDIENTE.equals(r.decision())).count();
         long aceptadas = d.recomendaciones().stream()
-                .filter(r -> com.misgastos.model.SeguimientoBi.ACEPTADA.equals(r.decision())).count();
+                .filter(r -> SeguimientoBi.ACEPTADA.equals(r.decision())).count();
         long descartadas = d.recomendaciones().size() - pendientes - aceptadas;
         nodos.add(Graficos.filaIndicadores(List.of(
                 new Indicador("Pendientes", String.valueOf(pendientes), "Esperan su decisión",
@@ -214,13 +224,13 @@ public class BiAnalisisController {
         if (d.recomendaciones().isEmpty()) {
             tarjeta.add(Graficos.vacio("Sin recomendaciones por ahora"));
         }
-        for (com.misgastos.service.DiagnosticoBiService.Recomendacion r : d.recomendaciones()) {
+        for (DiagnosticoBiService.Recomendacion r : d.recomendaciones()) {
             tarjeta.add(recomendacion(r));
         }
         tarjeta.add(nota("Reglas: máquina en el 20 % más bajo del casino por utilidad por día 3 quincenas seguidas "
-                + "(con al menos " + com.misgastos.service.DiagnosticoBiService.MINIMO_MAQUINAS
+                + "(con al menos " + DiagnosticoBiService.MINIMO_MAQUINAS
                 + " máquinas con lecturas); zona por debajo de la mediana de las zonas 3 quincenas seguidas (con al "
-                + "menos " + com.misgastos.service.DiagnosticoBiService.MINIMO_ZONAS + " zonas con datos); zona con "
+                + "menos " + DiagnosticoBiService.MINIMO_ZONAS + " zonas con datos); zona con "
                 + "más máquinas que su capacidad en el plano de hoy. Cada puesto de la ruleta cuenta como máquina. Cada recomendación se "
                 + "guarda una vez y conserva su decisión. Son sugerencias, no causas: revise antes de actuar."));
         for (String a : d.avisos()) {
@@ -231,14 +241,14 @@ public class BiAnalisisController {
         return nodos;
     }
 
-    private Node recomendacion(com.misgastos.service.DiagnosticoBiService.Recomendacion r) {
+    private Node recomendacion(DiagnosticoBiService.Recomendacion r) {
         Label titulo = new Label(r.titulo() + " · detectada el " + fecha(r.detectada()));
         titulo.setStyle("-fx-font-weight: bold;");
         Label texto = new Label(r.texto());
         texto.setWrapText(true);
-        texto.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
+        texto.setMinHeight(Region.USE_PREF_SIZE);
         String seguimiento;
-        if (com.misgastos.service.DiagnosticoBiService.SOBRE_CAPACIDAD.equals(r.regla())) {
+        if (DiagnosticoBiService.SOBRE_CAPACIDAD.equals(r.regla())) {
             seguimiento = "Máquinas cuando se detectó: " + numeroEntero(r.valor()) + " · hoy: "
                     + numeroEntero(r.valorActual());
         } else {
@@ -247,38 +257,38 @@ public class BiAnalisisController {
         }
         Label seg = nota(seguimiento);
         String estado = switch (r.decision()) {
-            case com.misgastos.model.SeguimientoBi.ACEPTADA -> "Aceptada";
-            case com.misgastos.model.SeguimientoBi.DESCARTADA -> "Descartada";
+            case SeguimientoBi.ACEPTADA -> "Aceptada";
+            case SeguimientoBi.DESCARTADA -> "Descartada";
             default -> "Pendiente";
         };
         Label lblEstado = new Label(estado + (r.usuario() == null ? "" : " por " + r.usuario())
                 + (r.nota() == null ? "" : " · «" + r.nota() + "»"));
         lblEstado.setWrapText(true);
-        lblEstado.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
+        lblEstado.setMinHeight(Region.USE_PREF_SIZE);
         lblEstado.setStyle("-fx-font-weight: bold; -fx-text-fill: " + switch (r.decision()) {
-            case com.misgastos.model.SeguimientoBi.ACEPTADA -> "#047857";
-            case com.misgastos.model.SeguimientoBi.DESCARTADA -> "#64748B";
+            case SeguimientoBi.ACEPTADA -> "#047857";
+            case SeguimientoBi.DESCARTADA -> "#64748B";
             default -> "#B45309";
         } + ";");
-        javafx.scene.control.TextField txtNota = new javafx.scene.control.TextField(r.nota() == null ? "" : r.nota());
+        TextField txtNota = new TextField(r.nota() == null ? "" : r.nota());
         txtNota.setPromptText("Nota (opcional)");
         txtNota.setPrefColumnCount(28);
-        javafx.scene.control.Button aceptar = boton("Aceptar", "toolbar-blue");
-        javafx.scene.control.Button descartar = boton("Descartar", "toolbar-neutral");
-        javafx.scene.control.Button pendiente = boton("Dejar pendiente", "toolbar-neutral");
-        aceptar.setOnAction(e -> decidir(r.id(), com.misgastos.model.SeguimientoBi.ACEPTADA, txtNota.getText()));
-        descartar.setOnAction(e -> decidir(r.id(), com.misgastos.model.SeguimientoBi.DESCARTADA, txtNota.getText()));
-        pendiente.setOnAction(e -> decidir(r.id(), com.misgastos.model.SeguimientoBi.PENDIENTE, txtNota.getText()));
-        javafx.scene.layout.HBox acciones = new javafx.scene.layout.HBox(8, txtNota, aceptar, descartar, pendiente);
-        acciones.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        Button aceptar = boton("Aceptar", "toolbar-blue");
+        Button descartar = boton("Descartar", "toolbar-neutral");
+        Button pendiente = boton("Dejar pendiente", "toolbar-neutral");
+        aceptar.setOnAction(e -> decidir(r.id(), SeguimientoBi.ACEPTADA, txtNota.getText()));
+        descartar.setOnAction(e -> decidir(r.id(), SeguimientoBi.DESCARTADA, txtNota.getText()));
+        pendiente.setOnAction(e -> decidir(r.id(), SeguimientoBi.PENDIENTE, txtNota.getText()));
+        HBox acciones = new HBox(8, txtNota, aceptar, descartar, pendiente);
+        acciones.setAlignment(Pos.CENTER_LEFT);
         VBox caja = new VBox(4, titulo, texto, seg, lblEstado, acciones);
         caja.setStyle("-fx-padding: 8 10; -fx-background-color: #F8FAFC; -fx-background-radius: 8; "
                 + "-fx-border-color: #E2E8F0; -fx-border-radius: 8;");
         return caja;
     }
 
-    private static javafx.scene.control.Button boton(String texto, String estilo) {
-        javafx.scene.control.Button b = new javafx.scene.control.Button(texto);
+    private static Button boton(String texto, String estilo) {
+        Button b = new Button(texto);
         b.getStyleClass().addAll("toolbar-button", estilo);
         return b;
     }
@@ -378,7 +388,7 @@ public class BiAnalisisController {
         }
         nodos.add(conclusion);
         if (r.suficiente()) {
-            nodos.add(Graficos.columnas(2, java.util.Arrays.stream(GrupoRespuesta.values())
+            nodos.add(Graficos.columnas(2, Arrays.stream(GrupoRespuesta.values())
                     .map(g -> grupo(g, r.de(g))).toArray(Node[]::new)));
             nodos.add(comoLeerlo(r));
         }
@@ -554,19 +564,19 @@ public class BiAnalisisController {
         }
         // Todas miden al menos su título y su dato más largo, también la última (el texto largo, que se
         // cortaba con «…»); si no caben, la tabla muestra su barra horizontal
-        javafx.scene.text.Text medida = new javafx.scene.text.Text();
-        medida.setFont(javafx.scene.text.Font.font("Segoe UI", javafx.scene.text.FontWeight.BOLD, 13));
+        Text medida = new Text();
+        medida.setFont(Font.font("Segoe UI", FontWeight.BOLD, 13));
         for (int i = 0; i < tabla.getColumns().size(); i++) {
             minimoSegunTexto(tabla, i, medida);
         }
     }
 
-    private static <T> void minimoSegunTexto(TableView<T> tabla, int i, javafx.scene.text.Text medida) {
+    private static <T> void minimoSegunTexto(TableView<T> tabla, int i, Text medida) {
         TableColumn<T, ?> c = tabla.getColumns().get(i);
-        medida.setFont(javafx.scene.text.Font.font("Segoe UI", javafx.scene.text.FontWeight.BOLD, 12));
+        medida.setFont(Font.font("Segoe UI", FontWeight.BOLD, 12));
         medida.setText(c.getText());
         double ancho = medida.getLayoutBounds().getWidth();
-        medida.setFont(javafx.scene.text.Font.font("Segoe UI", 12.5));
+        medida.setFont(Font.font("Segoe UI", 12.5));
         for (T fila : tabla.getItems()) {
             Object v = c.getCellObservableValue(fila) == null ? null : c.getCellObservableValue(fila).getValue();
             if (v != null) {

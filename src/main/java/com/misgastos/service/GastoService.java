@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 //import com.misgastos.repository.SubcategoriaRepository;
 import com.misgastos.model.Cliente;
 import com.misgastos.repository.ClienteRepository;
+import com.misgastos.repository.MaquinaRepository;
 
 import java.math.BigDecimal;
 import java.text.DecimalFormat;
@@ -51,7 +52,7 @@ public class GastoService {
     private GastoRepository gastoRepository;
 
     @Autowired
-    private com.misgastos.repository.MaquinaRepository maquinaRepository;
+    private MaquinaRepository maquinaRepository;
 
     @Autowired
     private UsuarioRepository usuarioRepository;
@@ -100,7 +101,7 @@ public class GastoService {
         Gasto gasto = gastoRepository.findById(gastoId)
                 .orElseThrow(() -> new IllegalArgumentException("El gasto ya no existe."));
         Long actual = gasto.getMaquina() == null ? null : gasto.getMaquina().getId();
-        if (java.util.Objects.equals(actual, maquinaId)) {
+        if (Objects.equals(actual, maquinaId)) {
             return gasto;
         }
         gasto.setMaquina(maquinaId == null ? null : maquinaRepository.findById(maquinaId)
