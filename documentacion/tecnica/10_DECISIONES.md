@@ -43,6 +43,33 @@ Actual: se truncan fracciones antes de sumar billeteros y después de agregar ga
 
 La aprobación de DEC-001–008 y DEC-010 sigue pendiente. Las políticas operativas de autorización, revocación y límites de importación se precisan en los criterios de DT-015–019. Cualquier cambio de contrato se registra antes de implementarlo.
 
+### DEC-100 · Diseño del inicio de sesión
+**Aprobado por el propietario el 2026-12-30** sobre una muestra («2. Aro dibujado. Lo programo con el aro propio, nítido y sin derechos de otra persona»).
+- Izquierda: arte y la frase «Todo bajo control». Derecha: formulario. Con menos de 760 px queda solo el formulario.
+- `login-aro.png` y `login-fondo.png` se generaron por código para el programa; no son imágenes de terceros.
+- El ojo muestra lo que se está escribiendo; se apaga al cerrar sesión. Al entrar se sigue leyendo `txtPassword`.
+- Datos faltantes o incorrectos se avisan debajo de la contraseña, sin ventana aparte. El mensaje no dice cuál de los dos falló, como antes.
+- La franja de licencia conserva sus textos y condiciones; ahora va con letra normal y alineada con los campos.
+- La autenticación, la sesión recordada, los usuarios recientes, la recuperación y la licencia no cambiaron. No hay límite de intentos ni reglas de contraseña (rechazados antes).
+- [LoginController](../../src/main/java/com/misgastos/controller/LoginController.java) · [login.fxml](../../src/main/resources/fxml/login.fxml)
+
+### DEC-099 · Diseño de la pantalla Respaldo de datos
+**Aprobado por el propietario el 2026-12-30** sobre un dibujo («Lo programo como el dibujo, sin tocar las copias, la licencia ni las lecturas»).
+- Arriba, un panel con el estado: copia de hoy hecha, falta la de hoy o importación lista para aplicar, con Cancelar importación. Debajo, última copia, cuántas hay y tamaño de los datos.
+- Izquierda: exportar, importar y lecturas de contadores. Derecha: datos y licencia; con menos de 760 px pasa debajo. Se conservan las nueve acciones.
+- «Copia de hoy» se decide por la fecha del nombre `misgastos_AAAA-MM-DD_…`, la misma señal que usa `MisGastosLauncher`. Solo indica que hay copia en este equipo.
+- Las copias, el cifrado, la importación, las confirmaciones, los permisos, la licencia y las lecturas no cambiaron.
+- [RespaldoController](../../src/main/java/com/misgastos/controller/RespaldoController.java) · [respaldo.fxml](../../src/main/resources/fxml/respaldo.fxml)
+
+### DEC-098 · Diseño de la pantalla Registro de cambios
+**Aprobado por el propietario el 2026-12-30** sobre un dibujo («A. Tabla y detalle. Tabla sobria como la de hoy, con el detalle completo a la derecha»).
+- El detalle va en un panel a la derecha: acción, quién, cuándo (con segundos) y texto completo. Solo las acciones que borran o anulan van en rojo.
+- Los filtros se aplican solos. Fechas: Hoy, Últimos 30 días (al entrar, como antes) o Elegir fechas. Quitar filtros sale solo si hay alguno.
+- El buscador mira usuario, acción y detalle, sin distinguir tildes ni mayúsculas, en todo lo encontrado; se muestran hasta 1.000 filas, como antes.
+- La columna Fecha ordena por fecha y no por texto.
+- `AuditoriaService`, lo que se registra, los permisos y los datos no cambiaron. La pantalla sigue siendo de solo lectura.
+- [RegistroCambiosController](../../src/main/java/com/misgastos/controller/RegistroCambiosController.java) · [registro-cambios.fxml](../../src/main/resources/fxml/registro-cambios.fxml)
+
 ### DEC-097 · Diseño de la pantalla Presupuestos
 **Aprobado por el propietario el 2026-12-30** sobre un dibujo («Como el dibujo. Resumen, barras de uso y tope en la misma fila; no toco los cálculos»).
 - Resumen: categorías con tope, gastado de lo presupuestado (solo categorías con tope), cerca del tope y pasadas. Usa los límites de PRE-002: 80 % y 100 %.

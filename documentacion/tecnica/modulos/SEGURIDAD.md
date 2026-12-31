@@ -34,6 +34,12 @@ UsuarioService.autenticar (275); Ventana.efectivas (113); RespaldoController.han
 
 **Clave de Respaldo olvidada (DEC-079).** «¿Olvidaste la clave?» usa el código de soporte (SEG-008) y lo audita como `SOPORTE_CLAVE_RESPALDO`.
 
+**Inicio de sesión (DEC-100).** Los errores salen debajo de la contraseña, sin indicar cuál dato falló; el ojo solo muestra lo que se está escribiendo.
+
+**Respaldo (DEC-099).** El panel de estado indica si existe la copia automática de hoy en este equipo o si hay una importación por aplicar.
+
+**Registro de cambios (DEC-098).** Solo lectura. El buscador filtra en memoria lo que devolvió `AuditoriaService.buscar`.
+
 **Pantalla Usuarios (DEC-096).** Apaga los botones que no aplican, pero la autorización sigue en `UsuarioService`. El ojo solo muestra lo que se está escribiendo.
 
 **Contraseña olvidada de un usuario (DEC-080).** El código «U-» solo cambia la contraseña de la cuenta que lo pidió y se audita como `SOPORTE_USUARIO`; el «S-» sigue siendo el del Administrador general.

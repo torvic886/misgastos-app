@@ -1,149 +1,73 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import javafx.geometry.Insets?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
-<?import javafx.scene.shape.Circle?>
 
-<!-- StackPane que se adapta a cualquier tamaño de ventana -->
-<StackPane styleClass="login-root"
+<!-- Inicio de sesión (DEC-100): arte y frase a la izquierda, formulario a la derecha.
+     Con la ventana angosta solo queda el formulario. -->
+<StackPane fx:id="raizLogin" styleClass="login-root"
            xmlns="http://javafx.com/javafx/17"
            xmlns:fx="http://javafx.com/fxml/1"
            fx:controller="com.misgastos.controller.LoginController">
 
-    <children>
-        <!-- Card MÁS COMPACTO pero ventana grande -->
-        <VBox alignment="CENTER"
-              prefHeight="540.0"
-              prefWidth="400.0"
-              maxHeight="540.0"
-              maxWidth="400.0"
-              minHeight="500.0"
-              minWidth="360.0"
-              spacing="14.0"
-              styleClass="login-card">
+    <HBox styleClass="login-card" maxWidth="1040" maxHeight="680">
 
-            <!-- HEADER MÁS COMPACTO -->
-            <VBox alignment="CENTER" spacing="10.0" styleClass="login-header">
-                
-                <!-- Icono más pequeño -->
-                <StackPane prefHeight="70" prefWidth="70">
-                    <Circle radius="35" styleClass="login-icon-bg"/>
-                    <Region styleClass="icono, icono-billetera, icono-xl" style="-icono-color: white;" />
-                </StackPane>
-
-                <!-- Título más pequeño -->
-                <Label text="ExpenseFlow" styleClass="login-title" style="-fx-font-size: 24px; -fx-font-weight: bold;"/>
-                
-                <!-- Subtítulo más pequeño -->
-                <Label text="Control Inteligente de Gastos"
-                       styleClass="login-subtitle"
-                       style="-fx-font-size: 12px;"
-                       textAlignment="CENTER"
-                       alignment="CENTER"
-                       maxWidth="320"/>
-
-                <padding>
-                    <Insets top="18" bottom="12"/>
-                </padding>
+        <StackPane fx:id="panelArte" styleClass="login-arte" HBox.hgrow="ALWAYS"
+                   minWidth="0" prefWidth="100" maxWidth="Infinity">
+            <VBox styleClass="login-arte-textos">
+                <HBox spacing="12" alignment="CENTER_LEFT">
+                    <Label text="ExpenseFlow" styleClass="login-arte-marca" />
+                    <Region styleClass="login-arte-linea" />
+                </HBox>
+                <Region VBox.vgrow="ALWAYS" />
+                <Label text="Todo bajo control" wrapText="true" maxWidth="230" minHeight="-Infinity" styleClass="login-frase" />
+                <Label text="Gastos, turnos y contadores en un solo lugar." wrapText="true"
+                       minHeight="-Infinity" styleClass="login-frase-detalle" />
             </VBox>
+        </StackPane>
 
-            <!-- FORMULARIO MÁS COMPACTO -->
-            <VBox spacing="15" VBox.vgrow="NEVER">
-                <padding>
-                    <Insets left="36" right="36"/>
-                </padding>
+        <VBox alignment="CENTER" styleClass="login-lado" HBox.hgrow="ALWAYS"
+              minWidth="0" prefWidth="100" maxWidth="Infinity">
+            <HBox spacing="8" alignment="CENTER">
+                <Region styleClass="icono, icono-billetera, login-logo" />
+                <Label text="ExpenseFlow" styleClass="login-marca" />
+            </HBox>
+            <Region VBox.vgrow="ALWAYS" />
 
-                <!-- Campo Usuario -->
-                <VBox spacing="7">
-                    <Label text="Usuario" styleClass="form-label" style="-fx-font-size: 12px;"/>
-                    <HBox spacing="9" 
-                          alignment="CENTER_LEFT" 
-                          styleClass="input-box"
-                          minHeight="42"
-                          prefHeight="42">
-                        <Region styleClass="icono, icono-usuario, icono-md" />
-                        <TextField fx:id="txtUsername"
-                                   promptText="Ingrese su usuario"
-                                   styleClass="input-field"
-                                   style="-fx-font-size: 12.5px;"
-                                   HBox.hgrow="ALWAYS"
-                                   focusTraversable="true"/>
-                    </HBox>
-                </VBox>
+            <VBox spacing="6" maxWidth="330">
+                <Label text="Bienvenido" maxWidth="Infinity" alignment="CENTER" styleClass="login-title" />
+                <Label text="Escribe tu usuario y tu contraseña" maxWidth="Infinity" alignment="CENTER"
+                       styleClass="login-subtitle" />
 
-                <!-- Campo Contraseña -->
-                <VBox spacing="7">
-                    <Label text="Contraseña" styleClass="form-label" style="-fx-font-size: 12px;"/>
-                    <HBox spacing="9" 
-                          alignment="CENTER_LEFT" 
-                          styleClass="input-box"
-                          minHeight="42"
-                          prefHeight="42">
-                        <Region styleClass="icono, icono-candado, icono-md" />
-                        <PasswordField fx:id="txtPassword"
-                                       promptText="Ingrese su contraseña"
-                                       styleClass="input-field"
-                                       style="-fx-font-size: 12.5px;"
-                                       HBox.hgrow="ALWAYS"
-                                       focusTraversable="true"/>
-                    </HBox>
-                </VBox>
+                <Label text="Usuario" styleClass="login-etiqueta" />
+                <TextField fx:id="txtUsername" promptText="Tu usuario" styleClass="login-campo" />
 
-                <!-- Checkbox Recordarme -->
-                <HBox alignment="CENTER_LEFT" spacing="7" style="-fx-padding: 3 0 0 2;">
-                    <CheckBox fx:id="checkRecordarme" 
-                              styleClass="custom-checkbox"
-                              focusTraversable="true"/>
-                    <Label text="Recordar mi sesión" 
-                           styleClass="checkbox-label"
-                           style="-fx-font-size: 12px;"/>
+                <Label text="Contraseña" styleClass="login-etiqueta" />
+                <StackPane alignment="CENTER_RIGHT">
+                    <PasswordField fx:id="txtPassword" promptText="Tu contraseña" styleClass="login-campo" />
+                    <TextField fx:id="txtPasswordVisible" promptText="Tu contraseña" visible="false"
+                               accessibleText="Contraseña" styleClass="login-campo" />
+                    <ToggleButton fx:id="btnVerPassword" styleClass="login-ojo" accessibleText="Mostrar la contraseña">
+                        <graphic><Region styleClass="icono, icono-ojo" /></graphic>
+                    </ToggleButton>
+                </StackPane>
+                <Label fx:id="lblError" wrapText="true" visible="false" managed="false"
+                       minHeight="-Infinity" styleClass="login-error" />
+
+                <HBox alignment="CENTER_LEFT" styleClass="login-opciones">
+                    <CheckBox fx:id="checkRecordarme" text="Recordar mi sesión" minWidth="-Infinity" />
+                    <Region HBox.hgrow="ALWAYS" />
+                    <!-- Código de soporte (DEC-027): recuperar el acceso sin contraseña universal -->
+                    <Hyperlink text="¿Olvidaste tu contraseña?" onAction="#handleSoporte"
+                               minWidth="-Infinity" focusTraversable="false" />
                 </HBox>
 
-                <!-- Botón Iniciar Sesión -->
-                <Button fx:id="btnLogin"
-                        text="Iniciar Sesión"
-                        maxWidth="Infinity"
-                        minHeight="44"
-                        prefHeight="44"
-                        onAction="#handleLogin"
-                        styleClass="login-button"
-                        style="-fx-font-size: 13.5px;"
-                        focusTraversable="true">
-                	<graphic>
-                		<Region styleClass="icono, icono-abierto" />
-                	</graphic>
-                    <VBox.margin>
-                        <Insets top="5"/>
-                    </VBox.margin>
-                </Button>
-
-                <!-- Código de soporte (DEC-027): recuperar el acceso o dar soporte sin contraseña universal -->
-                <Hyperlink text="¿Olvidaste tu contraseña?"
-                           onAction="#handleSoporte"
-                           maxWidth="Infinity" alignment="CENTER"
-                           style="-fx-font-size: 12px;"
-                           focusTraversable="false"/>
+                <Button fx:id="btnLogin" text="Iniciar sesión" maxWidth="Infinity"
+                        onAction="#handleLogin" styleClass="login-button" />
             </VBox>
 
-            <!-- Espaciador flexible -->
-            <Region VBox.vgrow="ALWAYS" minHeight="14" maxHeight="24"/>
-
-            <!-- Footer -->
-            <VBox alignment="CENTER" spacing="2">
-                <Label text="© 2026 ExpenseFlow" 
-                       styleClass="login-footer"
-                       style="-fx-font-size: 10.5px;"/>
-                <Label text="v1.0.0" 
-                       styleClass="login-footer" 
-                       style="-fx-font-size: 9.5px; -fx-opacity: 0.6;"/>
-            </VBox>
-
-            <!-- Padding del card reducido -->
-            <padding>
-                <Insets top="18" right="22" bottom="22" left="22"/>
-            </padding>
-
+            <Region VBox.vgrow="ALWAYS" />
+            <Label text="© 2026 ExpenseFlow · v1.0.0" styleClass="login-footer" />
         </VBox>
-    </children>
+    </HBox>
 </StackPane>

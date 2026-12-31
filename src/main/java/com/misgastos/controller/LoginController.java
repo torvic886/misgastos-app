@@ -18,8 +18,6 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
-import javafx.stage.StageStyle;
-import javafx.scene.paint.Color;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Component;
@@ -29,6 +27,7 @@ import java.util.ResourceBundle;
 import com.misgastos.licencia.LicenciaService;
 import com.misgastos.licencia.ModoSoloConsulta;
 import javafx.event.ActionEvent;
+import javafx.event.EventHandler;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.layout.VBox;
@@ -38,15 +37,13 @@ import java.util.prefs.Preferences;
 import javafx.geometry.Bounds;
 import javafx.scene.input.MouseEvent;
 import javafx.stage.Popup;
-import javafx.geometry.Pos;
-import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
-import javafx.scene.shape.SVGPath;
+import javafx.scene.shape.Rectangle;
 import lombok.extern.slf4j.Slf4j;
 import com.misgastos.util.Formatos;
+import com.misgastos.util.Visibilidad;
 import java.time.format.DateTimeFormatter;
 import java.util.Set;
-import javafx.scene.text.TextAlignment;
 
 
 @Slf4j
@@ -59,6 +56,24 @@ public class LoginController implements Initializable {
     @FXML
     private PasswordField txtPassword;
     
+    @FXML
+    private TextField txtPasswordVisible;
+
+    @FXML
+    private ToggleButton btnVerPassword;
+
+    @FXML
+    private Label lblError;
+
+    @FXML
+    private StackPane raizLogin;
+
+    @FXML
+    private StackPane panelArte;
+
+    /** Con menos ancho se oculta el arte y queda solo el formulario. */
+    private static final double ANCHO_CON_ARTE = 760;
+
     @FXML
     private CheckBox checkRecordarme;
     
@@ -99,11 +114,49 @@ public class LoginController implements Initializable {
     @Override
     public void initialize(URL location, ResourceBundle resources) {
     	reiniciarEstado();
+    	configurarContrasena();
+    	configurarArte();
     	programarConfiguracionInicial();
     }
 
     private void reiniciarEstado() {
     	dashboardAbierto = false;
+    }
+
+    /** El ojo muestra lo escrito en el mismo campo; al entrar se sigue leyendo txtPassword. */
+    private void configurarContrasena() {
+        txtPasswordVisible.textProperty().bindBidirectional(txtPassword.textProperty());
+        txtPasswordVisible.visibleProperty().bind(btnVerPassword.selectedProperty());
+        txtPassword.visibleProperty().bind(btnVerPassword.selectedProperty().not());
+        btnVerPassword.setOnAction(e -> {
+            btnVerPassword.setAccessibleText(btnVerPassword.isSelected() ? "Ocultar la contraseña" : "Mostrar la contraseña");
+            enfocarContrasena();
+        });
+        txtUsername.textProperty().addListener((o, a, b) -> mostrarError(null));
+        txtPassword.textProperty().addListener((o, a, b) -> mostrarError(null));
+    }
+
+    private void enfocarContrasena() {
+        TextField campo = btnVerPassword.isSelected() ? txtPasswordVisible : txtPassword;
+        campo.requestFocus();
+        campo.end();
+    }
+
+    /** Mensaje debajo de los campos; null lo quita. */
+    private void mostrarError(String mensaje) {
+        lblError.setText(mensaje == null ? "" : mensaje);
+        Visibilidad.mostrar(lblError, mensaje != null);
+    }
+
+    private void configurarArte() {
+        Rectangle recorte = new Rectangle();
+        recorte.setArcWidth(36);
+        recorte.setArcHeight(36);
+        recorte.widthProperty().bind(panelArte.widthProperty());
+        recorte.heightProperty().bind(panelArte.heightProperty());
+        panelArte.setClip(recorte);
+        raizLogin.widthProperty().addListener((o, a, ancho) ->
+            Visibilidad.mostrar(panelArte, ancho.doubleValue() >= ANCHO_CON_ARTE));
     }
 
     private void programarConfiguracionInicial() {
@@ -215,19 +268,21 @@ public class LoginController implements Initializable {
                         && !txtUsername.getText().isBlank()) {
                     handleLogin();
                 } else {
-                    txtPassword.requestFocus();
+                    enfocarContrasena();
                 }
             }
         });
         
-        txtPassword.setOnKeyPressed(event -> {
+        EventHandler<KeyEvent> teclasContrasena = event -> {
             if (event.getCode() == KeyCode.TAB) {
                 event.consume();
                 checkRecordarme.requestFocus();
             } else if (event.getCode() == KeyCode.ENTER) {
                 handleLogin();
             }
-        });
+        };
+        txtPassword.setOnKeyPressed(teclasContrasena);
+        txtPasswordVisible.setOnKeyPressed(teclasContrasena);
         
         checkRecordarme.setOnKeyPressed(event -> {
             if (event.getCode() == KeyCode.TAB) {
@@ -398,7 +453,7 @@ public class LoginController implements Initializable {
         txtUsername.setText(usuario);
         txtUsername.positionCaret(usuario.length());
         eligiendoUsuario = false;
-        txtPassword.requestFocus();
+        enfocarContrasena();
     }
 
     private void ocultarSugerencias() {
@@ -470,21 +525,11 @@ public class LoginController implements Initializable {
             lblAvisoLicencia.setWrapText(true);
             lblAvisoLicencia.setMaxWidth(Double.MAX_VALUE);
             lblAvisoLicencia.setMinHeight(Region.USE_PREF_SIZE); // permite varias líneas sin cortar
-            lblAvisoLicencia.setAlignment(Pos.CENTER);
-            lblAvisoLicencia.setTextAlignment(TextAlignment.CENTER);
-            lblAvisoLicencia.setStyle(
-                "-fx-background-color: #fffbeb; -fx-text-fill: #92400e; -fx-font-size: 12.5px; "
-                + "-fx-font-weight: bold; -fx-padding: 10 12; -fx-background-radius: 8; "
-                + "-fx-border-color: #fcd34d; -fx-border-radius: 8;");
-            VBox.setMargin(lblAvisoLicencia, new Insets(10, 0, 0, 0)); // separacion del boton
+            lblAvisoLicencia.getStyleClass().add("login-licencia");
+            VBox.setMargin(lblAvisoLicencia, new Insets(8, 0, 0, 0)); // separacion del boton
             Parent padre = btnLogin.getParent();
             if (padre instanceof Pane p) {
                 p.getChildren().add(p.getChildren().indexOf(btnLogin) + 1, lblAvisoLicencia);
-                // El card tiene alto fijo: se agranda para que la franja no apriete el footer
-                if (p.getParent() instanceof Region card) {
-                    card.setPrefHeight(card.getPrefHeight() + 90);
-                    card.setMaxHeight(card.getMaxHeight() + 90);
-                }
             } else {
                 log.warn("No se pudo mostrar el aviso de licencia: el botón de login no está en un contenedor compatible");
             }
@@ -585,7 +630,12 @@ public class LoginController implements Initializable {
         String password = txtPassword.getText();
         
         if (username.isEmpty() || password.isEmpty()) {
-            mostrarAlerta("Error", "Por favor complete todos los campos", Alert.AlertType.WARNING);
+            mostrarError(username.isEmpty() ? "Escribe tu usuario." : "Escribe tu contraseña.");
+            if (username.isEmpty()) {
+                txtUsername.requestFocus();
+            } else {
+                enfocarContrasena();
+            }
             return;
         }
         
@@ -601,9 +651,9 @@ public class LoginController implements Initializable {
             
             abrirDashboard(usuario.getUsername(), usuario.getRol());
         } else {
-            mostrarErrorAutenticacion();
             txtPassword.clear();
-            txtPassword.requestFocus();
+            enfocarContrasena();
+            mostrarError("Usuario o contraseña incorrectos. Inténtalo de nuevo.");
         }
     }
     
@@ -723,6 +773,7 @@ public class LoginController implements Initializable {
                 ocultarSugerencias();
                 txtUsername.clear();
                 txtPassword.clear();
+                btnVerPassword.setSelected(false);
                 checkRecordarme.setSelected(false);
                 txtUsername.requestFocus();
                 
@@ -744,55 +795,6 @@ public class LoginController implements Initializable {
             getClass().getResource("/css/styles.css").toExternalForm()
         );
         
-        alert.showAndWait();
-    }
-    
-    /** Aviso de usuario o contraseña incorrectos, con el estilo de la app. */
-    private void mostrarErrorAutenticacion() {
-        Alert alert = new Alert(Alert.AlertType.ERROR);
-        alert.setTitle("Error de Autenticación");
-        alert.setHeaderText(null);
-        alert.setGraphic(null);
-
-        SVGPath candado = new SVGPath();
-        candado.setContent("M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z");
-        candado.getStyleClass().add("auth-error-icono");
-        StackPane circulo = new StackPane(candado);
-        circulo.getStyleClass().add("auth-error-circulo");
-        circulo.setMinSize(56, 56);
-        circulo.setMaxSize(56, 56);
-
-        Label titulo = new Label("No se pudo iniciar sesión");
-        titulo.getStyleClass().add("auth-error-titulo");
-        Label mensaje = new Label("El usuario o la contraseña no son correctos. Revisa los datos e inténtalo de nuevo.");
-        mensaje.getStyleClass().add("auth-error-mensaje");
-        mensaje.setWrapText(true);
-        mensaje.setMaxWidth(300);
-
-        VBox textos = new VBox(4, titulo, mensaje);
-        textos.setAlignment(Pos.CENTER_LEFT);
-        HBox contenido = new HBox(16, circulo, textos);
-        contenido.setAlignment(Pos.CENTER_LEFT);
-        contenido.setPadding(new Insets(8, 12, 4, 8));
-
-        DialogPane panel = alert.getDialogPane();
-        panel.getStylesheets().add(getClass().getResource("/css/styles.css").toExternalForm());
-        panel.getStyleClass().add("auth-dialog");
-        panel.setContent(contenido);
-        panel.setPrefWidth(440);
-
-        // Tarjeta sin la barra de Windows: esquinas redondeadas y franja con el degradado de marca
-        alert.initStyle(StageStyle.TRANSPARENT);
-        panel.getScene().setFill(Color.TRANSPARENT);
-        panel.addEventHandler(KeyEvent.KEY_PRESSED, e -> {
-            if (e.getCode() == KeyCode.ESCAPE) {
-                alert.close();
-            }
-        });
-
-        if (txtUsername.getScene() != null && txtUsername.getScene().getWindow() != null) {
-            alert.initOwner(txtUsername.getScene().getWindow());
-        }
         alert.showAndWait();
     }
 }

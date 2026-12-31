@@ -27,9 +27,6 @@
 	-marca-azul-dark: #3445e6;    /* hover: 6,7:1 */
 	-marca-azul-darker: #2836c4;  /* pressed: 8,7:1 */
 	/* Fondo del login: resplandor azul en el centro que se apaga a casi negro */
-	-login-fondo-1: #1c3383;     /* centro */
-	-login-fondo-2: #0f1a48;     /* medio */
-	-login-fondo-3: #121214;     /* bordes */
 
 	/* Acentos de apoyo */
 	-violeta: #7c3aed;           /* texto blanco encima 5,7:1 */

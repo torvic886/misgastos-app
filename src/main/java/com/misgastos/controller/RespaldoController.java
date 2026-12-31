@@ -33,6 +33,10 @@ import javafx.scene.control.ButtonBar;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javax.sql.DataSource;
 import java.io.File;
@@ -83,9 +87,29 @@ public class RespaldoController {
 	@FXML
 	private Label lblRespaldos;
 	@FXML
-	private Label lblPendiente;
+	private Label lblUltima;
+	@FXML
+	private Label lblTamano;
+	@FXML
+	private Region icoEstado;
+	@FXML
+	private Label lblEstado;
+	@FXML
+	private Label lblEstadoDetalle;
 	@FXML
 	private Label lblLicencia;
+	@FXML
+	private Label lblLicenciaAviso;
+	@FXML
+	private GridPane rejilla;
+	@FXML
+	private ColumnConstraints colAcciones;
+	@FXML
+	private ColumnConstraints colInformacion;
+	@FXML
+	private VBox boxInformacion;
+	@FXML
+	private HBox filaBorrarLecturas;
 	@FXML
 	private Button btnCancelarPendiente;
 
@@ -108,6 +132,8 @@ private ContadoresExportService contadoresExportService;
     private LecturasBorradoService lecturasBorradoService;
 	
 	private static final int DIAS_AVISO_LICENCIA = 30;
+	/** Con menos ancho, la columna de información pasa debajo de las acciones. */
+	private static final double ANCHO_DOS_COLUMNAS = 760;
 
 	@Autowired
 	private ObjectProvider<DashboardController> dashboard;
@@ -136,13 +162,26 @@ private ContadoresExportService contadoresExportService;
 	@FXML
 	public void initialize() {
 		aplicarPermisos();
+		acomodarColumnas();
 		actualizarResumen();
 		actualizarLicencia();
 	}
 
 	/** Borrar lecturas: solo administradores (DEC-075). */
 	private void aplicarPermisos() {
-		Visibilidad.mostrar(btnBorrarLecturas, controlPermisos.puedeAdministrar(Ventana.RESPALDO));
+		boolean puede = controlPermisos.puedeAdministrar(Ventana.RESPALDO);
+		Visibilidad.mostrar(btnBorrarLecturas, puede);
+		Visibilidad.mostrar(filaBorrarLecturas, puede);
+	}
+
+	private void acomodarColumnas() {
+		rejilla.widthProperty().addListener((obs, antes, ahora) -> {
+			boolean dos = ahora.doubleValue() >= ANCHO_DOS_COLUMNAS;
+			rejilla.setHgap(dos ? 16 : 0);
+			colAcciones.setPercentWidth(dos ? 64 : 100);
+			colInformacion.setPercentWidth(dos ? 36 : 0);
+			GridPane.setConstraints(boxInformacion, dos ? 1 : 0, dos ? 0 : 1);
+		});
 	}
 
 	/**
@@ -167,18 +206,18 @@ private ContadoresExportService contadoresExportService;
 						: "Licencia vencida";
 				color = "-danger";
 			}
-			if (r.licenciaGuardadaNoValida()) {
-				texto += "\nHay una licencia guardada que no es válida para este equipo o ya venció. "
-						+ "Pide una nueva con el código del equipo (botón «Activar / renovar»).";
-			}
+			lblLicenciaAviso.setText("Hay una licencia guardada que no es válida para este equipo o ya venció. "
+					+ "Pide una nueva con el código del equipo.");
+			Visibilidad.mostrar(lblLicenciaAviso, r.licenciaGuardadaNoValida());
 			if (r.estado() != LicenciaService.Estado.VENCIDA && dias <= DIAS_AVISO_LICENCIA) {
 				color = "-warning-dark";
 			}
 			lblLicencia.setText(texto);
-			lblLicencia.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: " + color + ";");
+			lblLicencia.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: " + color + ";");
 		} catch (Exception e) {
 			log.warn("No se pudo leer el estado de la licencia ({})", e.getClass().getSimpleName());
 			lblLicencia.setText("");
+			Visibilidad.mostrar(lblLicenciaAviso, false);
 		}
 	}
 
@@ -240,15 +279,18 @@ private ContadoresExportService contadoresExportService;
 
 		try {
 			double mb = Files.size(archivoBase()) / 1048576.0;
-			lblBase.setText(String.format(CO, "misgastos.db  (%.2f MB)", mb));
+			lblBase.setText("misgastos.db");
+			lblTamano.setText(String.format(CO, "%.2f MB", mb));
 		} catch (Exception e) {
 			log.warn("No se pudo leer el tamaño de la base de datos: {}", e.getMessage());
 			lblBase.setText("No se encontró la base de datos");
+			lblTamano.setText("—");
 		}
 
 		List<Path> respaldos = listarRespaldos();
 		if (respaldos.isEmpty()) {
-			lblRespaldos.setText("Todavía no hay copias automáticas.");
+			lblRespaldos.setText("Ninguna");
+			lblUltima.setText("—");
 		} else {
 			Path ultimo = respaldos.get(respaldos.size() - 1);
 			String cuando;
@@ -259,14 +301,33 @@ private ContadoresExportService contadoresExportService;
 				log.debug("No se pudo leer la fecha de la última copia automática: {}", e.getMessage());
 				cuando = ultimo.getFileName().toString();
 			}
-			lblRespaldos.setText(respaldos.size() + " copia(s) automática(s). La última: " + cuando);
+			lblRespaldos.setText(String.valueOf(respaldos.size()));
+			lblUltima.setText(cuando);
 		}
 
 		boolean hayPendiente = Files.exists(archivoPendiente());
-		lblPendiente.setVisible(hayPendiente);
-		lblPendiente.setManaged(hayPendiente);
-		btnCancelarPendiente.setVisible(hayPendiente);
-		btnCancelarPendiente.setManaged(hayPendiente);
+		Visibilidad.mostrar(btnCancelarPendiente, hayPendiente);
+		// El nombre lleva la fecha en que se hizo la copia (MisGastosLauncher)
+		String deHoy = "misgastos_" + LocalDate.now();
+		mostrarEstado(hayPendiente, respaldos.stream().anyMatch(p -> p.getFileName().toString().startsWith(deHoy)));
+	}
+
+	private void mostrarEstado(boolean hayPendiente, boolean copiaDeHoy) {
+		icoEstado.getStyleClass().removeAll("icono-reloj", "icono-check", "res-estado-espera", "res-estado-bien",
+				"res-estado-falta");
+		if (hayPendiente) {
+			icoEstado.getStyleClass().addAll("icono-reloj", "res-estado-espera");
+			lblEstado.setText("Hay una copia lista para aplicar");
+			lblEstadoDetalle.setText("Cierra el programa y ábrelo de nuevo para aplicarla.");
+		} else if (copiaDeHoy) {
+			icoEstado.getStyleClass().addAll("icono-check", "res-estado-bien");
+			lblEstado.setText("La copia de hoy está hecha");
+			lblEstadoDetalle.setText("Guardada en este equipo. Para tener una en otro lugar, usa Exportar copia.");
+		} else {
+			icoEstado.getStyleClass().addAll("icono-reloj", "res-estado-falta");
+			lblEstado.setText("Falta la copia automática de hoy");
+			lblEstadoDetalle.setText("Se hace al abrir el programa. Ciérralo y ábrelo de nuevo, o usa Exportar copia.");
+		}
 	}
 
 	private List<Path> listarRespaldos() {
