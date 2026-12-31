@@ -4,6 +4,7 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.shape.SVGPath?>
+<?import javafx.scene.text.*?>
 
 <VBox spacing="6"
 	styleClass="content, gasto-screen, pantalla-turnos" xmlns="http://javafx.com/javafx/17"
@@ -289,17 +290,17 @@
 
 				<Tab fx:id="tabNovedades" text="Novedades">
 					<content>
-						<VBox spacing="8">
+						<VBox spacing="8" styleClass="tur-empleados, tur-novedades">
 							<HBox spacing="10" alignment="CENTER_LEFT">
-								<Button text="Anterior"
+								<Button text="‹ Anterior"
 									styleClass="toolbar-button, toolbar-neutral"
 									onAction="#handleNovAnterior" />
 								<Label fx:id="lblMesNovedades" text=""
-									styleClass="field-caption" />
-								<Button text="Siguiente"
+									styleClass="nov-mes" />
+								<Button text="Siguiente ›"
 									styleClass="toolbar-button, toolbar-neutral"
 									onAction="#handleNovSiguiente" />
-								<Button text="Este mes"
+								<Button fx:id="btnNovEsteMes" text="Este mes"
 									styleClass="toolbar-button, toolbar-neutral"
 									onAction="#handleNovEsteMes" />
 								<Region HBox.hgrow="ALWAYS" />
@@ -320,35 +321,78 @@
 									</graphic>
 								</Button>
 							</HBox>
+							<HBox fx:id="cajaNovResumen" spacing="10" alignment="CENTER">
+								<VBox styleClass="rec-tarjeta" HBox.hgrow="ALWAYS">
+									<Label text="Novedades del mes" styleClass="hq-tenue" />
+									<Label fx:id="lblNovTotal" styleClass="rec-cifra" />
+									<Label fx:id="lblNovPersonas" text="" styleClass="hq-tenue" />
+								</VBox>
+								<VBox styleClass="rec-tarjeta, nov-tarjeta-pagada" HBox.hgrow="ALWAYS">
+									<Label text="Incapacidades y vacaciones" styleClass="hq-tenue" />
+									<Label fx:id="lblNovPagadas" styleClass="rec-cifra" />
+									<Label text="se pagan aparte" styleClass="hq-tenue" />
+								</VBox>
+								<VBox styleClass="rec-tarjeta, cam-tarjeta-aviso" HBox.hgrow="ALWAYS">
+									<Label text="Permisos y faltas" styleClass="hq-tenue" />
+									<Label fx:id="lblNovDescuentan" styleClass="rec-cifra" />
+									<Label text="descuentan días del básico" styleClass="hq-tenue" />
+								</VBox>
+								<VBox styleClass="rec-tarjeta" HBox.hgrow="ALWAYS">
+									<Label text="Cambios de turno y notas" styleClass="hq-tenue" />
+									<Label fx:id="lblNovOtras" styleClass="rec-cifra" />
+									<Label text="no descuentan" styleClass="hq-tenue" />
+								</VBox>
+							</HBox>
 							<TableView fx:id="tablaNovedades" VBox.vgrow="ALWAYS">
 								<columnResizePolicy>
 									<TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
 								</columnResizePolicy>
 								<columns>
 									<TableColumn fx:id="colNovEmpleado" text="Empleado"
-										prefWidth="200" minWidth="170" />
+										prefWidth="200" minWidth="155" />
 									<TableColumn styleClass="tur-columna-centro" fx:id="colNovTipo" text="Tipo"
-										prefWidth="120" minWidth="110" />
+										prefWidth="130" minWidth="126" />
 									<TableColumn styleClass="tur-columna-centro" fx:id="colNovDesde" text="Desde"
 										prefWidth="95" minWidth="90" />
 									<TableColumn styleClass="tur-columna-centro" fx:id="colNovHasta" text="Hasta"
 										prefWidth="95" minWidth="90" />
 									<TableColumn styleClass="tur-columna-centro" fx:id="colNovDias" text="Días"
-										prefWidth="55" minWidth="50" />
+										prefWidth="55" minWidth="46" />
 									<TableColumn fx:id="colNovSegunda"
-										text="Segunda persona" prefWidth="140" minWidth="120" />
+										text="Segunda persona" prefWidth="130" minWidth="112" />
 									<TableColumn fx:id="colNovMotivo" text="Motivo"
-										prefWidth="150" minWidth="80" />
+										prefWidth="170" minWidth="105" />
 									<TableColumn fx:id="colNovRegistrado"
-										text="Registrado por" prefWidth="110" minWidth="100" />
+										text="Registrado por" prefWidth="110" minWidth="98" />
 									<TableColumn styleClass="tur-columna-centro" fx:id="colNovAcciones" text="Acciones"
-										prefWidth="170" minWidth="150" sortable="false" />
+										prefWidth="125" minWidth="118" sortable="false" />
 								</columns>
 								<placeholder>
-									<Label text="No hay novedades en este mes"
-										styleClass="card-hint" />
+									<VBox spacing="8" alignment="CENTER">
+										<Label text="✓" styleClass="nov-visto" />
+										<Label fx:id="lblNovVacio" text="No hay novedades en este mes" styleClass="nov-vacio-titulo" />
+										<Label styleClass="hq-tenue"
+											text="Aquí se registran incapacidades, permisos, vacaciones, faltas, cambios de turno y notas de los empleados." />
+										<Button text="Nueva novedad"
+									styleClass="toolbar-button, toolbar-blue"
+									onAction="#handleNuevaNovedad">
+									<graphic>
+										<SVGPath styleClass="toolbar-icon"
+											content="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
+									</graphic>
+								</Button>
+									</VBox>
 								</placeholder>
 							</TableView>
+							<TextFlow styleClass="hq-ayuda">
+								<Text text="En la nómina:  " styleClass="hq-ayuda-sigla" />
+								<Text text="Incapacidad y vacaciones " styleClass="nov-ayuda-pagada" />
+								<Text text="no suman en el básico y se pagan aparte.  " />
+								<Text text="Permiso y falta " styleClass="nov-ayuda-descuenta" />
+								<Text text="descuentan el día.  " />
+								<Text text="Cambio de turno y nota " styleClass="hq-ayuda-sigla" />
+								<Text text="no descuentan.  Registrar una novedad no modifica el calendario de turnos." />
+							</TextFlow>
 						</VBox>
 					</content>
 				</Tab>

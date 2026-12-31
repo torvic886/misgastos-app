@@ -100,6 +100,8 @@ Estas pruebas están pendientes. El registro de cada [hallazgo](09_DEUDA_TECNICA
 
 | Fecha | Alcance | Comando | Resultado real |
 |---|---|---|---|
+| 2026-12-31 | Novedades (DEC-112): `NovedadesPantallaTest` (9) y `NovedadesQuincenaTest` (4) | `mvnw -o test -DforkCount=3 -DreuseForks=true` | Suite: 857 pruebas, sin fallos. Falta verlo en la app |
+| 2026-12-31 | Reparto (DEC-111): `RepartoPantallaTest` (8) y `RepartoTurnosServiceTest` (5) | `mvnw -o test -DforkCount=3 -DreuseForks=true` | Suite: 848 pruebas, sin fallos. Falta verlo en la app |
 | 2026-12-31 | Horas cambiadas (DEC-110): `HorasCambiadasPantallaTest` (8) y `HorasCambiadasServiceTest` (6) | `mvnw -o test -DforkCount=3 -DreuseForks=true` | Suite: 840 pruebas, sin fallos. Falta verlo en la app |
 | 2026-12-31 | Recibos y su PDF (DEC-109): `RecibosQuincenaPantallaTest` (8) y `ReciboPdfTest` (7). Comprobante de antes y de ahora comparado con datos inventados: mismo texto y distribución | `mvnw -o test -DforkCount=3 -DreuseForks=true` | Primera corrida: 832 pruebas y una falla ajena, `ProductoTecladoTest.enterDePrisaMuestraLaListaEnVezDeAvanzar`, sensible al foco y al tiempo; pasó sola y en la segunda corrida completa: 832 sin fallos. Falta verlo en la app |
 | 2026-12-31 | Horas por quincena y sus PDF (DEC-108): `HorasQuincenaPantallaTest` (10) y `HorasDiaServiceTest` (8). PDF de antes y de ahora comparados con datos inventados: mismas cifras, palabras y páginas, salvo los rótulos aprobados | `mvnw -o test -DforkCount=3 -DreuseForks=true` | Suite: 824 pruebas, sin fallos. Falta verlo en la app |

@@ -16,6 +16,8 @@ Mantener empleados, turnos, festivos y novedades. Proponer, guardar, cubrir, edi
 
 - **Empleados (DEC-104):** lista con carita (`empleado.avatar`, V31) o iniciales, filtros Todos, Activos y Retirados, y tiempo que lleva, solo informativo. Pruebas: `EmpleadosPantallaTest`.
 - **Horarios (DEC-105):** tabla con duración, recaudo y «Mismo horario», y dibujo «Así queda el día» ([DiaTurnosVista](../../../src/main/java/com/misgastos/controller/DiaTurnosVista.java)), de solo lectura. Pruebas: `HorariosPantallaTest`.
+- **Novedades (DEC-112):** tarjetas, tipo con su efecto en la nómina (solo informativo), «en curso hoy» y pantalla vacía con explicación. Pruebas: `NovedadesPantallaTest`.
+- **Reparto (DEC-111):** tarjetas, valor más alto resaltado y promedio por persona; solo consulta. Más de 4 semanas sin domingo libre se marca en naranja, contadas hasta el fin del periodo. Pruebas: `RepartoPantallaTest`, `RepartoTurnosServiceTest`.
 - **Festivos (DEC-106):** lista, «mes a mes» y aviso si al año le faltan festivos de ley. Pruebas: `FestivosPantallaTest`.
 - **Estadísticas (DEC-045):** pestaña de solo lectura con indicadores, barra de días por persona y rankings de horas, noches, días seguidos y domingos; [EstadisticasService](../../../src/main/java/com/misgastos/service/EstadisticasService.java).
 

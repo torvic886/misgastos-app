@@ -43,6 +43,24 @@ Actual: se truncan fracciones antes de sumar billeteros y después de agregar ga
 
 La aprobación de DEC-001–008 y DEC-010 sigue pendiente. Las políticas operativas de autorización, revocación y límites de importación se precisan en los criterios de DT-015–019. Cualquier cambio de contrato se registra antes de implementarlo.
 
+### DEC-112 · Diseño de Novedades en Turnos
+**Aprobado por el propietario el 2026-12-31** sobre un mockup («Como el mockup… no toco nómina ni datos»).
+- Mismas columnas, botones y orden. Se agregan tarjetas, etiqueta de tipo con su efecto en la nómina, caritas, «en curso hoy», fecha de registro y una pantalla vacía que explica para qué sirve.
+- Los textos de efecto solo explican lo vigente: incapacidad y vacaciones se pagan aparte (NOM-011); permiso y falta descuentan (NOM-004); cambio de turno y nota no descuentan.
+- Las tarjetas cuentan novedades, no días; una que pasa de mes sale en los dos.
+- Eliminar pasa a los tres puntos con la misma confirmación. Desde, Hasta y Días ordenan por valor. Si la carga falla, la tabla queda vacía en lugar de mostrar el mes anterior.
+- Sin cambios en `NovedadService`, la ventana de edición, la nómina ni el calendario.
+- [GestionTurnosController](../../src/main/java/com/misgastos/controller/GestionTurnosController.java)
+
+### DEC-111 · Diseño de Reparto en Turnos
+**Aprobado por el propietario el 2026-12-31** sobre un mockup («Como el mockup… no toco cálculos ni columnas»).
+- Mismas columnas y orden. Se agregan tarjetas (quién lleva más tiempo sin domingo libre y rango de domingos y horas), caritas, el valor más alto de cada columna resaltado y una fila con el promedio por persona.
+- «Encargada» o «Rotativo» reemplaza la estrella. El promedio es solo informativo e incluye a quien estuvo parte del periodo.
+- El naranja de más de 4 semanas sin domingo libre ahora cuenta hasta el domingo en que termina el periodo, como la frase destacada; antes contaba hasta hoy y podían no coincidir.
+- Las columnas numéricas y Horas ordenan por valor, no por texto.
+- Solo consulta; `RepartoTurnosService` no cambia.
+- [RepartoTurnosController](../../src/main/java/com/misgastos/controller/RepartoTurnosController.java)
+
 ### DEC-110 · Diseño de Horas cambiadas
 **Aprobado por el propietario el 2026-12-31** sobre un mockup («Como el mockup… no toco cálculos ni columnas»).
 - Mismas ocho columnas y orden. Se agregan tarjetas de resumen (de más y de menos por separado), flechas de quincena, caritas, la hora distinta en negrita y etiquetas de diferencia.

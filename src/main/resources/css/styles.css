@@ -3221,10 +3221,6 @@
 .pantalla-reparto {
 	-fx-padding: 0;
 }
-.pantalla-reparto .rep-texto-fuerte {
-	-fx-font-size: 12px;
-	-fx-font-weight: bold;
-}
 
 /* Ventana de empleado: sección de nómina (V20) */
 /* -fx-background blanco (no transparente): de él sale el color del texto de casillas y similares */
@@ -3783,3 +3779,30 @@
 .cam-pantalla .cam-hora.cam-distinta { -fx-font-weight: bold; }
 .cam-pantalla .cam-mas { -fx-background-color: #dcfce7; -fx-text-fill: #166534; }
 .cam-pantalla .cam-menos { -fx-background-color: #ffe4e6; -fx-text-fill: #9f1239; }
+
+/* ===== REPARTO (DEC-111): tarjetas, el valor más alto resaltado y promedio bajo su columna ===== */
+.rep-tarjeta .rec-cifra { -fx-font-size: 15px; }
+.pantalla-reparto .rep-valor { -fx-font-size: 13px; -fx-text-fill: #1e293b; }
+.pantalla-reparto .rep-nombre { -fx-font-size: 13px; -fx-font-weight: bold; -fx-fill: #1e293b; }
+.pantalla-reparto .rep-valor.hq-cero { -fx-text-fill: #8592a6; }
+.pantalla-reparto .rep-valor.rep-mayor { -fx-background-color: #ede9fe; -fx-background-radius: 8; -fx-padding: 2 10; -fx-font-weight: bold; -fx-text-fill: #4c1d95; }
+.pantalla-reparto .rep-valor.rep-atrasado, .pantalla-reparto .emp-tiempo.rep-atrasado { -fx-font-weight: bold; -fx-text-fill: #b45309; }
+.hq-ayuda .rep-ayuda-mayor { -fx-font-weight: bold; -fx-fill: #4c1d95; }
+.hq-ayuda .rep-ayuda-atrasado { -fx-font-weight: bold; -fx-fill: #b45309; }
+
+/* ===== NOVEDADES (DEC-112): tipo con su efecto en la nómina, tarjetas y pantalla vacía ===== */
+.tur-novedades .nov-mes { -fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #1e293b; -fx-min-width: 130; -fx-alignment: CENTER; }
+.tur-novedades .toolbar-button.nov-mes-actual { -fx-background-color: #e0e7ff; -fx-border-color: #a5b4fc; -fx-text-fill: #3730a3; }
+.tur-novedades .nov-nombre { -fx-font-size: 13px; -fx-font-weight: bold; -fx-fill: #1e293b; }
+.tur-novedades .nov-pagada { -fx-background-color: #e0f2fe; -fx-text-fill: #075985; }
+.tur-novedades .nov-descuenta { -fx-background-color: #fef3c7; -fx-text-fill: #92400e; }
+.tur-novedades .nov-otra { -fx-background-color: #e2e8f0; -fx-text-fill: #334155; }
+.tur-novedades .emp-tiempo.nov-en-curso { -fx-font-weight: bold; -fx-text-fill: #047857; }
+.nov-texto { -fx-font-size: 12.5px; -fx-fill: #1e293b; }
+.nov-vacio { -fx-fill: #8592a6; }
+.nov-tarjeta-pagada { -fx-background-color: #f0f9ff; -fx-border-color: #bae6fd; }
+.nov-tarjeta-pagada .rec-cifra { -fx-text-fill: #075985; }
+.nov-visto { -fx-background-color: #ecfdf5; -fx-background-radius: 24; -fx-min-width: 48; -fx-min-height: 48; -fx-alignment: CENTER; -fx-font-size: 22px; -fx-text-fill: #047857; }
+.nov-vacio-titulo { -fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #1e293b; }
+.hq-ayuda .nov-ayuda-pagada { -fx-font-weight: bold; -fx-fill: #075985; }
+.hq-ayuda .nov-ayuda-descuenta { -fx-font-weight: bold; -fx-fill: #92400e; }

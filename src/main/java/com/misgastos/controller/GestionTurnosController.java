@@ -1,6 +1,7 @@
 package com.misgastos.controller;
 
 import javafx.scene.layout.VBox;
+import javafx.scene.text.Text;
 import javafx.scene.Node;
 import javafx.geometry.Pos;
 import javafx.collections.transformation.SortedList;
@@ -15,7 +16,6 @@ import com.misgastos.model.Ventana;
 import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.util.CeldaAcciones;
 import com.misgastos.util.CeldaFila;
-import com.misgastos.util.Iconos;
 import com.misgastos.model.Empleado;
 import com.misgastos.service.EmpleadoService;
 import com.misgastos.model.Turno;
@@ -58,7 +58,6 @@ import javafx.beans.binding.Bindings;
 import javafx.scene.control.Button;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.MenuItem;
-import javafx.scene.control.TableCell;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
@@ -148,6 +147,14 @@ public class GestionTurnosController {
     @FXML private TableColumn<Novedad, String> colNovRegistrado;
     @FXML private TableColumn<Novedad, Void> colNovAcciones;
     @FXML private Label lblMesNovedades;
+    @FXML private Button btnNovEsteMes;
+    @FXML private HBox cajaNovResumen;
+    @FXML private Label lblNovTotal;
+    @FXML private Label lblNovPersonas;
+    @FXML private Label lblNovPagadas;
+    @FXML private Label lblNovDescuentan;
+    @FXML private Label lblNovOtras;
+    @FXML private Label lblNovVacio;
     
     @Autowired
     private ControlPermisos controlPermisos;
@@ -186,6 +193,9 @@ public class GestionTurnosController {
     private static final String ETIQUETA_MEDIO = "½";
     private static final double ALTO_ENCABEZADO = 42;
     private static final Locale ES = new Locale("es", "CO");
+    private static final DateTimeFormatter REGISTRADA = DateTimeFormatter.ofPattern("dd/MM HH:mm");
+    /** Letras del motivo que se ven en la tabla de novedades. */
+    private static final int MOTIVO_A_LA_VISTA = 60;
     private final ObservableList<Festivo> festivos = FXCollections.observableArrayList();
     private final ObservableList<Novedad> novedades = FXCollections.observableArrayList();
     private YearMonth mesNovedades = YearMonth.now();
@@ -1074,29 +1084,20 @@ colTurDomingo.setCellValueFactory(c ->
         colNovRegistrado.setCellValueFactory(c -> new SimpleStringProperty(
                 c.getValue().getRegistradoPor() == null ? "" : c.getValue().getRegistradoPor().getUsername()));
 
-        colNovAcciones.setCellFactory(column -> new TableCell<Novedad, Void>() {
-            private final Button btnEditar = Iconos.boton("editar", "Editar");
-            private final Button btnEliminar = Iconos.botonSoloIcono("eliminar", "Eliminar");
-            private final HBox contenedor = new HBox(5, btnEditar, btnEliminar);
+        colNovDesde.setComparator(Comparator.comparing(GestionTurnosController::fechaParaOrdenar));
+        colNovHasta.setComparator(Comparator.comparing(GestionTurnosController::fechaParaOrdenar));
+        colNovDias.setComparator(Comparator.comparingInt(Integer::parseInt));
 
-            {
-                btnEditar.getStyleClass().add("secondary-button");
-                btnEditar.setStyle("-fx-font-size: 11px; -fx-padding: 5 10;");
-
-                btnEliminar.getStyleClass().add("danger-button");
-                btnEliminar.setStyle("-fx-font-size: 11px; -fx-padding: 5 10; "
-                        + "-fx-background-color: -danger; -fx-text-fill: white; -icono-color: white;");
-
-                btnEditar.setOnAction(e -> abrirModalNovedad(getTableView().getItems().get(getIndex())));
-                btnEliminar.setOnAction(e -> eliminarNovedad(getTableView().getItems().get(getIndex())));
-            }
-
-            @Override
-            protected void updateItem(Void item, boolean empty) {
-                super.updateItem(item, empty);
-                setGraphic(empty ? null : contenedor);
-            }
-        });
+        colNovEmpleado.setCellFactory(c -> new CeldaFila<Novedad>((n, celda) -> dibujoPersona(n.getEmpleado(), colNovEmpleado)));
+        colNovTipo.setCellFactory(c -> new CeldaFila<Novedad>((n, celda) -> dibujoTipo(n)));
+        colNovHasta.setCellFactory(c -> new CeldaFila<Novedad>((n, celda) -> dibujoHasta(n, LocalDate.now())));
+        colNovSegunda.setCellFactory(c -> new CeldaFila<Novedad>((n, celda) -> dibujoTexto(
+                n.getEmpleado2() == null ? null : n.getEmpleado2().getNombre(), colNovSegunda)));
+        colNovMotivo.setCellFactory(c -> new CeldaFila<Novedad>((n, celda) -> dibujoTexto(n.getMotivo(), colNovMotivo)));
+        colNovRegistrado.setCellFactory(c -> new CeldaFila<Novedad>((n, celda) -> dosLineas(
+                n.getRegistradoPor() == null ? "—" : n.getRegistradoPor().getUsername(),
+                n.getRegistradaEn() == null ? null : n.getRegistradaEn().format(REGISTRADA))));
+        colNovAcciones.setCellFactory(c -> new CeldaAcciones<>(this::abrirModalNovedad));
 
         tablaNovedades.setRowFactory(tv -> {
             TableRow<Novedad> fila = new TableRow<>();
@@ -1112,6 +1113,7 @@ colTurDomingo.setCellValueFactory(c ->
                     eliminarNovedad(fila.getItem());
                 }
             });
+            eliminar.getStyleClass().add("menu-peligro");
             ContextMenu menu = new ContextMenu(editar, eliminar);
             fila.contextMenuProperty().bind(
                     Bindings.when(fila.emptyProperty()).then((ContextMenu) null).otherwise(menu));
@@ -1126,16 +1128,102 @@ colTurDomingo.setCellValueFactory(c ->
         tablaNovedades.setItems(novedades);
     }
 
+    private static HBox dibujoPersona(Empleado e, TableColumn<?, ?> columna) {
+        // Un nombre largo pasa a otro renglón en lugar de cortarse
+        Text nombre = new Text(e.getNombre());
+        nombre.wrappingWidthProperty().bind(columna.widthProperty().subtract(66));
+        nombre.getStyleClass().add("nov-nombre");
+        HBox caja = new HBox(9, Avatares.dibujo(e.getAvatar(), Avatares.iniciales(e.getNombre()), 30, "emp-iniciales"),
+                nombre);
+        caja.setAlignment(Pos.CENTER_LEFT);
+        return caja;
+    }
+
+    private static VBox dibujoTipo(Novedad n) {
+        TipoNovedad tipo = TipoNovedad.deNombre(n.getTipo());
+        Label efecto = new Label(efecto(tipo));
+        efecto.getStyleClass().add("emp-tiempo");
+        VBox caja = new VBox(1, insignia(tipo == null ? n.getTipo() : tipo.getEtiqueta(),
+                sePagaAparte(tipo) ? "nov-pagada" : descuenta(tipo) ? "nov-descuenta" : "nov-otra"), efecto);
+        caja.setAlignment(Pos.CENTER);
+        return caja;
+    }
+
+    /** Incapacidad y vacaciones: fuera del básico, pagadas aparte (NOM-011). Solo explica; la nómina calcula sola. */
+    static boolean sePagaAparte(TipoNovedad tipo) {
+        return tipo == TipoNovedad.INCAPACIDAD || tipo == TipoNovedad.INCAPACIDAD_LABORAL
+                || tipo == TipoNovedad.VACACIONES;
+    }
+
+    /** Permiso y falta: impiden trabajar y no se pagan aparte (NOM-004). */
+    static boolean descuenta(TipoNovedad tipo) {
+        return tipo != null && tipo.impideTrabajar() && !sePagaAparte(tipo);
+    }
+
+    static String efecto(TipoNovedad tipo) {
+        return sePagaAparte(tipo) ? "se paga aparte" : descuenta(tipo) ? "descuenta el día" : "no descuenta";
+    }
+
+    private VBox dibujoHasta(Novedad n, LocalDate hoy) {
+        VBox caja = dosLineas(fecha(n.getFechaHasta()), enCurso(n, hoy) ? "en curso hoy" : null);
+        caja.setAlignment(Pos.CENTER);
+        if (enCurso(n, hoy)) {
+            caja.getChildren().get(1).getStyleClass().add("nov-en-curso");
+        }
+        return caja;
+    }
+
+    static boolean enCurso(Novedad n, LocalDate hoy) {
+        return !n.getFechaDesde().isAfter(hoy) && !n.getFechaHasta().isBefore(hoy);
+    }
+
+    /** Pasa a otro renglón si no cabe; uno muy largo se recorta y se lee completo al pasar el ratón. */
+    private static Text dibujoTexto(String texto, TableColumn<?, ?> columna) {
+        boolean vacio = texto == null || texto.isBlank();
+        boolean largo = !vacio && texto.length() > MOTIVO_A_LA_VISTA;
+        Text dibujo = new Text(vacio ? "—" : largo ? texto.substring(0, MOTIVO_A_LA_VISTA).strip() + "…" : texto);
+        dibujo.getStyleClass().add(vacio ? "nov-vacio" : "nov-texto");
+        dibujo.wrappingWidthProperty().bind(columna.widthProperty().subtract(20));
+        if (largo) {
+            Tooltip completo = new Tooltip(texto);
+            completo.setWrapText(true);
+            completo.setMaxWidth(360);
+            Tooltip.install(dibujo, completo);
+        }
+        return dibujo;
+    }
+
+    /** Cuenta novedades, no días: una que pasa de un mes a otro sale en los dos. */
+    private void mostrarResumenNovedades() {
+        long personas = novedades.stream().map(n -> n.getEmpleado().getId()).distinct().count();
+        long pagadas = novedades.stream().filter(n -> sePagaAparte(TipoNovedad.deNombre(n.getTipo()))).count();
+        long descuentan = novedades.stream().filter(n -> descuenta(TipoNovedad.deNombre(n.getTipo()))).count();
+        lblNovTotal.setText(String.valueOf(novedades.size()));
+        lblNovPersonas.setText(personas == 1 ? "1 persona" : personas + " personas");
+        lblNovPagadas.setText(String.valueOf(pagadas));
+        lblNovDescuentan.setText(String.valueOf(descuentan));
+        lblNovOtras.setText(String.valueOf(novedades.size() - pagadas - descuentan));
+        Visibilidad.mostrar(cajaNovResumen, !novedades.isEmpty());
+    }
+
     private void cargarNovedades() {
         String mes = mesNovedades.getMonth().getDisplayName(TextStyle.FULL, new Locale("es", "CO"));
         lblMesNovedades.setText(mes.substring(0, 1).toUpperCase() + mes.substring(1) + " " + mesNovedades.getYear());
+        lblNovVacio.setText("No hay novedades en " + mes + " " + mesNovedades.getYear());
+        btnNovEsteMes.getStyleClass().remove("nov-mes-actual");
+        if (mesNovedades.equals(YearMonth.now())) {
+            btnNovEsteMes.getStyleClass().add("nov-mes-actual");
+        }
         try {
             novedades.setAll(novedadService.listarEntre(mesNovedades.atDay(1), mesNovedades.atEndOfMonth()));
             log.debug("Novedades cargadas: {}", novedades.size());
         } catch (Exception e) {
             log.error("No se pudieron cargar las novedades", e);
+            novedades.clear();
+            lblNovVacio.setText("No se pudieron cargar las novedades");
             mostrarError("Error al cargar", CodigoError.texto(e));
         }
+        mostrarResumenNovedades();
     }
 
     @FXML

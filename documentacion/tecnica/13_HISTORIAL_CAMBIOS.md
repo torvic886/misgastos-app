@@ -6,6 +6,8 @@ Enlaza las tareas, hallazgos, reglas, decisiones, pruebas y Markdown afectados q
 
 | Fecha | Descripción | Módulo | Referencias | Estado | Commit |
 |---|---|---|---|---|---|
+| 2026-12-31 | Diseño nuevo de Novedades | Turnos | [DEC-112](10_DECISIONES.md), [pruebas](08_PRUEBAS.md), [ficha](modulos/TURNOS.md) | Implementado; falta verlo en la app | Sin commit |
+| 2026-12-31 | Diseño nuevo de Reparto | Turnos | [DEC-111](10_DECISIONES.md), [pruebas](08_PRUEBAS.md), [ficha](modulos/TURNOS.md) | Implementado; falta verlo en la app | Sin commit |
 | 2026-12-31 | Diseño nuevo de Horas cambiadas | Nómina | [DEC-110](10_DECISIONES.md), [pruebas](08_PRUEBAS.md), [ficha](modulos/NOMINA.md) | Implementado; falta verlo en la app | Sin commit |
 | 2026-12-31 | Diseño nuevo de Recibos y comprobante en PDF en verde | Nómina | [DEC-109](10_DECISIONES.md), [pruebas](08_PRUEBAS.md), [ficha](modulos/NOMINA.md) | Implementado; falta verlo en la app | Sin commit |
 | 2026-12-31 | Diseño nuevo de Horas por quincena y sus cuatro PDF en verde | Nómina | [DEC-108](10_DECISIONES.md), [pruebas](08_PRUEBAS.md), [ficha](modulos/NOMINA.md) | Implementado; falta verlo en la app | Sin commit |
