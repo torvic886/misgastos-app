@@ -8,6 +8,7 @@ import javafx.collections.transformation.SortedList;
 import javafx.collections.transformation.FilteredList;
 import java.util.function.Predicate;
 import java.util.function.BiFunction;
+import java.util.function.Consumer;
 import java.util.Comparator;
 import java.time.Period;
 import com.misgastos.util.Avatares;
@@ -67,6 +68,7 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Optional;
 import com.misgastos.util.Formatos;
@@ -95,9 +97,13 @@ public class GestionTurnosController {
     @FXML private Label lblEmpResumen;
     @FXML private Label lblEmpRoles;
     @FXML private TableView<Turno> tablaTurnos;
+    @FXML private Label lblTurResumen;
+    @FXML private Button btnDiaSemana;
+    @FXML private Button btnDiaSabado;
+    @FXML private Button btnDiaDomingo;
+    @FXML private DiaTurnosVista vistaDia;
     @FXML private TableColumn<Turno, String> colTurOrden;
     @FXML private TableColumn<Turno, String> colTurNombre;
-    @FXML private TableColumn<Turno, String> colTurEtiqueta;
     @FXML private TableColumn<Turno, String> colTurHorario;
     @FXML private TableColumn<Turno, String> colTurCupos;
     @FXML private TableColumn<Turno, String> colTurEstado;
@@ -161,7 +167,12 @@ public class GestionTurnosController {
     private final FilteredList<Empleado> empleadosVistos = new FilteredList<>(empleados);
     private final ObservableList<Turno> turnos = FXCollections.observableArrayList();
     /** Horarios especiales para las columnas de la tabla. Clave: "idTurno|TIPO_DIA". */
-    private final Map<String, String> horariosEspeciales = new HashMap<>();
+    private final Map<String, HorarioEspecial> horariosEspeciales = new HashMap<>();
+    /** Día que muestra «Así queda el día»; null = entre semana, con el horario base. */
+    private TipoDiaHorario diaElegido;
+    /** La misma etiqueta con la que se guarda el medio turno (ModalTurnoController). */
+    private static final String ETIQUETA_MEDIO = "½";
+    private static final double ALTO_ENCABEZADO = 42;
     private final ObservableList<Festivo> festivos = FXCollections.observableArrayList();
     private final ObservableList<Novedad> novedades = FXCollections.observableArrayList();
     private YearMonth mesNovedades = YearMonth.now();
@@ -177,6 +188,7 @@ public class GestionTurnosController {
         handleEmpTodos();
         configurarTablaTurnos();
         cargarTurnos();
+        handleDiaSemana();
         configurarTablaFestivos();
         configurarFiltroAnio();
         configurarTablaNovedades();
@@ -237,51 +249,25 @@ public class GestionTurnosController {
         Comparator<String> porFecha = Comparator.comparing(GestionTurnosController::fechaParaOrdenar);
         colEmpIngreso.setComparator(porFecha);
         colEmpRetiro.setComparator(porFecha);
-        colEmpNombre.setCellFactory(c -> new CeldaEmpleado((e, celda) -> {
+        colEmpNombre.setCellFactory(c -> new CeldaFila<Empleado>((e, celda) -> {
             celda.setText(e.getNombre());
             return Avatares.dibujo(e.getAvatar(), Avatares.iniciales(e.getNombre()), 32, "emp-iniciales");
         }));
-        colEmpRol.setCellFactory(c -> new CeldaEmpleado((e, celda) -> insignia(
+        colEmpRol.setCellFactory(c -> new CeldaFila<Empleado>((e, celda) -> insignia(
                 e.isEsEncargada() ? "Encargada" : "Rotativo", e.isEsEncargada() ? "emp-encargada" : "emp-rotativo")));
-        colEmpIngreso.setCellFactory(c -> new CeldaEmpleado((e, celda) -> {
+        colEmpIngreso.setCellFactory(c -> new CeldaFila<Empleado>((e, celda) -> {
             Label tiempo = new Label(antiguedad(e.getFechaIngreso(), e.getFechaRetiro(), LocalDate.now()));
             tiempo.getStyleClass().add("emp-tiempo");
             return new VBox(new Label(fecha(e.getFechaIngreso())), tiempo);
         }));
-        colEmpRetiro.setCellFactory(c -> new CeldaEmpleado((e, celda) -> {
+        colEmpRetiro.setCellFactory(c -> new CeldaFila<Empleado>((e, celda) -> {
             celda.setText(e.getFechaRetiro() == null ? "—" : fecha(e.getFechaRetiro()));
             return null;
         }));
-        colEmpEstado.setCellFactory(c -> new CeldaEmpleado((e, celda) -> insignia(
+        colEmpEstado.setCellFactory(c -> new CeldaFila<Empleado>((e, celda) -> insignia(
                 e.getFechaRetiro() == null ? "Activo" : "Retirado",
                 e.getFechaRetiro() == null ? "emp-activo" : "emp-retirado")));
-        // Columna Acciones: Editar a la vista; los tres puntos abren el menú del clic derecho de esa fila
-        colEmpAcciones.setCellFactory(column -> new TableCell<Empleado, Void>() {
-            private final Button btnEditar = Iconos.boton("editar", "Editar");
-            private final Button btnPuntos = Iconos.botonSoloIcono("puntos", "Más acciones");
-            private final HBox contenedor = new HBox(5, btnEditar, btnPuntos);
-
-            {
-                contenedor.setAlignment(Pos.CENTER);
-                btnEditar.getStyleClass().add("secondary-button");
-                btnEditar.setStyle("-fx-font-size: 11px; -fx-padding: 5 10;");
-                btnPuntos.getStyleClass().add("boton-puntos");
-                btnEditar.setOnAction(e -> {
-                    tablaEmpleados.getSelectionModel().select(getIndex());
-                    handleEditarEmpleado();
-                });
-                btnPuntos.setOnAction(e -> {
-                    tablaEmpleados.getSelectionModel().select(getIndex());
-                    getTableRow().getContextMenu().show(btnPuntos, Side.BOTTOM, 0, 0);
-                });
-            }
-
-            @Override
-            protected void updateItem(Void item, boolean empty) {
-                super.updateItem(item, empty);
-                setGraphic(empty ? null : contenedor);
-            }
-        });
+        colEmpAcciones.setCellFactory(c -> new CeldaAcciones<>(e -> handleEditarEmpleado()));
 
         // Clic derecho sobre la fila (mismo patrón que Máquinas)
         tablaEmpleados.setRowFactory(tv -> {
@@ -328,12 +314,12 @@ public class GestionTurnosController {
 
     // ==================== LISTA DE EMPLEADOS (DEC-104) ====================
 
-    /** Celda que dibuja el empleado de su fila; el valor de texto de la columna sigue sirviendo para ordenar. */
-    private static final class CeldaEmpleado extends TableCell<Empleado, String> {
+    /** Celda que dibuja el elemento de su fila; el valor de texto de la columna sigue sirviendo para ordenar. */
+    private static final class CeldaFila<T> extends TableCell<T, String> {
 
-        private final BiFunction<Empleado, CeldaEmpleado, Node> dibujo;
+        private final BiFunction<T, CeldaFila<T>, Node> dibujo;
 
-        CeldaEmpleado(BiFunction<Empleado, CeldaEmpleado, Node> dibujo) {
+        CeldaFila(BiFunction<T, CeldaFila<T>, Node> dibujo) {
             this.dibujo = dibujo;
             setGraphicTextGap(10);
         }
@@ -343,6 +329,36 @@ public class GestionTurnosController {
             super.updateItem(item, empty);
             setText(null);
             setGraphic(empty ? null : dibujo.apply(getTableView().getItems().get(getIndex()), this));
+        }
+    }
+
+    /** Editar a la vista; los tres puntos abren el menú del clic derecho. Los dos eligen antes su fila. */
+    private static final class CeldaAcciones<T> extends TableCell<T, Void> {
+
+        private final HBox contenedor;
+
+        CeldaAcciones(Consumer<T> editar) {
+            Button btnEditar = Iconos.boton("editar", "Editar");
+            Button btnPuntos = Iconos.botonSoloIcono("puntos", "Más acciones");
+            contenedor = new HBox(5, btnEditar, btnPuntos);
+            contenedor.setAlignment(Pos.CENTER);
+            btnEditar.getStyleClass().add("secondary-button");
+            btnEditar.setStyle("-fx-font-size: 11px; -fx-padding: 5 10;");
+            btnPuntos.getStyleClass().add("boton-puntos");
+            btnEditar.setOnAction(e -> {
+                getTableView().getSelectionModel().select(getIndex());
+                editar.accept(getTableView().getItems().get(getIndex()));
+            });
+            btnPuntos.setOnAction(e -> {
+                getTableView().getSelectionModel().select(getIndex());
+                getTableRow().getContextMenu().show(btnPuntos, Side.BOTTOM, 0, 0);
+            });
+        }
+
+        @Override
+        protected void updateItem(Void item, boolean empty) {
+            super.updateItem(item, empty);
+            setGraphic(empty ? null : contenedor);
         }
     }
 
@@ -696,7 +712,6 @@ public class GestionTurnosController {
     private void configurarTablaTurnos() {
         colTurOrden.setCellValueFactory(c -> new SimpleStringProperty(String.valueOf(c.getValue().getOrden())));
         colTurNombre.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getNombre()));
-        colTurEtiqueta.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getEtiqueta()));
         colTurHorario.setCellValueFactory(c -> new SimpleStringProperty(
                 c.getValue().getHoraInicio().format(formatoHora) + " – "
                         + c.getValue().getHoraFin().format(formatoHora)));
@@ -708,29 +723,22 @@ public class GestionTurnosController {
         new SimpleStringProperty(textoEspecial(c.getValue(), TipoDiaHorario.SABADO)));
 colTurDomingo.setCellValueFactory(c ->
         new SimpleStringProperty(textoEspecial(c.getValue(), TipoDiaHorario.DOMINGO_FESTIVO)));
-        colTurAcciones.setCellFactory(column -> new TableCell<Turno, Void>() {
-            private final Button btnEditar = Iconos.boton("editar", "Editar");
-            private final Button btnEliminar = Iconos.botonSoloIcono("eliminar", "Eliminar");
-            private final HBox contenedor = new HBox(5, btnEditar, btnEliminar);
-
-            {
-                btnEditar.getStyleClass().add("secondary-button");
-                btnEditar.setStyle("-fx-font-size: 11px; -fx-padding: 5 10;");
-
-                btnEliminar.getStyleClass().add("danger-button");
-                btnEliminar.setStyle("-fx-font-size: 11px; -fx-padding: 5 10; "
-                        + "-fx-background-color: -danger; -fx-text-fill: white; -icono-color: white;");
-
-                btnEditar.setOnAction(e -> abrirModalTurno(getTableView().getItems().get(getIndex())));
-                btnEliminar.setOnAction(e -> eliminarTurno(getTableView().getItems().get(getIndex())));
-            }
-
-            @Override
-            protected void updateItem(Void item, boolean empty) {
-                super.updateItem(item, empty);
-                setGraphic(empty ? null : contenedor);
-            }
-        });
+        colTurNombre.setCellFactory(c -> new CeldaFila<Turno>((x, celda) -> {
+            Label etiqueta = new Label(x.getEtiqueta());
+            etiqueta.getStyleClass().addAll("tur-etiqueta", tono(x));
+            HBox nombre = new HBox(10, etiqueta, dosLineas(x.getNombre(), esMedio(x) ? "Medio turno" : "Turno completo"));
+            nombre.setAlignment(Pos.CENTER_LEFT);
+            return nombre;
+        }));
+        colTurHorario.setCellFactory(c -> new CeldaFila<Turno>((x, celda) -> horario(x.getHoraInicio(), x.getHoraFin())));
+        colTurSabado.setCellFactory(c -> new CeldaFila<Turno>((x, celda) -> horarioEspecial(x, TipoDiaHorario.SABADO)));
+        colTurDomingo.setCellFactory(c -> new CeldaFila<Turno>((x, celda) ->
+                horarioEspecial(x, TipoDiaHorario.DOMINGO_FESTIVO)));
+        colTurCupos.setCellFactory(c -> new CeldaFila<Turno>((x, celda) -> dosLineas(personas(x.getCupos()),
+                x.isRefuerzoRecaudo() ? "Día de recaudo: " + (x.getCupos() + 1) : null)));
+        colTurEstado.setCellFactory(c -> new CeldaFila<Turno>((x, celda) -> insignia(
+                x.isActivo() ? "Activo" : "Inactivo", x.isActivo() ? "emp-activo" : "emp-retirado")));
+        colTurAcciones.setCellFactory(c -> new CeldaAcciones<>(this::abrirModalTurno));
 
         tablaTurnos.setRowFactory(tv -> {
             TableRow<Turno> fila = new TableRow<>();
@@ -752,6 +760,7 @@ colTurDomingo.setCellValueFactory(c ->
                     eliminarTurno(fila.getItem());
                 }
             });
+            eliminar.getStyleClass().add("menu-peligro");
             ContextMenu menu = new ContextMenu(editar, alternar, eliminar);
             menu.setOnShowing(e -> {
                 if (fila.getItem() != null) {
@@ -775,20 +784,122 @@ colTurDomingo.setCellValueFactory(c ->
     private void cargarHorariosEspeciales() {
         horariosEspeciales.clear();
         for (HorarioEspecial h : horarioEspecialService.listarTodos()) {
-            horariosEspeciales.put(h.getTurnoId() + "|" + h.getTipoDia(),
-                    h.getHoraInicio().format(formatoHora) + " – " + h.getHoraFin().format(formatoHora));
+            horariosEspeciales.put(h.getTurnoId() + "|" + h.getTipoDia(), h);
         }
     }
 
     /** Horario especial de un turno para un tipo de día, o un guion si usa el horario base. */
     private String textoEspecial(Turno turno, TipoDiaHorario tipo) {
-        return horariosEspeciales.getOrDefault(turno.getId() + "|" + tipo.name(), "—");
+        HorarioEspecial h = especial(turno, tipo);
+        return h == null ? "—" : h.getHoraInicio().format(formatoHora) + " – " + h.getHoraFin().format(formatoHora);
+    }
+
+    private HorarioEspecial especial(Turno turno, TipoDiaHorario tipo) {
+        return tipo == null ? null : horariosEspeciales.get(turno.getId() + "|" + tipo.name());
+    }
+
+    private Node horarioEspecial(Turno turno, TipoDiaHorario tipo) {
+        HorarioEspecial h = especial(turno, tipo);
+        if (h != null) {
+            return horario(h.getHoraInicio(), h.getHoraFin());
+        }
+        Label mismo = new Label("Mismo horario");
+        mismo.getStyleClass().add("emp-tiempo");
+        return mismo;
+    }
+
+    private Node horario(LocalTime inicio, LocalTime fin) {
+        return dosLineas(inicio.format(formatoHora) + " – " + fin.format(formatoHora), duracion(inicio, fin));
+    }
+
+    /** «7 h 30 min»; si pasa de la medianoche, «· al otro día». */
+    static String duracion(LocalTime inicio, LocalTime fin) {
+        int minutos = DiaTurnosVista.minutos(inicio, fin);
+        return minutos / 60 + " h" + (minutos % 60 == 0 ? "" : " " + minutos % 60 + " min")
+                + (fin.isBefore(inicio) ? " · al otro día" : "");
+    }
+
+    private static VBox dosLineas(String principal, String detalle) {
+        VBox caja = new VBox(new Label(principal));
+        caja.setAlignment(Pos.CENTER_LEFT);
+        if (detalle != null) {
+            Label l = new Label(detalle);
+            l.getStyleClass().add("emp-tiempo");
+            caja.getChildren().add(l);
+        }
+        return caja;
+    }
+
+    private static String personas(int cupos) {
+        return cupos == 1 ? "1 persona" : cupos + " personas";
+    }
+
+    private static boolean esMedio(Turno turno) {
+        return ETIQUETA_MEDIO.equals(turno.getEtiqueta());
+    }
+
+    /** Color del turno en la tabla y en el dibujo: sale de su número, así no cambia al ordenar. */
+    private static String tono(Turno turno) {
+        if (esMedio(turno)) {
+            return "tono-medio";
+        }
+        return "tono-" + Math.floorMod(turno.getEtiqueta().hashCode() - "1".hashCode(), 4);
+    }
+
+    // ---- «Así queda el día» (DEC-105): solo muestra los horarios definidos, no quién trabaja ----
+
+    @FXML
+    private void handleDiaSemana() {
+        elegirDia(btnDiaSemana, null);
+    }
+
+    @FXML
+    private void handleDiaSabado() {
+        elegirDia(btnDiaSabado, TipoDiaHorario.SABADO);
+    }
+
+    @FXML
+    private void handleDiaDomingo() {
+        elegirDia(btnDiaDomingo, TipoDiaHorario.DOMINGO_FESTIVO);
+    }
+
+    private void elegirDia(Button elegido, TipoDiaHorario tipo) {
+        for (Button b : List.of(btnDiaSemana, btnDiaSabado, btnDiaDomingo)) {
+            b.getStyleClass().remove("seg-activo");
+        }
+        elegido.getStyleClass().add("seg-activo");
+        diaElegido = tipo;
+        dibujarDia();
+    }
+
+    private void dibujarDia() {
+        vistaDia.mostrar(turnos.stream().filter(Turno::isActivo).map(x -> {
+            HorarioEspecial h = especial(x, diaElegido);
+            // El medio turno solo se espera viernes y sábado (ProgramacionService)
+            String detalle = personas(x.getCupos()) + (esMedio(x) ? " · viernes y sábados" : "");
+            return new DiaTurnosVista.Barra(x.getNombre(), h == null ? x.getHoraInicio() : h.getHoraInicio(),
+                    h == null ? x.getHoraFin() : h.getHoraFin(), detalle, tono(x));
+        }).toList());
+    }
+
+    /** Resumen, dibujo y alto de la tabla: muestra todos los turnos y deja debajo el dibujo del día. */
+    private void actualizarVistaHorarios() {
+        long activos = turnos.stream().filter(Turno::isActivo).count();
+        long inactivos = turnos.size() - activos;
+        lblTurResumen.setText(activos + (activos == 1 ? " horario activo" : " horarios activos")
+                + (inactivos == 0 ? "" : " · " + inactivos + (inactivos == 1 ? " inactivo" : " inactivos")));
+        double alto = turnos.isEmpty() ? 150 : ALTO_ENCABEZADO + turnos.size() * tablaTurnos.getFixedCellSize();
+        tablaTurnos.setMinHeight(alto);
+        tablaTurnos.setPrefHeight(alto);
+        tablaTurnos.setMaxHeight(alto);
+        dibujarDia();
     }
 
     private void cargarTurnos() {
         try {
             cargarHorariosEspeciales();
             turnos.setAll(turnoService.listarTodos());
+            actualizarVistaHorarios();
             log.debug("Turnos cargados: {}", turnos.size());
         } catch (Exception e) {
             log.error("No se pudieron cargar los turnos", e);

@@ -3690,3 +3690,19 @@
 .emp-carita:hover { -fx-border-color: #a5b4fc; }
 .emp-carita:selected { -fx-background-color: #eef2ff; -fx-border-color: -primary; }
 .emp-carita:focused { -fx-border-color: #312e81; }
+
+/* ===== HORARIOS DE TURNOS (DEC-105): etiqueta de color y «Así queda el día» ===== */
+.tur-horarios .tur-scroll, .tur-horarios .tur-scroll > .viewport { -fx-background-color: transparent; -fx-padding: 0; -fx-background-insets: 0; }
+.tur-horarios .table-view .column-header, .tur-horarios .table-view .filler { -fx-size: 34; }
+.tur-etiqueta { -fx-background-color: -tono-fondo; -fx-text-fill: -tono-texto; -fx-min-width: 32; -fx-min-height: 32; -fx-alignment: CENTER; -fx-background-radius: 8; -fx-font-size: 14px; -fx-font-weight: bold; }
+.tur-dia { -fx-background-color: white; -fx-border-color: #d3dbe6; -fx-border-radius: 12; -fx-background-radius: 12; -fx-padding: 12 16 12 16; }
+.tur-dia-titulo { -fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #0f172a; }
+.dia-nombre { -fx-font-weight: bold; -fx-text-fill: #1e293b; }
+.dia-linea { -fx-background-color: #e2e8f0; }
+.dia-hora { -fx-font-size: 11px; -fx-text-fill: #52617a; }
+.dia-barra { -fx-background-color: -tono-borde, -tono-fondo; -fx-background-insets: 0, 1 1 1 5; -fx-background-radius: 7, 5; -fx-text-fill: -tono-texto; -fx-padding: 0 8 0 13; -fx-font-size: 12px; -fx-font-weight: bold; }
+.tono-0 { -tono-fondo: #eef2ff; -tono-borde: #4f46e5; -tono-texto: #3730a3; }
+.tono-1 { -tono-fondo: #e0f7fa; -tono-borde: #0e7490; -tono-texto: #155e75; }
+.tono-2 { -tono-fondo: #fce7f3; -tono-borde: #be185d; -tono-texto: #9d174d; }
+.tono-3 { -tono-fondo: #dcfce7; -tono-borde: #15803d; -tono-texto: #166534; }
+.tono-medio { -tono-fondo: #fef3c7; -tono-borde: #b45309; -tono-texto: #92400e; }

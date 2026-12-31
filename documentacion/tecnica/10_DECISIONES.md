@@ -43,6 +43,13 @@ Actual: se truncan fracciones antes de sumar billeteros y después de agregar ga
 
 La aprobación de DEC-001–008 y DEC-010 sigue pendiente. Las políticas operativas de autorización, revocación y límites de importación se precisan en los criterios de DT-015–019. Cualquier cambio de contrato se registra antes de implementarlo.
 
+### DEC-105 · Diseño de Horarios (Turnos) y «Así queda el día»
+**Aprobado por el propietario el 2026-12-31** sobre un mockup («Programo la tabla mejorada y el dibujo del día; no toco los horarios»).
+- Tabla: etiqueta de color junto al nombre, horas que dura, «al otro día» si pasa de la medianoche, «Mismo horario» en lugar de «—» y personas en día de recaudo si el turno lo tiene marcado.
+- Editar a la vista; Editar, Desactivar o Reactivar y Eliminar en los tres puntos y el clic derecho, con las mismas preguntas.
+- «Así queda el día»: una barra por turno activo, entre semana, sábado o domingo y festivo. Muestra el horario definido, no quién trabaja. El medio turno dice «viernes y sábados», los días en que `ProgramacionService` lo espera.
+- Sin cambios en horarios, cupos, calendario, nómina, Excel ni permisos.
+
 ### DEC-104 · Diseño de Empleados (Turnos) y carita
 **Aprobado por el propietario el 2026-12-31** sobre un mockup («Programo el mockup y agrego a la base un campo para guardar la carita elegida», «sin dañar su lógica»).
 - Carita junto al nombre, elegida al crear o editar: Mujer, Hombre o Iniciales. Todos empiezan con iniciales; no se deduce del nombre. Se guarda en `empleado.avatar` (V31) y solo adorna.
