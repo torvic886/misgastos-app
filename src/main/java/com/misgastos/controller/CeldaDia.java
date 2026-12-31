@@ -1,12 +1,14 @@
 package com.misgastos.controller;
 
 import java.util.List;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.Region;
 
 /**
  * Un día del Calendario (DEC-078): el número y tantos eventos completos como quepan en la altura que le toque;
  * los demás se resumen en «+N más». Así el mes entero cabe en la pantalla sin cortar textos a la mitad.
+ * Arriba a la derecha lleva el «+» para agregar, que se ve al pasar el ratón (DEC-103).
  */
 class CeldaDia extends Region {
 
@@ -15,14 +17,16 @@ class CeldaDia extends Region {
     private final Label numero;
     private final List<Label> eventos;
     private final Label mas = new Label();
+    private final Button agregar;
 
-    CeldaDia(Label numero, List<Label> eventos) {
+    CeldaDia(Label numero, List<Label> eventos, Button agregar) {
+        this.agregar = agregar;
         this.numero = numero;
         this.eventos = eventos;
         mas.getStyleClass().add("cal-mas");
         getChildren().add(numero);
         getChildren().addAll(eventos);
-        getChildren().add(mas);
+        getChildren().addAll(mas, agregar);
         setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
     }
 
@@ -51,6 +55,8 @@ class CeldaDia extends Region {
         double fin = getHeight() - snappedBottomInset();
         double altoNumero = numero.prefHeight(-1);
         numero.resizeRelocate(x, y, Math.min(ancho, numero.prefWidth(-1)), altoNumero);
+        double lado = agregar.prefHeight(-1);
+        agregar.resizeRelocate(x + ancho - lado, y, lado, lado);
         y += altoNumero + SEPARACION;
 
         double[] altos = eventos.stream().mapToDouble(l -> l.prefHeight(ancho)).toArray();

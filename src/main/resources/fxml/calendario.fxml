@@ -2,6 +2,7 @@
 
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.Circle?>
 <?import javafx.scene.shape.SVGPath?>
 
 <VBox spacing="12" styleClass="content, gasto-screen"
@@ -51,10 +52,26 @@
 					</Button>
 				</HBox>
 				<HBox fx:id="barraCasillas" spacing="10" alignment="CENTER_LEFT" minWidth="-Infinity">
-					<CheckBox fx:id="chkTareas" text="Tareas" styleClass="cal-chk, cal-chk-tarea" />
-					<CheckBox fx:id="chkFijas" text="Fijas y pagos" styleClass="cal-chk, cal-chk-fija" />
-					<CheckBox fx:id="chkNotas" text="Notas" styleClass="cal-chk, cal-chk-nota" />
-					<CheckBox fx:id="chkFestivos" text="Festivos" styleClass="cal-chk, cal-chk-festivo" />
+					<CheckBox fx:id="chkTareas" text="Tareas" styleClass="cal-chk, cal-chk-tarea">
+						<graphic>
+							<Circle radius="4.5" styleClass="cal-punto-tarea" />
+						</graphic>
+					</CheckBox>
+					<CheckBox fx:id="chkFijas" text="Fijas y pagos" styleClass="cal-chk, cal-chk-fija">
+						<graphic>
+							<Circle radius="4.5" styleClass="cal-punto-fija" />
+						</graphic>
+					</CheckBox>
+					<CheckBox fx:id="chkNotas" text="Notas" styleClass="cal-chk, cal-chk-nota">
+						<graphic>
+							<Circle radius="4.5" styleClass="cal-punto-nota" />
+						</graphic>
+					</CheckBox>
+					<CheckBox fx:id="chkFestivos" text="Festivos" styleClass="cal-chk, cal-chk-festivo">
+						<graphic>
+							<Circle radius="4.5" styleClass="cal-punto-festivo" />
+						</graphic>
+					</CheckBox>
 				</HBox>
 			</FlowPane>
 		</HBox>

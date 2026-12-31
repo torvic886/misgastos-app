@@ -30,7 +30,7 @@ No hay menú «Tareas»: todo está en **Calendario**, en las vistas Mes, Semana
 
 ## Calendario (DEC-069)
 
-Desde DEC-078 el mes se ve completo y el panel muestra el día elegido y los pendientes (TAR-033); se puede ocultar (TAR-034).
+Desde DEC-078 el mes se ve completo y el panel muestra el día elegido y los pendientes (TAR-033); se puede ocultar (TAR-034). Desde DEC-103 marca domingos y festivos, cada día tiene un «+» y las tareas y notas del panel, tres puntos con el menú del clic derecho.
 
 Menú «Calendario» ([CalendarioController](../../../src/main/java/com/misgastos/controller/CalendarioController.java), [CalendarioService](../../../src/main/java/com/misgastos/service/CalendarioService.java)): vistas de mes y semana con tareas, tareas fijas y sus periodos futuros (12 meses), notas del día con texto libre, color y repetición (solo ese día, cada mes o cada año; TAR-030 a TAR-032), que reemplazan los días de pago, festivos (guardados y, si faltan, los de Colombia calculados, TAR-027) y, para el Administrador general, la renovación de la licencia. Al elegir un día: su detalle con «Ya lo hice» y «Nueva tarea este día». Clic derecho en un día, una tarea o una nota para sus acciones (TAR-029); «Agregar nota» en el panel. Turnos y nómina no van: tienen su propio calendario. Solo lee, salvo las notas (`nota_calendario`, V30; las tablas de días de pago de V28 y V29 quedan sin uso).
 
@@ -45,7 +45,7 @@ Es la fecha límite menos los días de aviso (0, 1, 3 o 7; 3 por defecto). Si ca
 
 ## Pruebas
 
-`TareaServiceTest`, `TareaFijaServiceTest`, `CalendarioServiceTest`, `AvisoTareasTest`, `VentanaTareasTest` y `MigracionesActualizacionTest` (V26, V27). Ver [pruebas](../08_PRUEBAS.md).
+`TareaServiceTest`, `TareaFijaServiceTest`, `CalendarioServiceTest`, `CalendarioPantallaTest`, `AvisoTareasTest`, `VentanaTareasTest` y `MigracionesActualizacionTest` (V26, V27). Ver [pruebas](../08_PRUEBAS.md).
 
 ## Pendiente
 

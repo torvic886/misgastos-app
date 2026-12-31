@@ -43,6 +43,16 @@ Actual: se truncan fracciones antes de sumar billeteros y después de agregar ga
 
 La aprobación de DEC-001–008 y DEC-010 sigue pendiente. Las políticas operativas de autorización, revocación y límites de importación se precisan en los criterios de DT-015–019. Cualquier cambio de contrato se registra antes de implementarlo.
 
+### DEC-103 · Mejoras de aspecto del Calendario
+**Aprobado por el propietario el 2026-12-31** sobre un mockup («las seis mejoras, sin tocar tareas, notas, avisos ni festivos»).
+- Punto de color junto a cada casilla. El de Notas es naranja, el color de fábrica; cada nota conserva el suyo.
+- Domingos y festivos con número rojo y fondo suave. Los festivos lo pierden si se quita la casilla Festivos.
+- Texto del día de 12 px, con una raya de color a la izquierda. Un día lleno puede mostrar antes «+N más».
+- «+» en cada día al pasar el ratón: abre la misma ventana del doble clic.
+- Tres puntos en las tareas y notas del panel, con el mismo menú y los mismos permisos del clic derecho.
+- Próximas: además de la fecha, «en N días» desde el segundo día.
+- Sin cambios en servicios, tareas, notas, avisos, festivos ni permisos.
+
 ### DEC-102 · Diseño de Gestión de Máquinas
 **Aprobado por el propietario el 2026-12-31** sobre un mockup («opción A, recuerda no dañar su lógica, ya que funciona»).
 - Activas: Editar, Cambiar fecha de alta, Fuera de servicio y Dar de baja. Bajas: Reactivar y Eliminar (este, solo administradores).

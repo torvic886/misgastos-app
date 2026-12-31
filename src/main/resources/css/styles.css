@@ -3394,14 +3394,24 @@
 
 /* Calendario (DEC-069) */
 .cal-periodo { -fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: -text-main; }
-.cal-dia-semana { -fx-font-size: 11px; -fx-text-fill: -text-subtle; -fx-padding: 2 0 2 0; }
+.cal-dia-semana { -fx-font-size: 12px; -fx-text-fill: -text-subtle; -fx-padding: 2 0 2 0; }
 .cal-celda { -fx-background-color: white; -fx-border-color: #E2E8F0; -fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 4 5 4 5; -fx-cursor: hand; }
 .cal-celda:hover { -fx-border-color: #A5B4FC; }
 .cal-fuera { -fx-opacity: 0.5; }
-.cal-hoy .cal-numero { -fx-background-color: -primary; -fx-background-radius: 8; -fx-padding: 0 6 0 6; -fx-text-fill: white; -fx-font-weight: bold; }
+/* Domingos y festivos, «+» de cada día y puntos de color (DEC-103) */
+.cal-descanso { -fx-background-color: #F8FAFC; }
+.cal-dia-semana.cal-domingo, .cal-descanso .cal-numero { -fx-text-fill: #B91C1C; }
+.cal-agregar-dia { -fx-min-width: 20; -fx-pref-width: 20; -fx-min-height: 20; -fx-pref-height: 20; -fx-padding: 0; -fx-background-color: #E0E7FF; -fx-background-radius: 6; -fx-text-fill: #3730A3; -fx-font-size: 14px; -fx-font-weight: bold; -fx-opacity: 0; -fx-cursor: hand; }
+.cal-celda:hover .cal-agregar-dia { -fx-opacity: 1; }
+.cal-agregar-dia:hover { -fx-background-color: #C7D2FE; }
+.cal-punto-tarea { -fx-fill: #7F77DD; }
+.cal-punto-fija { -fx-fill: #1D9E75; }
+.cal-punto-nota { -fx-fill: #BA7517; }
+.cal-punto-festivo { -fx-fill: #878787; }
+.cal-celda.cal-hoy .cal-numero { -fx-background-color: -primary; -fx-background-radius: 8; -fx-padding: 0 6 0 6; -fx-text-fill: white; -fx-font-weight: bold; }
 .cal-elegido { -fx-border-color: #4F46E5; -fx-border-width: 1.5; }
-.cal-numero { -fx-font-size: 12px; -fx-text-fill: #64748B; }
-.cal-ev { -fx-font-size: 11px; -fx-padding: 1 5 1 5; -fx-background-radius: 4; }
+.cal-numero { -fx-font-size: 13px; -fx-text-fill: #475569; }
+.cal-ev { -fx-font-size: 12px; -fx-padding: 1 5 1 5; -fx-background-radius: 4; -fx-border-width: 0 0 0 3; }
 .cal-tarea { -fx-background-color: #EEEDFE; -fx-text-fill: #3C3489; }
 .cal-fija { -fx-background-color: #E1F5EE; -fx-text-fill: #085041; }
 .cal-futura { -fx-background-color: #F1F5F9; -fx-text-fill: #64748B; }
@@ -3437,6 +3447,7 @@
 .cal-pendiente { -fx-padding: 4 6 4 8; -fx-border-width: 0 0 0 3; -fx-cursor: hand; }
 .cal-pendiente:hover { -fx-background-color: -superficie-3; }
 .cal-pendiente-titulo { -fx-font-size: 12px; -fx-text-fill: -text-main; }
+.boton-puntos.cal-puntos { -fx-padding: 2 7; }
 .cal-boton-chico { -fx-font-size: 11px; -fx-padding: 3 10 3 10; }
 
 

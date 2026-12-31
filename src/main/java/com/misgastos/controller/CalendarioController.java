@@ -12,6 +12,7 @@ import com.misgastos.service.CategoriaService;
 import com.misgastos.service.SesionActual;
 import com.misgastos.service.TareaFijaService;
 import com.misgastos.service.TareaService;
+import com.misgastos.util.Iconos;
 import com.misgastos.util.Toast;
 import com.misgastos.service.TareaService.Situacion;
 import java.time.DayOfWeek;
@@ -35,6 +36,7 @@ import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
+import javafx.geometry.Side;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Alert;
@@ -367,6 +369,7 @@ public class CalendarioController {
             MenuItem editar = new MenuItem("Editar nota…");
             editar.setOnAction(x -> editarNota(n));
             MenuItem borrar = new MenuItem("Borrar nota");
+            borrar.getStyleClass().add("menu-peligro");
             borrar.setOnAction(x -> borrarNota(n));
             m.getItems().addAll(editar, borrar);
         } else {
@@ -397,6 +400,7 @@ public class CalendarioController {
             MenuItem editar = new MenuItem("Editar tarea");
             editar.setOnAction(x -> editar(t));
             MenuItem borrar = new MenuItem("Borrar tarea");
+            borrar.getStyleClass().add("menu-peligro");
             borrar.setOnAction(x -> borrar(t));
             m.getItems().addAll(editar, borrar);
         }
@@ -424,6 +428,9 @@ public class CalendarioController {
             encabezadoDias.getColumnConstraints().add(c);
             Label l = new Label(DayOfWeek.of(i + 1).getDisplayName(TextStyle.SHORT, CO));
             l.getStyleClass().add("cal-dia-semana");
+            if (i == 6) {
+                l.getStyleClass().add("cal-domingo");
+            }
             l.setMaxWidth(Double.MAX_VALUE);
             l.setAlignment(Pos.CENTER);
             encabezadoDias.add(l, i, 0);
@@ -599,8 +606,11 @@ public class CalendarioController {
                         : String.valueOf(d.getDayOfMonth()));
         numero.getStyleClass().add("cal-numero");
         CeldaDia v = new CeldaDia(numero, visiblesDe(d).stream()
-                .sorted(Comparator.comparing(e -> !porHacer(e))).map(this::etiqueta).toList());
+                .sorted(Comparator.comparing(e -> !porHacer(e))).map(this::etiqueta).toList(), botonAgregar(d));
         v.getStyleClass().add("cal-celda");
+        if (esDescanso(d)) {
+            v.getStyleClass().add("cal-descanso");
+        }
         if (!vistaSemana && d.getMonthValue() != referencia.getMonthValue()) {
             v.getStyleClass().add("cal-fuera");
         }
@@ -628,6 +638,28 @@ public class CalendarioController {
         return v;
     }
 
+    /** Domingo, o festivo si la casilla Festivos está marcada. Solo cambia el aspecto del día (DEC-103). */
+    private boolean esDescanso(LocalDate d) {
+        return d.getDayOfWeek() == DayOfWeek.SUNDAY
+                || visiblesDe(d).stream().anyMatch(e -> grupo(e.tipo()) == Grupo.FESTIVOS);
+    }
+
+    /** El «+» del día: hace lo mismo que el doble clic. Con el teclado se usa «+ Agregar» del panel. */
+    private Button botonAgregar(LocalDate d) {
+        Button b = new Button("+");
+        b.getStyleClass().add("cal-agregar-dia");
+        b.setFocusTraversable(false);
+        b.setTooltip(new Tooltip("Agregar este día"));
+        b.setAccessibleText("Agregar el " + fechaLarga(d));
+        b.setOnMouseClicked(MouseEvent::consume);
+        b.setOnAction(x -> {
+            elegido = d;
+            dibujar();
+            agregar(d, DialogoAgregar.Repite.NO);
+        });
+        return b;
+    }
+
     /** Las tareas sin hacer van primero en el día, para que no queden detrás de «+N más». */
     private static boolean porHacer(Evento e) {
         return e.tarea() != null && e.tarea().esPendiente();
@@ -635,7 +667,7 @@ public class CalendarioController {
 
     private Label etiqueta(Evento e) {
         Label l = new Label(e.texto());
-        l.getStyleClass().addAll("cal-ev", claseEvento(e));
+        l.getStyleClass().addAll("cal-ev", claseEvento(e), claseEvento(e) + "-borde");
         l.setMaxWidth(Double.MAX_VALUE);
         l.setMinSize(0, 0);
         l.setWrapText(true);
@@ -765,7 +797,7 @@ public class CalendarioController {
         sub.setWrapText(true);
         sub.setMinHeight(Region.USE_PREF_SIZE);
         sub.getStyleClass().add("cal-detalle-sub");
-        VBox caja = new VBox(1, titulo, sub);
+        VBox caja = new VBox(1, conPuntos(titulo, e), sub);
         caja.getStyleClass().addAll("cal-pendiente", claseEvento(e) + "-borde");
         caja.setOnMouseClicked(x -> {
             if (x.getButton() == MouseButton.SECONDARY && e.tarea() != null) {
@@ -781,10 +813,28 @@ public class CalendarioController {
         return caja;
     }
 
+    /** El título con los tres puntos, que abren el menú del clic derecho; sin menú propio, solo el título. */
+    private Node conPuntos(Label titulo, Evento e) {
+        if (e.tarea() == null && e.nota() == null) {
+            return titulo;
+        }
+        Button puntos = Iconos.botonSoloIcono("puntos", "Más acciones");
+        puntos.getStyleClass().addAll("boton-puntos", "cal-puntos");
+        puntos.setMinWidth(Region.USE_PREF_SIZE);
+        puntos.setOnMouseClicked(MouseEvent::consume);
+        puntos.setOnAction(x -> (e.tarea() != null ? menuTarea(e.tarea()) : menuNota(e.nota()))
+                .show(puntos, Side.BOTTOM, 0, 0));
+        titulo.setMinWidth(0);
+        titulo.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(titulo, Priority.ALWAYS);
+        return new HBox(4, titulo, puntos);
+    }
+
     static String cuando(Evento e, LocalDate hoy) {
         long dias = e.fecha().toEpochDay() - hoy.toEpochDay();
         String cerca = dias == 0 ? "Hoy" : dias == 1 ? "Mañana" : dias == -1 ? "Ayer"
-                : dias < 0 ? fechaLarga(e.fecha()) + " · hace " + -dias + " días" : fechaLarga(e.fecha());
+                : dias < 0 ? fechaLarga(e.fecha()) + " · hace " + -dias + " días"
+                        : fechaLarga(e.fecha()) + " · en " + dias + " días";
         Tarea t = e.tarea();
         return cerca + (t == null || t.getHoraLimite() == null ? "" : " · " + t.getHoraLimite())
                 + (t == null || t.getResponsable() == null ? "" : " · " + t.getResponsable().getUsername());
@@ -803,7 +853,7 @@ public class CalendarioController {
         Label titulo = new Label(e.texto());
         titulo.setWrapText(true);
         titulo.getStyleClass().add("cal-detalle-titulo");
-        caja.getChildren().add(titulo);
+        caja.getChildren().add(conPuntos(titulo, e));
         Label sub = new Label(subtitulo(e));
         sub.setWrapText(true);
         sub.getStyleClass().add("cal-detalle-sub");
