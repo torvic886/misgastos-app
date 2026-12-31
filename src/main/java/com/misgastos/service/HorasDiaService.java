@@ -12,6 +12,7 @@ import com.itextpdf.layout.element.AreaBreak;
 import com.itextpdf.layout.element.Table;
 import com.itextpdf.layout.properties.AreaBreakType;
 import com.itextpdf.layout.properties.TextAlignment;
+import com.itextpdf.layout.properties.VerticalAlignment;
 import com.misgastos.model.Empleado;
 import com.misgastos.model.Novedad;
 import com.misgastos.model.TipoNovedad;
@@ -21,6 +22,7 @@ import com.misgastos.service.NovedadesQuincena.Resumen;
 import com.misgastos.service.diseno.Diseno;
 import com.misgastos.service.diseno.PdfEstilo;
 import com.misgastos.service.diseno.PdfEstilo.Fila;
+import com.misgastos.service.diseno.TemaPdf;
 import java.io.File;
 import java.io.IOException;
 import java.time.LocalDate;
@@ -199,13 +201,16 @@ public class HorasDiaService {
 
     // ==================== PDF ====================
 
+    /** Los PDF de horas usan el mismo verde de los informes (DEC-108). */
+    private static final TemaPdf TEMA = TemaPdf.VERDE;
+
     /** Letra y relleno de las filas: una quincena (dos personas lado a lado) y el mes (dos quincenas apiladas). */
     private static final float TAM_QUINCENA = 8f;
     private static final float RELLENO_QUINCENA = 2.6f;
     private static final float TAM_MES = 6f;
     private static final float RELLENO_MES = 0.9f;
     private static final float[] ANCHOS = { 17, 9, 10, 10, 9, 9, 9, 9, 9, 9 };
-    private static final int[] FONDO_DOMINGO = { 253, 242, 248 };
+    private static final int[] FONDO_DOMINGO = { 253, 244, 243 };
     private static final String PIE = "Rojo = domingo o festivo · RN incluye la noche de las horas extra (HEN) · "
             + "Horas en decimales (0,5 = 30 min) · ×2 = doble turno";
 
@@ -222,6 +227,7 @@ public class HorasDiaService {
         }
         try (PdfEstilo pdf = new PdfEstilo(archivo.getAbsolutePath(),
                 "Horas por día · " + quincenaTexto(desde, hasta), true)) {
+            pdf.tema(TEMA);
             pdf.tamTabla(TAM_QUINCENA);
             pdf.rellenoFila(RELLENO_QUINCENA);
             for (int i = 0; i < elegidas.size(); i += 2) {
@@ -230,7 +236,7 @@ public class HorasDiaService {
                 }
                 Div der = i + 1 < elegidas.size() ? columnaQuincena(pdf, elegidas.get(i + 1)) : null;
                 pdf.documento().add(dosColumnas(columnaQuincena(pdf, elegidas.get(i)), der));
-                pdf.documento().add(pdf.parrafoNormal(PIE, 6.5f, Diseno.TEXTO_SUAVE).setMarginTop(8));
+                pdf.documento().add(pdf.parrafoNormal(PIE, 6.5f, TEMA.suave()).setMarginTop(8));
             }
         }
         log.info("PDF de horas por día exportado");
@@ -258,6 +264,7 @@ public class HorasDiaService {
         }
         try (PdfEstilo pdf = new PdfEstilo(archivo.getAbsolutePath(),
                 "Horas por día · " + Diseno.nombreMes(mes.getMonthValue()).toLowerCase(Locale.ROOT) + " " + mes.getYear() + " · mes completo", true)) {
+            pdf.tema(TEMA);
             pdf.tamTabla(TAM_MES);
             pdf.rellenoFila(RELLENO_MES);
             for (int i = 0; i < elegidas.size(); i += 2) {
@@ -272,7 +279,7 @@ public class HorasDiaService {
                     der = columnaMes(pdf, b, q1, q2, primera.get(b.getId()), segunda.get(b.getId()));
                 }
                 pdf.documento().add(dosColumnas(izq, der));
-                pdf.documento().add(pdf.parrafoNormal(PIE, 5.5f, Diseno.TEXTO_SUAVE).setMarginTop(3));
+                pdf.documento().add(pdf.parrafoNormal(PIE, 5.5f, TEMA.suave()).setMarginTop(3));
             }
         }
         log.info("PDF de horas por día del mes exportado");
@@ -284,7 +291,7 @@ public class HorasDiaService {
 
     /** Una fila de la tabla «Horas por quincena»: RN con HEN incluida, como el papel. */
     public record FilaResumen(Empleado empleado, int diasTrabajados, int minRN, int minHED, int minHEN, int minHDF,
-            int minHFN, String observaciones) {
+            int minHFN, String observaciones, int turnos, int descansos) {
     }
 
     /** Las filas de la tabla de Horas por quincena, en el orden de la nómina. */
@@ -296,9 +303,15 @@ public class HorasDiaService {
             Long id = t.empleado().getId();
             filas.add(new FilaResumen(t.empleado(), t.diasTrabajados(), t.minRN(), t.minHED(), t.minHEN(), t.minHDF(),
                     t.minHFN(), observaciones(resumenes.getOrDefault(id, Resumen.VACIO).observaciones(),
-                            dobles.getOrDefault(id, List.of()))));
+                            dobles.getOrDefault(id, List.of())), t.turnos(), t.descansos().size()));
         }
         return filas;
+    }
+
+    /** «13 turnos · 1 descanso». */
+    public static String turnosYDescansos(int turnos, int descansos) {
+        return turnos + (turnos == 1 ? " turno · " : " turnos · ") + descansos
+                + (descansos == 1 ? " descanso" : " descansos");
     }
 
     /** Las novedades de la quincena y, si dobló, «Doble turno 24/12, 31/12». */
@@ -338,18 +351,21 @@ public class HorasDiaService {
                 ? "Mes completo de " + nombreMes + " · del " + FECHA.format(q1.desde()) + " al " + FECHA.format(q2.hasta())
                 : titulos.get(0).replace(" quincena · ", " quincena de " + nombreMes + " · ");
         try (PdfEstilo pdf = new PdfEstilo(archivo.getAbsolutePath(), "Horas por quincena · " + nombreMes, true)) {
+            pdf.tema(TEMA);
             pdf.titulo("Horas por quincena", subtitulo);
             for (int i = 0; i < bloques.size(); i++) {
                 pdf.seccion(titulos.get(i));
                 if (bloques.get(i).isEmpty()) {
                     pdf.nota("Sin datos en esta quincena");
                 } else {
-                    pdf.documento().add(tablaResumen(pdf, bloques.get(i), "Total del equipo"));
+                    pdf.documento().add(tablaResumen(pdf, bloques.get(i), "Total del equipo", quincena != 0));
                 }
             }
             if (quincena == 0) {
                 pdf.seccion("Total del mes · del " + FECHA.format(q1.desde()) + " al " + FECHA.format(q2.hasta()));
-                pdf.documento().add(tablaResumen(pdf, sumarMes(bloques.get(0), bloques.get(1)), "Total del mes"));
+                // Completa en una página: si no cabe debajo de las quincenas, pasa entera a la siguiente
+                pdf.documento().add(tablaResumen(pdf, sumarMes(bloques.get(0), bloques.get(1)), "Total del mes", false)
+                        .setKeepTogether(true));
             }
             pdf.nota("«Días trabajados» = 15 menos los días de incapacidad, vacaciones, permiso o falta. "
                     + "RN incluye la noche de las horas extra (HEN). HED y HEN son las horas que pasan de 7 en cada "
@@ -377,7 +393,8 @@ public class HorasDiaService {
                     a.minHEN() + b.minHEN(), a.minHDF() + b.minHDF(), a.minHFN() + b.minHFN(),
                     a.observaciones().isEmpty() ? b.observaciones()
                             : b.observaciones().isEmpty() ? a.observaciones()
-                                    : a.observaciones() + " · " + b.observaciones()));
+                                    : a.observaciones() + " · " + b.observaciones(),
+                    a.turnos() + b.turnos(), a.descansos() + b.descansos()));
         }
         return new ArrayList<>(suma.values());
     }
@@ -386,30 +403,40 @@ public class HorasDiaService {
         String obs = f.observaciones() == null || f.observaciones().isBlank() ? ""
                 : quincena + ": " + f.observaciones();
         return new FilaResumen(f.empleado(), f.diasTrabajados(), f.minRN(), f.minHED(), f.minHEN(), f.minHDF(),
-                f.minHFN(), obs);
+                f.minHFN(), obs, f.turnos(), f.descansos());
     }
 
-    private Table tablaResumen(PdfEstilo pdf, List<FilaResumen> filas, String etiquetaTotal) {
+    /** {@code conTurnos}: turnos y descansos debajo del nombre; en el mes completo no, para que quepan las quincenas. */
+    private Table tablaResumen(PdfEstilo pdf, List<FilaResumen> filas, String etiquetaTotal, boolean conTurnos) {
         TextAlignment izq = TextAlignment.LEFT;
         TextAlignment cen = TextAlignment.CENTER;
-        Table tabla = new Table(UnitValue.createPercentArray(new float[] { 20, 9, 8, 8, 8, 9, 9, 29 }))
+        Table tabla = new Table(UnitValue.createPercentArray(new float[] { 21, 10, 8, 9, 10, 10, 11, 21 }))
                 .useAllAvailableWidth().setMarginBottom(4);
-        String[] columnas = { "Empleado", "Días trabajados", "RN", "HED", "HEN", "HDF 175%", "HFN 210%",
-                "Observaciones" };
+        String[] columnas = { "Empleado", "Días trabajados", "RN", "HED", "HEN", "HDF", "HFN", "Observaciones" };
+        String[] significado = { "", "", "Noche", "Extra de día", "Extra de noche", "Festivo de día",
+                "Festivo de noche", "" };
         for (int i = 0; i < columnas.length; i++) {
-            tabla.addHeaderCell(pdf.celdaEncabezadoCompacta(columnas[i], i == 0 || i == 7 ? izq : cen));
+            Cell encabezado = pdf.celdaEncabezadoCompacta(columnas[i], i == 0 || i == 7 ? izq : cen);
+            if (!significado[i].isEmpty()) {
+                encabezado.add(pdf.parrafoNormal(significado[i], 6.5f, TEMA.destacado()));
+            }
+            tabla.addHeaderCell(encabezado.setVerticalAlignment(VerticalAlignment.MIDDLE));
         }
         int[] total = new int[6];
         boolean zebra = false;
         for (FilaResumen f : filas) {
             Fila tipo = zebra ? Fila.ZEBRA : Fila.DATO;
             int[] v = { f.diasTrabajados(), f.minRN(), f.minHED(), f.minHEN(), f.minHDF(), f.minHFN() };
-            tabla.addCell(pdf.celda(f.empleado().getNombre(), izq, tipo));
+            Cell nombre = pdf.celda(f.empleado().getNombre(), izq, tipo);
+            if (conTurnos) {
+                nombre.add(pdf.parrafoNormal(turnosYDescansos(f.turnos(), f.descansos()), 6.5f, TEMA.suave()));
+            }
+            tabla.addCell(nombre);
             tabla.addCell(pdf.celda(String.valueOf(v[0]), cen, tipo));
             for (int k = 1; k < 6; k++) {
                 tabla.addCell(pdf.celda(horas(v[k]), cen, tipo));
             }
-            tabla.addCell(pdf.celda(f.observaciones() == null ? "" : f.observaciones(), izq, tipo, Diseno.TEXTO_SUAVE));
+            tabla.addCell(pdf.celda(f.observaciones() == null ? "" : f.observaciones(), izq, tipo, TEMA.suave()));
             for (int k = 0; k < 6; k++) {
                 total[k] += v[k];
             }
@@ -435,7 +462,7 @@ public class HorasDiaService {
         t.addCell(new Cell().add(izquierda).setBorder(Border.NO_BORDER).setPadding(0).setPaddingRight(10));
         Cell der = new Cell().setBorder(Border.NO_BORDER).setPadding(0).setPaddingLeft(10);
         if (derecha != null) {
-            der.add(derecha).setBorderLeft(new DashedBorder(PdfEstilo.c(Diseno.BORDE), 0.8f));
+            der.add(derecha).setBorderLeft(new DashedBorder(PdfEstilo.c(TEMA.linea()), 0.8f));
         }
         t.addCell(der);
         return t;
@@ -443,11 +470,11 @@ public class HorasDiaService {
 
     private Div columnaQuincena(PdfEstilo pdf, Tarjeta t) {
         Div d = new Div();
-        d.add(pdf.parrafoNegrita(t.empleado().getNombre(), 12, Diseno.MEDIANOCHE));
-        d.add(pdf.parrafoNormal(quincenaTexto(t.desde(), t.hasta()), 7.5f, Diseno.TEXTO_SUAVE)
+        d.add(pdf.parrafoNegrita(t.empleado().getNombre(), 12, TEMA.fuerte()));
+        d.add(pdf.parrafoNormal(quincenaTexto(t.desde(), t.hasta()), 7.5f, TEMA.suave())
                 .setPaddingBottom(3).setMarginBottom(4)
-                .setBorderBottom(new SolidBorder(PdfEstilo.c(Diseno.MARCA), 1.2f)));
-        d.add(pdf.parrafoNormal(indicadores(t), 7.5f, Diseno.TEXTO_INDICADOR).setMarginBottom(4));
+                .setBorderBottom(new SolidBorder(PdfEstilo.c(TEMA.encabezado()), 1.2f)));
+        d.add(pdf.parrafoNormal(indicadores(t), 7.5f, TEMA.suave()).setMarginBottom(4));
         d.add(tablaDias(pdf, t, "Total"));
         return d;
     }
@@ -455,23 +482,23 @@ public class HorasDiaService {
     private Div columnaMes(PdfEstilo pdf, Empleado e, HorasQuincenaService.Quincena q1,
             HorasQuincenaService.Quincena q2, Tarjeta primera, Tarjeta segunda) {
         Div d = new Div();
-        d.add(pdf.parrafoNegrita(e.getNombre(), 10.5f, Diseno.MEDIANOCHE));
+        d.add(pdf.parrafoNegrita(e.getNombre(), 10.5f, TEMA.fuerte()));
         d.add(pdf.parrafoNormal("Mes completo · del " + FECHA.format(q1.desde()) + " al " + FECHA.format(q2.hasta()),
-                6.5f, Diseno.TEXTO_SUAVE).setPaddingBottom(2).setMarginBottom(3)
-                .setBorderBottom(new SolidBorder(PdfEstilo.c(Diseno.MARCA), 1.2f)));
+                6.5f, TEMA.suave()).setPaddingBottom(2).setMarginBottom(3)
+                .setBorderBottom(new SolidBorder(PdfEstilo.c(TEMA.encabezado()), 1.2f)));
         bloqueQuincena(pdf, d, "Primera quincena · 1 al 15", primera, "Total 1.ª quincena");
         bloqueQuincena(pdf, d, "Segunda quincena · 16 al " + q2.hasta().getDayOfMonth(), segunda,
                 "Total 2.ª quincena");
-        d.add(pdf.parrafoNegrita("RESUMEN DEL MES", 6.5f, Diseno.MEDIANOCHE).setMarginTop(5).setMarginBottom(1));
+        d.add(pdf.parrafoNegrita("RESUMEN DEL MES", 6.5f, TEMA.fuerte()).setMarginTop(5).setMarginBottom(1));
         d.add(resumenMes(pdf, primera, segunda));
         return d;
     }
 
     private void bloqueQuincena(PdfEstilo pdf, Div d, String titulo, Tarjeta t, String etiquetaTotal) {
         String extra = t == null ? "" : "   Turnos " + t.turnos() + " · Descansos " + descansos(t);
-        d.add(pdf.parrafoNegrita(titulo + extra, 6.5f, Diseno.ACENTO).setMarginTop(3).setMarginBottom(1));
+        d.add(pdf.parrafoNegrita(titulo + extra, 6.5f, TEMA.encabezado()).setMarginTop(3).setMarginBottom(1));
         if (t == null) {
-            d.add(pdf.parrafoNormal("Sin datos en esta quincena", 6.5f, Diseno.TEXTO_SUAVE));
+            d.add(pdf.parrafoNormal("Sin datos en esta quincena", 6.5f, TEMA.suave()));
             return;
         }
         d.add(tablaDias(pdf, t, etiquetaTotal));
@@ -492,7 +519,7 @@ public class HorasDiaService {
             List<Cell> fila = new ArrayList<>();
             fila.add(pdf.celda(diaCorto(f.dia()), izq, tipo, f.domingoOFestivo() ? Diseno.NEGATIVO : Diseno.TINTA));
             if (!"TURNO".equals(f.tipo())) {
-                fila.add(pdf.celdaUnida(f.turno(), izq, tipo, Diseno.TEXTO_SUAVE, 9));
+                fila.add(pdf.celdaUnida(f.turno(), izq, tipo, TEMA.suave(), 9));
             } else {
                 fila.add(pdf.celda(turnoCorto(f), cen, tipo));
                 fila.add(pdf.celda(horaCorta(f.entrada()), cen, tipo));
@@ -522,8 +549,7 @@ public class HorasDiaService {
         TextAlignment cen = TextAlignment.CENTER;
         Table tabla = new Table(UnitValue.createPercentArray(new float[] { 20, 10, 9, 10, 9, 9, 9, 12, 12 }))
                 .useAllAvailableWidth();
-        String[] columnas = { "Quincena", "Días trab.", "Turnos", "Horas", "RN", "HED", "HEN", "HDF 175%",
-                "HFN 210%" };
+        String[] columnas = { "Quincena", "Días trab.", "Turnos", "Horas", "RN", "HED", "HEN", "HDF", "HFN" };
         for (int i = 0; i < columnas.length; i++) {
             tabla.addHeaderCell(pdf.celdaEncabezadoCompacta(columnas[i], i == 0 ? izq : cen));
         }

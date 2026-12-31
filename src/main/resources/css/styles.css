@@ -3732,3 +3732,24 @@
 .nom-hist-fila { -fx-border-color: #edf1f6 transparent transparent transparent; -fx-padding: 5 0 5 0; }
 .nom-valor-hoy { -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #475569; }
 .nom-conserva { -fx-background-color: #eef2ff; -fx-background-radius: 8; -fx-text-fill: #3730a3; -fx-padding: 9 12; }
+
+/* ===== HORAS POR QUINCENA (DEC-108): siglas explicadas, totales bajo su columna ===== */
+.hq-flecha { -fx-font-size: 16px; -fx-padding: 2 11; }
+.hq-periodo { -fx-font-size: 14.5px; -fx-font-weight: bold; -fx-text-fill: #0f172a; }
+.hq-periodo.hq-cambio { -fx-text-fill: #4f46e5; }
+.hq-tenue { -fx-font-size: 12px; -fx-text-fill: #52617a; }
+.hq-pantalla .table-view .column-header .hq-sigla { -fx-font-weight: bold; }
+.hq-pantalla .table-view .column-header .hq-significado { -fx-font-size: 10.5px; -fx-font-weight: normal; -fx-text-fill: #52617a; }
+.hq-pantalla .table-view .column-header.tur-columna-centro > .label { -fx-padding: 0; }
+.hq-pantalla .hq-nombre { -fx-font-size: 12.5px; -fx-font-weight: bold; }
+.hq-pantalla .hq-numero { -fx-font-size: 13.5px; -fx-font-weight: bold; -fx-text-fill: #1e293b; }
+.hq-pantalla .hq-numero.hq-menos { -fx-text-fill: #9f1239; }
+.hq-pantalla .hq-cero, .hq-pantalla .hq-numero.hq-cero { -fx-font-weight: normal; -fx-text-fill: #8592a6; }
+.hq-pantalla .hq-doble { -fx-background-color: #fef3c7; -fx-text-fill: #92400e; }
+.hq-pantalla .hq-descuenta { -fx-background-color: #ffe4e6; -fx-text-fill: #9f1239; }
+.hq-pantalla .hq-nota { -fx-background-color: #e9edf3; -fx-text-fill: #475569; }
+.hq-totales { -fx-background-color: #ecfdf5; -fx-border-color: #a7f3d0; -fx-background-radius: 8; -fx-border-radius: 8; -fx-padding: 7 0; }
+.hq-totales .label { -fx-font-size: 13.5px; -fx-font-weight: bold; -fx-text-fill: #14532d; -fx-alignment: CENTER; -fx-min-width: 0; }
+.hq-totales .hq-total-equipo { -fx-alignment: CENTER_LEFT; -fx-padding: 0 0 0 12; }
+.hq-ayuda .text { -fx-font-size: 11.5px; -fx-fill: #52617a; }
+.hq-ayuda .hq-ayuda-sigla { -fx-font-weight: bold; -fx-fill: #334155; }

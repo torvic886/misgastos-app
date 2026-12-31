@@ -6,23 +6,33 @@ import javafx.geometry.Side;
 import javafx.scene.control.Button;
 import javafx.scene.control.TableCell;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
 
-/** Editar a la vista; los tres puntos abren el menú del clic derecho. Los dos eligen antes su fila. */
+/** La acción principal (Editar, si no se dice otra) a la vista; los tres puntos abren el menú del clic derecho. Los dos eligen antes su fila. */
 public final class CeldaAcciones<T> extends TableCell<T, Void> {
 
     private final HBox contenedor;
 
     public CeldaAcciones(Consumer<T> editar) {
-        Button btnEditar = Iconos.boton("editar", "Editar");
+        this(Iconos.boton("editar", "Editar"), editar);
+    }
+
+    /** Con otra acción principal, sin icono. */
+    public CeldaAcciones(String texto, Consumer<T> accion) {
+        this(new Button(texto), accion);
+    }
+
+    private CeldaAcciones(Button btnPrincipal, Consumer<T> accion) {
+        btnPrincipal.setMinWidth(Region.USE_PREF_SIZE);
         Button btnPuntos = Iconos.botonSoloIcono("puntos", "Más acciones");
-        contenedor = new HBox(5, btnEditar, btnPuntos);
+        contenedor = new HBox(5, btnPrincipal, btnPuntos);
         contenedor.setAlignment(Pos.CENTER);
-        btnEditar.getStyleClass().add("secondary-button");
-        btnEditar.setStyle("-fx-font-size: 11px; -fx-padding: 5 10;");
+        btnPrincipal.getStyleClass().add("secondary-button");
+        btnPrincipal.setStyle("-fx-font-size: 11px; -fx-padding: 5 10;");
         btnPuntos.getStyleClass().add("boton-puntos");
-        btnEditar.setOnAction(e -> {
+        btnPrincipal.setOnAction(e -> {
             getTableView().getSelectionModel().select(getIndex());
-            editar.accept(getTableView().getItems().get(getIndex()));
+            accion.accept(getTableView().getItems().get(getIndex()));
         });
         btnPuntos.setOnAction(e -> {
             getTableView().getSelectionModel().select(getIndex());

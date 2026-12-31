@@ -2,6 +2,7 @@ package com.misgastos.controller;
 
 import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.model.Empleado;
+import com.misgastos.model.TipoNovedad;
 import com.misgastos.service.HorasDiaService;
 import com.misgastos.service.HorasQuincenaService;
 import com.misgastos.service.HorasQuincenaService.FilaHoras;
@@ -10,15 +11,19 @@ import com.misgastos.service.NovedadesQuincena;
 import com.misgastos.service.NovedadesQuincena.Resumen;
 import com.misgastos.service.ProgramacionService;
 import com.misgastos.util.AvisoExportacion;
+import com.misgastos.util.Avatares;
+import com.misgastos.util.CeldaAcciones;
+import com.misgastos.util.CeldaFila;
 import javafx.beans.property.ReadOnlyStringProperty;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
+import javafx.geometry.Pos;
+import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
-import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.Tooltip;
@@ -35,6 +40,7 @@ import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.time.format.TextStyle;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -43,20 +49,26 @@ import java.util.Set;
 import java.util.function.ToIntFunction;
 import com.misgastos.util.Formatos;
 import com.misgastos.util.NombreArchivo;
+import com.misgastos.util.Visibilidad;
 import java.io.File;
 import java.time.LocalTime;
 import java.util.HashSet;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import javafx.animation.FadeTransition;
 import javafx.animation.PauseTransition;
 import javafx.beans.binding.Bindings;
 import javafx.fxml.FXMLLoader;
+import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.TableRow;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
 import javafx.scene.shape.SVGPath;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
@@ -83,7 +95,11 @@ public class HorasQuincenaController {
 
     @FXML private ComboBox<YearMonth> cmbMes;
     @FXML private ComboBox<String> cmbQuincena;
+    @FXML private Button btnAnterior;
+    @FXML private Button btnSiguiente;
     @FXML private Label lblPeriodo;
+    @FXML private Label lblFechas;
+    @FXML private Label lblActualizado;
     @FXML private Label lblAviso;
     @FXML private TableView<FilaHoras> tablaHoras;
     @FXML private TableColumn<FilaHoras, String> colEmpleado;
@@ -94,7 +110,14 @@ public class HorasQuincenaController {
     @FXML private TableColumn<FilaHoras, String> colHDF;
     @FXML private TableColumn<FilaHoras, String> colHFN;
     @FXML private TableColumn<FilaHoras, String> colObservaciones;
-    @FXML private Label lblTotales;
+    @FXML private TableColumn<FilaHoras, Void> colAcciones;
+    @FXML private HBox barraTotales;
+    @FXML private Label lblTotEquipo;
+    @FXML private Label lblTotRN;
+    @FXML private Label lblTotHED;
+    @FXML private Label lblTotHEN;
+    @FXML private Label lblTotHDF;
+    @FXML private Label lblTotHFN;
 
     @Autowired
     private HorasQuincenaService horasService;
@@ -109,6 +132,8 @@ public class HorasQuincenaController {
             new PauseTransition(Duration.millis(1600));
 
     private final ObservableList<FilaHoras> filas = FXCollections.observableArrayList();
+    /** Mientras las flechas cambian mes y quincena a la vez, para calcular una sola vez. */
+    private boolean cambiandoQuincena;
     /** Resumen de la fila elegida, para el encabezado de Nómina; vacío si no hay fila elegida. */
     private final ReadOnlyStringWrapper resumenSeleccion = new ReadOnlyStringWrapper("");
 
@@ -162,12 +187,51 @@ public class HorasQuincenaController {
         cmbQuincena.getSelectionModel().select(LocalDate.now().getDayOfMonth() <= 15 ? 0 : 1);
 
         // Los listeners van al final: así no se calcula varias veces mientras se preparan los combos
-        cmbMes.valueProperty().addListener((o, a, b) -> cargar());
-        cmbQuincena.valueProperty().addListener((o, a, b) -> cargar());
+        cmbMes.valueProperty().addListener((o, a, b) -> alCambiarQuincena());
+        cmbQuincena.valueProperty().addListener((o, a, b) -> alCambiarQuincena());
+    }
+
+    private void alCambiarQuincena() {
+        if (!cambiandoQuincena) {
+            cargar();
+        }
+    }
+
+    @FXML
+    private void handleAnterior() {
+        moverQuincena(-1);
+    }
+
+    @FXML
+    private void handleSiguiente() {
+        moverQuincena(1);
+    }
+
+    /** Pasa a la quincena anterior o siguiente, dentro de los meses de la lista. */
+    private void moverQuincena(int paso) {
+        int destino = posicionQuincena() + paso;
+        if (destino < 0 || destino >= cmbMes.getItems().size() * 2) {
+            return;
+        }
+        cambiandoQuincena = true;
+        try {
+            cmbMes.getSelectionModel().select(destino / 2);
+            cmbQuincena.getSelectionModel().select(destino % 2);
+        } finally {
+            cambiandoQuincena = false;
+        }
+        cargar();
+    }
+
+    /** Lugar de la quincena elegida contando todas las de la lista: 0 es la primera del mes más antiguo. */
+    private int posicionQuincena() {
+        return cmbMes.getSelectionModel().getSelectedIndex() * 2 + cmbQuincena.getSelectionModel().getSelectedIndex();
     }
 
     private void configurarTabla() {
         configurarMenuDeFila();
+        configurarEncabezados();
+        configurarTotales();
         colEmpleado.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().empleado().getNombre()));
         colDiasTrabajados.setCellValueFactory(c -> new SimpleStringProperty(String.valueOf(diasTrabajados(c.getValue()))));
         colRN.setCellValueFactory(c -> new SimpleStringProperty(horas(minRN(c.getValue()))));
@@ -176,25 +240,112 @@ public class HorasQuincenaController {
         colHDF.setCellValueFactory(c -> new SimpleStringProperty(horas(c.getValue().minHDF())));
         colHFN.setCellValueFactory(c -> new SimpleStringProperty(horas(c.getValue().minHFN())));
         colObservaciones.setCellValueFactory(c -> new SimpleStringProperty(observaciones(c.getValue())));
-        colObservaciones.setCellFactory(col -> new TableCell<FilaHoras, String>() {
-            @Override
-            protected void updateItem(String texto, boolean empty) {
-                super.updateItem(texto, empty);
-                setText(empty ? null : texto);
-                if (empty || texto == null || texto.isBlank()) {
-                    setTooltip(null);
-                } else {
-                    Tooltip tip = new Tooltip(texto);
-                    tip.setWrapText(true);
-                    tip.setMaxWidth(320);
-                    setTooltip(tip);
-                }
-            }
-        });
+        colEmpleado.setCellFactory(c -> new CeldaFila<>((f, celda) -> dibujoEmpleado(f)));
+        colDiasTrabajados.setCellFactory(c -> new CeldaFila<>((f, celda) -> {
+            int dias = diasTrabajados(f);
+            return etiqueta(String.valueOf(dias), "hq-numero", dias < DIAS_QUINCENA ? "hq-menos" : null);
+        }));
+        for (TableColumn<FilaHoras, String> columna : columnasDeHoras()) {
+            columna.setCellFactory(c -> new CeldaFila<>((f, celda) -> {
+                String horas = columna.getCellData(f);
+                return etiqueta(horas, "hq-numero", "0".equals(horas) ? "hq-cero" : null);
+            }));
+            columna.setComparator(Comparator.comparingDouble(h -> Double.parseDouble(h.replace(',', '.'))));
+        }
+        colDiasTrabajados.setComparator(Comparator.comparingInt(Integer::parseInt));
+        colObservaciones.setCellFactory(c -> new CeldaFila<>(this::dibujoObservaciones));
+        colAcciones.setCellFactory(c -> new CeldaAcciones<>("Ver días", this::abrirHorasDia));
         filas.clear();
         tablaHoras.setItems(filas);
         tablaHoras.getSelectionModel().selectedItemProperty()
                 .addListener((o, a, fila) -> resumenSeleccion.set(fila == null ? "" : textoResumen(fila)));
+    }
+
+    private List<TableColumn<FilaHoras, String>> columnasDeHoras() {
+        return List.of(colRN, colHED, colHEN, colHDF, colHFN);
+    }
+
+    /** La sigla del papel y, debajo, lo que significa. */
+    private void configurarEncabezados() {
+        titulo(colDiasTrabajados, "Días", "trabajados");
+        titulo(colRN, "RN", "Noche");
+        titulo(colHED, "HED", "Extra de día");
+        titulo(colHEN, "HEN", "Extra de noche");
+        titulo(colHDF, "HDF", "Festivo de día");
+        titulo(colHFN, "HFN", "Festivo de noche");
+    }
+
+    private static void titulo(TableColumn<?, ?> columna, String sigla, String significado) {
+        VBox caja = new VBox(etiqueta(sigla, "hq-sigla", null), etiqueta(significado, "hq-significado", null));
+        caja.setAlignment(Pos.CENTER);
+        columna.setText("");
+        columna.setGraphic(caja);
+    }
+
+    /** Cada total mide lo mismo que su columna, para quedar justo debajo. */
+    private void configurarTotales() {
+        lblTotEquipo.prefWidthProperty().bind(colEmpleado.widthProperty().add(colDiasTrabajados.widthProperty()));
+        List<Label> totales = List.of(lblTotRN, lblTotHED, lblTotHEN, lblTotHDF, lblTotHFN);
+        for (int i = 0; i < totales.size(); i++) {
+            totales.get(i).prefWidthProperty().bind(columnasDeHoras().get(i).widthProperty());
+        }
+    }
+
+    private static Label etiqueta(String texto, String clase, String otraClase) {
+        Label etiqueta = new Label(texto);
+        etiqueta.getStyleClass().add(clase);
+        if (otraClase != null) {
+            etiqueta.getStyleClass().add(otraClase);
+        }
+        return etiqueta;
+    }
+
+    private static HBox dibujoEmpleado(FilaHoras f) {
+        Empleado e = f.empleado();
+        VBox textos = new VBox(etiqueta(e.getNombre(), "hq-nombre", null),
+                etiqueta(HorasDiaService.turnosYDescansos(f.diasConTurno(), f.descansos().size()), "emp-tiempo", null));
+        textos.setAlignment(Pos.CENTER_LEFT);
+        HBox caja = new HBox(9, Avatares.dibujo(e.getAvatar(), Avatares.iniciales(e.getNombre()), 30, "emp-iniciales"),
+                textos);
+        caja.setAlignment(Pos.CENTER_LEFT);
+        return caja;
+    }
+
+    /** Una etiqueta por observación; el texto completo sale al pasar el ratón. */
+    private Node dibujoObservaciones(FilaHoras fila, CeldaFila<FilaHoras> celda) {
+        String texto = observaciones(fila);
+        if (texto.isBlank()) {
+            return etiqueta("—", "hq-cero", null);
+        }
+        VBox caja = new VBox(3);
+        caja.setFillWidth(false);
+        caja.setMinHeight(Region.USE_PREF_SIZE);
+        caja.setAlignment(Pos.CENTER_LEFT);
+        for (String parte : texto.split("; ")) {
+            Label insignia = etiqueta(enRenglones(parte), "insignia", claseObservacion(parte));
+            insignia.maxWidthProperty().bind(colObservaciones.widthProperty().subtract(16));
+            insignia.setMinHeight(Region.USE_PREF_SIZE);
+            Tooltip ayuda = new Tooltip(texto);
+            ayuda.setWrapText(true);
+            ayuda.setMaxWidth(320);
+            insignia.setTooltip(ayuda);
+            caja.getChildren().add(insignia);
+        }
+        return caja;
+    }
+
+    /** Los textos largos pasan a otro renglón antes del primer número: «Incapacidad» y «3 días (17 al 19/12)». */
+    static String enRenglones(String observacion) {
+        return observacion.length() <= 20 ? observacion : observacion.replaceFirst(" (?=\\d)", "\n");
+    }
+
+    /** Amarillo para el doble turno, rojo para lo que descuenta días y gris para lo demás. */
+    static String claseObservacion(String observacion) {
+        if (observacion.startsWith("Doble turno")) {
+            return "hq-doble";
+        }
+        return Stream.of(TipoNovedad.values())
+                .anyMatch(t -> t.impideTrabajar() && observacion.startsWith(t.getEtiqueta())) ? "hq-descuenta" : "hq-nota";
     }
 
     private int diasTrabajados(FilaHoras fila) {
@@ -385,10 +536,13 @@ public class HorasQuincenaController {
             return;
         }
         HorasQuincenaService.Quincena q = HorasQuincenaService.quincena(mes, indice + 1);
-        lblPeriodo.setText("Mostrando: " + (indice == 0 ? "primera" : "segunda") + " quincena de "
-                + cmbMes.getConverter().toString(mes).toLowerCase(ES) + "  ·  del " + formatoFecha.format(q.desde())
-                + " al " + formatoFecha.format(q.hasta()) + "  ·  actualizado a las "
+        lblPeriodo.setText((indice == 0 ? "Primera" : "Segunda") + " quincena de "
+                + cmbMes.getConverter().toString(mes).toLowerCase(ES));
+        lblFechas.setText("·  del " + formatoFecha.format(q.desde()) + " al " + formatoFecha.format(q.hasta()));
+        lblActualizado.setText("Actualizado a las "
                 + LocalTime.now().format(DateTimeFormatter.ofPattern("h:mm:ss a", Locale.US)).toLowerCase(ES));
+        btnAnterior.setDisable(posicionQuincena() <= 0);
+        btnSiguiente.setDisable(posicionQuincena() >= cmbMes.getItems().size() * 2 - 1);
         try {
             List<FilaHoras> resultado = horasService.calcular(q.desde(), q.hasta());
             resumenes = NovedadesQuincena.resumir(novedadService.listarEntre(q.desde(), q.hasta()), q.desde(),
@@ -403,7 +557,7 @@ public class HorasQuincenaController {
                     resumenes.size());
         } catch (Exception e) {
             filas.clear();
-            lblTotales.setText("");
+            Visibilidad.mostrar(barraTotales, false);
             log.warn("No se pudieron calcular las horas de la quincena: {}", e.getMessage());
             mostrarAviso(CodigoError.texto(e));
         }
@@ -419,21 +573,20 @@ public class HorasQuincenaController {
         aparecer.setFromValue(0.15);
         aparecer.setToValue(1);
         aparecer.play();
-        lblPeriodo.setStyle(ESTILO_PERIODO + " -fx-background-color: #C7D2FE; -fx-border-color: #4F46E5;");
-        finResaltado.setOnFinished(ev -> lblPeriodo.setStyle(ESTILO_PERIODO));
+        if (!lblPeriodo.getStyleClass().contains("hq-cambio")) {
+            lblPeriodo.getStyleClass().add("hq-cambio");
+        }
+        finResaltado.setOnFinished(ev -> lblPeriodo.getStyleClass().remove("hq-cambio"));
         finResaltado.playFromStart();
     }
 
-    private static final String ESTILO_PERIODO = "-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #3730A3; "
-            + "-fx-background-color: #EEF2FF; -fx-border-color: #C7D2FE; -fx-border-radius: 8; "
-            + "-fx-background-radius: 8; -fx-padding: 5 12;";
-
     private void mostrarTotales(List<FilaHoras> resultado) {
-        lblTotales.setText("Total del equipo: RN " + horas(suma(resultado, this::minRN))
-                + " h · HED " + horas(suma(resultado, FilaHoras::minHED))
-                + " h · HEN " + horas(suma(resultado, FilaHoras::minHEN))
-                + " h · HDF " + horas(suma(resultado, FilaHoras::minHDF))
-                + " h · HFN " + horas(suma(resultado, FilaHoras::minHFN)) + " h");
+        lblTotRN.setText(horas(suma(resultado, this::minRN)) + " h");
+        lblTotHED.setText(horas(suma(resultado, FilaHoras::minHED)) + " h");
+        lblTotHEN.setText(horas(suma(resultado, FilaHoras::minHEN)) + " h");
+        lblTotHDF.setText(horas(suma(resultado, FilaHoras::minHDF)) + " h");
+        lblTotHFN.setText(horas(suma(resultado, FilaHoras::minHFN)) + " h");
+        Visibilidad.mostrar(barraTotales, !resultado.isEmpty());
     }
 
     private int suma(List<FilaHoras> resultado, ToIntFunction<FilaHoras> campo) {

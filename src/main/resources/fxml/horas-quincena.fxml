@@ -3,16 +3,25 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.shape.SVGPath?>
+<?import javafx.scene.text.*?>
 
-<VBox spacing="8" xmlns="http://javafx.com/javafx/17"
+<VBox spacing="8" styleClass="tur-empleados, hq-pantalla" xmlns="http://javafx.com/javafx/17"
 	xmlns:fx="http://javafx.com/fxml/1"
 	fx:controller="com.misgastos.controller.HorasQuincenaController">
 
 	<HBox spacing="10" alignment="CENTER_LEFT">
+		<Button fx:id="btnAnterior" text="‹" styleClass="toolbar-button, toolbar-neutral, hq-flecha"
+			onAction="#handleAnterior">
+			<tooltip><Tooltip text="Quincena anterior" /></tooltip>
+		</Button>
 		<Label text="Mes:" styleClass="field-caption" />
 		<ComboBox fx:id="cmbMes" prefWidth="170" />
 		<Label text="Quincena:" styleClass="field-caption" />
 		<ComboBox fx:id="cmbQuincena" prefWidth="210" />
+		<Button fx:id="btnSiguiente" text="›" styleClass="toolbar-button, toolbar-neutral, hq-flecha"
+			onAction="#handleSiguiente">
+			<tooltip><Tooltip text="Quincena siguiente" /></tooltip>
+		</Button>
 		<Region HBox.hgrow="ALWAYS" />
 		<MenuButton text="Exportar"
             styleClass="toolbar-button, toolbar-neutral, menu-exportar">
@@ -40,7 +49,12 @@
 		</Button>
 	</HBox>
 
-	<Label fx:id="lblPeriodo" text="" style="-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #3730A3; -fx-background-color: #EEF2FF; -fx-border-color: #C7D2FE; -fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 5 12;" />
+	<HBox spacing="8" alignment="BASELINE_LEFT">
+		<Label fx:id="lblPeriodo" styleClass="hq-periodo" />
+		<Label fx:id="lblFechas" styleClass="hq-tenue" />
+		<Region HBox.hgrow="ALWAYS" />
+		<Label fx:id="lblActualizado" styleClass="hq-tenue" />
+	</HBox>
 
 	<Label fx:id="lblAviso" text="" wrapText="true" managed="false"
 		visible="false" style="-fx-text-fill: #b45309; -fx-font-size: 12px;" />
@@ -50,23 +64,16 @@
 			<TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
 		</columnResizePolicy>
 		<columns>
-			<TableColumn fx:id="colEmpleado" text="Empleado"
-				prefWidth="200" />
-			<TableColumn styleClass="col-numero" fx:id="colDiasTrabajados"
-				text="Días trabajados" prefWidth="110"
-				style="-fx-alignment: CENTER;" />
-			<TableColumn styleClass="col-numero" fx:id="colRN" text="RN" prefWidth="80"
-				style="-fx-alignment: CENTER;" />
-			<TableColumn styleClass="col-numero" fx:id="colHED" text="HED" prefWidth="80"
-				style="-fx-alignment: CENTER;" />
-			<TableColumn styleClass="col-numero" fx:id="colHEN" text="HEN" prefWidth="80"
-				style="-fx-alignment: CENTER;" />
-			<TableColumn styleClass="col-numero" fx:id="colHDF" text="HDF 175%"
-				prefWidth="90" style="-fx-alignment: CENTER;" />
-			<TableColumn styleClass="col-numero" fx:id="colHFN" text="HFN 210%"
-				prefWidth="90" style="-fx-alignment: CENTER;" />
-			<TableColumn fx:id="colObservaciones"
-				text="Observaciones" prefWidth="320" />
+			<TableColumn fx:id="colEmpleado" text="Empleado" minWidth="178" prefWidth="205" />
+			<TableColumn fx:id="colDiasTrabajados" styleClass="tur-columna-centro" minWidth="74" prefWidth="80" />
+			<TableColumn fx:id="colRN" styleClass="tur-columna-centro" minWidth="58" prefWidth="66" />
+			<TableColumn fx:id="colHED" styleClass="tur-columna-centro" minWidth="76" prefWidth="82" />
+			<TableColumn fx:id="colHEN" styleClass="tur-columna-centro" minWidth="90" prefWidth="94" />
+			<TableColumn fx:id="colHDF" styleClass="tur-columna-centro" minWidth="86" prefWidth="92" />
+			<TableColumn fx:id="colHFN" styleClass="tur-columna-centro" minWidth="98" prefWidth="102" />
+			<TableColumn fx:id="colObservaciones" text="Observaciones" minWidth="160" prefWidth="230" />
+			<TableColumn fx:id="colAcciones" styleClass="tur-columna-centro" text="Acciones" sortable="false"
+				minWidth="108" prefWidth="112" />
 		</columns>
 		<placeholder>
 			<Label text="No hay empleados vigentes en este periodo"
@@ -74,9 +81,25 @@
 		</placeholder>
 	</TableView>
 
-	<Label fx:id="lblTotales" text="" wrapText="true"
-		style="-fx-font-weight: bold; -fx-font-size: 12px;" />
+	<HBox fx:id="barraTotales" styleClass="hq-totales" alignment="CENTER_LEFT">
+		<Label fx:id="lblTotEquipo" text="Total del equipo" styleClass="hq-total-equipo" />
+		<Label fx:id="lblTotRN" />
+		<Label fx:id="lblTotHED" />
+		<Label fx:id="lblTotHEN" />
+		<Label fx:id="lblTotHDF" />
+		<Label fx:id="lblTotHFN" />
+	</HBox>
 
-	        <Label wrapText="true" styleClass="card-hint"
-                text="«Días trabajados» = 15 menos los días de incapacidad, vacaciones, permiso o falta. HED y HEN son las horas que pasan de 7 en cada turno; los domingos y festivos quedan en HDF y HFN. Horas en decimales (0,5 = 30 min)." />
+	<TextFlow styleClass="hq-ayuda">
+		<Text text="RN: " styleClass="hq-ayuda-sigla" />
+		<Text text="de noche, sin domingos ni festivos; incluye las HEN.  " />
+		<Text text="HED y HEN: " styleClass="hq-ayuda-sigla" />
+		<Text text="lo que pasa de 7 horas en cada turno, de día o de noche.  " />
+		<Text text="HDF y HFN: " styleClass="hq-ayuda-sigla" />
+		<Text text="domingos y festivos, de día o de noche.  " />
+		<Text text="Días trabajados: " styleClass="hq-ayuda-sigla" />
+		<Text text="15 menos los días de incapacidad, vacaciones, permiso o falta.  " />
+		<Text text="Horas en decimales: " styleClass="hq-ayuda-sigla" />
+		<Text text="0,5 = 30 minutos." />
+	</TextFlow>
 </VBox>

@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 
 import com.itextpdf.kernel.pdf.PdfDocument;
 import com.itextpdf.kernel.pdf.PdfReader;
+import com.itextpdf.kernel.pdf.canvas.parser.PdfTextExtractor;
 import com.misgastos.model.ClaveParametro;
 import com.misgastos.model.Descanso;
 import com.misgastos.model.Empleado;
@@ -195,6 +196,32 @@ class HorasDiaServiceTest {
             return new File(dir, nombre);
         }
         return carpeta.resolve(nombre).toFile();
+    }
+
+    /** DEC-108: la tabla explica cada sigla y no fija porcentajes, que dependen de Parámetros. */
+    @Test
+    void laTablaEnPdfExplicaLasSiglasYConservaLosTotales(@TempDir Path carpeta) throws Exception {
+        File quincena = carpeta.resolve("tabla.pdf").toFile();
+        assertThat(servicio.exportarResumenPdf(YearMonth.of(2026, 11), 1, List.of(1L, 2L), quincena)).isTrue();
+        String texto = texto(quincena);
+        assertThat(texto).contains("Festivo de noche", "Total del equipo", "4 turnos · 1 descanso")
+                .doesNotContain("175%", "210%");
+        int hdf = servicio.resumen(DESDE, HASTA).stream().mapToInt(HorasDiaService.FilaResumen::minHDF).sum();
+        assertThat(hdf).isEqualTo(horas.calcular(DESDE, HASTA).stream().mapToInt(FilaHoras::minHDF).sum());
+
+        File mes = carpeta.resolve("tabla-mes.pdf").toFile();
+        assertThat(servicio.exportarResumenPdf(YearMonth.of(2026, 11), 0, List.of(1L, 2L), mes)).isTrue();
+        assertThat(texto(mes)).contains("Total del mes").doesNotContain("4 turnos");
+    }
+
+    private static String texto(File pdf) throws Exception {
+        try (PdfDocument doc = new PdfDocument(new PdfReader(pdf))) {
+            StringBuilder texto = new StringBuilder();
+            for (int i = 1; i <= doc.getNumberOfPages(); i++) {
+                texto.append(PdfTextExtractor.getTextFromPage(doc.getPage(i))).append('\n');
+            }
+            return texto.toString();
+        }
     }
 
     @Test

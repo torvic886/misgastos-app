@@ -43,6 +43,14 @@ Actual: se truncan fracciones antes de sumar billeteros y después de agregar ga
 
 La aprobación de DEC-001–008 y DEC-010 sigue pendiente. Las políticas operativas de autorización, revocación y límites de importación se precisan en los criterios de DT-015–019. Cualquier cambio de contrato se registra antes de implementarlo.
 
+### DEC-108 · Diseño de Horas por quincena y PDF de horas en verde
+**Aprobado por el propietario el 2026-12-31** sobre un mockup y muestras de los PDF («opción A aprobada, pero recuerda no dañar su lógica y estructura»).
+- Pantalla: cada sigla con su significado, carita, turnos y descansos, observaciones en etiquetas, total del equipo debajo de cada columna, «Ver días», tres puntos y flechas para cambiar de quincena. Siguen el doble clic, el clic derecho y las tres opciones de Exportar. Al pulsar un título, las horas ordenan por número y no por texto.
+- Los cuatro PDF de horas usan `TemaPdf.VERDE`, como los informes (DEC-094), con las mismas cifras, orden, notas, hoja y márgenes. En el mes completo, «Total del mes» no se parte entre páginas.
+- «HDF 175%» y «HFN 210%» pasan a «HDF» y «HFN» en la tabla y en los PDF: eran textos fijos y el recargo real está en Parámetros. La ventana «Horas día por día» conserva esos títulos.
+- Sin cambios en `HorasQuincenaService`, recibos, reglas ni permisos.
+- [HorasQuincenaController](../../src/main/java/com/misgastos/controller/HorasQuincenaController.java) · [HorasDiaService](../../src/main/java/com/misgastos/service/HorasDiaService.java)
+
 ### DEC-107 · Diseño de Parámetros (Nómina), historial y aviso del año nuevo
 **Aprobado por el propietario el 2026-12-31** sobre un mockup («opción A, sin dañar su lógica»).
 - Lista por tema con filtros Vigentes hoy (al abrir), Futuros, Anteriores y Todos; el filtro por concepto se conserva. Editar a la vista; Eliminar en los tres puntos y el clic derecho, con la misma pregunta.
@@ -160,7 +168,7 @@ La aprobación de DEC-001–008 y DEC-010 sigue pendiente. Las políticas operat
 **Pedido por el propietario el 2026-12-30** («no tomó el color verde. ¿Puedes revisar también en los otros también?», «al pdf también»). Extiende DEC-092 y DEC-093 a los PDF y Excel de los doce informes de la pantalla Informes.
 - Solo cambian los colores y el estilo visual: `ExcelEstilo` recibe un `TemaPdf`, y `PdfEstilo` usa el tema también en barras, notas y etiquetas. Datos, fórmulas, columnas, formatos y márgenes son los mismos.
 - El Informe Mensual de Gestión se exportaba solo a Excel; su PDF llegó con DEC-095.
-- Los demás archivos del programa (Consulta de totales, turnos, horas, máquinas, BI, billeteros y listas) conservan sus colores.
+- Los demás archivos del programa (Consulta de totales, turnos, horas —hasta DEC-108—, máquinas, BI, billeteros y listas) conservan sus colores.
 - [ExcelEstilo](../../src/main/java/com/misgastos/service/diseno/ExcelEstilo.java) · [TemaPdf](../../src/main/java/com/misgastos/service/diseno/TemaPdf.java)
 
 ### DEC-093 · Hoja y PDF verde en los informes principales
