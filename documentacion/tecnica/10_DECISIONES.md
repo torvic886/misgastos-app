@@ -43,6 +43,12 @@ Actual: se truncan fracciones antes de sumar billeteros y después de agregar ga
 
 La aprobación de DEC-001–008 y DEC-010 sigue pendiente. Las políticas operativas de autorización, revocación y límites de importación se precisan en los criterios de DT-015–019. Cualquier cambio de contrato se registra antes de implementarlo.
 
+### DEC-116 · Vista previa de Informes a pantalla completa
+**Pedido por el propietario el 2026-12-31.** Solo aspecto.
+- Botón junto a Hoja y Texto: pasa la misma vista previa a una ventana maximizada. Vuelve con el botón, con Esc o con la X.
+- Es el mismo contenido, no una copia: no se vuelve a generar el informe ni cambian filtros o fechas.
+- [VistaAmpliada](../../src/main/java/com/misgastos/util/VistaAmpliada.java) · [InformesController](../../src/main/java/com/misgastos/controller/InformesController.java)
+
 ### DEC-115 · Orden propio de la lista de Informes
 **Aprobado por el propietario el 2026-12-31** sobre un dibujo («A. Ventana»). Complementa DEC-092, cuyo orden queda como el original.
 - Botón ⇅ junto a la lista: ventana para arrastrar o mover con flechas, con «Volver al orden original».

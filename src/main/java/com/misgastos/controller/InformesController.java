@@ -6,6 +6,7 @@ import com.misgastos.util.AvisoExportacion;
 import com.misgastos.util.NombreArchivo;
 import com.misgastos.util.OrdenInformes;
 import com.misgastos.util.Toast;
+import com.misgastos.util.VistaAmpliada;
 import com.misgastos.util.PeriodoInforme;
 import com.misgastos.util.PeriodoInforme.Tramo;
 import com.misgastos.model.Categoria;
@@ -35,6 +36,7 @@ import javafx.util.StringConverter;
 import java.util.Optional;
 import java.util.stream.Stream;
 import javafx.geometry.Insets;
+import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -190,6 +192,22 @@ public class InformesController {
 	private static final String CLAVE_VISTA_HOJA = "vistaHoja";
 	private static final String ELIGE_CATEGORIA = "Elige una categoría para ver el informe.";
 	private static final String ELIGE_PRODUCTO = "Elige un producto para ver el informe.";
+	/** Iconos del botón de ampliar: agrandar y volver al tamaño normal (DEC-116). */
+	private static final String ICONO_AMPLIAR =
+			"M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z";
+	private static final String ICONO_REDUCIR =
+			"M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z";
+	@FXML
+	private BorderPane raiz;
+	@FXML
+	private Button btnAmpliar;
+	@FXML
+	private Tooltip ayudaAmpliar;
+	@FXML
+	private SVGPath iconoAmpliar;
+	/** La vista previa a pantalla completa; null si está en su lugar. */
+	private VistaAmpliada ampliada;
+
 	@FXML
 	private Button btnHoja;
 	@FXML
@@ -263,6 +281,27 @@ public class InformesController {
 				cmbOrdenCliente.valueProperty(), txtBuscarCliente.textProperty())
 				.forEach(o -> o.addListener(cambio));
 		espera.playFromStart();
+	}
+
+	/** Muestra la vista previa en toda la pantalla, o la devuelve a su lugar (DEC-116). */
+	@FXML
+	private void handleAmpliar() {
+		if (ampliada != null) {
+			ampliada.cerrar();
+			return;
+		}
+		ampliada = new VistaAmpliada(raiz, NombreArchivo.limpiar(cmbTipoInforme.getValue()), () -> {
+			ampliada = null;
+			dibujarBotonAmpliar(false);
+		});
+		dibujarBotonAmpliar(true);
+	}
+
+	private void dibujarBotonAmpliar(boolean grande) {
+		String ayuda = grande ? "Volver al tamaño normal (Esc)" : "Ver en toda la pantalla";
+		iconoAmpliar.setContent(grande ? ICONO_REDUCIR : ICONO_AMPLIAR);
+		ayudaAmpliar.setText(ayuda);
+		btnAmpliar.setAccessibleText(ayuda);
 	}
 
 	@FXML

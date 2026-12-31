@@ -5,7 +5,7 @@
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.shape.SVGPath?>
 
-<BorderPane xmlns="http://javafx.com/javafx/17"
+<BorderPane fx:id="raiz" xmlns="http://javafx.com/javafx/17"
 	xmlns:fx="http://javafx.com/fxml/1"
 	fx:controller="com.misgastos.controller.InformesController"
 	styleClass="content, gasto-screen">
@@ -197,6 +197,14 @@
 					<Button fx:id="btnHoja" text="Hoja" onAction="#handleVerHoja" styleClass="seg, seg-primero" />
 					<Button fx:id="btnTexto" text="Texto" onAction="#handleVerTexto" styleClass="seg, seg-ultimo" />
 				</HBox>
+				<Button fx:id="btnAmpliar" onAction="#handleAmpliar" minWidth="-Infinity"
+					accessibleText="Ver en toda la pantalla" styleClass="toolbar-button, toolbar-neutral, inf-ordenar">
+					<tooltip><Tooltip fx:id="ayudaAmpliar" text="Ver en toda la pantalla" /></tooltip>
+					<graphic>
+						<SVGPath fx:id="iconoAmpliar" styleClass="toolbar-icon"
+							content="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z" />
+					</graphic>
+				</Button>
 			</HBox>
 
 			<ScrollPane fx:id="scrollHoja" fitToWidth="true" VBox.vgrow="ALWAYS" styleClass="hoja-scroll" />

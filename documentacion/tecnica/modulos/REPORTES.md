@@ -32,6 +32,8 @@ Dependencias principales: Gastos, Clientes, Contadores, Nómina. [Matriz de impa
 
 **Utilidad por meses ([DEC-113](../10_DECISIONES.md), REP-015).** Informe 13 de la lista: [UtilidadMensualService](../../../src/main/java/com/misgastos/service/UtilidadMensualService.java) reparte por meses la utilidad de Casino Victory, con total y promedio. Hoja, texto, PDF y Excel.
 
+**Vista previa ampliada ([DEC-116](../10_DECISIONES.md)).** Un botón la muestra en toda la pantalla; Esc la devuelve a su lugar.
+
 **Orden de la lista ([DEC-115](../10_DECISIONES.md)).** El usuario la ordena con el botón ⇅; se guarda en este equipo. Los números de informe de esta ficha son los del orden original.
 
 **Liquidación mensual de máquinas ([DEC-114](../10_DECISIONES.md), REP-016).** Informe 14 de la lista, de un solo mes: [LiquidacionMensualService](../../../src/main/java/com/misgastos/service/LiquidacionMensualService.java) toma la utilidad de Casino Victory y calcula porcentaje, Coljuegos, IVA, Online, gastos administrativos y retención con los valores de Máquinas › Parámetros. Hoja, texto, PDF y Excel.

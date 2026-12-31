@@ -33,6 +33,7 @@ import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.prefs.Preferences;
 import javafx.application.Platform;
+import javafx.event.Event;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
 import javafx.scene.Parent;
@@ -45,6 +46,9 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextArea;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.BorderPane;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import org.junit.jupiter.api.AfterEach;
@@ -293,6 +297,41 @@ class InformesPantallaTest {
         assertThat(this.<Node>campo("cajaFechas").isVisible()).isTrue();
         assertThat(this.<DatePicker>campo("dpFechaInicio").getValue()).isEqualTo(hoy.withDayOfMonth(1));
         assertThat(this.<DatePicker>campo("dpFechaFin").getValue()).isEqualTo(hoy);
+    }
+
+    /** DEC-116: ampliar pasa la misma vista a otra ventana; con el botón o con Esc vuelve, sin regenerar. */
+    @Test
+    void laVistaPreviaSeAmpliaYVuelve() throws Exception {
+        BorderPane pantalla = campo("raiz");
+        Node vista = pantalla.getCenter();
+        this.<TextArea>campo("txtPreview").setText("sin regenerar");
+        for (boolean conEsc : new boolean[] {false, true}) {
+            pulsar("btnAmpliar");
+            enPantalla(() -> {
+                assertThat(pantalla.getCenter()).isNull();
+                assertThat(vista.getScene().getWindow()).isNotSameAs(ventana);
+                assertThat(((Stage) vista.getScene().getWindow()).isMaximized()).isTrue();
+                assertThat(this.<Button>campo("btnAmpliar").getAccessibleText()).startsWith("Volver");
+                return null;
+            });
+            if (conEsc) {
+                enPantalla(() -> {
+                    Event.fireEvent(vista, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ESCAPE,
+                        false, false, false, false));
+                    return null;
+                });
+            } else {
+                pulsar("btnAmpliar");
+            }
+            enPantalla(() -> {
+                assertThat(pantalla.getCenter()).isSameAs(vista);
+                assertThat(vista.getScene().getWindow()).isSameAs(ventana);
+                assertThat(this.<Button>campo("btnAmpliar").getAccessibleText()).startsWith("Ver en toda");
+                return null;
+            });
+        }
+        esperar();
+        assertThat(this.<TextArea>campo("txtPreview").getText()).isEqualTo("sin regenerar");
     }
 
     /** DEC-115: subir un informe y guardar no cambia el que se está viendo ni lo vuelve a generar. */
