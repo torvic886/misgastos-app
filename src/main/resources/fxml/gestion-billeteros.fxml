@@ -25,82 +25,82 @@
 					styleClass="panel-subtitle" />
 			</VBox>
 		</HBox>
+		<Label fx:id="lblTotalRegistros" text="0 registros"
+			styleClass="insignia" minWidth="-Infinity" />
 		<Region HBox.hgrow="ALWAYS" />
-		<Button fx:id="btnImportarExcel" text="Importar Excel"
-			styleClass="toolbar-button, toolbar-neutral" minWidth="-Infinity"
-			onAction="#handleImportarExcel">
-			<graphic>
-				<SVGPath styleClass="toolbar-icon"
-					content="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z" />
-			</graphic>
-		</Button>
 		<Button fx:id="btnNuevo" text="Nuevo"
-			styleClass="toolbar-button, toolbar-blue" onAction="#handleNuevo">
+			styleClass="toolbar-button, toolbar-blue" minWidth="-Infinity"
+			onAction="#handleNuevo">
 			<graphic>
 				<SVGPath styleClass="toolbar-icon"
 					content="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
 			</graphic>
+			<tooltip>
+				<Tooltip text="Nuevo registro (Ctrl + N)" />
+			</tooltip>
 		</Button>
-		<Button fx:id="btnRefresh" text="Actualizar"
-			styleClass="toolbar-button, toolbar-neutral"
-			onAction="#handleRefresh">
+		<MenuButton fx:id="btnMas" styleClass="boton-puntos"
+			accessibleText="Más acciones" popupSide="BOTTOM">
 			<graphic>
-				<SVGPath styleClass="toolbar-icon"
-					content="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" />
+				<Region styleClass="icono, icono-puntos" />
 			</graphic>
-		</Button>
+			<tooltip>
+				<Tooltip text="Más acciones" />
+			</tooltip>
+			<items>
+				<MenuItem fx:id="opImportarExcel" text="Importar Excel" onAction="#handleImportarExcel" />
+				<MenuItem text="Actualizar" onAction="#handleRefresh" />
+			</items>
+		</MenuButton>
 	</HBox>
 
 	<!-- ============ FILTROS ============ -->
-	<VBox spacing="8" styleClass="table-card, filter-bar">
-
-		<HBox spacing="10" alignment="CENTER_LEFT">
-			<Label text="Buscar:" styleClass="field-caption"
-				minWidth="-Infinity" />
-			<TextField fx:id="txtBuscar"
-				promptText="Buscar en la tabla..." prefWidth="230" minWidth="120"
-				styleClass="search-field" HBox.hgrow="SOMETIMES" />
-
-			<Separator orientation="VERTICAL" prefHeight="20" />
-
-			<Label text="Desde:" styleClass="field-caption"
-				minWidth="-Infinity" />
-			<DatePicker fx:id="dpFechaDesde" promptText="Fecha inicio"
-				prefWidth="160" minWidth="-Infinity" styleClass="date-picker" />
-
-			<Label text="Hasta:" styleClass="field-caption"
-				minWidth="-Infinity" />
-			<DatePicker fx:id="dpFechaHasta" promptText="Fecha fin"
-				prefWidth="160" minWidth="-Infinity" styleClass="date-picker" />
-
-			<Button text="Buscar"
-				styleClass="toolbar-button, toolbar-blue" minWidth="-Infinity"
-				onAction="#handleBuscar">
-				<graphic>
-					<SVGPath styleClass="toolbar-icon"
-						content="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
-				</graphic>
-			</Button>
-			<Button text="Limpiar"
-				styleClass="toolbar-button, toolbar-neutral" minWidth="-Infinity"
-				onAction="#handleLimpiarFiltros">
-				<graphic>
-					<SVGPath styleClass="toolbar-icon"
-						content="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
-				</graphic>
-			</Button>
+	<FlowPane hgap="10" vgap="8" alignment="CENTER_LEFT" styleClass="table-card, filtros-billeteros">
+		<HBox styleClass="segmentado" alignment="CENTER_LEFT" minWidth="-Infinity">
+			<Button fx:id="btnPorMes" text="Mes" styleClass="seg, seg-primero" minWidth="-Infinity" onAction="#handlePorMes" />
+			<Button fx:id="btnPorRango" text="Rango" styleClass="seg, seg-ultimo" minWidth="-Infinity" onAction="#handlePorRango" />
 		</HBox>
 
-		<HBox spacing="10" alignment="CENTER_RIGHT">
-			<Label text="Ir al mes:" styleClass="field-caption"
-				minWidth="-Infinity" />
-			<HBox styleClass="segmentado" spacing="0" alignment="CENTER_LEFT" minWidth="-Infinity">
-				<Button text="◂ Anterior" styleClass="seg, seg-primero" minWidth="-Infinity" onAction="#handleMesAnterior" />
-				<Button text="Este mes" styleClass="seg" minWidth="-Infinity" onAction="#handleEsteMes" />
-				<Button text="Siguiente ▸" styleClass="seg, seg-ultimo" minWidth="-Infinity" onAction="#handleMesSiguiente" />
-			</HBox>
+		<HBox fx:id="filtroMes" spacing="6" alignment="CENTER_LEFT" minWidth="-Infinity">
+			<Button text="◂" accessibleText="Mes anterior" styleClass="toolbar-button, toolbar-neutral" minWidth="-Infinity" onAction="#handleMesAnterior">
+				<tooltip><Tooltip text="Mes anterior" /></tooltip>
+			</Button>
+			<Label fx:id="lblMes" styleClass="mes-elegido" alignment="CENTER" minWidth="130" />
+			<Button text="▸" accessibleText="Mes siguiente" styleClass="toolbar-button, toolbar-neutral" minWidth="-Infinity" onAction="#handleMesSiguiente">
+				<tooltip><Tooltip text="Mes siguiente" /></tooltip>
+			</Button>
+			<Button fx:id="btnEsteMes" text="Este mes" styleClass="toolbar-button, toolbar-neutral" minWidth="-Infinity" onAction="#handleEsteMes" />
 		</HBox>
-	</VBox>
+
+		<HBox fx:id="filtroRango" spacing="8" alignment="CENTER_LEFT" minWidth="-Infinity" visible="false" managed="false">
+			<Label text="Desde:" styleClass="field-caption" minWidth="-Infinity" />
+			<DatePicker fx:id="dpFechaDesde" promptText="Fecha inicio" prefWidth="150" minWidth="-Infinity" styleClass="date-picker" />
+			<Label text="Hasta:" styleClass="field-caption" minWidth="-Infinity" />
+			<DatePicker fx:id="dpFechaHasta" promptText="Fecha fin" prefWidth="150" minWidth="-Infinity" styleClass="date-picker" />
+			<Button text="Todo" styleClass="toolbar-button, toolbar-neutral" minWidth="-Infinity" onAction="#handleTodo">
+				<tooltip><Tooltip text="Ver todos los registros, sin fechas" /></tooltip>
+			</Button>
+			<Label fx:id="lblAvisoRango" text="Desde es posterior a Hasta" styleClass="aviso-rango" visible="false" managed="false" />
+		</HBox>
+
+		<TextField fx:id="txtBuscar" promptText="Buscar fecha o valor" prefWidth="230" styleClass="search-field" />
+	</FlowPane>
+
+	<!-- ============ TOTALES ============ -->
+	<HBox spacing="12" styleClass="totales-billeteros">
+		<VBox spacing="2" styleClass="res-tile, res-blue" HBox.hgrow="ALWAYS" prefWidth="100" maxWidth="Infinity">
+			<Label text="Total Billetero" styleClass="res-caption" />
+			<Label fx:id="lblTotalBilletero" text="0" styleClass="res-value, res-value-blue" />
+		</VBox>
+		<VBox spacing="2" styleClass="res-tile, res-purple" HBox.hgrow="ALWAYS" prefWidth="100" maxWidth="Infinity">
+			<Label text="Total Premios" styleClass="res-caption" />
+			<Label fx:id="lblTotalPremios" text="0" styleClass="res-value, res-value-purple" />
+		</VBox>
+		<VBox spacing="2" styleClass="res-tile, res-neta" HBox.hgrow="ALWAYS" prefWidth="100" maxWidth="Infinity">
+			<Label text="Diferencia Neta" styleClass="res-caption" />
+			<Label fx:id="lblDiferenciaNeta" text="0" styleClass="res-value" />
+		</VBox>
+	</HBox>
 
 	<!-- ============ TABLA ============ -->
 	<VBox spacing="10" VBox.vgrow="ALWAYS" styleClass="table-card">
@@ -111,8 +111,8 @@
 				<TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
 			</columnResizePolicy>
 			<columns>
-				<TableColumn fx:id="colFecha" text="Fecha"
-					prefWidth="130" style="-fx-alignment: CENTER;" />
+				<TableColumn styleClass="col-izquierda" fx:id="colFecha" text="Fecha"
+					prefWidth="175" minWidth="175" style="-fx-alignment: CENTER-LEFT;" />
 				<TableColumn styleClass="col-numero" fx:id="colBilletero" text="Billetero"
 					prefWidth="180" style="-fx-alignment: CENTER_RIGHT;" />
 				<TableColumn styleClass="col-numero" fx:id="colPremios" text="Premios"
@@ -123,8 +123,8 @@
 					prefWidth="180" style="-fx-alignment: CENTER_RIGHT;" />
 				<TableColumn styleClass="col-numero" fx:id="colPromedio" text="Promedio día"
 					prefWidth="160" style="-fx-alignment: CENTER_RIGHT;" />
-				<TableColumn fx:id="colAcciones" text="Acciones"
-					prefWidth="150" minWidth="150" style="-fx-alignment: CENTER;" />
+				<TableColumn fx:id="colAcciones" text=""
+					prefWidth="56" minWidth="56" maxWidth="56" style="-fx-alignment: CENTER;" />
 			</columns>
 			<placeholder>
 				<VBox alignment="CENTER" spacing="8">
@@ -135,42 +135,9 @@
 				</VBox>
 			</placeholder>
 		</TableView>
-
-		<!-- Paginación y conteo -->
-		<HBox spacing="10" alignment="CENTER_LEFT" styleClass="pager-bar">
-			<Label fx:id="lblTotalRegistros" text="Total registros: 0"
-				styleClass="pager-label" />
-			<Region HBox.hgrow="ALWAYS" />
-			<Button fx:id="btnAnterior" text="◀" disable="true"
-				styleClass="pager-button" />
-			<Label fx:id="lblPagina" text="Página 1 de 1"
-				styleClass="pager-label" />
-			<Button fx:id="btnSiguiente" text="▶" disable="true"
-				styleClass="pager-button" />
-		</HBox>
 	</VBox>
 
-	<!-- ============ RESUMEN GENERAL ============ -->
-	<HBox spacing="12" alignment="CENTER_LEFT"
-		styleClass="table-card, resumen-card">
-		<VBox spacing="2" styleClass="res-tile, res-blue">
-			<Label text="Total Billetero" styleClass="res-caption" />
-			<Label fx:id="lblTotalBilletero" text="0"
-				styleClass="res-value, res-value-blue" />
-		</VBox>
-		<VBox spacing="2" styleClass="res-tile, res-purple">
-			<Label text="Total Premios" styleClass="res-caption" />
-			<Label fx:id="lblTotalPremios" text="0"
-				styleClass="res-value, res-value-purple" />
-		</VBox>
-		<Region HBox.hgrow="ALWAYS" />
-		<HBox alignment="CENTER_LEFT" spacing="10" styleClass="total-bar">
-			<SVGPath styleClass="icon-green"
-				content="M21 18v1c0 1.1-.9 2-2 2H5c-1.11 0-2-.9-2-2V5c0-1.1.89-2 2-2h14c1.1 0 2 .9 2 2v1h-9c-1.11 0-2 .9-2 2v8c0 1.1.89 2 2 2h9zm-9-2h10V8H12v8zm4-2.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z" />
-			<Label text="Diferencia Neta" styleClass="total-label" />
-			<Label fx:id="lblDiferenciaNeta" text="0"
-				styleClass="total-value" />
-		</HBox>
-	</HBox>
+	<!-- Nuevo y Editar se abren aquí abajo; la tabla se encoge y sigue a la vista -->
+	<VBox fx:id="panelInferior" visible="false" managed="false" />
 
 </VBox>

@@ -12,6 +12,7 @@ import com.misgastos.service.ConsultaTotalesService.Fila;
 import com.misgastos.service.ConsultaTotalesService.Filtro;
 import com.misgastos.service.ConsultaTotalesService.Resultado;
 import com.misgastos.util.SelectorFecha;
+import com.misgastos.util.Visibilidad;
 
 import javafx.animation.PauseTransition;
 import javafx.beans.property.SimpleObjectProperty;
@@ -21,6 +22,7 @@ import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
@@ -30,6 +32,8 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.control.Tooltip;
+import javafx.scene.layout.Region;
 import javafx.util.Duration;
 import javafx.util.StringConverter;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -87,15 +91,19 @@ public class ConsultaTotalesController {
     @FXML private Label lblFiltros;
     @FXML private Label lblTotal;
     @FXML private Label lblCantidad;
+    @FXML private Label lblCantidadTexto;
     @FXML private Label lblPromedio;
     @FXML private Label lblTituloDesglose;
     @FXML private Label lblTituloDetalle;
+    @FXML private Label lblAyudaDesglose;
+    @FXML private Button btnVerTodas;
 
     @FXML private TableView<Fila> tblDesglose;
     @FXML private TableColumn<Fila, String> colGrupoNombre;
     @FXML private TableColumn<Fila, Long> colGrupoCantidad;
     @FXML private TableColumn<Fila, BigDecimal> colGrupoTotal;
     @FXML private TableColumn<Fila, Double> colGrupoPorcentaje;
+    @FXML private TableColumn<Fila, Double> colGrupoBarra;
 
     @FXML private TableView<Gasto> tblDetalle;
     @FXML private TableColumn<Gasto, LocalDate> colFecha;
@@ -128,6 +136,13 @@ public class ConsultaTotalesController {
     private boolean consultaPendiente;
     private boolean sincronizando = false;
     private String agrupadoActual = "";
+    /** Filtros que había antes del primer doble clic en el desglose; null si no se ha entrado a ninguna fila. */
+    private Clasificacion antesDeEntrar;
+    private boolean cambiandoClasificacion;
+
+    private record Clasificacion(Categoria categoria, Subcategoria subcategoria, String producto,
+                                 boolean exacto, String agrupar) {
+    }
 
     private NumberFormat monedaEntera;
     private NumberFormat monedaDecimal;
@@ -227,11 +242,21 @@ public class ConsultaTotalesController {
 
         cmbCategoria.valueProperty().addListener((o, antes, ahora) -> {
             cargarSubcategorias();
+            olvidarRegreso();
             programarConsulta();
         });
-        cmbSubcategoria.valueProperty().addListener((o, antes, ahora) -> programarConsulta());
-        txtProducto.textProperty().addListener((o, antes, ahora) -> programarConsulta());
-        chkExacto.selectedProperty().addListener((o, antes, ahora) -> programarConsulta());
+        cmbSubcategoria.valueProperty().addListener((o, antes, ahora) -> {
+            olvidarRegreso();
+            programarConsulta();
+        });
+        txtProducto.textProperty().addListener((o, antes, ahora) -> {
+            olvidarRegreso();
+            programarConsulta();
+        });
+        chkExacto.selectedProperty().addListener((o, antes, ahora) -> {
+            olvidarRegreso();
+            programarConsulta();
+        });
         txtPersona.textProperty().addListener((o, antes, ahora) -> programarConsulta());
         cmbUsuario.valueProperty().addListener((o, antes, ahora) -> programarConsulta());
         cmbAgrupar.valueProperty().addListener((o, antes, ahora) -> programarConsulta());
@@ -301,6 +326,7 @@ public class ConsultaTotalesController {
         chkExacto.setSelected(false);
         txtPersona.clear();
         cmbAgrupar.setValue(ConsultaTotalesService.AGRUPAR_AUTOMATICO);
+        olvidarRegreso();
         consultar();
         espera.stop();
     }
@@ -333,9 +359,11 @@ public class ConsultaTotalesController {
 
             lblTotal.setText(moneda(r.total()));
             lblCantidad.setText(String.valueOf(r.cantidad()));
+            lblCantidadTexto.setText(r.cantidad() == 1 ? "gasto" : "gastos");
             lblPromedio.setText(r.cantidad() == 0 ? "-" : moneda(r.promedio()));
 
             agrupadoActual = r.agrupadoPor();
+            lblAyudaDesglose.setText(sePuedeEntrar() ? "Doble clic en una fila para filtrar por ella" : "");
             lblTituloDesglose.setText(tituloDesglose(r.agrupadoPor()));
             lblTituloDetalle.setText(r.cantidad() == 1
                     ? "Detalle: el gasto que forma el total"
@@ -399,7 +427,58 @@ public class ConsultaTotalesController {
 
     // ==================== PROFUNDIZAR (doble clic en el desglose) ====================
 
+    private boolean sePuedeEntrar() {
+        return ConsultaTotalesService.AGRUPAR_CATEGORIA.equals(agrupadoActual)
+                || ConsultaTotalesService.AGRUPAR_SUBCATEGORIA.equals(agrupadoActual)
+                || ConsultaTotalesService.AGRUPAR_PRODUCTO.equals(agrupadoActual);
+    }
+
     private void profundizar(Fila fila) {
+        if (!sePuedeEntrar()) {
+            return; // Mes y "Registrado por" no se pueden profundizar
+        }
+        if (antesDeEntrar == null) {
+            antesDeEntrar = new Clasificacion(cmbCategoria.getValue(), cmbSubcategoria.getValue(),
+                    txtProducto.getText(), chkExacto.isSelected(), cmbAgrupar.getValue());
+        }
+        cambiandoClasificacion = true;
+        try {
+            entrar(fila);
+        } finally {
+            cambiandoClasificacion = false;
+        }
+        Visibilidad.mostrar(btnVerTodas, true);
+    }
+
+    /** Deshace los dobles clics del desglose; fechas, persona y quién registró se quedan como están. */
+    @FXML
+    public void handleVerTodas() {
+        Clasificacion c = antesDeEntrar;
+        if (c == null) {
+            return;
+        }
+        cambiandoClasificacion = true;
+        try {
+            cmbCategoria.setValue(c.categoria());
+            cmbSubcategoria.setValue(c.subcategoria());
+            txtProducto.setText(c.producto());
+            chkExacto.setSelected(c.exacto());
+            cmbAgrupar.setValue(c.agrupar());
+        } finally {
+            cambiandoClasificacion = false;
+        }
+        olvidarRegreso();
+    }
+
+    /** Si el usuario cambia a mano la clasificación, ya no hay un punto al que volver. */
+    private void olvidarRegreso() {
+        if (!cambiandoClasificacion) {
+            antesDeEntrar = null;
+            Visibilidad.mostrar(btnVerTodas, false);
+        }
+    }
+
+    private void entrar(Fila fila) {
         switch (agrupadoActual) {
             case ConsultaTotalesService.AGRUPAR_CATEGORIA -> seleccionarCategoria(fila.categoriaId());
             case ConsultaTotalesService.AGRUPAR_SUBCATEGORIA -> {
@@ -459,6 +538,8 @@ public class ConsultaTotalesController {
             }
         });
 
+        colGrupoBarra.setCellValueFactory(c -> new SimpleObjectProperty<>(c.getValue().porcentaje()));
+        colGrupoBarra.setCellFactory(col -> new CeldaBarra());
         tblDesglose.setPlaceholder(new Label("No hay gastos con estos filtros"));
         tblDesglose.setRowFactory(tv -> {
             TableRow<Fila> fila = new TableRow<>();
@@ -489,8 +570,58 @@ public class ConsultaTotalesController {
         colValorTotal.setCellFactory(col -> this.<Gasto>celdaMoneda());
         colUsuario.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getUsuario().getUsername()));
         colPersona.setCellValueFactory(c -> new SimpleStringProperty(textoPersona(c.getValue())));
+        for (TableColumn<Gasto, String> columna : List.of(colProducto, colPersona, colCategoria, colSubcategoria,
+                colUsuario)) {
+            columna.setCellFactory(col -> celdaTexto());
+        }
+        // En una ventana angosta sale la barra horizontal, para que ninguna columna quede por fuera
+        tblDetalle.widthProperty().addListener((o, antes, ahora) -> BiTableroController.elegirAjuste(tblDetalle));
 
         tblDetalle.setPlaceholder(new Label("No hay gastos con estos filtros"));
+    }
+
+    /** Barra del desglose: la fila que más suma llena el ancho y las demás van en proporción. */
+    private static final class CeldaBarra extends TableCell<Fila, Double> {
+        private final Region barra = new Region();
+
+        private CeldaBarra() {
+            barra.getStyleClass().add("consulta-barra");
+            setAlignment(Pos.CENTER_LEFT);
+        }
+
+        @Override
+        protected void updateItem(Double item, boolean empty) {
+            super.updateItem(item, empty);
+            setText(null);
+            setGraphic(empty || item == null ? null : barra);
+            requestLayout();
+        }
+
+        @Override
+        protected void layoutChildren() {
+            if (getGraphic() != null && getItem() != null) {
+                double mayor = getTableView().getItems().stream().mapToDouble(Fila::porcentaje).max().orElse(0);
+                double parte = mayor <= 0 ? 0 : Math.max(0, getItem() / mayor);
+                double disponible = Math.max(0, getWidth() - snappedLeftInset() - snappedRightInset());
+                double ancho = Math.max(2, disponible * parte);
+                barra.setMinWidth(ancho);
+                barra.setPrefWidth(ancho);
+                barra.setMaxWidth(ancho);
+            }
+            super.layoutChildren();
+        }
+    }
+
+    /** Texto que se puede leer completo al dejar el mouse encima, por si la columna lo recorta. */
+    private static TableCell<Gasto, String> celdaTexto() {
+        return new TableCell<>() {
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                setText(empty ? null : item);
+                setTooltip(empty || item == null || item.isBlank() ? null : new Tooltip(item));
+            }
+        };
     }
 
     private <S> TableCell<S, BigDecimal> celdaMoneda() {

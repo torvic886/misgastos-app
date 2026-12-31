@@ -12,8 +12,8 @@
 
 	<!-- ========== IZQUIERDA: FILTROS ========== -->
 	<left>
-		<VBox spacing="8" styleClass="form-card" prefWidth="330"
-			minWidth="330" maxWidth="330">
+		<VBox spacing="8" styleClass="form-card, consulta-filtros" prefWidth="255"
+			minWidth="255" maxWidth="255">
 
 			<BorderPane.margin>
 				<Insets right="12" />
@@ -27,7 +27,7 @@
 				</Label>
 				<VBox spacing="2">
 					<Label text="Consulta de totales" styleClass="panel-title" />
-					<Label text="Combina los filtros. El total se recalcula solo."
+					<Label text="El total se recalcula solo."
 						wrapText="true" styleClass="panel-subtitle" />
 				</VBox>
 			</HBox>
@@ -80,7 +80,7 @@
 					<CheckBox fx:id="chkExacto" text="Solo este nombre exacto"
 						styleClass="form-hint" />
 					<Label
-						text="Para ver todos los productos con su total, agrupa por «Producto»."
+						text="Para ver cada uno, agrupa por «Producto»."
 						wrapText="true" styleClass="form-hint" />
 
 					<Label text="Persona (nombre o cédula)" styleClass="form-label, campo-sep">
@@ -97,13 +97,6 @@
 						</graphic>
 					</Label>
 					<ComboBox fx:id="cmbUsuario" maxWidth="Infinity" />
-
-					<Label text="Agrupar el desglose por" styleClass="form-label, campo-sep">
-						<graphic>
-							<SVGPath styleClass="icon-field" content="M22 11V3h-7v3H9V3H2v8h7V8h2v10h4v3h7v-8h-7v3h-2V8h2v3z" />
-						</graphic>
-					</Label>
-					<ComboBox fx:id="cmbAgrupar" maxWidth="Infinity" />
 
 				</VBox>
 			</ScrollPane>
@@ -126,51 +119,51 @@
 	<center>
 		<VBox spacing="10">
 
-			<!-- Que se esta sumando exactamente -->
-			<HBox spacing="10" alignment="CENTER_LEFT">
-				<Label fx:id="lblFiltros" wrapText="true" styleClass="filtro-resumen"
-					HBox.hgrow="ALWAYS" maxWidth="Infinity" />
-				<Button text="Exportar Excel" onAction="#handleExportarExcel"
-					styleClass="toolbar-button, toolbar-blue" minWidth="-Infinity">
-					<graphic>
-						<SVGPath styleClass="toolbar-icon" content="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" />
-					</graphic>
-				</Button>
-			</HBox>
-
-			<!-- Tarjetas de resultado -->
-			<HBox spacing="12">
-				<VBox spacing="0" styleClass="stat-card-compact, stat-card-today"
-					HBox.hgrow="ALWAYS" maxWidth="Infinity">
-					<Label text="TOTAL" styleClass="kpi-caption" />
-					<Label fx:id="lblTotal" text="0" styleClass="kpi-value" />
-				</VBox>
-				<VBox spacing="0" styleClass="stat-card-compact, stat-card-week"
-					HBox.hgrow="ALWAYS" maxWidth="Infinity">
-					<Label text="N° DE GASTOS" styleClass="kpi-caption" />
-					<Label fx:id="lblCantidad" text="0" styleClass="kpi-value" />
-				</VBox>
-				<VBox spacing="0" styleClass="stat-card-compact, stat-card-month"
-					HBox.hgrow="ALWAYS" maxWidth="Infinity">
-					<Label text="PROMEDIO POR GASTO" styleClass="kpi-caption" />
-					<Label fx:id="lblPromedio" text="-" styleClass="kpi-value" />
-				</VBox>
-			</HBox>
+			<!-- Que se esta sumando exactamente y cuanto da -->
+			<VBox spacing="2" styleClass="table-card, consulta-franja">
+				<HBox spacing="10" alignment="CENTER_LEFT">
+					<Label fx:id="lblFiltros" wrapText="true" styleClass="consulta-sumando"
+						HBox.hgrow="ALWAYS" maxWidth="Infinity" />
+					<Button text="Exportar Excel" onAction="#handleExportarExcel"
+						styleClass="toolbar-button, toolbar-blue" minWidth="-Infinity">
+						<graphic>
+							<SVGPath styleClass="toolbar-icon" content="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" />
+						</graphic>
+					</Button>
+				</HBox>
+				<HBox spacing="26" alignment="BASELINE_LEFT">
+					<Label fx:id="lblTotal" text="0" styleClass="kpi-value, consulta-total" minWidth="-Infinity" />
+					<HBox spacing="5" alignment="BASELINE_LEFT">
+						<Label fx:id="lblCantidad" text="0" styleClass="consulta-dato" minWidth="-Infinity" />
+						<Label fx:id="lblCantidadTexto" text="gastos" styleClass="card-hint" minWidth="-Infinity" />
+					</HBox>
+					<HBox spacing="5" alignment="BASELINE_LEFT">
+						<Label fx:id="lblPromedio" text="-" styleClass="consulta-dato" minWidth="-Infinity" />
+						<Label text="promedio por gasto" styleClass="card-hint" />
+					</HBox>
+				</HBox>
+			</VBox>
 
 			<!-- Desglose -->
-			<VBox spacing="8" styleClass="table-card">
+			<VBox spacing="6" styleClass="table-card, consulta-tarjeta">
 				<HBox alignment="CENTER_LEFT" spacing="10">
-					<Label fx:id="lblTituloDesglose" text="Desglose" styleClass="card-title" />
-					<Label text="Doble clic en una fila para filtrar por ella"
-						styleClass="card-hint" />
+					<Label fx:id="lblTituloDesglose" text="Desglose" styleClass="card-title" minWidth="-Infinity" />
+					<Button fx:id="btnVerTodas" text="◂ Ver todas" onAction="#handleVerTodas"
+						styleClass="seg, consulta-volver" minWidth="-Infinity" visible="false" managed="false" />
+					<Label fx:id="lblAyudaDesglose" text="Doble clic en una fila para filtrar por ella"
+						styleClass="card-hint" minWidth="0" HBox.hgrow="ALWAYS" maxWidth="Infinity" />
+					<Label text="Agrupar por" styleClass="card-hint" minWidth="-Infinity" />
+					<ComboBox fx:id="cmbAgrupar" prefWidth="215" minWidth="150" />
 				</HBox>
-				<TableView fx:id="tblDesglose" VBox.vgrow="ALWAYS"
-					minHeight="90" prefHeight="150" maxHeight="150" style="-fx-fixed-cell-size: 34px;">
+				<TableView fx:id="tblDesglose"
+					styleClass="consulta-tabla"
+					minHeight="166" prefHeight="166" maxHeight="166" style="-fx-fixed-cell-size: 27px;">
 					<columns>
-						<TableColumn fx:id="colGrupoNombre" text="Nombre" prefWidth="320" minWidth="120" />
-						<TableColumn styleClass="col-numero" fx:id="colGrupoCantidad" text="Gastos" prefWidth="80" minWidth="70" style="-fx-alignment: CENTER;" />
-						<TableColumn styleClass="col-numero" fx:id="colGrupoTotal" text="Total" prefWidth="150" minWidth="110" />
-						<TableColumn styleClass="col-numero" fx:id="colGrupoPorcentaje" text="Del total (%)" prefWidth="110" minWidth="95" />
+						<TableColumn fx:id="colGrupoNombre" text="Nombre" prefWidth="210" minWidth="120" style="-fx-alignment: CENTER-LEFT;" />
+						<TableColumn fx:id="colGrupoBarra" text="" prefWidth="250" minWidth="80" sortable="false" />
+						<TableColumn styleClass="col-numero" fx:id="colGrupoPorcentaje" text="Del total (%)" prefWidth="100" minWidth="95" />
+						<TableColumn styleClass="col-numero" fx:id="colGrupoTotal" text="Total" prefWidth="125" minWidth="110" />
+						<TableColumn styleClass="col-numero" fx:id="colGrupoCantidad" text="Gastos" prefWidth="75" minWidth="70" />
 					</columns>
 					<columnResizePolicy>
 						<TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
@@ -179,24 +172,22 @@
 			</VBox>
 
 			<!-- Detalle -->
-			<VBox spacing="8" styleClass="table-card" VBox.vgrow="ALWAYS">
+			<VBox spacing="6" styleClass="table-card, consulta-tarjeta" VBox.vgrow="ALWAYS">
 				<Label fx:id="lblTituloDetalle" text="Detalle de los gastos" styleClass="card-title" />
 				<TableView fx:id="tblDetalle" VBox.vgrow="ALWAYS"
-					minHeight="100" prefHeight="300" style="-fx-fixed-cell-size: 34px;">
+					styleClass="consulta-tabla"
+					minHeight="100" prefHeight="300" style="-fx-fixed-cell-size: 27px;">
 					<columns>
-						<TableColumn fx:id="colFecha" text="Fecha" prefWidth="90" minWidth="88" />
-						<TableColumn fx:id="colCategoria" text="Categoría" prefWidth="140" minWidth="100" />
-						<TableColumn fx:id="colSubcategoria" text="Subcategoría" prefWidth="140" minWidth="100" />
-						<TableColumn fx:id="colProducto" text="Producto" prefWidth="180" minWidth="110" />
-						<TableColumn styleClass="col-numero" fx:id="colCantidad" text="Cant." prefWidth="55" minWidth="50" style="-fx-alignment: CENTER;" />
-						<TableColumn styleClass="col-numero" fx:id="colValorUnitario" text="Valor unit." prefWidth="110" minWidth="95" />
-						<TableColumn styleClass="col-numero" fx:id="colValorTotal" text="Total" prefWidth="120" minWidth="100" />
-						<TableColumn fx:id="colUsuario" text="Registrado por" prefWidth="110" minWidth="90" />
-						<TableColumn fx:id="colPersona" text="Persona" prefWidth="150" minWidth="100" />
+						<TableColumn fx:id="colFecha" text="Fecha" prefWidth="82" minWidth="80" style="-fx-alignment: CENTER-LEFT;" />
+						<TableColumn fx:id="colProducto" text="Producto" prefWidth="110" minWidth="96" style="-fx-alignment: CENTER-LEFT;" />
+						<TableColumn fx:id="colPersona" text="Persona" prefWidth="130" minWidth="108" style="-fx-alignment: CENTER-LEFT;" />
+						<TableColumn fx:id="colCategoria" text="Categoría" prefWidth="108" minWidth="84" style="-fx-alignment: CENTER-LEFT;" />
+						<TableColumn fx:id="colSubcategoria" text="Subcategoría" prefWidth="96" minWidth="88" style="-fx-alignment: CENTER-LEFT;" />
+						<TableColumn styleClass="col-numero" fx:id="colCantidad" text="Cant." prefWidth="54" minWidth="52" />
+						<TableColumn styleClass="col-numero" fx:id="colValorUnitario" text="Valor unit." prefWidth="90" minWidth="86" />
+						<TableColumn styleClass="col-numero" fx:id="colValorTotal" text="Total" prefWidth="98" minWidth="96" style="-fx-font-weight: bold;" />
+						<TableColumn fx:id="colUsuario" text="Registró" prefWidth="76" minWidth="68" style="-fx-alignment: CENTER-LEFT;" />
 					</columns>
-					<columnResizePolicy>
-						<TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
-					</columnResizePolicy>
 				</TableView>
 			</VBox>
 

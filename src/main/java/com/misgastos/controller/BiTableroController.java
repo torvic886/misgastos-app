@@ -519,7 +519,8 @@ public class BiTableroController {
         return total <= tabla.getWidth() - tabla.snappedLeftInset() - tabla.snappedRightInset() - 18;
     }
 
-    private static <T> void elegirAjuste(TableView<T> tabla) {
+    /** Ajusta las columnas al ancho si caben; si no, deja que la tabla muestre su barra horizontal. */
+    static <T> void elegirAjuste(TableView<T> tabla) {
         if (tabla.getWidth() <= 0) {
             return;
         }

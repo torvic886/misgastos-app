@@ -7,7 +7,9 @@ import com.misgastos.util.SelectorFecha;
 
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
-import javafx.stage.Stage;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.VBox;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -22,6 +24,7 @@ import lombok.extern.slf4j.Slf4j;
 @Component
 public class ModalBilleteroController {
 
+    @FXML private VBox panel;
     @FXML private Label lblTitulo;
     @FXML private DatePicker dpFecha;
     @FXML private TextField txtBilletero;
@@ -34,6 +37,9 @@ public class ModalBilleteroController {
     
     private Billetero billetero;
     private Runnable onGuardarCallback;
+    private Runnable onCerrarCallback;
+    /** Lo que había al abrir, para saber si se escribió algo. */
+    private String datosIniciales = "";
     private final DecimalFormat plainFormat;
     
     // Variables para controlar el formato
@@ -55,6 +61,20 @@ public class ModalBilleteroController {
         configurarFechaPorDefecto();
         configurarFormatosEnTiempoReal();
         configurarCalculoDiferencia();
+        configurarTeclas();
+    }
+
+    /** Enter guarda y Esc cierra, solo con el foco dentro del panel. */
+    private void configurarTeclas() {
+        panel.addEventHandler(KeyEvent.KEY_PRESSED, event -> {
+            if (event.getCode() == KeyCode.ESCAPE) {
+                event.consume();
+                handleCancelar();
+            } else if (event.getCode() == KeyCode.ENTER && !(event.getTarget() instanceof Button)) {
+                event.consume();
+                handleGuardar();
+            }
+        });
     }
     
     private void configurarFechaPorDefecto() {
@@ -204,11 +224,12 @@ public class ModalBilleteroController {
         this.billetero = billetero;
         
         if (billetero != null) {
-            lblTitulo.setText("Editar Billetero");
+            lblTitulo.setText("Editar registro");
             cargarDatos();
         } else {
-            lblTitulo.setText("Nuevo Billetero");
+            lblTitulo.setText("Nuevo registro");
         }
+        datosIniciales = datosEscritos();
     }
     
     private void cargarDatos() {
@@ -226,6 +247,33 @@ public class ModalBilleteroController {
         }
     }
     
+    private String datosEscritos() {
+        return dpFecha.getValue() + "|" + txtBilletero.getText() + "|" + txtPremios.getText();
+    }
+
+    /** true si se escribió algo que todavía no se ha guardado. */
+    public boolean tieneCambios() {
+        return !datosEscritos().equals(datosIniciales);
+    }
+
+    /** El registro que se edita, o el que se acaba de guardar; null si es uno nuevo sin guardar. */
+    public Billetero getBilletero() {
+        return billetero;
+    }
+
+    /** true si se está creando un registro, no editando uno guardado. */
+    public boolean esNuevo() {
+        return billetero == null || billetero.getId() == null;
+    }
+
+    public void enfocar() {
+        txtBilletero.requestFocus();
+    }
+
+    public void setOnCerrarCallback(Runnable callback) {
+        this.onCerrarCallback = callback;
+    }
+
     public void setOnGuardarCallback(Runnable callback) {
         this.onGuardarCallback = callback;
     }
@@ -259,11 +307,11 @@ public class ModalBilleteroController {
             
             log.info("Billetero guardado correctamente");
             
+            cerrarModal();
+
             if (onGuardarCallback != null) {
                 onGuardarCallback.run();
             }
-            
-            cerrarModal();
             
         } catch (Exception e) {
             mostrarError("Error al guardar: " + CodigoError.texto(e));
@@ -340,7 +388,8 @@ public class ModalBilleteroController {
     }
     
     private void cerrarModal() {
-        Stage stage = (Stage) dpFecha.getScene().getWindow();
-        stage.close();
+        if (onCerrarCallback != null) {
+            onCerrarCallback.run();
+        }
     }
 }

@@ -404,10 +404,18 @@
 	-fx-background-color: -superficie-2;
 }
 
+.combo-box-popup .con-marca .list-cell:filled:focused,
 .combo-box-popup .list-cell:filled:selected,
 .combo-box-popup .list-cell:filled:selected:hover {
 	-fx-background-color: -primary-suave;
 	-fx-text-fill: -primary-darker;
+}
+
+/* Última fila de Producto: usar lo escrito como producto nuevo */
+.combo-box-popup .list-cell.fila-producto-nuevo {
+	-fx-border-color: #E5E7EB transparent transparent transparent;
+	-fx-border-width: 1 0 0 0;
+	-fx-font-style: italic;
 }
 
 /* ===========================
@@ -3199,6 +3207,23 @@
 	-fx-font-weight: bold;
 	-fx-text-fill: #1e293b;
 }
+/* Pareto de «En qué se gasta» (DEC-086) */
+.pantalla-inicio .pareto-suma {
+	-fx-min-width: 36;
+	-fx-alignment: center-right;
+	-fx-font-size: 11px;
+	-fx-text-fill: -text-label;
+}
+.pantalla-inicio .pareto-raya {
+	-fx-min-height: 1;
+	-fx-max-height: 1;
+	-fx-border-color: #64748b transparent transparent transparent;
+	-fx-border-style: segments(5, 4);
+}
+.pantalla-inicio .pareto-texto {
+	-fx-font-size: 10px;
+	-fx-text-fill: -text-label;
+}
 .pantalla-inicio .ini-franja {
 	-fx-padding: 6 12;
 }
@@ -3709,3 +3734,72 @@
 .toast-accion { -fx-text-fill: -primary; -fx-font-size: 13px; -fx-font-weight: bold; -fx-padding: 6 10; }
 .toast-cerrar { -fx-text-fill: -text-muted; -fx-font-size: 12px; -fx-padding: 6 8; }
 .toast-accion:hover, .toast-cerrar:hover { -fx-background-color: -superficie-3; }
+
+/* ===== BILLETEROS: tres puntos, insignias, totales y panel inferior (DEC-088) ===== */
+.icono-puntos { -fx-shape: "M12 3 A2.2 2.2 0 1 1 12 7.4 A2.2 2.2 0 1 1 12 3 Z M12 9.8 A2.2 2.2 0 1 1 12 14.2 A2.2 2.2 0 1 1 12 9.8 Z M12 16.6 A2.2 2.2 0 1 1 12 21 A2.2 2.2 0 1 1 12 16.6 Z"; }
+.icono.icono-puntos { -fx-min-width: 4px; -fx-pref-width: 4px; -fx-max-width: 4px; }
+.boton-puntos {
+	-icono-color: #475569;
+	-fx-background-color: transparent;
+	-fx-background-radius: 8;
+	-fx-border-color: transparent;
+	-fx-border-radius: 8;
+	-fx-padding: 5 10;
+	-fx-effect: null;
+	-fx-cursor: hand;
+}
+.boton-puntos:hover,
+.boton-puntos:showing { -fx-background-color: #f1f5f9; }
+.boton-puntos:focused { -fx-border-color: -primary; }
+.menu-button.boton-puntos > .label { -fx-padding: 0; }
+.menu-button.boton-puntos > .arrow-button,
+.menu-button.boton-puntos > .arrow-button > .arrow { -fx-padding: 0; -fx-min-width: 0; -fx-pref-width: 0; -fx-max-width: 0; }
+.insignia {
+	-fx-background-color: -primary-suave;
+	-fx-background-radius: 10;
+	-fx-text-fill: -primary-darker;
+	-fx-font-size: 11px;
+	-fx-padding: 2 8;
+}
+.insignia-peligro { -fx-background-color: #fee2e2; -fx-text-fill: #991b1b; }
+.gasto-screen .res-neta { -fx-background-color: #ecfdf5; -fx-border-color: #059669; -fx-border-width: 0 0 0 3; -fx-border-radius: 10; }
+.gasto-screen .res-neta.res-neta-negativa { -fx-background-color: #fef2f2; -fx-border-color: #dc2626; }
+.mes-elegido { -fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #1e293b; }
+.aviso-rango { -fx-text-fill: -danger; }
+.panel-inferior {
+	-fx-background-color: -card-bg;
+	-fx-background-radius: 16 16 0 0;
+	-fx-border-color: -primary-borde -border -border -border;
+	-fx-border-width: 2 1 1 1;
+	-fx-border-radius: 16 16 0 0;
+	-fx-padding: 12 16 14 16;
+	-fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.12), 14, 0, 0, -3);
+}
+.panel-inferior .boton-panel { -fx-padding: 7 16; }
+.table-view .column-header.col-izquierda > .label { -fx-alignment: CENTER-LEFT; }
+
+/* ===== REPORTES DE BILLETEROS (DEC-089) ===== */
+.gasto-screen .res-gastos { -fx-background-color: #fff1f2; -fx-border-color: #fb7185; -fx-border-width: 0 0 0 3; -fx-border-radius: 10; }
+.gasto-screen .res-value-gastos { -fx-text-fill: #be123c; }
+.gasto-screen .res-value-neta { -fx-text-fill: #047857; }
+.gasto-screen .res-neta-negativa .res-value-neta { -fx-text-fill: #b91c1c; }
+.table-view .table-cell.valor-positivo { -fx-text-fill: #047857; -fx-font-weight: bold; }
+.table-view .table-cell.valor-negativo { -fx-text-fill: #b91c1c; -fx-font-weight: bold; }
+.aviso-reporte { -fx-background-color: #fffbeb; -fx-background-radius: 8; -fx-text-fill: #92400e; -fx-padding: 6 10; }
+
+/* Consulta de totales (DEC-091) */
+.gasto-screen .consulta-filtros .panel-title { -fx-font-size: 16px; }
+.gasto-screen .consulta-filtros .date-picker > .text-field { -fx-padding: 2 0 2 7; }
+.gasto-screen .consulta-filtros .date-picker > .arrow-button { -fx-padding: 0 6 0 4; }
+.gasto-screen .consulta-franja { -fx-padding: 8 16 10 16; }
+.gasto-screen .consulta-sumando { -fx-text-fill: -text-muted; -fx-font-size: 12px; }
+.gasto-screen .consulta-tarjeta { -fx-padding: 10 16 12 16; }
+.gasto-screen .consulta-tabla.table-view .table-cell { -fx-padding: 2 8 2 8; }
+.gasto-screen .consulta-total { -fx-font-size: 24px; }
+.gasto-screen .consulta-dato { -fx-font-size: 15px; -fx-font-weight: bold; }
+.gasto-screen .consulta-volver { -fx-border-width: 1; -fx-padding: 4 10 4 10; -fx-background-radius: 8; -fx-border-radius: 8; }
+.consulta-barra {
+    -fx-background-color: -primary;
+    -fx-background-radius: 0 4 4 0;
+    -fx-min-height: 9px; -fx-pref-height: 9px; -fx-max-height: 9px;
+}

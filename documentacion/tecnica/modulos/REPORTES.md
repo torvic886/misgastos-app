@@ -6,6 +6,10 @@ Consultar totales y emitir listados, informes gerenciales, operativos y de clien
 
 **Entradas UI y FXML.** informes, consulta-totales y reportes-billeteros. reportes.fxml declara controlador; carga por confirmar. lista-gastos exporta por ruta propia. [informes](../../../src/main/resources/fxml/informes.fxml) · [consulta-totales](../../../src/main/resources/fxml/consulta-totales.fxml) · [reportes-billeteros](../../../src/main/resources/fxml/reportes-billeteros.fxml) · [lista-gastos](../../../src/main/resources/fxml/lista-gastos.fxml)
 
+**Reportes de Billeteros.** La tabla carga sola, Por mes (cada fila es un mes) o Por día (cada fila acumula); los valores son los mismos del Excel y el PDF ([DEC-089](../10_DECISIONES.md)).
+
+**Consulta de totales.** Diseño y regreso del desglose en [DEC-091](../10_DECISIONES.md).
+
 **Controladores.** [InformesController](../../../src/main/java/com/misgastos/controller/InformesController.java), [ConsultaTotalesController](../../../src/main/java/com/misgastos/controller/ConsultaTotalesController.java), [ReportesController](../../../src/main/java/com/misgastos/controller/ReportesController.java), [ReportesBilleterosController](../../../src/main/java/com/misgastos/controller/ReportesBilleterosController.java), [ListaGastosController](../../../src/main/java/com/misgastos/controller/ListaGastosController.java).
 
 **Servicios y componentes.** [ConsultaTotalesService](../../../src/main/java/com/misgastos/service/ConsultaTotalesService.java), [ConsultaExcelService](../../../src/main/java/com/misgastos/service/ConsultaExcelService.java), [InformeService](../../../src/main/java/com/misgastos/service/InformeService.java), [InformeGestionService](../../../src/main/java/com/misgastos/service/InformeGestionService.java), [ReporteService](../../../src/main/java/com/misgastos/service/ReporteService.java), [ReporteBilleteroService](../../../src/main/java/com/misgastos/service/ReporteBilleteroService.java), [ClienteInformeService](../../../src/main/java/com/misgastos/service/ClienteInformeService.java), [ContadoresInformeService](../../../src/main/java/com/misgastos/service/ContadoresInformeService.java), [HojaExcel](../../../src/main/java/com/misgastos/service/diseno/HojaExcel.java), [ExcelEstilo](../../../src/main/java/com/misgastos/service/diseno/ExcelEstilo.java), [PdfEstilo](../../../src/main/java/com/misgastos/service/diseno/PdfEstilo.java), [Diseno](../../../src/main/java/com/misgastos/service/diseno/Diseno.java).
@@ -19,6 +23,8 @@ Consultar totales y emitir listados, informes gerenciales, operativos y de clien
 REP-001–004, CON-004/006/007 en el [catálogo implementado](../06_REGLAS_NEGOCIO.md). Promedio=total/número de filas; participación=100×subtotal/total. Gestión compara venta operativa contra gastos; reportes acumulados usan último saldo.
 
 Dependencias principales: Gastos, Clientes, Contadores, Nómina. [Matriz de impacto](../07_DEPENDENCIAS_MODULOS.md).
+
+**«En qué se gasta» ([DEC-086](../10_DECISIONES.md)).** Pareto del mes: valor, suma acumulada y línea donde se llega al 80 % del gasto; las cuentas están en [ParetoGastos](../../../src/main/java/com/misgastos/controller/ParetoGastos.java).
 
 **Inicio con el negocio ([DEC-060](../10_DECISIONES.md), REP-012).** Con el permiso de negocios, [InicioController](../../../src/main/java/com/misgastos/controller/InicioController.java) usa [ResumenInicioService](../../../src/main/java/com/misgastos/service/ResumenInicioService.java) para mostrar en barras la utilidad, los gastos y el resultado del mes ([DEC-081](../10_DECISIONES.md)), los pendientes y alertas en «Para hoy», la utilidad en la tendencia mensual y «Top máquinas». Solo lee lo que ya calculan el Tablero y el Análisis.
 

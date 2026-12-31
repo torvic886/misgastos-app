@@ -1,10 +1,12 @@
 package com.misgastos.controller;
 
+import com.misgastos.util.ProductoNormalizador;
 import com.misgastos.util.AvisosGasto;
 import com.misgastos.util.AvisoError;
 import com.misgastos.diagnostico.CodigoError;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.TextField;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
@@ -80,6 +82,7 @@ import java.util.Comparator;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
+import javafx.animation.Animation;
 import javafx.animation.PauseTransition;
 import javafx.collections.ListChangeListener;
 import javafx.event.EventHandler;
@@ -143,8 +146,16 @@ public class RegistroGastoController {
     private boolean formateandoMoneda = false;
     private boolean ignorarCambioTexto = false;
     private boolean actualizandoLista = false;
-    /** true mientras se recorre la lista de productos con las flechas (aún no se elige). */
+    /** true si hay un producto marcado en la lista (aún no se elige). */
     private boolean navegandoProductoConFlechas = false;
+    /** La lista de sugerencias de Producto; null hasta que se dibuja el campo. */
+    private ListView<?> listaProductos;
+    /** Lo escrito, cuando la última fila lo ofrece como producto nuevo; null si no la hay. */
+    private String productoNuevoEnLista;
+    /** Clase de estilo de la lista mientras hay un producto marcado. */
+    private static final String LISTA_CON_MARCA = "con-marca";
+    /** Filas que muestra la lista sin desplazarse (el valor que trae ComboBox). */
+    private static final int FILAS_A_LA_VISTA = 10;
     private final PauseTransition pausaFiltroProducto =
             new PauseTransition(Duration.millis(180));
     private Set<String> productosYaUsados = new HashSet<>();
@@ -221,64 +232,44 @@ public class RegistroGastoController {
         // El filtro espera un momento a que se deje de teclear (borrar rápido ya no traba el campo)
         pausaFiltroProducto.setOnFinished(e -> filtrarProductos(editor));
 
-        // EventFilter para capturar teclas ANTES que el ComboBox las procese
+        // Con la lista cerrada las teclas llegan aquí; con la lista abierta llegan primero a ella (prepararLista)
         cmbProducto.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
-            KeyCode codigo = event.getCode();
-            if (codigo == KeyCode.UP || codigo == KeyCode.DOWN) {
-                // Recorrer la lista con las flechas no la vuelve a filtrar ni elige todavía
-                navegandoProductoConFlechas = true;
-                return;
-            }
-            if (codigo == KeyCode.ENTER) {
-                pausaFiltroProducto.stop();
-                String marcado = cmbProducto.getSelectionModel().getSelectedItem();
-                if (navegandoProductoConFlechas && marcado != null && !marcado.isBlank()) {
-                    // Enter elige el producto marcado con las flechas, igual que un clic
-                    event.consume();
-                    navegandoProductoConFlechas = false;
-                    cmbProducto.hide();
-                    ignorarCambioTexto = true;
-                    editor.setText(marcado);
-                    editor.positionCaret(marcado.length());
-                    ignorarCambioTexto = false;
-                    productoElegido(marcado);
-                    Platform.runLater(this::enfocarDespuesDeProducto);
-                    return;
+            if (event.getCode() == KeyCode.UP || event.getCode() == KeyCode.DOWN) {
+                event.consume();
+                if (cmbProducto.isShowing()) {
+                    marcarProducto(event.getCode() == KeyCode.DOWN ? 1 : -1);
+                } else if (event.getCode() == KeyCode.DOWN) {
+                    pausaFiltroProducto.stop();
+                    filtrarProductos(editor);
                 }
-                navegandoProductoConFlechas = false;
-                String textoActual = editor.getText();
-                if (textoActual != null && !textoActual.trim().isEmpty()) {
-                    event.consume();
-                    Platform.runLater(this::enfocarDespuesDeProducto);
-                }
-                return;
-            }
-            if (!codigo.isArrowKey() && !codigo.isNavigationKey() && !codigo.isModifierKey()
-                    && codigo != KeyCode.TAB && codigo != KeyCode.ESCAPE) {
-                // Se volvió a escribir o borrar: el texto vuelve a filtrar la lista
-                navegandoProductoConFlechas = false;
+            } else if (event.getCode() == KeyCode.ENTER) {
+                enterEnProducto(event);
             }
         });
 
-        // Un clic en la lista elige el producto aunque antes se haya usado las flechas
-        cmbProducto.skinProperty().addListener((obs, antes, skin) -> escucharClicEnLista(skin));
-        escucharClicEnLista(cmbProducto.getSkin());
-
-        editor.setOnKeyPressed(event -> {
-            if (event.getCode() == KeyCode.DOWN) {
-                cmbProducto.show();
+        cmbProducto.setCellFactory(lista -> new ListCell<>() {
+            @Override
+            protected void updateItem(String producto, boolean vacia) {
+                super.updateItem(producto, vacia);
+                boolean esNuevo = !vacia && producto != null && producto.equals(productoNuevoEnLista);
+                getStyleClass().remove("fila-producto-nuevo");
+                if (esNuevo) {
+                    getStyleClass().add("fila-producto-nuevo");
+                }
+                setText(vacia ? null : esNuevo ? "+ Usar «" + producto + "» como nuevo" : producto);
             }
         });
+        cmbProducto.skinProperty().addListener((obs, antes, skin) -> prepararLista(skin));
+        prepararLista(cmbProducto.getSkin());
+        cmbProducto.showingProperty().addListener((obs, antes, abierta) -> quitarMarcaProducto());
 
         // Se dispara cuando el usuario ESCRIBE
         editor.textProperty().addListener((obs, oldText, newText) -> {
             if (ignorarCambioTexto) {
                 return;
             }
-            if (navegandoProductoConFlechas) {
-                // Texto puesto por la flecha: la lista no se rehace mientras se recorre
-                return;
-            }
+            // Se volvió a escribir o borrar: lo marcado en la lista ya no cuenta
+            quitarMarcaProducto();
 
             log.debug("Texto del producto cambió");
 
@@ -302,7 +293,7 @@ public class RegistroGastoController {
 
         // Se dispara cuando se SELECCIONA del dropdown
         cmbProducto.valueProperty().addListener((obs, oldVal, newVal) -> {
-            if (actualizandoLista || ignorarCambioTexto || navegandoProductoConFlechas) {
+            if (actualizandoLista || ignorarCambioTexto) {
                 return;
             }
 
@@ -323,7 +314,7 @@ public class RegistroGastoController {
 
     /** Filtra la lista con el texto escrito (se llama tras una pausa corta al teclear). */
     private void filtrarProductos(TextField editor) {
-        if (navegandoProductoConFlechas || !(editor.isFocused() || cmbProducto.isFocused())) {
+        if (!(editor.isFocused() || cmbProducto.isFocused())) {
             return;
         }
         String textoEscrito = editor.getText();
@@ -331,11 +322,7 @@ public class RegistroGastoController {
             return;
         }
 
-        List<String> productos = gastoService.buscarProductos(textoEscrito);
-        if (productos.isEmpty()) {
-            cmbProducto.hide();
-            return;
-        }
+        List<String> productos = sugerencias(textoEscrito);
 
         // Al cambiar la lista, el ComboBox puede reescribir el editor con el valor viejo.
         // Se descarta la selección anterior y se restaura lo que el usuario tiene escrito.
@@ -350,20 +337,142 @@ public class RegistroGastoController {
                 editor.setText(textoEscrito);
                 editor.positionCaret(Math.min(posicionCursor, textoEscrito.length()));
             }
+            int filas = Math.min(FILAS_A_LA_VISTA, productos.size());
+            if (cmbProducto.getVisibleRowCount() != filas) {
+                cmbProducto.hide(); // solo al abrirse la lista toma la altura de las filas nuevas
+                cmbProducto.setVisibleRowCount(filas);
+            }
             cmbProducto.show();
+            quitarMarcaProducto();
+            marcarProducto(1);
         } finally {
             ignorarCambioTexto = false;
             actualizandoLista = false;
         }
     }
 
-    /** Al hacer clic en la lista, deja de contar como recorrido con flechas para que el clic elija. */
-    private void escucharClicEnLista(Skin<?> skin) {
-        if (skin instanceof ComboBoxListViewSkin<?> s
-                && s.getPopupContent() != null) {
-            s.getPopupContent().addEventFilter(MouseEvent.MOUSE_PRESSED,
-                    e -> navegandoProductoConFlechas = false);
+    /** Los productos parecidos, con el nombre exacto de primero; si no existe, al final se ofrece lo escrito como nuevo. */
+    private List<String> sugerencias(String textoEscrito) {
+        List<String> productos = new ArrayList<>(gastoService.buscarProductos(textoEscrito));
+        String clave = ProductoNormalizador.clave(textoEscrito);
+        productos.sort(Comparator.comparing((String p) -> !ProductoNormalizador.clave(p).equals(clave)));
+        boolean existe = !productos.isEmpty() && ProductoNormalizador.clave(productos.get(0)).equals(clave);
+        productoNuevoEnLista = existe ? null : ProductoNormalizador.limpiar(textoEscrito);
+        if (!existe) {
+            productos.add(productoNuevoEnLista);
         }
+        return productos;
+    }
+
+    /**
+     * Con la lista abierta, las teclas llegan primero a ella y por su cuenta elegiría un producto con el espacio o
+     * al mover la flecha. Aquí se le quitan: las flechas solo marcan, Enter elige y lo demás es para el texto.
+     */
+    private void prepararLista(Skin<?> skin) {
+        if (!(skin instanceof ComboBoxListViewSkin<?> s) || !(s.getPopupContent() instanceof ListView<?> lista)) {
+            return;
+        }
+        listaProductos = lista;
+        lista.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
+            switch (event.getCode()) {
+                case DOWN, UP -> {
+                    event.consume();
+                    marcarProducto(event.getCode() == KeyCode.DOWN ? 1 : -1);
+                }
+                case ENTER -> enterEnProducto(event);
+                // El espacio se escribe con KEY_TYPED, que sigue su camino hasta el texto
+                case SPACE, PAGE_UP, PAGE_DOWN -> event.consume();
+                case HOME, END -> {
+                    event.consume();
+                    moverCursorProducto(event.getCode() == KeyCode.HOME, event.isShiftDown());
+                }
+                case A -> {
+                    if (event.isShortcutDown()) {
+                        event.consume();
+                        cmbProducto.getEditor().selectAll();
+                    }
+                }
+                default -> { }
+            }
+        });
+    }
+
+    private void moverCursorProducto(boolean alInicio, boolean seleccionando) {
+        TextField editor = cmbProducto.getEditor();
+        int posicion = alInicio ? 0 : editor.getLength();
+        if (seleccionando) {
+            editor.selectPositionCaret(posicion);
+        } else {
+            editor.positionCaret(posicion);
+        }
+    }
+
+    /** Baja (1) o sube (-1) la marca en la lista, sin elegir ni cambiar lo escrito. */
+    private void marcarProducto(int paso) {
+        int cantidad = cmbProducto.getItems().size();
+        if (listaProductos == null || cantidad == 0) {
+            return;
+        }
+        int actual = navegandoProductoConFlechas ? listaProductos.getFocusModel().getFocusedIndex() : -1;
+        int nuevo = Math.max(0, Math.min(cantidad - 1, actual + paso));
+        navegandoProductoConFlechas = true;
+        if (!listaProductos.getStyleClass().contains(LISTA_CON_MARCA)) {
+            listaProductos.getStyleClass().add(LISTA_CON_MARCA);
+        }
+        listaProductos.getFocusModel().focus(nuevo);
+        if (cantidad > FILAS_A_LA_VISTA) {
+            listaProductos.scrollTo(Math.max(0, nuevo - FILAS_A_LA_VISTA / 2));
+        }
+    }
+
+    private void quitarMarcaProducto() {
+        navegandoProductoConFlechas = false;
+        if (listaProductos != null) {
+            listaProductos.getStyleClass().remove(LISTA_CON_MARCA);
+        }
+    }
+
+    /**
+     * Enter elige el producto marcado y pasa al campo siguiente. Si la lista aún no se ve, la abre con la primera
+     * marcada; solo elige de una vez cuando no hay duda: el nombre ya existe o nada se le parece.
+     */
+    private void enterEnProducto(KeyEvent event) {
+        boolean buscando = pausaFiltroProducto.getStatus() == Animation.Status.RUNNING;
+        pausaFiltroProducto.stop();
+        event.consume();
+        TextField editor = cmbProducto.getEditor();
+        String escrito = editor.getText();
+        if (escrito == null || escrito.isBlank()) {
+            cmbProducto.hide();
+            return;
+        }
+        if (!buscando && !cmbProducto.isShowing() && escrito.equals(cmbProducto.getValue())) {
+            enfocarDespuesDeProducto(); // ya estaba elegido: no se vuelven a llenar sus datos
+            return;
+        }
+        if (!navegandoProductoConFlechas) {
+            filtrarProductos(editor);
+            if (cmbProducto.getItems().isEmpty()) {
+                return;
+            }
+            String primero = cmbProducto.getItems().get(0);
+            if (!ProductoNormalizador.clave(primero).equals(ProductoNormalizador.clave(escrito))) {
+                return;
+            }
+        }
+        int marcado = navegandoProductoConFlechas ? listaProductos.getFocusModel().getFocusedIndex() : 0;
+        String producto = cmbProducto.getItems().get(Math.max(0, marcado));
+        cmbProducto.hide();
+        ignorarCambioTexto = true;
+        try {
+            cmbProducto.setValue(producto);
+            editor.setText(producto);
+            editor.positionCaret(producto.length());
+        } finally {
+            ignorarCambioTexto = false;
+        }
+        productoElegido(producto);
+        Platform.runLater(this::enfocarDespuesDeProducto);
     }
 
     /** Después de Producto sigue Cédula (si se ve) o Cantidad, como antes. */
@@ -398,6 +507,7 @@ public class RegistroGastoController {
                 calcularTotal();
 
                 Platform.runLater(() -> {
+                    pausaFiltroProducto.stop(); // ya se eligió: la lista no se vuelve a abrir
                     ignorarCambioTexto = true;
                     cmbProducto.setValue(textoProducto);
                     cmbProducto.getEditor().setText(textoProducto);
@@ -708,8 +818,6 @@ public class RegistroGastoController {
     }
 
     private void configurarTabla() {
-        NumberFormat formatoPeso = NumberFormat.getCurrencyInstance(new Locale("es", "CO"));
-
         tblUltimosGastos.setColumnResizePolicy(TableView.UNCONSTRAINED_RESIZE_POLICY);
 
         colFecha.setCellValueFactory(data -> new SimpleObjectProperty<>(data.getValue().getFecha()));
@@ -730,7 +838,7 @@ public class RegistroGastoController {
                 super.updateItem(item, empty);
                 if (!editando) {
                     setGraphic(null);
-                    setText(empty || item == null ? null : item.toString());
+                    setText(empty || item == null ? null : item.format(Formatos.FECHA));
                 }
             }
 
@@ -757,7 +865,7 @@ public class RegistroGastoController {
                     }
                     editando = false;
                     setGraphic(null);
-                    setText(getItem() == null ? null : getItem().toString());
+                    setText(getItem() == null ? null : getItem().format(Formatos.FECHA));
                 };
                 Runnable guardar = () -> {
                     if (terminado[0]) {
@@ -826,6 +934,14 @@ public class RegistroGastoController {
             String texto = h == null ? "" : String.valueOf(h);
             return new SimpleStringProperty(texto.length() > 8 ? texto.substring(0, 8) : texto);
         });
+        // Se ve la hora y los minutos; el valor de la celda, que es el que se copia, conserva los segundos
+        colHora.setCellFactory(col -> new TableCell<Gasto, String>() {
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                setText(empty || item == null ? "" : item.length() > 5 ? item.substring(0, 5) : item);
+            }
+        });
         colUsuario.setCellValueFactory(data -> new SimpleStringProperty(
                     data.getValue().getUsuario() == null ? "" : data.getValue().getUsuario().getUsername()));
         colBeneficiario.setCellValueFactory(d -> new SimpleStringProperty(textoBeneficiario(d.getValue())));
@@ -850,7 +966,7 @@ public class RegistroGastoController {
             @Override
             protected void updateItem(BigDecimal item, boolean empty) {
                 super.updateItem(item, empty);
-                setText(empty || item == null ? "" : formatoPeso.format(item));
+                setText(empty || item == null ? "" : pesosEnTabla(item));
             }
         });
 
@@ -859,14 +975,27 @@ public class RegistroGastoController {
             @Override
             protected void updateItem(BigDecimal item, boolean empty) {
                 super.updateItem(item, empty);
-                setText(empty || item == null ? "" : formatoPeso.format(item));
+                setText(empty || item == null ? "" : pesosEnTabla(item));
             }
         });
 
         colCantidad.setStyle("-fx-alignment: CENTER-RIGHT;");
         colValorUnitario.setStyle("-fx-alignment: CENTER-RIGHT;");
-        colTotal.setStyle("-fx-alignment: CENTER-RIGHT;");
-       
+        colTotal.setStyle("-fx-alignment: CENTER-RIGHT; -fx-font-weight: bold;");
+        // Sin esto, el texto queda unos píxeles más abajo que las cifras
+        for (TableColumn<Gasto, ?> columna : List.of(colFecha, colHora, colProducto, colCategoria,
+                colUsuario, colBeneficiario)) {
+            columna.setStyle("-fx-alignment: CENTER-LEFT;");
+        }
+    }
+
+    /** «$ 10.000»; si el valor tiene centavos, se muestran: «$ 10.000,50». */
+    private static String pesosEnTabla(BigDecimal valor) {
+        NumberFormat formato = NumberFormat.getCurrencyInstance(new Locale("es", "CO"));
+        if (valor.stripTrailingZeros().scale() <= 0) {
+            formato.setMaximumFractionDigits(0);
+        }
+        return formato.format(valor);
     }
     
     /** Solo los administradores pueden editar o eliminar gastos con clic derecho. */
@@ -1447,6 +1576,20 @@ public class RegistroGastoController {
     private static final String ESTILO_FILTRO_ACTIVO =
         "-fx-padding: 0 4 0 4; -fx-font-size: 10px; -fx-background-color: -primary-suave; -fx-text-fill: -primary; -fx-font-weight: bold; -fx-cursor: hand;";
 
+    /** El filtro compara los mismos valores de siempre; aquí solo se escriben como se ven en la tabla. */
+    private String etiquetaFiltro(TableColumn<Gasto, ?> col, String valor) {
+        if (valor.isEmpty()) {
+            return "(vacío)";
+        }
+        if (col == colFecha && valor.matches("\\d{4}-\\d{2}-\\d{2}")) {
+            return LocalDate.parse(valor).format(Formatos.FECHA);
+        }
+        if (col == colValorUnitario || col == colTotal) {
+            return valor.replaceAll(",00$", "");
+        }
+        return valor;
+    }
+
     private void mostrarMenuFiltro(TableColumn<Gasto, ?> col, Button anchor) {
         Function<Gasto, String> ext = extractores.get(col);
         TreeSet<String> valores = gastosMaestro.stream()
@@ -1480,7 +1623,7 @@ public class RegistroGastoController {
             String q = buscar.getText() == null ? "" : buscar.getText().trim().toLowerCase();
             lista.getChildren().clear();
             for (String v : valores) {
-                String etiqueta = v.isEmpty() ? "(vacío)" : v;
+                String etiqueta = etiquetaFiltro(col, v);
                 if (!q.isEmpty() && !etiqueta.toLowerCase().contains(q)) continue;
                 CheckBox cb = new CheckBox(etiqueta);
                 cb.setSelected(actuales.contains(v));

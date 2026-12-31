@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import javafx.scene.Group?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.shape.SVGPath?>
@@ -20,173 +19,67 @@
 			</Label>
 			<VBox spacing="2">
 				<Label text="Reportes de Billeteros" styleClass="panel-title" />
-				<Label
-					text="Genera reportes completos con análisis financiero detallado"
-					styleClass="panel-subtitle" />
+				<Label text="Utilidad después de premios y gastos" styleClass="panel-subtitle" />
 			</VBox>
 		</HBox>
 
+		<Label fx:id="lblCantidad" styleClass="insignia" minWidth="-Infinity" />
 		<Region HBox.hgrow="ALWAYS" />
+		<MenuButton text="Exportar" styleClass="toolbar-button, toolbar-blue" minWidth="-Infinity">
+			<items>
+				<MenuItem text="Excel" onAction="#handleExportarExcel" />
+				<MenuItem text="PDF" onAction="#handleExportarPDF" />
+			</items>
+		</MenuButton>
+	</HBox>
 
-		<VBox spacing="0" minWidth="200" styleClass="stat-card-compact, stat-card-today">
-			<Label text="TOTAL BILLETERO" styleClass="kpi-caption" />
-			<Label fx:id="lblTotalBilletero" text="0.00" styleClass="kpi-value" />
+	<!-- ============ FILTRO: Por mes o Por día, cada uno con sus fechas ============ -->
+	<FlowPane hgap="10" vgap="8" alignment="CENTER_LEFT" styleClass="table-card, filtros-billeteros">
+		<HBox styleClass="segmentado" alignment="CENTER_LEFT" minWidth="-Infinity">
+			<Button fx:id="btnPorMes" text="Por mes" styleClass="seg, seg-primero" minWidth="-Infinity" onAction="#handlePorMes" />
+			<Button fx:id="btnPorDia" text="Por día" styleClass="seg, seg-ultimo" minWidth="-Infinity" onAction="#handlePorDia" />
+		</HBox>
+		<HBox fx:id="fechasMensual" spacing="8" alignment="CENTER_LEFT" minWidth="-Infinity">
+			<Label text="Desde:" styleClass="field-caption" minWidth="-Infinity" />
+			<DatePicker fx:id="dpMensualInicio" prefWidth="150" minWidth="-Infinity" styleClass="date-picker" />
+			<Label text="Hasta:" styleClass="field-caption" minWidth="-Infinity" />
+			<DatePicker fx:id="dpMensualFin" prefWidth="150" minWidth="-Infinity" styleClass="date-picker" />
+		</HBox>
+		<HBox fx:id="fechasDiario" spacing="8" alignment="CENTER_LEFT" minWidth="-Infinity" visible="false" managed="false">
+			<Label text="Desde:" styleClass="field-caption" minWidth="-Infinity" />
+			<DatePicker fx:id="dpDiarioInicio" prefWidth="150" minWidth="-Infinity" styleClass="date-picker" />
+			<Label text="Hasta:" styleClass="field-caption" minWidth="-Infinity" />
+			<DatePicker fx:id="dpDiarioFin" prefWidth="150" minWidth="-Infinity" styleClass="date-picker" />
+		</HBox>
+		<Button fx:id="btnPeriodoActual" text="Este año" styleClass="toolbar-button, toolbar-neutral" minWidth="-Infinity" onAction="#handlePeriodoActual" />
+	</FlowPane>
+
+	<!-- ============ TOTALES: se leen como una cuenta ============ -->
+	<HBox spacing="12">
+		<VBox spacing="2" styleClass="res-tile, res-blue" HBox.hgrow="ALWAYS" prefWidth="100" maxWidth="Infinity">
+			<Label text="Billetero" styleClass="res-caption" />
+			<Label fx:id="lblTotalBilletero" text="0" styleClass="res-value, res-value-blue" />
 		</VBox>
-		<VBox spacing="0" minWidth="200" styleClass="stat-card-compact, stat-card-week">
-			<Label text="TOTAL PREMIOS" styleClass="kpi-caption" />
-			<Label fx:id="lblTotalPremios" text="0.00" styleClass="kpi-value" />
+		<VBox spacing="2" styleClass="res-tile, res-purple" HBox.hgrow="ALWAYS" prefWidth="100" maxWidth="Infinity">
+			<Label text="− Premios" styleClass="res-caption" />
+			<Label fx:id="lblTotalPremios" text="0" styleClass="res-value, res-value-purple" />
 		</VBox>
-		<VBox spacing="0" minWidth="200" styleClass="stat-card-compact, stat-card-month">
-			<Label text="UTILIDAD TOTAL" styleClass="kpi-caption" />
-			<Label fx:id="lblUtilidadTotal" text="0.00" styleClass="kpi-value" />
+		<VBox spacing="2" styleClass="res-tile, res-gastos" HBox.hgrow="ALWAYS" prefWidth="100" maxWidth="Infinity">
+			<Label text="− Gastos" styleClass="res-caption" />
+			<Label fx:id="lblTotalGastos" text="0" styleClass="res-value, res-value-gastos" />
+		</VBox>
+		<VBox spacing="2" styleClass="res-tile, res-neta" HBox.hgrow="ALWAYS" prefWidth="100" maxWidth="Infinity">
+			<Label text="= Utilidad" styleClass="res-caption" />
+			<Label fx:id="lblUtilidadTotal" text="0" styleClass="res-value, res-value-neta" />
 		</VBox>
 	</HBox>
 
-	<!-- ============ GENERADORES (una fila por reporte) ============ -->
-	<VBox spacing="8" styleClass="table-card, compact-card">
-
-		<!-- Reporte mensual -->
-		<HBox spacing="10" alignment="CENTER_LEFT">
-			<HBox spacing="10" alignment="CENTER_LEFT" minWidth="330"
-				prefWidth="330" maxWidth="330">
-				<Label styleClass="icon-circle">
-					<graphic>
-						<SVGPath styleClass="icon-white"
-							content="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11z" />
-					</graphic>
-				</Label>
-				<VBox spacing="1">
-					<Label text="Reporte Mensual" styleClass="card-title" />
-					<Label text="Agrupa datos por mes con totales acumulados"
-						styleClass="panel-subtitle" />
-				</VBox>
-			</HBox>
-
-			<Label text="Desde:" styleClass="field-caption" minWidth="-Infinity" />
-			<DatePicker fx:id="dpMensualInicio" prefWidth="150"
-				maxWidth="260" HBox.hgrow="ALWAYS" />
-			<Label text="Hasta:" styleClass="field-caption" minWidth="-Infinity" />
-			<DatePicker fx:id="dpMensualFin" prefWidth="150" maxWidth="260"
-				HBox.hgrow="ALWAYS" />
-
-			<Button text="Vista previa" onAction="#handleVistaPreviaMensual"
-				styleClass="toolbar-button, toolbar-blue" minWidth="125"
-				prefWidth="125">
-				<graphic>
-					<Group>
-						<SVGPath styleClass="toolbar-icon" scaleX="0.75" scaleY="0.75"
-							content="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z" />
-					</Group>
-				</graphic>
-			</Button>
-			<Button text="Excel" onAction="#handleMensualExcel"
-				styleClass="toolbar-button, toolbar-green" minWidth="100"
-				prefWidth="100">
-				<graphic>
-					<Group>
-						<SVGPath styleClass="toolbar-icon" scaleX="0.75" scaleY="0.75"
-							content="M3 3v18h18V3H3zm8 16H5v-6h6v6zm0-8H5V5h6v6zm8 8h-6v-6h6v6zm0-8h-6V5h6v6z" />
-					</Group>
-				</graphic>
-			</Button>
-			<Button text="PDF" onAction="#handleMensualPDF"
-				styleClass="toolbar-button, toolbar-red" minWidth="100"
-				prefWidth="100">
-				<graphic>
-					<Group>
-						<SVGPath styleClass="toolbar-icon" scaleX="0.75" scaleY="0.75"
-							content="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z" />
-					</Group>
-				</graphic>
-			</Button>
-		</HBox>
-
-		<Separator styleClass="soft-separator" />
-
-		<!-- Reporte diario -->
-		<HBox spacing="10" alignment="CENTER_LEFT">
-			<HBox spacing="10" alignment="CENTER_LEFT" minWidth="330"
-				prefWidth="330" maxWidth="330">
-				<Label styleClass="icon-circle">
-					<graphic>
-						<SVGPath styleClass="icon-white"
-							content="M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z" />
-					</graphic>
-				</Label>
-				<VBox spacing="1">
-					<Label text="Reporte Diario" styleClass="card-title" />
-					<Label text="Detalle día por día con utilidades"
-						styleClass="panel-subtitle" />
-				</VBox>
-			</HBox>
-
-			<Label text="Desde:" styleClass="field-caption" minWidth="-Infinity" />
-			<DatePicker fx:id="dpDiarioInicio" prefWidth="150" maxWidth="260"
-				HBox.hgrow="ALWAYS" />
-			<Label text="Hasta:" styleClass="field-caption" minWidth="-Infinity" />
-			<DatePicker fx:id="dpDiarioFin" prefWidth="150" maxWidth="260"
-				HBox.hgrow="ALWAYS" />
-
-			<Button text="Vista previa" onAction="#handleVistaPreviaDiario"
-				styleClass="toolbar-button, toolbar-blue" minWidth="125"
-				prefWidth="125">
-				<graphic>
-					<Group>
-						<SVGPath styleClass="toolbar-icon" scaleX="0.75" scaleY="0.75"
-							content="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z" />
-					</Group>
-				</graphic>
-			</Button>
-			<Button text="Excel" onAction="#handleDiarioExcel"
-				styleClass="toolbar-button, toolbar-green" minWidth="100"
-				prefWidth="100">
-				<graphic>
-					<Group>
-						<SVGPath styleClass="toolbar-icon" scaleX="0.75" scaleY="0.75"
-							content="M3 3v18h18V3H3zm8 16H5v-6h6v6zm0-8H5V5h6v6zm8 8h-6v-6h6v6zm0-8h-6V5h6v6z" />
-					</Group>
-				</graphic>
-			</Button>
-			<Button text="PDF" onAction="#handleDiarioPDF"
-				styleClass="toolbar-button, toolbar-red" minWidth="100"
-				prefWidth="100">
-				<graphic>
-					<Group>
-						<SVGPath styleClass="toolbar-icon" scaleX="0.75" scaleY="0.75"
-							content="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z" />
-					</Group>
-				</graphic>
-			</Button>
-		</HBox>
-	</VBox>
-
-	<!-- ============ VISTA PREVIA (ocupa todo el espacio restante) ============ -->
+	<!-- ============ REPORTE (ocupa todo el espacio restante) ============ -->
 	<VBox styleClass="table-card, compact-card" spacing="8"
 		VBox.vgrow="ALWAYS">
 
-		<HBox spacing="10" alignment="CENTER_LEFT" styleClass="panel-header">
-			<Label styleClass="icon-circle">
-				<graphic>
-					<SVGPath styleClass="icon-white"
-						content="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z" />
-				</graphic>
-			</Label>
-			<VBox spacing="2" HBox.hgrow="ALWAYS">
-				<Label text="Vista previa del reporte" styleClass="panel-title" />
-				<Label fx:id="lblRangoFechas"
-					text="Seleccione fechas y presione 'Vista Previa' para generar el reporte"
-					styleClass="panel-subtitle" />
-			</VBox>
-			<Button text="Limpiar" onAction="#handleLimpiarVista"
-				styleClass="toolbar-button, toolbar-neutral">
-				<graphic>
-					<Group>
-						<SVGPath styleClass="toolbar-icon" scaleX="0.75" scaleY="0.75"
-							content="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" />
-					</Group>
-				</graphic>
-			</Button>
-		</HBox>
+		<Label fx:id="lblRangoFechas" styleClass="panel-subtitle" />
+		<Label fx:id="lblAviso" styleClass="aviso-reporte" wrapText="true" visible="false" managed="false" />
 
 		<!-- La tabla tiene su propio scroll y el encabezado queda fijo -->
 		<TableView fx:id="tblVistaPrevia" styleClass="tabla-reporte"
@@ -196,31 +89,31 @@
 				<TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
 			</columnResizePolicy>
 			<columns>
-				<TableColumn fx:id="colPeriodo" text="Periodo" prefWidth="90"
-					minWidth="80" />
-				<TableColumn styleClass="col-numero" fx:id="colBilletero" text="Acum. Billetero"
-					prefWidth="115" minWidth="90" />
-				<TableColumn styleClass="col-numero" fx:id="colPremios" text="Acum. Premios"
-					prefWidth="115" minWidth="90" />
+				<TableColumn styleClass="col-izquierda" fx:id="colPeriodo" text="Mes" prefWidth="135"
+					minWidth="135" style="-fx-alignment: CENTER-LEFT;" />
+				<TableColumn styleClass="col-numero" fx:id="colBilletero" text="Billetero"
+					prefWidth="115" minWidth="118" />
+				<TableColumn styleClass="col-numero" fx:id="colPremios" text="Premios"
+					prefWidth="115" minWidth="118" />
 				<TableColumn styleClass="col-numero" fx:id="colDiferencia" text="Diferencia"
-					prefWidth="105" minWidth="85" />
-				<TableColumn styleClass="col-numero" fx:id="colGastosLocal" text="Gastos Local"
-					prefWidth="105" minWidth="85" />
+					prefWidth="105" minWidth="102" />
+				<TableColumn styleClass="col-numero" fx:id="colGastosLocal" text="Gastos local"
+					prefWidth="105" minWidth="102" />
 				<TableColumn styleClass="col-numero" fx:id="colPagosManuel" text="Pagos Manuel"
-					prefWidth="105" minWidth="85" />
+					prefWidth="105" minWidth="102" />
 				<TableColumn styleClass="col-numero" fx:id="colInversion" text="Inversión"
-					prefWidth="100" minWidth="80" />
-				<TableColumn styleClass="col-numero" fx:id="colGastoTotal" text="Gasto Total"
-					prefWidth="105" minWidth="85" />
-				<TableColumn styleClass="col-numero" fx:id="colUtilidadNeta" text="Utilidad Neta"
-					prefWidth="110" minWidth="90" />
+					prefWidth="100" minWidth="102" />
+				<TableColumn styleClass="col-numero" fx:id="colGastoTotal" text="Gasto total"
+					prefWidth="105" minWidth="102" />
+				<TableColumn styleClass="col-numero" fx:id="colUtilidadNeta" text="Utilidad"
+					prefWidth="110" minWidth="102" />
 			</columns>
 			<placeholder>
 				<VBox alignment="CENTER" spacing="8">
 					<SVGPath styleClass="icon-empty"
 						content="M19 3h-4.18C14.4 1.84 13.3 1 12 1s-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm2 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z" />
 					<Label text="No hay datos para mostrar" styleClass="rep-empty-title" />
-					<Label text="Seleccione un rango de fechas y presione 'Vista previa'"
+					<Label text="No hay registros entre las fechas elegidas"
 						styleClass="panel-subtitle" />
 				</VBox>
 			</placeholder>

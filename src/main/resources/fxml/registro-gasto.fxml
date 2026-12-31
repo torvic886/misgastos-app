@@ -206,20 +206,20 @@
 			<columns>
 				<TableColumn fx:id="colFecha" text="Fecha"
 					prefWidth="100" minWidth="96" />
-				<TableColumn fx:id="colHora" text="Hora" prefWidth="69"
-					minWidth="64" />
-				<TableColumn fx:id="colUsuario" text="Registrado por"
-					prefWidth="112" minWidth="104" />
-				<TableColumn fx:id="colCategoria" text="Categoría"
-					prefWidth="135" minWidth="115" />
+				<TableColumn fx:id="colHora" text="Hora"
+					prefWidth="64" minWidth="60" />
 				<TableColumn fx:id="colProducto" text="Producto"
-					prefWidth="132" minWidth="120" />
+					prefWidth="142" minWidth="120" />
+				<TableColumn fx:id="colCategoria" text="Categoría"
+					prefWidth="160" minWidth="115" />
 				<TableColumn styleClass="col-numero" fx:id="colCantidad" text="Cant"
 					prefWidth="60" minWidth="60" />
 				<TableColumn styleClass="col-numero" fx:id="colValorUnitario" text="V. Unit"
-					prefWidth="110" minWidth="100" />
+					prefWidth="92" minWidth="88" />
 				<TableColumn styleClass="col-numero" fx:id="colTotal" text="Total"
-					prefWidth="110" minWidth="100" />
+					prefWidth="96" minWidth="92" />
+				<TableColumn fx:id="colUsuario" text="Registrado por"
+					prefWidth="112" minWidth="104" />
 				<TableColumn fx:id="colBeneficiario" text="Beneficiario"
 					prefWidth="190" minWidth="150" />
 			</columns>

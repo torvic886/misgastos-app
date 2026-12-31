@@ -35,6 +35,7 @@ import java.util.stream.Stream;
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
+import javafx.scene.control.MenuItem;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -199,7 +200,7 @@ class MisGastosApplicationTests {
             entrar(rol, todas);
             boolean admin = rol.equals("ADMINISTRADOR");
             for (String[] caso : new String[][] {{"clientes", "btnEliminar"}, {"clientes", "btnImportar"},
-                    {"gestion-billeteros", "btnImportarExcel"}, {"gestion-turnos", "btnBorrarRango"},
+                    {"gestion-billeteros", "opImportarExcel"}, {"gestion-turnos", "btnBorrarRango"},
                     {"nomina", "btnNuevoParametro"}, {"respaldo", "btnBorrarLecturas"}}) {
                 assertThat(visible(caso[0], caso[1])).as(rol + " " + caso[0] + " " + caso[1]).isEqualTo(admin);
             }
@@ -214,7 +215,9 @@ class MisGastosApplicationTests {
             FXMLLoader cargador = new FXMLLoader(getClass().getResource("/fxml/" + pantalla + ".fxml"));
             cargador.setControllerFactory(contexto::getBean);
             cargador.load();
-            return control != null && ((Node) cargador.getNamespace().get(control)).isVisible();
+            Object elemento = control == null ? null : cargador.getNamespace().get(control);
+            return elemento instanceof MenuItem opcion ? opcion.isVisible()
+                    : elemento != null && ((Node) elemento).isVisible();
         });
         Platform.runLater(tarea);
         return tarea.get(60, TimeUnit.SECONDS);

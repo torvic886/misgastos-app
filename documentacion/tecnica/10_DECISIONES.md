@@ -43,6 +43,56 @@ Actual: se truncan fracciones antes de sumar billeteros y después de agregar ga
 
 La aprobación de DEC-001–008 y DEC-010 sigue pendiente. Las políticas operativas de autorización, revocación y límites de importación se precisan en los criterios de DT-015–019. Cualquier cambio de contrato se registra antes de implementarlo.
 
+### DEC-091 · Pantalla Consulta de totales
+**Aprobado por el propietario el 2026-12-30** sobre un dibujo («Como el dibujo»). Es un cambio de diseño: `ConsultaTotalesService`, `ConsultaExcelService` y REP-001 no cambian.
+- Total, número de gastos y promedio van en una franja, junto a Exportar Excel.
+- El panel de filtros se angosta unos 2 cm (de 330 a 255) a pedido del propietario; ese ancho pasa a las tablas.
+- El desglose muestra cinco filas y una barra por fila, en proporción a la que más suma. «Agrupar por» pasa de los filtros a esa tabla, con las mismas opciones.
+- **Ver todas** aparece tras un doble clic en el desglose y devuelve la categoría, la subcategoría, el producto y la agrupación que había antes; las fechas, la persona y quién registró se conservan. Si se cambia a mano la clasificación, desaparece.
+- En el detalle, Persona va junto a Producto. Si las columnas no caben sale la barra horizontal, y un texto recortado se lee completo con el mouse encima.
+- [ConsultaTotalesController](../../src/main/java/com/misgastos/controller/ConsultaTotalesController.java)
+
+### DEC-090 · Columnas de Mis Gastos
+**Aprobado por el propietario el 2026-12-30** («solo las columnas sin dañar su lógica»). El formulario, los calendarios, Anterior / Este mes / Siguiente y la casilla del último día del mes anterior se conservan como estaban, por decisión del propietario.
+- Orden: Fecha, Hora, Producto, Categoría, Cant, V. Unit, Total, Registrado por y Beneficiario; así el Total se ve sin desplazarse.
+- La fecha se muestra dd/MM/yyyy, la hora sin segundos y los valores sin decimales, salvo que tengan centavos. La lista de los filtros escribe la fecha y los valores igual que la tabla.
+- Los valores de las celdas, los que se copian y los que compara el filtro no cambian. Al copiar, las columnas salen en el orden nuevo.
+- [RegistroGastoController](../../src/main/java/com/misgastos/controller/RegistroGastoController.java)
+
+### DEC-089 · Pantalla de Reportes de Billeteros
+**Aprobado por el propietario el 2026-12-30** sobre un dibujo («como el dibujo, sin dañar y cambiar su lógica»). Es un cambio de diseño: `ReporteBilleteroService`, REP-004 y el contenido del Excel y el PDF siguen iguales.
+- Un solo filtro **Por mes / Por día**; cada vista conserva sus fechas. El reporte carga al entrar y al cambiar una fecha; se quitan Vista previa y Limpiar.
+- Cuatro totales que se leen como una cuenta (Billetero − Premios − Gastos = Utilidad), fila de total al final y menú **Exportar** para la vista elegida.
+- Los textos aclaran que Por mes muestra lo de cada mes y Por día acumula. El mes lleva el año. Los valores se ven sin decimales.
+- **Pendiente de decisión:** en Por mes, los billeteros se toman entre las fechas elegidas y los gastos, del mes completo. No se corrigió; la pantalla avisa cuando el rango corta un mes.
+- [ReportesBilleterosController](../../src/main/java/com/misgastos/controller/ReportesBilleterosController.java)
+
+### DEC-088 · Pantalla de Billeteros
+**Aprobado por el propietario el 2026-12-30** sobre un dibujo («Como el dibujo»). Es un cambio de diseño: no cambian la diferencia, el acumulado, el promedio, la importación, los permisos (DEC-075) ni la confirmación al eliminar.
+- Totales arriba; filtro por **Mes** o por **Rango**; menú de tres puntos en cada registro (también con clic derecho) y en el encabezado (Importar Excel, Actualizar); etiqueta «En contra» si la diferencia es negativa.
+- Nuevo y Editar se abren en un panel inferior que no tapa la tabla. Al guardar sale el aviso que desaparece solo (DEC-077). Si hay datos sin guardar, pregunta antes de abrir otro registro.
+- **Actualizar** conserva el mes, el rango y la búsqueda; el botón **Todo** muestra el historial completo. Se quitan Buscar y Limpiar, porque la pantalla busca al cambiar las fechas, y la paginación, que nunca funcionó.
+- **Ctrl + N** abre Nuevo mientras la pantalla está a la vista (aprobado el mismo día, en lugar del botón flotante). Si Nuevo ya está abierto, conserva lo escrito.
+- Sin botón flotante ni pantalla de carga simulada. Eliminar no tiene Deshacer: el registro se borra de verdad.
+- [GestionBilleterosController](../../src/main/java/com/misgastos/controller/GestionBilleterosController.java) · [ModalBilleteroController](../../src/main/java/com/misgastos/controller/ModalBilleteroController.java)
+
+### DEC-087 · Teclado del campo Producto
+**Aprobado por el propietario el 2026-12-30.** Con la lista de sugerencias abierta, el espacio y las flechas elegían un producto sin pedirlo, porque la lista recibe las teclas antes que el texto.
+- Al escribir, la primera sugerencia sale marcada (el nombre exacto va de primero). El espacio y las flechas no eligen ni cambian lo escrito; solo Enter o un clic eligen y llenan categoría, subcategoría y último valor (GAS-007).
+- La última fila, «+ Usar «…» como nuevo», conserva lo escrito como producto nuevo. No sale si el nombre ya existe.
+- **Ajuste aprobado el mismo día (opción A, «Primera marcada»):** reemplaza la regla inicial de que Enter sin marcar avanzaba con lo escrito, porque dejaba pasar palabras a medias como «arre».
+- Enter antes de que se vea la lista la abre y espera otro Enter; solo elige de una vez si el nombre ya existe o nada se le parece. Tab pasa al campo siguiente con lo escrito.
+- Después de un clic la lista ya no se vuelve a abrir. No cambian la búsqueda, el guardado ni los productos nuevos.
+- [RegistroGastoController](../../src/main/java/com/misgastos/controller/RegistroGastoController.java)
+
+### DEC-086 · «En qué se gasta» como Pareto
+**Aprobado por el propietario el 2026-12-30** sobre un dibujo (Pareto acostado). Amplía DEC-081; no cambian los gastos, los topes ni los colores de DEC-082.
+- Cada categoría muestra su valor y lo que se va sumando, de mayor a menor, en porcentaje sin decimales. «Otras» va siempre de última, con 100 %.
+- Una línea punteada debajo de la categoría con la que se llega al 80 %, con el porcentaje real («Hasta aquí, el 82 % del gasto»). Se compara el porcentaje redondeado, para que la línea y el número coincidan. No sale si las categorías visibles no llegan al 80 % o si hacen falta todas.
+- La frase bajo el título lo resume («4 de 12 categorías suman el 82 % del gasto»).
+- La fila de barras de Inicio pasa de 205 a 222 de alto para que quepan seis categorías y la línea.
+- [ParetoGastos](../../src/main/java/com/misgastos/controller/ParetoGastos.java) · [InicioController](../../src/main/java/com/misgastos/controller/InicioController.java)
+
 ### DEC-085 · Tareas dentro de Calendario y una sola ventana para agregar
 **Aprobado por el propietario el 2026-12-28** sobre un dibujo («Todo en Calendario»), porque los menús Tareas y Calendario repetían acciones. Cambia la ubicación definida en DEC-067, DEC-068, DEC-069 y DEC-078; las reglas, permisos, avisos y datos siguen iguales.
 - **Un solo menú:** se quita «Tareas». Calendario tiene cuatro vistas: Mes, Semana, Lista (buscar, filtrar, reabrir, exportar e importar) y Se repiten (las tareas fijas) (TAR-035).

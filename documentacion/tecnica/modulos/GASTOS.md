@@ -6,6 +6,8 @@ Registrar, clasificar, consultar, editar y retirar gastos; administrar productos
 
 **Entradas UI y FXML.** dashboard → registro-gasto, lista-gastos, buscar-editar-gastos, papelera; producto-nuevo declara controlador, carga pendiente. [dashboard](../../../src/main/resources/fxml/dashboard.fxml) · [registro-gasto](../../../src/main/resources/fxml/registro-gasto.fxml) · [lista-gastos](../../../src/main/resources/fxml/lista-gastos.fxml) · [buscar-editar-gastos](../../../src/main/resources/fxml/buscar-editar-gastos.fxml) · [producto-nuevo](../../../src/main/resources/fxml/producto-nuevo.fxml)
 
+**Tabla de Mis Gastos.** Orden y formato de columnas en [DEC-090](../10_DECISIONES.md); el formato es solo visual.
+
 **Controladores.** [RegistroGastoController](../../../src/main/java/com/misgastos/controller/RegistroGastoController.java), [ListaGastosController](../../../src/main/java/com/misgastos/controller/ListaGastosController.java) (su Excel: [ListaGastosExcelService](../../../src/main/java/com/misgastos/service/ListaGastosExcelService.java)), [BuscarEditarGastosController](../../../src/main/java/com/misgastos/controller/BuscarEditarGastosController.java), [PapeleraController](../../../src/main/java/com/misgastos/controller/PapeleraController.java), [ProductoNuevoController](../../../src/main/java/com/misgastos/controller/ProductoNuevoController.java).
 
 **Gasto de una máquina (DEC-058).** Registro y edición tienen una casilla opcional «Máquina»; el enlace se guarda en `gasto_maquina` (V25), sin tocar la tabla `gastos`. El total de gastos no cambia; en Inteligencia de negocios ese gasto va entero a su máquina (REP-011).
@@ -20,7 +22,7 @@ Registrar, clasificar, consultar, editar y retirar gastos; administrar productos
 
 ## Reglas, fórmulas y dependencias
 
-GAS-001–006 en el [catálogo implementado](../06_REGLAS_NEGOCIO.md). Total = cantidad × unitario. Totales ordinarios = suma de activos en el período.
+GAS-001–007 en el [catálogo implementado](../06_REGLAS_NEGOCIO.md). Total = cantidad × unitario. Totales ordinarios = suma de activos en el período.
 
 Dependencias principales: Presupuestos, Clientes, Reportes, Seguridad. [Matriz de impacto](../07_DEPENDENCIAS_MODULOS.md).
 

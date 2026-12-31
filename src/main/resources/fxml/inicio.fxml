@@ -12,6 +12,7 @@
 <?import javafx.scene.control.Separator?>
 <?import javafx.scene.control.Tab?>
 <?import javafx.scene.control.TabPane?>
+<?import javafx.scene.control.Tooltip?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.layout.FlowPane?>
@@ -64,9 +65,9 @@
 			<FlowPane fx:id="flowPresupuestos" hgap="24" vgap="8" />
 		</VBox>
 
-		<!-- Barras del mes (DEC-081): alto fijo -->
-		<HBox spacing="10" fillHeight="true" minHeight="205"
-			prefHeight="205" maxHeight="205">
+		<!-- Barras del mes (DEC-081): alto fijo; caben seis categorías y la línea del 80 % (DEC-086) -->
+		<HBox spacing="10" fillHeight="true" minHeight="222"
+			prefHeight="222" maxHeight="222">
 			<VBox fx:id="cardMes" spacing="2" HBox.hgrow="ALWAYS" maxWidth="Infinity" visible="false" managed="false"
 				prefWidth="100" styleClass="inicio-card, ini-caja-3">
 				<Label styleClass="ini-texto-fuerte-2" text="Este mes">
@@ -124,7 +125,14 @@
 						<Region styleClass="icono, icono-carpeta" />
 					</graphic>
 				</Label>
-				<Label styleClass="ini-detalle-kpi" text="Este mes, de mayor a menor" />
+				<HBox spacing="8" alignment="CENTER_LEFT">
+					<Label fx:id="lblPareto" styleClass="ini-detalle-kpi" maxWidth="Infinity" HBox.hgrow="ALWAYS" />
+					<Label fx:id="lblSuma" styleClass="ini-detalle-kpi" text="Suma" minWidth="-Infinity">
+						<tooltip>
+							<Tooltip text="Qué parte del gasto del mes llevas al ir sumando&#10;las categorías, de la mayor a la menor." />
+						</tooltip>
+					</Label>
+				</HBox>
 				<VBox fx:id="vboxCategorias" spacing="3" VBox.vgrow="ALWAYS" />
 			</VBox>
 

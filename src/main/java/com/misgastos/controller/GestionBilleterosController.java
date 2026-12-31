@@ -7,18 +7,25 @@ import com.misgastos.service.ControlPermisos;
 import com.misgastos.model.Ventana;
 import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.util.Iconos;
+import javafx.animation.TranslateTransition;
+import javafx.application.Platform;
+import javafx.beans.binding.Bindings;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
+import javafx.geometry.Side;
+import javafx.scene.Node;
 import javafx.scene.Parent;
-import javafx.scene.Scene;
 import lombok.extern.slf4j.Slf4j;
 import javafx.scene.control.*;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyCodeCombination;
+import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.HBox;
-import javafx.stage.Modality;
-import javafx.stage.Stage;
+import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Component;
@@ -47,6 +54,7 @@ import java.util.Optional;
 import com.misgastos.util.Formatos;
 import com.misgastos.util.Avisos;
 import java.util.HashMap;
+import java.util.function.Supplier;
 
 @Slf4j
 @Component
@@ -86,16 +94,34 @@ public class GestionBilleterosController {
 	private Label lblDiferenciaNeta;
 
 	@FXML
-	private Button btnAnterior;
+	private Button btnPorMes;
 	@FXML
-	private Button btnSiguiente;
+	private Button btnPorRango;
 	@FXML
-	private Label lblPagina;
+	private HBox filtroMes;
+	@FXML
+	private HBox filtroRango;
+	@FXML
+	private Label lblMes;
+	@FXML
+	private Button btnEsteMes;
+	@FXML
+	private Label lblAvisoRango;
+	@FXML
+	private VBox panelInferior;
+	@FXML
+	private Button btnNuevo;
+	private static final KeyCombination ATAJO_NUEVO =
+			new KeyCodeCombination(KeyCode.N, KeyCombination.SHORTCUT_DOWN);
+	/** Formulario abierto en el panel inferior; null si está cerrado. */
+	private ModalBilleteroController formulario;
+	/** true mientras se ponen Desde y Hasta juntas, para buscar una sola vez. */
+	private boolean cambiandoFechas;
 
 	@Autowired
 	private ControlPermisos controlPermisos;
 	@FXML
-	private Button btnImportarExcel;
+	private MenuItem opImportarExcel;
 	private boolean puedeAdministrar;
 
 	@Autowired
@@ -111,6 +137,7 @@ public class GestionBilleterosController {
 	private ObservableList<Billetero> listaFiltrada;
 	private Map<Long, Acumulado> acumulados = new HashMap<>();
 	private final DateTimeFormatter dateFormatter = Formatos.FECHA;
+	private static final DateTimeFormatter NOMBRE_MES = DateTimeFormatter.ofPattern("MMMM yyyy", new Locale("es", "CO"));
 	private final NumberFormat currencyFormat;
 
 	public GestionBilleterosController() {
@@ -128,17 +155,32 @@ public class GestionBilleterosController {
 		configurarSelectoresFecha();
 		log.debug("Inicializando gestión de billeteros");
 		configurarTabla();
+		configurarMenuDeFila();
 		configurarBusqueda();
 		cargarDatos();
 		actualizarResumen();
 		irAMes(YearMonth.now()); // la pantalla abre en el mes actual
 		escucharRangoDeFechas();
+		configurarAtajoNuevo();
+	}
+
+	/** Ctrl + N abre Nuevo mientras esta pantalla esté a la vista; al salir, el atajo se quita. */
+	private void configurarAtajoNuevo() {
+		Runnable abrirNuevo = this::handleNuevo;
+		btnNuevo.sceneProperty().addListener((obs, anterior, actual) -> {
+			if (anterior != null) {
+				anterior.getAccelerators().remove(ATAJO_NUEVO, abrirNuevo);
+			}
+			if (actual != null) {
+				actual.getAccelerators().put(ATAJO_NUEVO, abrirNuevo);
+			}
+		});
 	}
 
 	/** Borrar e importar: solo administradores (DEC-075). */
 	private void aplicarPermisos() {
 		puedeAdministrar = controlPermisos.puedeAdministrar(Ventana.BILLETEROS);
-		Visibilidad.mostrar(btnImportarExcel, puedeAdministrar);
+		opImportarExcel.setVisible(puedeAdministrar);
 	}
 
 	private void configurarSelectoresFecha() {
@@ -147,8 +189,8 @@ public class GestionBilleterosController {
 	}
 
 	private void escucharRangoDeFechas() {
-		dpFechaDesde.valueProperty().addListener((obs, anterior, nuevo) -> buscarSiRangoCompleto());
-		dpFechaHasta.valueProperty().addListener((obs, anterior, nuevo) -> buscarSiRangoCompleto());
+		dpFechaDesde.valueProperty().addListener((obs, anterior, nuevo) -> buscarAlCambiarFecha());
+		dpFechaHasta.valueProperty().addListener((obs, anterior, nuevo) -> buscarAlCambiarFecha());
 	}
 
 	private void configurarTabla() {
@@ -156,6 +198,25 @@ public class GestionBilleterosController {
 		colFecha.setCellValueFactory(cellData -> {
 			LocalDate fecha = cellData.getValue().getFecha();
 			return new SimpleStringProperty(fecha.format(dateFormatter));
+		});
+		colFecha.setCellFactory(column -> new TableCell<Billetero, String>() {
+			private final Label enContra = new Label("En contra");
+
+			{
+				enContra.getStyleClass().addAll("insignia", "insignia-peligro");
+				setContentDisplay(ContentDisplay.RIGHT);
+				setGraphicTextGap(8);
+			}
+
+			@Override
+			protected void updateItem(String fecha, boolean empty) {
+				super.updateItem(fecha, empty);
+				Billetero registro = empty || getTableRow() == null ? null : getTableRow().getItem();
+				boolean negativa = registro != null && registro.getDiferencia() != null
+						&& registro.getDiferencia().signum() < 0;
+				setText(empty ? null : fecha);
+				setGraphic(negativa ? enContra : null);
+			}
 		});
 
 		// Columna Billetero
@@ -217,42 +278,46 @@ public class GestionBilleterosController {
 		tablaBilleteros.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
 		CopiarTabla.habilitar(tablaBilleteros, fila -> true, colAcciones);
 
-		// Columna Acciones
-
+		colAcciones.setSortable(false);
 		colAcciones.setCellFactory(column -> new TableCell<Billetero, Void>() {
-			private final Button btnEditar = Iconos.boton("editar", "Editar");
-			private final Button btnEliminar = Iconos.botonSoloIcono("eliminar", "Eliminar");
-			private final HBox container = new HBox(5, btnEditar, btnEliminar);
+			private final Button btnPuntos = Iconos.botonSoloIcono("puntos", "Más acciones");
+			private final ContextMenu menu = crearMenu(() -> getTableRow().getItem());
 
 			{
-				btnEditar.getStyleClass().add("secondary-button");
-				btnEditar.setStyle("-fx-font-size: 11px; -fx-padding: 5 10;");
-
-				btnEliminar.getStyleClass().add("danger-button");
-				btnEliminar.setStyle(
-						"-fx-font-size: 11px; -fx-padding: 5 10; -fx-background-color: -danger; -fx-text-fill: white; -icono-color: white;");
-
-				// container.setAlignment(Pos.CENTER);
-
-				Visibilidad.mostrar(btnEliminar, puedeAdministrar);
-
-				btnEditar.setOnAction(event -> {
-					Billetero billetero = getTableView().getItems().get(getIndex());
-					handleEditar(billetero);
-				});
-
-				btnEliminar.setOnAction(event -> {
-					Billetero billetero = getTableView().getItems().get(getIndex());
-					handleEliminar(billetero);
-				});
+				btnPuntos.getStyleClass().add("boton-puntos");
+				btnPuntos.setOnAction(event -> menu.show(btnPuntos, Side.BOTTOM, 0, 0));
 			}
 
 			@Override
 			protected void updateItem(Void item, boolean empty) {
 				super.updateItem(item, empty);
-				setGraphic(empty ? null : container);
+				setGraphic(empty ? null : btnPuntos);
 			}
 		});
+	}
+
+	/** Clic derecho sobre un registro: lo mismo que sus tres puntos. */
+	private void configurarMenuDeFila() {
+		tablaBilleteros.setRowFactory(tabla -> {
+			TableRow<Billetero> fila = new TableRow<>();
+			ContextMenu menu = crearMenu(fila::getItem);
+			fila.contextMenuProperty()
+					.bind(Bindings.when(fila.emptyProperty()).then((ContextMenu) null).otherwise(menu));
+			return fila;
+		});
+	}
+
+	private ContextMenu crearMenu(Supplier<Billetero> registro) {
+		MenuItem editar = new MenuItem("Editar");
+		editar.setOnAction(e -> handleEditar(registro.get()));
+		ContextMenu menu = new ContextMenu(editar);
+		if (puedeAdministrar) {
+			MenuItem eliminar = new MenuItem("Eliminar");
+			eliminar.getStyleClass().add("menu-peligro");
+			eliminar.setOnAction(e -> handleEliminar(registro.get()));
+			menu.getItems().addAll(new SeparatorMenuItem(), eliminar);
+		}
+		return menu;
 	}
 
 	private void configurarBusqueda() {
@@ -269,7 +334,7 @@ public class GestionBilleterosController {
 			listaFiltrada = FXCollections.observableArrayList(billeteros);
 			tablaBilleteros.setItems(listaFiltrada);
 
-			lblTotalRegistros.setText("Total registros: " + listaFiltrada.size());
+			filtrarDatos(); // conserva lo escrito en Buscar
 
 			log.debug("Billeteros cargados: {} registros", billeteros.size());
 		} catch (Exception e) {
@@ -298,31 +363,79 @@ public class GestionBilleterosController {
 			}
 		}
 
-		lblTotalRegistros.setText("Total registros: " + listaFiltrada.size());
+		mostrarCantidad();
+	}
+
+	private void mostrarCantidad() {
+		int cantidad = listaFiltrada.size();
+		lblTotalRegistros.setText(cantidad == 1 ? "1 registro" : cantidad + " registros");
 	}
 
 	@FXML
 	private void handleNuevo() {
-		abrirModal(null);
+		if (formulario != null && formulario.esNuevo()) {
+			formulario.enfocar(); // ya está abierto: se conserva lo escrito
+			return;
+		}
+		abrirFormulario(null);
+	}
+
+	/** Vuelve a leer los datos sin quitar el mes, el rango ni la búsqueda. */
+	@FXML
+	private void handleRefresh() {
+		handleBuscar();
+	}
+
+	/** Todos los registros, sin fechas. */
+	@FXML
+	private void handleTodo() {
+		ponerFechas(null, null);
+		handleBuscar();
 	}
 
 	@FXML
-	private void handleRefresh() {
-		cargarDatos();
-		actualizarResumen();
-		dpFechaDesde.setValue(null);
-		dpFechaHasta.setValue(null);
-		txtBuscar.clear();
+	private void handlePorMes() {
+		LocalDate base = dpFechaDesde.getValue();
+		irAMes(base != null ? YearMonth.from(base) : YearMonth.now());
 	}
-	
-	/** Busca solo cuando Desde y Hasta están puestas y son coherentes; si no, no hace nada ni muestra errores. */
-	private void buscarSiRangoCompleto() {
-	    LocalDate desde = dpFechaDesde.getValue();
-	    LocalDate hasta = dpFechaHasta.getValue();
-	    if (desde == null || hasta == null || desde.isAfter(hasta)) {
-	        return;
-	    }
-	    handleBuscar();
+
+	@FXML
+	private void handlePorRango() {
+		mostrarFiltro(false);
+	}
+
+	private void mostrarFiltro(boolean porMes) {
+		Visibilidad.mostrar(filtroMes, porMes);
+		Visibilidad.mostrar(filtroRango, !porMes);
+		btnPorMes.getStyleClass().remove("seg-activo");
+		btnPorRango.getStyleClass().remove("seg-activo");
+		(porMes ? btnPorMes : btnPorRango).getStyleClass().add("seg-activo");
+	}
+
+	/** Pone las dos fechas de una vez, sin que cada una dispare su propia búsqueda. */
+	private void ponerFechas(LocalDate desde, LocalDate hasta) {
+		cambiandoFechas = true;
+		try {
+			dpFechaDesde.setValue(desde);
+			dpFechaHasta.setValue(hasta);
+		} finally {
+			cambiandoFechas = false;
+		}
+		Visibilidad.mostrar(lblAvisoRango, false);
+	}
+
+	/** Busca al cambiar una fecha; si falta una, handleBuscar completa el rango. Si están al revés, lo avisa. */
+	private void buscarAlCambiarFecha() {
+		if (cambiandoFechas) {
+			return;
+		}
+		LocalDate desde = dpFechaDesde.getValue();
+		LocalDate hasta = dpFechaHasta.getValue() != null ? dpFechaHasta.getValue() : LocalDate.now();
+		boolean alReves = desde != null && desde.isAfter(hasta);
+		Visibilidad.mostrar(lblAvisoRango, alReves);
+		if (!alReves) {
+			handleBuscar();
+		}
 	}
 
 	@FXML
@@ -353,21 +466,13 @@ public class GestionBilleterosController {
 			listaFiltrada.setAll(resultados);
 			tablaBilleteros.setItems(listaFiltrada);
 
-			lblTotalRegistros.setText("Total registros: " + listaFiltrada.size());
+			filtrarDatos(); // conserva lo escrito en Buscar
 			actualizarResumenPorFechas(fechaInicio, fechaFin);
 
 		} catch (Exception e) {
 			mostrarError("Error al buscar", CodigoError.texto(e));
 			log.error("No se pudo buscar billeteros por rango de fechas", e);
 		}
-	}
-
-	@FXML
-	private void handleLimpiarFiltros() {
-		dpFechaDesde.setValue(null);
-		dpFechaHasta.setValue(null);
-		txtBuscar.clear();
-		handleRefresh();
 	}
 
 	@FXML
@@ -397,8 +502,11 @@ public class GestionBilleterosController {
 
 	/** Pone Desde y Hasta en el mes completo y busca. */
 	private void irAMes(YearMonth mes) {
-		dpFechaDesde.setValue(mes.atDay(1));
-		dpFechaHasta.setValue(mes.atEndOfMonth());
+		ponerFechas(mes.atDay(1), mes.atEndOfMonth());
+		mostrarFiltro(true);
+		String nombre = mes.format(NOMBRE_MES);
+		lblMes.setText(nombre.substring(0, 1).toUpperCase() + nombre.substring(1));
+		Visibilidad.mostrar(btnEsteMes, !mes.equals(YearMonth.now()));
 		log.debug("Billeteros: filtro por mes {}", mes);
 		handleBuscar();
 	}
@@ -470,7 +578,7 @@ public class GestionBilleterosController {
     }
 
 	private void handleEditar(Billetero billetero) {
-		abrirModal(billetero);
+		abrirFormulario(billetero);
 	}
 
 	private void handleEliminar(Billetero billetero) {
@@ -485,6 +593,10 @@ public class GestionBilleterosController {
 		if (resultado.isPresent() && resultado.get() == ButtonType.OK) {
 			try {
 				billeteroService.eliminar(billetero.getId());
+				if (formulario != null && formulario.getBilletero() != null
+						&& billetero.getId().equals(formulario.getBilletero().getId())) {
+					cerrarFormulario(); // se estaba editando el que se acaba de eliminar
+				}
 				handleBuscar();
 
 				Toast.exito("Registro eliminado", billetero.getFecha().format(dateFormatter) + " · "
@@ -496,35 +608,62 @@ public class GestionBilleterosController {
 		}
 	}
 
-	private void abrirModal(Billetero billetero) {
+	private void abrirFormulario(Billetero billetero) {
+		if (formulario != null && formulario.tieneCambios() && !confirmarDescartar()) {
+			return;
+		}
 		try {
 			FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/modal-billetero.fxml"));
 			loader.setControllerFactory(springContext::getBean);
+			Parent contenido = loader.load();
 
-			Parent root = loader.load();
+			formulario = loader.getController();
+			formulario.setBilletero(billetero);
+			formulario.setOnCerrarCallback(this::cerrarFormulario);
+			ModalBilleteroController abierto = formulario;
+			formulario.setOnGuardarCallback(() -> registroGuardado(abierto.getBilletero()));
 
-			ModalBilleteroController controller = loader.getController();
-			controller.setBilletero(billetero);
-			controller.setOnGuardarCallback(() -> {
-				handleBuscar();
+			panelInferior.getChildren().setAll(contenido);
+			Visibilidad.mostrar(panelInferior, true);
+			animarEntrada(contenido);
+			Platform.runLater(() -> {
+				abierto.enfocar();
+				if (billetero != null) {
+					tablaBilleteros.scrollTo(billetero); // la tabla se encoge: el registro sigue a la vista
+				}
 			});
-
-			Stage stage = new Stage();
-			stage.setTitle(billetero == null ? "Nuevo Billetero" : "Editar Billetero");
-			stage.initModality(Modality.APPLICATION_MODAL);
-			stage.setScene(new Scene(root));
-			stage.setResizable(false);
-
-			// Cargar CSS
-			String css = getClass().getResource("/css/styles.css").toExternalForm();
-			stage.getScene().getStylesheets().add(css);
-
-			stage.showAndWait();
-
 		} catch (Exception e) {
-			mostrarError("Error al abrir modal", CodigoError.texto(e));
-			log.error("No se pudo abrir el modal de billetero", e);
+			mostrarError("Error al abrir el formulario", CodigoError.texto(e));
+			log.error("No se pudo abrir el formulario de billetero", e);
 		}
+	}
+
+	private void animarEntrada(Node contenido) {
+		contenido.setTranslateY(24);
+		TranslateTransition subir = new TranslateTransition(Duration.millis(160), contenido);
+		subir.setToY(0);
+		subir.play();
+	}
+
+	private void cerrarFormulario() {
+		formulario = null;
+		panelInferior.getChildren().clear();
+		Visibilidad.mostrar(panelInferior, false);
+	}
+
+	private void registroGuardado(Billetero guardado) {
+		handleBuscar();
+		Toast.exito("Registro guardado",
+				guardado.getFecha().format(dateFormatter) + " · " + formatearMoneda(guardado.getBilletero()));
+	}
+
+	private boolean confirmarDescartar() {
+		ButtonType descartar = new ButtonType("Descartar", ButtonBar.ButtonData.OK_DONE);
+		ButtonType seguir = new ButtonType("Seguir escribiendo", ButtonBar.ButtonData.CANCEL_CLOSE);
+		Alert alerta = new Alert(Alert.AlertType.CONFIRMATION, "Hay datos escritos sin guardar.", descartar, seguir);
+		alerta.setTitle("Billeteros");
+		alerta.setHeaderText("¿Descartar lo que escribiste?");
+		return alerta.showAndWait().filter(b -> b == descartar).isPresent();
 	}
 
 	private void actualizarResumen() {
@@ -564,6 +703,10 @@ public class GestionBilleterosController {
 	}
 
 	private void aplicarEstiloDiferencia(Label label, BigDecimal valor) {
+		label.getParent().getStyleClass().remove("res-neta-negativa");
+		if (valor.signum() < 0) {
+			label.getParent().getStyleClass().add("res-neta-negativa");
+		}
 		if (valor.compareTo(BigDecimal.ZERO) > 0) {
 			label.setStyle("-fx-text-fill: -success; -fx-font-weight: bold; -fx-font-size: 18px;");
 		} else if (valor.compareTo(BigDecimal.ZERO) < 0) {

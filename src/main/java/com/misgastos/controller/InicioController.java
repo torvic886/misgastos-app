@@ -86,6 +86,8 @@ public class InicioController {
 
     @FXML private VBox vboxTopProductos;
     @FXML private VBox vboxCategorias;
+    @FXML private Label lblPareto;
+    @FXML private Label lblSuma;
 
     @FXML private VBox panelPresupuestos;
     @FXML private FlowPane flowPresupuestos;
@@ -389,9 +391,14 @@ public class InicioController {
         barrasSemana.poner(grupos, descripcion.toString());
     }
 
-    /** Las categorías con más gasto del mes y el resto junto en «Otras». Con tope, la ayuda dice cuánto lleva. */
+    /**
+     * Las categorías con más gasto del mes y el resto junto en «Otras», con lo que van sumando y la línea del 80 %
+     * ({@link ParetoGastos}). Con tope, la ayuda dice cuánto lleva.
+     */
     private void cargarCategoriasDelMes() {
         vboxCategorias.getChildren().clear();
+        lblPareto.setText("Este mes, de mayor a menor");
+        lblSuma.setVisible(false);
         if (categoriasMes == null) {
             vboxCategorias.getChildren().add(notaGris("No se pudieron leer las categorías."));
             return;
@@ -411,18 +418,25 @@ public class InicioController {
         BigDecimal mayor = ordenadas.get(0).gastado().max(otras);
         Map<Long, Integer> colores = coloresPorCategoria(
                 ordenadas.subList(0, visibles).stream().map(EstadoPresupuesto::categoriaId).toList());
-        for (EstadoPresupuesto c : ordenadas.subList(0, visibles)) {
+        ParetoGastos pareto = ParetoGastos.de(ordenadas.stream().map(EstadoPresupuesto::gastado).toList(), visibles);
+        lblPareto.setText(pareto.frase());
+        lblSuma.setVisible(true);
+        for (int i = 0; i < visibles; i++) {
+            EstadoPresupuesto c = ordenadas.get(i);
             String ayuda = c.categoria() + "\n" + formatearMonto(c.gastado())
                     + (c.tieneTope() ? "\nTope: " + formatearMonto(c.tope()) + " (lleva " + Math.round(c.porcentaje())
                             + " %)" : "");
-            vboxCategorias.getChildren().add(filaCategoria(c.categoria(), c.gastado(), mayor,
+            vboxCategorias.getChildren().add(filaCategoria(c.categoria(), c.gastado(), mayor, pareto.sumas().get(i),
                     "barra-categoria-" + colores.get(c.categoriaId()), ayuda));
+            if (pareto.conLinea() && i == pareto.corte()) {
+                vboxCategorias.getChildren().add(lineaPareto(pareto.sumas().get(i)));
+            }
         }
         if (!resto.isEmpty()) {
             String ayuda = resto.stream().map(c -> c.categoria() + ": " + formatearMonto(c.gastado()))
                     .collect(Collectors.joining("\n"));
-            vboxCategorias.getChildren().add(filaCategoria("Otras " + resto.size(), otras, mayor, "barra-referencia",
-                    ayuda));
+            vboxCategorias.getChildren().add(filaCategoria("Otras " + resto.size(), otras, mayor, 100,
+                    "barra-referencia", ayuda));
         }
     }
 
@@ -444,7 +458,21 @@ public class InicioController {
         return colores;
     }
 
-    private VBox filaCategoria(String nombre, BigDecimal valor, BigDecimal mayor, String estilo, String ayuda) {
+    /** Raya punteada debajo de la categoría con la que se llega al 80 % del gasto. */
+    private static HBox lineaPareto(int suma) {
+        Region raya = new Region();
+        raya.getStyleClass().add("pareto-raya");
+        HBox.setHgrow(raya, Priority.ALWAYS);
+        Label texto = new Label("Hasta aquí, el " + suma + " % del gasto");
+        texto.getStyleClass().add("pareto-texto");
+        texto.setMinWidth(Region.USE_PREF_SIZE);
+        HBox linea = new HBox(6, raya, texto);
+        linea.setAlignment(Pos.CENTER);
+        return linea;
+    }
+
+    private VBox filaCategoria(String nombre, BigDecimal valor, BigDecimal mayor, int suma, String estilo,
+                               String ayuda) {
         Label lblNombre = new Label(nombre);
         lblNombre.getStyleClass().add("barra-etiqueta");
         lblNombre.setMaxWidth(Double.MAX_VALUE);
@@ -452,9 +480,11 @@ public class InicioController {
         Label lblValor = new Label(formatearMonto(valor));
         lblValor.getStyleClass().add("barra-valor");
         lblValor.setMinWidth(Region.USE_PREF_SIZE);
+        Label lblAcumulado = new Label(suma + " %");
+        lblAcumulado.getStyleClass().add("pareto-suma");
         Region barra = new Region();
         barra.getStyleClass().addAll("barra-horizontal", estilo);
-        VBox fila = new VBox(1, new HBox(8, lblNombre, lblValor), barra);
+        VBox fila = new VBox(1, new HBox(8, lblNombre, lblValor, lblAcumulado), barra);
         barra.maxWidthProperty().bind(fila.widthProperty().multiply(valor.doubleValue() / mayor.doubleValue()));
         Tooltip.install(fila, new Tooltip(ayuda));
         return fila;
