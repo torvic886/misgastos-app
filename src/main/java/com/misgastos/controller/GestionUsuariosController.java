@@ -1,5 +1,6 @@
 package com.misgastos.controller;
 
+import com.misgastos.util.Avatares;
 import com.misgastos.util.Toast;
 import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.model.Usuario;
@@ -10,8 +11,6 @@ import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
@@ -24,7 +23,6 @@ import lombok.extern.slf4j.Slf4j;
 import java.time.LocalDateTime;
 import java.util.EnumMap;
 import java.util.EnumSet;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -110,7 +108,6 @@ public class GestionUsuariosController {
 	@Autowired
 	private UsuarioService usuarioService;
 
-	private final Map<String, Image> avatares = new HashMap<>();
 	private Usuario usuarioSeleccionado;
 	/** Mientras se relee la lista, lo que ya está escrito en el formulario no se toca. */
 	private boolean releyendo;
@@ -323,24 +320,11 @@ public class GestionUsuariosController {
 
 	/** La imagen elegida o, si no tiene, la inicial del nombre. */
 	private Region avatar(Usuario usuario, double tamano) {
-		Label dibujo = new Label();
-		dibujo.setMinSize(tamano, tamano);
-		dibujo.setPrefSize(tamano, tamano);
-		String archivo = "HOMBRE".equals(usuario.getAvatar()) ? "avatar-hombre"
-				: "MUJER".equals(usuario.getAvatar()) ? "avatar-mujer" : null;
-		if (archivo == null) {
-			String nombre = usuario.getUsername();
-			dibujo.setText(nombre == null || nombre.isBlank() ? "?" : nombre.substring(0, 1).toUpperCase());
-			dibujo.getStyleClass().add("usr-inicial");
-		} else {
-			ImageView vista = new ImageView(avatares.computeIfAbsent(archivo,
-					a -> new Image(getClass().getResource("/images/" + a + ".png").toExternalForm(), 90, 90, true, true)));
-			vista.setFitWidth(tamano);
-			vista.setFitHeight(tamano);
-			dibujo.setGraphic(vista);
-		}
-		return dibujo;
+		String nombre = usuario.getUsername();
+		return Avatares.dibujo(usuario.getAvatar(),
+				nombre == null || nombre.isBlank() ? "?" : nombre.substring(0, 1).toUpperCase(), tamano, "usr-inicial");
 	}
+
 
 	private void cargarDatosEnFormulario(Usuario usuario) {
 		txtUsername.setText(usuario.getUsername());

@@ -124,4 +124,22 @@ class OrdenNominaTest {
         verify(repo, never()).save(any());
         verify(auditoria, never()).registrarCambio(anyString(), anyString());
     }
+
+    /** DEC-104: la carita se guarda aparte y no toca nada más del empleado. */
+    @Test
+    void laCaritaSoloCambiaLaCarita() {
+        Empleado e = empleado(7, "Ana", 3);
+        when(repo.findById(7L)).thenReturn(Optional.of(e));
+        when(repo.save(any())).thenAnswer(i -> i.getArgument(0));
+
+        servicio.actualizarAvatar(7L, "MUJER");
+        servicio.actualizarAvatar(7L, "MUJER");
+        assertThat(e.getAvatar()).isEqualTo("MUJER");
+        assertThat(e.getOrdenNomina()).isEqualTo(3);
+        verify(repo).save(e);
+
+        servicio.actualizarAvatar(7L, null);
+        assertThat(e.getAvatar()).isNull();
+        assertThatThrownBy(() -> servicio.actualizarAvatar(7L, "OTRA")).hasMessageContaining("no es válida");
+    }
 }

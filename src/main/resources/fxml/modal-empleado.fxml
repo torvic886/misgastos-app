@@ -34,6 +34,9 @@
 			<TextField fx:id="txtNombre"
 				promptText="Ej: Katherine López" styleClass="search-field" />
 
+			<Label text="Carita:" styleClass="form-label, campo-sep" />
+			<HBox fx:id="boxCaritas" spacing="8" />
+
 			<CheckBox fx:id="chkEncargada" text="Es encargada de turno" />
 
 			<Label text="Fecha de ingreso:"

@@ -43,6 +43,17 @@ Actual: se truncan fracciones antes de sumar billeteros y después de agregar ga
 
 La aprobación de DEC-001–008 y DEC-010 sigue pendiente. Las políticas operativas de autorización, revocación y límites de importación se precisan en los criterios de DT-015–019. Cualquier cambio de contrato se registra antes de implementarlo.
 
+### DEC-104 · Diseño de Empleados (Turnos) y carita
+**Aprobado por el propietario el 2026-12-31** sobre un mockup («Programo el mockup y agrego a la base un campo para guardar la carita elegida», «sin dañar su lógica»).
+- Carita junto al nombre, elegida al crear o editar: Mujer, Hombre o Iniciales. Todos empiezan con iniciales; no se deduce del nombre. Se guarda en `empleado.avatar` (V31) y solo adorna.
+- Etiquetas de Rol y Estado, retirados en gris y filtros Todos, Activos y Retirados. Retirado = tiene fecha de retiro, como antes.
+- Tiempo que lleva, o que trabajó hasta su retiro: solo informativo, la nómina no lo usa.
+- Editar a la vista; Eliminar en los tres puntos y el clic derecho, con la misma pregunta y el mismo permiso.
+- Ingreso y Retiro se ordenan por fecha; antes se comparaban como texto.
+- **Corrección autorizada el 2026-12-31:** si al crear un empleado falla otro dato, la ventana avisa que ya quedó creado y pasa a editarlo; el segundo Guardar ya no intenta crearlo otra vez.
+- Margen en toda la pantalla Turnos, tomado del relleno de las pestañas para no quitarle alto al calendario.
+- Exportar saca a todos los empleados, aunque haya un filtro. Sin cambios en turnos, nómina, recibos, Excel ni permisos.
+
 ### DEC-103 · Mejoras de aspecto del Calendario
 **Aprobado por el propietario el 2026-12-31** sobre un mockup («las seis mejoras, sin tocar tareas, notas, avisos ni festivos»).
 - Punto de color junto a cada casilla. El de Notas es naranja, el color de fábrica; cada nota conserva el suyo.

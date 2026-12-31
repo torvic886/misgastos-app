@@ -1,5 +1,16 @@
 package com.misgastos.controller;
 
+import javafx.scene.layout.VBox;
+import javafx.scene.Node;
+import javafx.geometry.Side;
+import javafx.geometry.Pos;
+import javafx.collections.transformation.SortedList;
+import javafx.collections.transformation.FilteredList;
+import java.util.function.Predicate;
+import java.util.function.BiFunction;
+import java.util.Comparator;
+import java.time.Period;
+import com.misgastos.util.Avatares;
 import com.misgastos.util.Visibilidad;
 import com.misgastos.service.ControlPermisos;
 import com.misgastos.model.Ventana;
@@ -77,6 +88,12 @@ public class GestionTurnosController {
     @FXML private TableColumn<Empleado, String> colEmpRetiro;
     @FXML private TableColumn<Empleado, String> colEmpEstado;
     @FXML private TableColumn<Empleado, Void> colEmpAcciones;
+    @FXML private Button btnEmpTodos;
+    @FXML private Button btnEmpActivos;
+    @FXML private Button btnEmpRetirados;
+    @FXML private Label lblEmpVacio;
+    @FXML private Label lblEmpResumen;
+    @FXML private Label lblEmpRoles;
     @FXML private TableView<Turno> tablaTurnos;
     @FXML private TableColumn<Turno, String> colTurOrden;
     @FXML private TableColumn<Turno, String> colTurNombre;
@@ -141,6 +158,7 @@ public class GestionTurnosController {
     private ApplicationContext springContext;
 
     private final ObservableList<Empleado> empleados = FXCollections.observableArrayList();
+    private final FilteredList<Empleado> empleadosVistos = new FilteredList<>(empleados);
     private final ObservableList<Turno> turnos = FXCollections.observableArrayList();
     /** Horarios especiales para las columnas de la tabla. Clave: "idTurno|TIPO_DIA". */
     private final Map<String, String> horariosEspeciales = new HashMap<>();
@@ -156,6 +174,7 @@ public class GestionTurnosController {
         log.debug("Inicializando pantalla de turnos");
         configurarTablaEmpleados();
         cargarEmpleados();
+        handleEmpTodos();
         configurarTablaTurnos();
         cargarTurnos();
         configurarTablaFestivos();
@@ -215,28 +234,45 @@ public class GestionTurnosController {
         colEmpRetiro.setCellValueFactory(c -> new SimpleStringProperty(fecha(c.getValue().getFechaRetiro())));
         colEmpEstado.setCellValueFactory(c ->
                 new SimpleStringProperty(c.getValue().getFechaRetiro() == null ? "Activo" : "Retirado"));
-        // Columna Acciones: selecciona la fila y reutiliza los handlers de siempre
+        Comparator<String> porFecha = Comparator.comparing(GestionTurnosController::fechaParaOrdenar);
+        colEmpIngreso.setComparator(porFecha);
+        colEmpRetiro.setComparator(porFecha);
+        colEmpNombre.setCellFactory(c -> new CeldaEmpleado((e, celda) -> {
+            celda.setText(e.getNombre());
+            return Avatares.dibujo(e.getAvatar(), Avatares.iniciales(e.getNombre()), 32, "emp-iniciales");
+        }));
+        colEmpRol.setCellFactory(c -> new CeldaEmpleado((e, celda) -> insignia(
+                e.isEsEncargada() ? "Encargada" : "Rotativo", e.isEsEncargada() ? "emp-encargada" : "emp-rotativo")));
+        colEmpIngreso.setCellFactory(c -> new CeldaEmpleado((e, celda) -> {
+            Label tiempo = new Label(antiguedad(e.getFechaIngreso(), e.getFechaRetiro(), LocalDate.now()));
+            tiempo.getStyleClass().add("emp-tiempo");
+            return new VBox(new Label(fecha(e.getFechaIngreso())), tiempo);
+        }));
+        colEmpRetiro.setCellFactory(c -> new CeldaEmpleado((e, celda) -> {
+            celda.setText(e.getFechaRetiro() == null ? "—" : fecha(e.getFechaRetiro()));
+            return null;
+        }));
+        colEmpEstado.setCellFactory(c -> new CeldaEmpleado((e, celda) -> insignia(
+                e.getFechaRetiro() == null ? "Activo" : "Retirado",
+                e.getFechaRetiro() == null ? "emp-activo" : "emp-retirado")));
+        // Columna Acciones: Editar a la vista; los tres puntos abren el menú del clic derecho de esa fila
         colEmpAcciones.setCellFactory(column -> new TableCell<Empleado, Void>() {
             private final Button btnEditar = Iconos.boton("editar", "Editar");
-            private final Button btnEliminar = Iconos.botonSoloIcono("eliminar", "Eliminar");
-            private final HBox contenedor = new HBox(5, btnEditar, btnEliminar);
+            private final Button btnPuntos = Iconos.botonSoloIcono("puntos", "Más acciones");
+            private final HBox contenedor = new HBox(5, btnEditar, btnPuntos);
 
             {
+                contenedor.setAlignment(Pos.CENTER);
                 btnEditar.getStyleClass().add("secondary-button");
                 btnEditar.setStyle("-fx-font-size: 11px; -fx-padding: 5 10;");
-
-                btnEliminar.getStyleClass().add("danger-button");
-                btnEliminar.setStyle("-fx-font-size: 11px; -fx-padding: 5 10; "
-                        + "-fx-background-color: -danger; -fx-text-fill: white; -icono-color: white;");
-
-                Visibilidad.mostrar(btnEliminar, puedeAdministrar);
+                btnPuntos.getStyleClass().add("boton-puntos");
                 btnEditar.setOnAction(e -> {
                     tablaEmpleados.getSelectionModel().select(getIndex());
                     handleEditarEmpleado();
                 });
-                btnEliminar.setOnAction(e -> {
+                btnPuntos.setOnAction(e -> {
                     tablaEmpleados.getSelectionModel().select(getIndex());
-                    handleEliminarEmpleado();
+                    getTableRow().getContextMenu().show(btnPuntos, Side.BOTTOM, 0, 0);
                 });
             }
 
@@ -249,7 +285,16 @@ public class GestionTurnosController {
 
         // Clic derecho sobre la fila (mismo patrón que Máquinas)
         tablaEmpleados.setRowFactory(tv -> {
-            TableRow<Empleado> fila = new TableRow<>();
+            TableRow<Empleado> fila = new TableRow<>() {
+                @Override
+                protected void updateItem(Empleado item, boolean empty) {
+                    super.updateItem(item, empty);
+                    getStyleClass().remove("emp-fila-retirada");
+                    if (!empty && item != null && item.getFechaRetiro() != null) {
+                        getStyleClass().add("emp-fila-retirada");
+                    }
+                }
+            };
             MenuItem editar = new MenuItem("Editar");
             editar.setOnAction(e -> {
                 if (fila.getItem() != null) {
@@ -264,13 +309,16 @@ public class GestionTurnosController {
                     handleEliminarEmpleado();
                 }
             });
+            eliminar.getStyleClass().add("menu-peligro");
             eliminar.setVisible(puedeAdministrar);
             ContextMenu menu = new ContextMenu(editar, eliminar);
             fila.contextMenuProperty().bind(
                     Bindings.when(fila.emptyProperty()).then((ContextMenu) null).otherwise(menu));
             return fila;
         });
-        tablaEmpleados.setItems(empleados);
+        SortedList<Empleado> ordenados = new SortedList<>(empleadosVistos);
+        ordenados.comparatorProperty().bind(tablaEmpleados.comparatorProperty());
+        tablaEmpleados.setItems(ordenados);
         tablaEmpleados.setOnMouseClicked(e -> {
             if (e.getClickCount() == 2) {
                 handleEditarEmpleado();
@@ -278,9 +326,95 @@ public class GestionTurnosController {
         });
     }
 
+    // ==================== LISTA DE EMPLEADOS (DEC-104) ====================
+
+    /** Celda que dibuja el empleado de su fila; el valor de texto de la columna sigue sirviendo para ordenar. */
+    private static final class CeldaEmpleado extends TableCell<Empleado, String> {
+
+        private final BiFunction<Empleado, CeldaEmpleado, Node> dibujo;
+
+        CeldaEmpleado(BiFunction<Empleado, CeldaEmpleado, Node> dibujo) {
+            this.dibujo = dibujo;
+            setGraphicTextGap(10);
+        }
+
+        @Override
+        protected void updateItem(String item, boolean empty) {
+            super.updateItem(item, empty);
+            setText(null);
+            setGraphic(empty ? null : dibujo.apply(getTableView().getItems().get(getIndex()), this));
+        }
+    }
+
+    private static Label insignia(String texto, String clase) {
+        Label l = new Label(texto);
+        l.getStyleClass().addAll("insignia", clase);
+        l.setMinWidth(Region.USE_PREF_SIZE);
+        return l;
+    }
+
+    /** «dd/MM/aaaa» como «aaaaMMdd», para ordenar por fecha y no por texto; las vacías quedan juntas. */
+    private static String fechaParaOrdenar(String texto) {
+        return texto == null || texto.length() != 10 ? ""
+                : texto.substring(6) + texto.substring(3, 5) + texto.substring(0, 2);
+    }
+
+    /** Tiempo que lleva, o que trabajó si ya se retiró. Solo informa: la nómina no lo usa. */
+    static String antiguedad(LocalDate ingreso, LocalDate retiro, LocalDate hoy) {
+        LocalDate hasta = retiro != null && retiro.isBefore(hoy) ? retiro : hoy;
+        if (ingreso == null || ingreso.isAfter(hasta)) {
+            return "";
+        }
+        Period tiempo = Period.between(ingreso, hasta);
+        if (tiempo.getYears() > 0) {
+            return tiempo.getYears() + (tiempo.getYears() == 1 ? " año" : " años");
+        }
+        return tiempo.getMonths() == 0 ? "Menos de un mes"
+                : tiempo.getMonths() + (tiempo.getMonths() == 1 ? " mes" : " meses");
+    }
+
+    @FXML
+    private void handleEmpTodos() {
+        filtrarEmpleados(btnEmpTodos, e -> true);
+    }
+
+    @FXML
+    private void handleEmpActivos() {
+        filtrarEmpleados(btnEmpActivos, e -> e.getFechaRetiro() == null);
+    }
+
+    @FXML
+    private void handleEmpRetirados() {
+        filtrarEmpleados(btnEmpRetirados, e -> e.getFechaRetiro() != null);
+    }
+
+    private void filtrarEmpleados(Button elegido, Predicate<Empleado> filtro) {
+        for (Button b : List.of(btnEmpTodos, btnEmpActivos, btnEmpRetirados)) {
+            b.getStyleClass().remove("seg-activo");
+        }
+        elegido.getStyleClass().add("seg-activo");
+        tablaEmpleados.getSelectionModel().clearSelection();
+        empleadosVistos.setPredicate(filtro);
+        lblEmpVacio.setText(empleados.isEmpty() ? "No hay empleados registrados"
+                : elegido == btnEmpRetirados ? "No hay empleados retirados" : "No hay empleados activos");
+    }
+
+    private void actualizarResumenEmpleados() {
+        List<Empleado> activos = empleados.stream().filter(e -> e.getFechaRetiro() == null).toList();
+        long encargadas = activos.stream().filter(Empleado::isEsEncargada).count();
+        long rotativos = activos.size() - encargadas;
+        btnEmpTodos.setText("Todos (" + empleados.size() + ")");
+        btnEmpActivos.setText("Activos (" + activos.size() + ")");
+        btnEmpRetirados.setText("Retirados (" + (empleados.size() - activos.size()) + ")");
+        lblEmpResumen.setText(empleados.size() + (empleados.size() == 1 ? " empleado" : " empleados"));
+        lblEmpRoles.setText("Activos: " + encargadas + (encargadas == 1 ? " encargada" : " encargadas") + " · "
+                + rotativos + (rotativos == 1 ? " rotativo" : " rotativos"));
+    }
+
     private void cargarEmpleados() {
         try {
             empleados.setAll(empleadoService.listarTodos());
+            actualizarResumenEmpleados();
             log.debug("Empleados cargados: {}", empleados.size());
         } catch (Exception e) {
             log.error("No se pudieron cargar los empleados", e);

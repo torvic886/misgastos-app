@@ -58,6 +58,10 @@ public class Empleado {
     @Column(name = "orden_nomina")
     private Integer ordenNomina;
 
+    // Carita de la lista de Empleados (V31, DEC-104): HOMBRE o MUJER. Vacio = iniciales. No afecta turnos ni nomina.
+    @Column(name = "avatar", length = 10)
+    private String avatar;
+
     /** Orden de la nomina: primero por «Orden en nómina» (los vacíos al final) y después por nombre. */
     public static final Comparator<Empleado> ORDEN_NOMINA = Comparator
             .comparing(Empleado::getOrdenNomina, Comparator.nullsLast(Comparator.naturalOrder()))
@@ -102,6 +106,9 @@ public class Empleado {
     public Integer getOrdenNomina() { return ordenNomina; }
     public void setOrdenNomina(Integer ordenNomina) { this.ordenNomina = ordenNomina; }
     
+    public String getAvatar() { return avatar; }
+    public void setAvatar(String avatar) { this.avatar = avatar; }
+
     /** Si trabajaba ese día. No se guarda, se calcula con las fechas de ingreso y retiro. */
     public boolean vigenteEn(LocalDate dia) {
         if (dia == null || fechaIngreso == null || dia.isBefore(fechaIngreso)) return false;

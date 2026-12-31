@@ -230,6 +230,24 @@ public class EmpleadoService {
         return guardado;
     }
 
+    /** Carita de la lista (DEC-104): HOMBRE, MUJER o null para ver las iniciales. Solo adorna. */
+    @RequierePermiso(Ventana.TURNOS)
+    public Empleado actualizarAvatar(Long id, String avatar) {
+        if (avatar != null && !List.of("HOMBRE", "MUJER").contains(avatar)) {
+            throw new RuntimeException("La carita no es válida");
+        }
+        Empleado e = obtener(id);
+        if (Objects.equals(e.getAvatar(), avatar)) {
+            return e;
+        }
+        e.setAvatar(avatar);
+        Empleado guardado = empleadoRepository.save(e);
+        log.info("Carita del empleado actualizada");
+        auditoriaService.registrarCambio("EDITAR_EMPLEADO", "Empleado " + e.getNombre() + ": carita "
+                + (avatar == null ? "con iniciales" : avatar.toLowerCase(Locale.ROOT)));
+        return guardado;
+    }
+
     private String textoOpcional(String texto) {
         if (texto == null) {
             return null;

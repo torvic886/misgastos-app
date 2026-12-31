@@ -3181,12 +3181,13 @@
    TURNOS (gestion-turnos.fxml): estilos que estaban escritos dentro de la pantalla (UI-01).
    Mismos valores; van bajo .pantalla-turnos para que ganen a las reglas generales.
    =========================== */
+/* El margen de arriba y abajo sale del relleno de las pestanas: el alto del calendario no cambia (DEC-104) */
 .pantalla-turnos {
-	-fx-padding: 0;
+	-fx-padding: 6 12 6 12;
 }
 /* Pestanas de Turnos compactas: el calendario del mes cabe sin desplazarse (150 %) */
 .pantalla-turnos .tur-pestanas {
-	-fx-padding: 8 12 10 12;
+	-fx-padding: 4 12 4 12;
 }
 .pantalla-turnos .tur-pestanas > .tab-pane > .tab-content-area {
 	-fx-padding: 6 0 0 0;
@@ -3667,3 +3668,25 @@
 .pantalla-maquinas .maq-baja { -fx-border-color: #fca5a5; -fx-text-fill: #b91c1c; }
 .pantalla-maquinas .maq-baja:hover { -fx-background-color: #fef2f2; }
 .pantalla-maquinas .boton-puntos { -fx-padding: 4 9; }
+
+/* ===== EMPLEADOS DE TURNOS (DEC-104): caritas, etiquetas y filtros ===== */
+.tur-empleados .button.seg.seg-activo,
+.tur-empleados .button.seg.seg-activo:hover { -fx-background-color: #e0e7ff; -fx-text-fill: #3730a3; }
+.tur-empleados .table-view .column-header > .label { -fx-alignment: CENTER_LEFT; }
+.tur-empleados .table-view .column-header.tur-columna-centro > .label { -fx-alignment: CENTER; }
+.tur-empleados .table-view .table-row-cell .table-cell { -fx-alignment: CENTER_LEFT; }
+.tur-empleados .table-view .table-row-cell .table-cell.tur-columna-centro { -fx-alignment: CENTER; }
+.tur-empleados .boton-puntos { -fx-padding: 4 9; }
+.tur-empleados .insignia { -fx-font-size: 11.5px; -fx-font-weight: bold; -fx-padding: 2 9; }
+.tur-empleados .emp-encargada { -fx-background-color: #ede9fe; -fx-text-fill: #5b21b6; }
+.tur-empleados .emp-rotativo { -fx-background-color: #e0f2fe; -fx-text-fill: #075985; }
+.tur-empleados .emp-activo { -fx-background-color: #dcfce7; -fx-text-fill: #166534; }
+.tur-empleados .emp-retirado { -fx-background-color: #e9edf3; -fx-text-fill: #475569; }
+.tur-empleados .emp-tiempo { -fx-font-size: 11px; -fx-text-fill: #64748b; }
+.tur-empleados .emp-fila-retirada .emp-iniciales { -fx-background-color: #e9edf3; -fx-text-fill: #475569; }
+.tur-empleados .emp-fila-retirada .table-cell { -fx-text-fill: #64748b; }
+.emp-iniciales { -fx-background-color: #e0e7ff; -fx-background-radius: 99; -fx-text-fill: #3730a3; -fx-font-size: 12px; -fx-font-weight: bold; -fx-alignment: CENTER; }
+.emp-carita { -fx-background-color: white; -fx-border-color: #cbd5e1; -fx-border-radius: 10; -fx-background-radius: 10; -fx-border-width: 1.5; -fx-padding: 8 6; -fx-pref-width: 96; -fx-graphic-text-gap: 5; -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #1e293b; -fx-cursor: hand; }
+.emp-carita:hover { -fx-border-color: #a5b4fc; }
+.emp-carita:selected { -fx-background-color: #eef2ff; -fx-border-color: -primary; }
+.emp-carita:focused { -fx-border-color: #312e81; }

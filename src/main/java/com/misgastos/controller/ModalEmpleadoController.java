@@ -1,6 +1,7 @@
 package com.misgastos.controller;
 
 import com.misgastos.diagnostico.CodigoError;
+import com.misgastos.util.Avatares;
 import com.misgastos.util.CampoPesos;
 import javafx.scene.layout.VBox;
 import javafx.scene.control.ComboBox;
@@ -17,7 +18,11 @@ import javafx.scene.control.CheckBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.control.ToggleGroup;
+import javafx.scene.control.ContentDisplay;
 import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.HBox;
 import javafx.stage.Stage;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,6 +31,7 @@ import org.springframework.stereotype.Component;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.text.NumberFormat;
 import java.util.Locale;
@@ -47,6 +53,8 @@ public class ModalEmpleadoController {
 	private DatePicker dpRetiro;
 	@FXML
 	private Label lblError;
+	@FXML
+	private HBox boxCaritas;
 	@FXML
 	private FlowPane panelDias;
 	@FXML
@@ -88,11 +96,14 @@ public class ModalEmpleadoController {
 	private static final String[] NOMBRES_DIA = { "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado",
 			"Domingo" };
 	private final List<CheckBox> checksDias = new ArrayList<>();
+	private final ToggleGroup caritas = new ToggleGroup();
+	private ToggleButton btnIniciales;
 
 	@FXML
 	public void initialize() {
 		log.debug("Inicializando modal de empleado");
 		configurarFechas();
+		crearCaritas();
 		crearChecksDias();
 		configurarSalario();
 		actualizarTipoSalario();
@@ -103,6 +114,42 @@ public class ModalEmpleadoController {
 		SelectorFecha.configurar(dpIngreso);
 		SelectorFecha.configurar(dpRetiro);
 		dpIngreso.setValue(LocalDate.now());
+	}
+
+	/** Mujer, Hombre o Iniciales (DEC-104). Siempre queda una elegida; al empezar, Iniciales. */
+	private void crearCaritas() {
+		btnIniciales = carita("Iniciales", null);
+		boxCaritas.getChildren().setAll(carita("Mujer", Avatares.MUJER), carita("Hombre", Avatares.HOMBRE),
+				btnIniciales);
+		caritas.selectToggle(btnIniciales);
+		caritas.selectedToggleProperty().addListener((o, antes, elegida) -> {
+			if (elegida == null) {
+				caritas.selectToggle(antes);
+			}
+		});
+		txtNombre.textProperty().addListener((o, a, b) -> dibujarIniciales());
+	}
+
+	private ToggleButton carita(String texto, String avatar) {
+		ToggleButton b = new ToggleButton(texto, Avatares.dibujo(avatar, "?", 44, "emp-iniciales"));
+		b.setUserData(avatar);
+		b.setToggleGroup(caritas);
+		b.setContentDisplay(ContentDisplay.TOP);
+		b.getStyleClass().add("emp-carita");
+		return b;
+	}
+
+	private void dibujarIniciales() {
+		btnIniciales.setGraphic(Avatares.dibujo(null, Avatares.iniciales(txtNombre.getText()), 44, "emp-iniciales"));
+	}
+
+	private void elegirCarita(String avatar) {
+		caritas.getToggles().stream().filter(t -> Objects.equals(t.getUserData(), avatar)).findFirst()
+				.ifPresent(caritas::selectToggle);
+	}
+
+	private String caritaElegida() {
+		return caritas.getSelectedToggle() == null ? null : (String) caritas.getSelectedToggle().getUserData();
 	}
 
 	private void crearChecksDias() {
@@ -129,6 +176,7 @@ public class ModalEmpleadoController {
 		if (empleado != null) {
 			lblTitulo.setText("Editar empleado");
 			txtNombre.setText(empleado.getNombre());
+			elegirCarita(empleado.getAvatar());
 			chkEncargada.setSelected(empleado.isEsEncargada());
 			dpIngreso.setValue(empleado.getFechaIngreso());
 			dpRetiro.setValue(empleado.getFechaRetiro());
@@ -156,6 +204,7 @@ public class ModalEmpleadoController {
 	@FXML
 	private void handleGuardar() {
 		ocultarError();
+		boolean recienCreado = false;
 		try {
 			String nombre = txtNombre.getText();
 			LocalDate ingreso = dpIngreso.getValue();
@@ -167,6 +216,8 @@ public class ModalEmpleadoController {
 					throw new RuntimeException("Un empleado nuevo no puede tener fecha de retiro");
 				}
 				guardado = empleadoService.crear(nombre, ingreso, chkEncargada.isSelected());
+				empleado = guardado;
+				recienCreado = true;
 			} else {
 				guardado = empleadoService.actualizar(empleado.getId(), nombre, ingreso, chkEncargada.isSelected(),
 						retiro);
@@ -177,6 +228,7 @@ public class ModalEmpleadoController {
             txtCedula.getText(), txtCargo.getText(), leerSalario(), txtCuenta.getText(),
             cmbTipoSalario.getValue(), leerAdicional());
 			guardado = empleadoService.actualizarOrdenNomina(guardado.getId(), leerOrdenNomina());
+			guardado = empleadoService.actualizarAvatar(guardado.getId(), caritaElegida());
 			empleado = guardado;
 			preferenciaService.guardarDias(guardado.getId(), diasMarcados());
 
@@ -186,8 +238,22 @@ public class ModalEmpleadoController {
 			}
 			cerrar();
 		} catch (Exception e) {
-			mostrarError(CodigoError.texto(e));
+			if (recienCreado) {
+				avisarCreadoIncompleto(CodigoError.texto(e));
+			} else {
+				mostrarError(CodigoError.texto(e));
+			}
 			log.error("No se pudo guardar el empleado", e);
+		}
+	}
+
+	/** El empleado ya existe pero falló otro dato: la ventana pasa a editarlo y la lista lo muestra. */
+	private void avisarCreadoIncompleto(String motivo) {
+		lblTitulo.setText("Editar empleado");
+		mostrarError("El empleado ya quedó creado, pero falta guardar otros datos: " + motivo
+				+ ". Corrígelo y pulsa Guardar otra vez.");
+		if (onGuardarCallback != null) {
+			onGuardarCallback.run();
 		}
 	}
 

@@ -4,7 +4,7 @@
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.shape.SVGPath?>
 
-<VBox spacing="8"
+<VBox spacing="6"
 	styleClass="content, gasto-screen, pantalla-turnos" xmlns="http://javafx.com/javafx/17"
 	xmlns:fx="http://javafx.com/fxml/1"
 	fx:controller="com.misgastos.controller.GestionTurnosController">
@@ -63,8 +63,13 @@
 				</Tab>
 				<Tab fx:id="tabEmpleados" text="Empleados">
 					<content>
-						<VBox spacing="8">
+						<VBox spacing="8" styleClass="tur-empleados">
 							<HBox spacing="10" alignment="CENTER_LEFT">
+								<HBox styleClass="segmentado" spacing="0" alignment="CENTER_LEFT" minWidth="-Infinity">
+									<Button fx:id="btnEmpTodos" text="Todos" styleClass="seg, seg-primero" onAction="#handleEmpTodos" minWidth="-Infinity" />
+									<Button fx:id="btnEmpActivos" text="Activos" styleClass="seg" onAction="#handleEmpActivos" minWidth="-Infinity" />
+									<Button fx:id="btnEmpRetirados" text="Retirados" styleClass="seg, seg-ultimo" onAction="#handleEmpRetirados" minWidth="-Infinity" />
+								</HBox>
 								<Region HBox.hgrow="ALWAYS" />
 								<MenuButton text="Exportar / Importar" styleClass="toolbar-button, toolbar-neutral, menu-exportar">
 <items>
@@ -95,25 +100,30 @@
 								</columnResizePolicy>
 								<columns>
 									<TableColumn fx:id="colEmpNombre" text="Nombre"
-										prefWidth="260" />
-									<TableColumn fx:id="colEmpRol" text="Rol"
+										prefWidth="260" minWidth="215" />
+									<TableColumn fx:id="colEmpRol" text="Rol" minWidth="125"
 										prefWidth="110" />
-									<TableColumn styleClass="tur-columna-centro" fx:id="colEmpOrden" text="Orden en nómina"
+									<TableColumn styleClass="tur-columna-centro" fx:id="colEmpOrden" text="Orden en nómina" minWidth="130"
 										prefWidth="120" />
-									<TableColumn fx:id="colEmpIngreso" text="Ingreso"
+									<TableColumn fx:id="colEmpIngreso" text="Ingreso" minWidth="100"
 										prefWidth="110" />
-									<TableColumn fx:id="colEmpRetiro" text="Retiro"
+									<TableColumn fx:id="colEmpRetiro" text="Retiro" minWidth="100"
 										prefWidth="110" />
-									<TableColumn styleClass="tur-columna-centro" fx:id="colEmpEstado" text="Estado"
+									<TableColumn fx:id="colEmpEstado" text="Estado" minWidth="110"
 										prefWidth="100" />
 									<TableColumn styleClass="tur-columna-centro" fx:id="colEmpAcciones" text="Acciones"
 										prefWidth="170" minWidth="150" sortable="false" />
 								</columns>
 								<placeholder>
-									<Label text="No hay empleados registrados"
+									<Label fx:id="lblEmpVacio" text="No hay empleados registrados"
 										styleClass="card-hint" />
 								</placeholder>
 							</TableView>
+							<HBox alignment="CENTER_LEFT" styleClass="total-bar">
+								<Label fx:id="lblEmpResumen" styleClass="total-label" />
+								<Region HBox.hgrow="ALWAYS" />
+								<Label fx:id="lblEmpRoles" styleClass="total-label" />
+							</HBox>
 						</VBox>
 					</content>
 				</Tab>
