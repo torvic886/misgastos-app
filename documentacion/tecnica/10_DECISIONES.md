@@ -43,6 +43,21 @@ Actual: se truncan fracciones antes de sumar billeteros y después de agregar ga
 
 La aprobación de DEC-001–008 y DEC-010 sigue pendiente. Las políticas operativas de autorización, revocación y límites de importación se precisan en los criterios de DT-015–019. Cualquier cambio de contrato se registra antes de implementarlo.
 
+### DEC-110 · Diseño de Horas cambiadas
+**Aprobado por el propietario el 2026-12-31** sobre un mockup («Como el mockup… no toco cálculos ni columnas»).
+- Mismas ocho columnas y orden. Se agregan tarjetas de resumen (de más y de menos por separado), flechas de quincena, caritas, la hora distinta en negrita y etiquetas de diferencia.
+- La raya se separa en dos casos: «Sin registro» (nadie editó las horas a mano) y «Falta el motivo» (se editaron sin escribirlo). El conteo «Sin motivo» suma los dos, como antes.
+- Día y Diferencia ordenan por fecha y por tiempo, no por texto. El motivo largo pasa a otro renglón.
+- Sigue siendo solo de consulta. Sin cambios en `HorasCambiadasService`; las caritas se leen de `EmpleadoService.listarTodos`.
+- [HorasCambiadasController](../../src/main/java/com/misgastos/controller/HorasCambiadasController.java)
+
+### DEC-109 · Diseño de Recibos y comprobante en verde
+**Aprobado por el propietario el 2026-12-31** sobre un mockup y una muestra del PDF («Pantalla y PDF verde… no toco cálculos ni comprobantes»).
+- Pantalla: resumen «Devengado − Deducciones = Neto a pagar», carita y días bajo el nombre (en rojo si son menos de 15), neto resaltado, totales debajo de su columna, «Ver recibo», tres puntos y flechas de quincena. La columna «Días» pasa debajo del nombre. Siguen el doble clic, el clic derecho y Exportar. Los títulos ordenan por valor y no por texto.
+- El comprobante en PDF usa los verdes de `TemaPdf.VERDE`; mismo texto, casillas, hoja y márgenes. Recibos no tiene Excel.
+- Sin cambios en `ReciboService`, `CalculadoraRecibo`, comprobantes, historial ni permisos.
+- [RecibosQuincenaController](../../src/main/java/com/misgastos/controller/RecibosQuincenaController.java) · [ReciboPdf](../../src/main/java/com/misgastos/service/diseno/ReciboPdf.java)
+
 ### DEC-108 · Diseño de Horas por quincena y PDF de horas en verde
 **Aprobado por el propietario el 2026-12-31** sobre un mockup y muestras de los PDF («opción A aprobada, pero recuerda no dañar su lógica y estructura»).
 - Pantalla: cada sigla con su significado, carita, turnos y descansos, observaciones en etiquetas, total del equipo debajo de cada columna, «Ver días», tres puntos y flechas para cambiar de quincena. Siguen el doble clic, el clic derecho y las tres opciones de Exportar. Al pulsar un título, las horas ordenan por número y no por texto.

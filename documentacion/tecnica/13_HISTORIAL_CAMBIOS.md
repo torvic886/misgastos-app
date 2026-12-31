@@ -6,6 +6,8 @@ Enlaza las tareas, hallazgos, reglas, decisiones, pruebas y Markdown afectados q
 
 | Fecha | Descripción | Módulo | Referencias | Estado | Commit |
 |---|---|---|---|---|---|
+| 2026-12-31 | Diseño nuevo de Horas cambiadas | Nómina | [DEC-110](10_DECISIONES.md), [pruebas](08_PRUEBAS.md), [ficha](modulos/NOMINA.md) | Implementado; falta verlo en la app | Sin commit |
+| 2026-12-31 | Diseño nuevo de Recibos y comprobante en PDF en verde | Nómina | [DEC-109](10_DECISIONES.md), [pruebas](08_PRUEBAS.md), [ficha](modulos/NOMINA.md) | Implementado; falta verlo en la app | Sin commit |
 | 2026-12-31 | Diseño nuevo de Horas por quincena y sus cuatro PDF en verde | Nómina | [DEC-108](10_DECISIONES.md), [pruebas](08_PRUEBAS.md), [ficha](modulos/NOMINA.md) | Implementado; falta verlo en la app | Sin commit |
 | 2026-12-31 | Parámetros de nómina: filtros por estado, historial, «Poner un valor nuevo» y aviso del año (DEC-107). `CeldaFila` y `CeldaAcciones` pasan de Turnos a `util`. Solo pantalla, sin cambios de servicios ni de esquema. | Nómina | [DEC-107](10_DECISIONES.md) · [NOMINA](modulos/NOMINA.md) · [03_INDICE_CLASES](03_INDICE_CLASES.md) · [08_PRUEBAS](08_PRUEBAS.md) | Ver pruebas | Sin commit |
 | 2026-12-31 | Festivos: lista con cuadro de fecha, resumen mes a mes y aviso de los que faltan (DEC-106). Solo pantalla, sin cambios de servicios ni de esquema. | Turnos | [DEC-106](10_DECISIONES.md) · [TURNOS](modulos/TURNOS.md) · [03_INDICE_CLASES](03_INDICE_CLASES.md) · [08_PRUEBAS](08_PRUEBAS.md) | Ver pruebas | Sin commit |

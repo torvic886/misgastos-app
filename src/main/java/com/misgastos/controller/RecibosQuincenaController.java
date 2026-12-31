@@ -1,17 +1,25 @@
 package com.misgastos.controller;
 
 import com.misgastos.diagnostico.CodigoError;
+import com.misgastos.model.Empleado;
 import com.misgastos.service.CalculadoraRecibo.Resultado;
 import com.misgastos.service.HorasDiaService;
 import com.misgastos.service.HorasQuincenaService;
 import com.misgastos.service.ReciboService;
 import com.misgastos.service.ReciboService.Recibo;
+import com.misgastos.util.Avatares;
+import com.misgastos.util.CeldaAcciones;
+import com.misgastos.util.CeldaFila;
+import com.misgastos.util.Formatos;
+import com.misgastos.util.Visibilidad;
 import javafx.beans.property.ReadOnlyStringProperty;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
+import javafx.geometry.Pos;
+import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
@@ -34,6 +42,7 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.TextStyle;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.ToLongFunction;
@@ -43,6 +52,8 @@ import javafx.scene.control.ContextMenu;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.TableRow;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
 
 /** Pestaña "Recibos" de Nómina: devengado, deducciones y neto de cada empleado en la quincena. */
 @Slf4j
@@ -51,14 +62,22 @@ public class RecibosQuincenaController {
 
     private static final Locale ES = new Locale("es", "CO");
     private static final String[] QUINCENAS = {"Primera (1 al 15)", "Segunda (16 al fin de mes)"};
+    /** Con menos días que estos, los días de la persona salen en rojo. Solo es presentación. */
+    private static final int DIAS_QUINCENA = 15;
 
     @FXML private ComboBox<YearMonth> cmbMes;
     @FXML private ComboBox<String> cmbQuincena;
+    @FXML private Button btnAnterior;
+    @FXML private Button btnSiguiente;
     @FXML private Label lblPeriodo;
+    @FXML private Label lblFechas;
+    @FXML private HBox cajaResumen;
+    @FXML private Label lblDevengado;
+    @FXML private Label lblDeducciones;
+    @FXML private Label lblNeto;
     @FXML private Label lblAviso;
     @FXML private TableView<Recibo> tablaRecibos;
     @FXML private TableColumn<Recibo, String> colEmpleado;
-    @FXML private TableColumn<Recibo, String> colDias;
     @FXML private TableColumn<Recibo, String> colSalario;
     @FXML private TableColumn<Recibo, String> colAuxilio;
     @FXML private TableColumn<Recibo, String> colExtras;
@@ -68,7 +87,17 @@ public class RecibosQuincenaController {
     @FXML private TableColumn<Recibo, String> colSalud;
     @FXML private TableColumn<Recibo, String> colPension;
     @FXML private TableColumn<Recibo, String> colNeto;
-    @FXML private Label lblTotales;
+    @FXML private TableColumn<Recibo, Void> colAcciones;
+    @FXML private HBox barraTotales;
+    @FXML private Label lblTotEquipo;
+    @FXML private Label lblTotSalario;
+    @FXML private Label lblTotAuxilio;
+    @FXML private Label lblTotIncapVac;
+    @FXML private Label lblTotExtras;
+    @FXML private Label lblTotDevengado;
+    @FXML private Label lblTotSalud;
+    @FXML private Label lblTotPension;
+    @FXML private Label lblTotNeto;
 
     @Autowired
     private ReciboService reciboService;
@@ -77,6 +106,8 @@ public class RecibosQuincenaController {
     private ApplicationContext springContext;
 
     private final ObservableList<Recibo> filas = FXCollections.observableArrayList();
+    /** Mientras las flechas cambian mes y quincena a la vez, para calcular una sola vez. */
+    private boolean cambiandoQuincena;
     /** Resumen de la fila elegida, para el encabezado de Nómina; vacío si no hay fila elegida. */
     private final ReadOnlyStringWrapper resumenSeleccion = new ReadOnlyStringWrapper("");
 
@@ -121,13 +152,49 @@ public class RecibosQuincenaController {
         cmbQuincena.getSelectionModel().select(LocalDate.now().getDayOfMonth() <= 15 ? 0 : 1);
 
         // Los listeners van al final para no calcular varias veces mientras se preparan los combos
-        cmbMes.valueProperty().addListener((o, a, b) -> cargar());
-        cmbQuincena.valueProperty().addListener((o, a, b) -> cargar());
+        cmbMes.valueProperty().addListener((o, a, b) -> alCambiarQuincena());
+        cmbQuincena.valueProperty().addListener((o, a, b) -> alCambiarQuincena());
+    }
+
+    private void alCambiarQuincena() {
+        if (!cambiandoQuincena) {
+            cargar();
+        }
+    }
+
+    @FXML
+    private void handleAnterior() {
+        moverQuincena(-1);
+    }
+
+    @FXML
+    private void handleSiguiente() {
+        moverQuincena(1);
+    }
+
+    /** Pasa a la quincena anterior o siguiente, dentro de los meses de la lista. */
+    private void moverQuincena(int paso) {
+        int destino = posicionQuincena() + paso;
+        if (destino < 0 || destino >= cmbMes.getItems().size() * 2) {
+            return;
+        }
+        cambiandoQuincena = true;
+        try {
+            cmbMes.getSelectionModel().select(destino / 2);
+            cmbQuincena.getSelectionModel().select(destino % 2);
+        } finally {
+            cambiandoQuincena = false;
+        }
+        cargar();
+    }
+
+    /** Lugar de la quincena elegida contando todas las de la lista: 0 es la primera del mes más antiguo. */
+    private int posicionQuincena() {
+        return cmbMes.getSelectionModel().getSelectedIndex() * 2 + cmbQuincena.getSelectionModel().getSelectedIndex();
     }
 
     private void configurarTabla() {
         colEmpleado.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().empleado().getNombre()));
-        colDias.setCellValueFactory(c -> new SimpleStringProperty(String.valueOf(c.getValue().diasLiquidados())));
         colSalario.setCellValueFactory(c -> pesos(c.getValue().resultado().salario()));
         colAuxilio.setCellValueFactory(c -> pesos(c.getValue().resultado().auxilioTransporte()));
         colExtras.setCellValueFactory(c -> pesos(extras(c.getValue().resultado())));
@@ -137,10 +204,86 @@ public class RecibosQuincenaController {
         colSalud.setCellValueFactory(c -> pesos(c.getValue().resultado().salud()));
         colPension.setCellValueFactory(c -> pesos(c.getValue().resultado().pension()));
         colNeto.setCellValueFactory(c -> pesos(c.getValue().resultado().neto()));
+        colEmpleado.setCellFactory(c -> new CeldaFila<>((r, celda) -> dibujoEmpleado(r)));
+        for (TableColumn<Recibo, String> columna : columnasDePesos()) {
+            columna.setCellFactory(c -> new CeldaFila<>((r, celda) -> dibujoPesos(columna, r)));
+            columna.setComparator(Comparator.comparingLong(RecibosQuincenaController::numero));
+        }
+        colAcciones.setCellFactory(c -> new CeldaAcciones<>("Ver recibo", this::verRecibo));
+        configurarEncabezados();
+        configurarTotales();
         tablaRecibos.setItems(filas);
         configurarMenuDeFila();
         tablaRecibos.getSelectionModel().selectedItemProperty()
                 .addListener((o, a, fila) -> resumenSeleccion.set(fila == null ? "" : textoResumen(fila)));
+    }
+
+    private List<TableColumn<Recibo, String>> columnasDePesos() {
+        return List.of(colSalario, colAuxilio, colIncapVac, colExtras, colDevengado, colSalud, colPension, colNeto);
+    }
+
+    private void configurarEncabezados() {
+        titulo(colSalario, "Salario", "básico");
+        titulo(colAuxilio, "Auxilio", "transporte");
+        titulo(colIncapVac, "Incap. y vac.", "pagadas aparte");
+        titulo(colExtras, "Extras", "y recargos");
+        titulo(colDevengado, "Devengado", "total");
+        titulo(colSalud, "Salud", "descuento");
+        titulo(colPension, "Pensión", "descuento");
+        titulo(colNeto, "Neto", "a pagar");
+    }
+
+    private static void titulo(TableColumn<?, ?> columna, String nombre, String detalle) {
+        VBox caja = new VBox(etiqueta(nombre, "hq-sigla", null), etiqueta(detalle, "hq-significado", null));
+        caja.setAlignment(Pos.CENTER_RIGHT);
+        columna.setText("");
+        columna.setGraphic(caja);
+    }
+
+    /** Cada total mide lo mismo que su columna, para quedar justo debajo. */
+    private void configurarTotales() {
+        lblTotEquipo.prefWidthProperty().bind(colEmpleado.widthProperty());
+        List<Label> totales = etiquetasDeTotales();
+        for (int i = 0; i < totales.size(); i++) {
+            totales.get(i).prefWidthProperty().bind(columnasDePesos().get(i).widthProperty());
+        }
+    }
+
+    private List<Label> etiquetasDeTotales() {
+        return List.of(lblTotSalario, lblTotAuxilio, lblTotIncapVac, lblTotExtras, lblTotDevengado, lblTotSalud,
+                lblTotPension, lblTotNeto);
+    }
+
+    private static Label etiqueta(String texto, String clase, String otraClase) {
+        Label etiqueta = new Label(texto);
+        etiqueta.getStyleClass().add(clase);
+        if (otraClase != null) {
+            etiqueta.getStyleClass().add(otraClase);
+        }
+        return etiqueta;
+    }
+
+    private static HBox dibujoEmpleado(Recibo r) {
+        Empleado e = r.empleado();
+        int dias = r.diasLiquidados();
+        VBox textos = new VBox(etiqueta(e.getNombre(), "hq-nombre", null),
+                etiqueta(dias + (dias == 1 ? " día" : " días"), "emp-tiempo", dias < DIAS_QUINCENA ? "rec-menos" : null));
+        textos.setAlignment(Pos.CENTER_LEFT);
+        HBox caja = new HBox(9, Avatares.dibujo(e.getAvatar(), Avatares.iniciales(e.getNombre()), 30, "emp-iniciales"),
+                textos);
+        caja.setAlignment(Pos.CENTER_LEFT);
+        return caja;
+    }
+
+    private Label dibujoPesos(TableColumn<Recibo, String> columna, Recibo r) {
+        String valor = columna.getCellData(r);
+        String clase = columna == colNeto ? "rec-neto" : columna == colDevengado ? "rec-devengado" : null;
+        return etiqueta(valor, "rec-valor", numero(valor) == 0 ? "hq-cero" : clase);
+    }
+
+    /** "$ 1.311.181" a 1311181, para ordenar por valor y no por texto. */
+    private static long numero(String pesos) {
+        return Long.parseLong(pesos.replaceAll("[^0-9-]", ""));
     }
 
     /** "Cristina Arévalo · 15 días · Devengado $ … · Salud $ … · Pensión $ … · Neto $ …". */
@@ -281,7 +424,12 @@ public class RecibosQuincenaController {
         if (mes == null || indice < 0) {
             return;
         }
-        lblPeriodo.setText("Periodo: " + QUINCENAS[indice] + " de " + cmbMes.getConverter().toString(mes));
+        lblPeriodo.setText((indice == 0 ? "Primera" : "Segunda") + " quincena de "
+                + cmbMes.getConverter().toString(mes).toLowerCase(ES));
+        HorasQuincenaService.Quincena q = quincenaElegida();
+        lblFechas.setText("·  del " + Formatos.FECHA.format(q.desde()) + " al " + Formatos.FECHA.format(q.hasta()));
+        btnAnterior.setDisable(posicionQuincena() <= 0);
+        btnSiguiente.setDisable(posicionQuincena() >= cmbMes.getItems().size() * 2 - 1);
         try {
             List<Recibo> resultado = reciboService.calcular(mes, indice + 1);
             filas.setAll(resultado);
@@ -291,16 +439,31 @@ public class RecibosQuincenaController {
             log.debug("Recibos mostrados: {} empleados", resultado.size());
         } catch (Exception e) {
             filas.clear();
-            lblTotales.setText("");
+            mostrarTotales(List.of());
             log.warn("No se pudieron calcular los recibos de la quincena: {}", e.getMessage());
             mostrarAviso(CodigoError.texto(e));
         }
     }
 
     private void mostrarTotales(List<Recibo> recibos) {
-        lblTotales.setText("Total del equipo: devengado $ " + formatoPesos.format(suma(recibos, r -> r.totalDevengado()))
-                + " · deducciones $ " + formatoPesos.format(suma(recibos, r -> r.totalDeducciones()))
-                + " · neto $ " + formatoPesos.format(suma(recibos, r -> r.neto())));
+        long devengado = suma(recibos, Resultado::totalDevengado);
+        long neto = suma(recibos, Resultado::neto);
+        List<Long> totales = List.of(suma(recibos, Resultado::salario), suma(recibos, Resultado::auxilioTransporte),
+                suma(recibos, r -> r.incapacidad() + r.vacaciones()), suma(recibos, RecibosQuincenaController::extras),
+                devengado, suma(recibos, Resultado::salud), suma(recibos, Resultado::pension), neto);
+        List<Label> etiquetas = etiquetasDeTotales();
+        for (int i = 0; i < etiquetas.size(); i++) {
+            etiquetas.get(i).setText(pesos(totales.get(i)).get());
+        }
+        lblDevengado.setText(pesos(devengado).get());
+        lblDeducciones.setText(pesos(suma(recibos, Resultado::totalDeducciones)).get());
+        lblNeto.setText(pesos(neto).get());
+        if (!recibos.isEmpty()) {
+            lblFechas.setText(lblFechas.getText() + "  ·  " + recibos.size()
+                    + (recibos.size() == 1 ? " persona" : " personas"));
+        }
+        Visibilidad.mostrar(cajaResumen, !recibos.isEmpty());
+        Visibilidad.mostrar(barraTotales, !recibos.isEmpty());
     }
 
     private long suma(List<Recibo> recibos, ToLongFunction<Resultado> campo) {

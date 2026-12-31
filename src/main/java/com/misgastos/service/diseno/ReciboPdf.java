@@ -36,7 +36,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * PDF del comprobante de nomina (carta horizontal, blanco y negro). Usa los valores que ya calculo
+ * PDF del comprobante de nomina (carta horizontal, en el verde de los informes). Usa los valores que ya calculo
  * ReciboService: aqui no se calcula nada, solo se presenta.
  */
 public final class ReciboPdf {
@@ -44,9 +44,12 @@ public final class ReciboPdf {
     private static final Logger log = LoggerFactory.getLogger(ReciboPdf.class);
 
     private static final int[] NEGRO = { 20, 20, 20 };
-    private static final int[] GRIS = { 233, 233, 233 };
-    private static final int[] LINEA = { 140, 140, 140 };
-    private static final int[] SUAVE = { 95, 95, 95 };
+    /** Mismo verde de los informes (DEC-109); solo colores, la maqueta no cambia. */
+    private static final int[] FUERTE = TemaPdf.VERDE.fuerte();
+    private static final int[] ENCABEZADO = TemaPdf.VERDE.encabezado();
+    private static final int[] SUAVE = TemaPdf.VERDE.suave();
+    private static final int[] FONDO = { 229, 240, 233 };
+    private static final int[] LINEA = { 150, 178, 164 };
     private static final int[] BLANCO = { 255, 255, 255 };
     private static final int FILAS_MINIMAS = 7;
 
@@ -122,7 +125,7 @@ public final class ReciboPdf {
 
             // Marco alrededor de la hoja
             PdfCanvas marco = new PdfCanvas(pdf.getFirstPage());
-            marco.setStrokeColor(PdfEstilo.c(NEGRO)).setLineWidth(1.2f)
+            marco.setStrokeColor(PdfEstilo.c(FUERTE)).setLineWidth(1.2f)
                     .roundRectangle(20, 18, hoja.getWidth() - 40, hoja.getHeight() - 36, 6).stroke();
         }
         log.debug("PDF de recibo generado: {}", numero);
@@ -193,20 +196,20 @@ public final class ReciboPdf {
 
     private static Div encabezado(Fuentes f, String numero, String periodo) {
         Table t = columnas(27f, 46f, 27f);
-        t.addCell(vacia().add(centrado(f.negrita(), Diseno.APP, 21, NEGRO))
+        t.addCell(vacia().add(centrado(f.negrita(), Diseno.APP, 21, FUERTE))
                 .setBorderRight(new SolidBorder(PdfEstilo.c(LINEA), 0.8f))
                 .setVerticalAlignment(VerticalAlignment.MIDDLE));
-        t.addCell(vacia().add(centrado(f.negrita(), "Comprobante de Nómina", 22, NEGRO))
+        t.addCell(vacia().add(centrado(f.negrita(), "Comprobante de Nómina", 22, FUERTE))
                 .add(centrado(f.normal(), "N.º " + numero, 12, SUAVE))
                 .setVerticalAlignment(VerticalAlignment.MIDDLE));
         Div caja = new Div()
                 .add(centrado(f.normal(), "Período de Pago", 10, NEGRO))
                 .add(centrado(f.negrita(), periodo, 10, NEGRO))
-                .setBackgroundColor(PdfEstilo.c(GRIS)).setBorderRadius(new BorderRadius(4))
+                .setBackgroundColor(PdfEstilo.c(FONDO)).setBorderRadius(new BorderRadius(4))
                 .setPadding(6).setMarginLeft(14);
         t.addCell(vacia().add(caja).setVerticalAlignment(VerticalAlignment.MIDDLE));
         return new Div().add(t).setPaddingBottom(8)
-                .setBorderBottom(new SolidBorder(PdfEstilo.c(NEGRO), 1f));
+                .setBorderBottom(new SolidBorder(PdfEstilo.c(FUERTE), 1f));
     }
 
     private static Table bloqueEmpresa(PdfDocument pdf, Fuentes f, EmpresaDatos empresa) {
@@ -225,7 +228,7 @@ public final class ReciboPdf {
     private static Image iconoEdificio(PdfDocument pdf) {
         PdfFormXObject forma = new PdfFormXObject(new Rectangle(0, 0, 40, 40));
         PdfCanvas c = new PdfCanvas(forma, pdf);
-        c.setFillColor(PdfEstilo.c(NEGRO));
+        c.setFillColor(PdfEstilo.c(ENCABEZADO));
         c.rectangle(0, 0, 40, 2.5).rectangle(11, 2, 18, 37).rectangle(3, 2, 8, 23).rectangle(29, 2, 8, 23).fill();
         c.setFillColor(PdfEstilo.c(BLANCO));
         for (int fila = 0; fila < 3; fila++) {
@@ -249,7 +252,7 @@ public final class ReciboPdf {
                 boolean etiqueta = i % 2 == 0;
                 String valor = p[i] == null || p[i].isBlank() ? "—" : p[i];
                 t.addCell(celdaGrilla(texto(etiqueta ? f.negrita() : f.normal(), valor, 9, NEGRO),
-                        etiqueta ? GRIS : BLANCO, TextAlignment.LEFT).setPaddingTop(3).setPaddingBottom(3));
+                        etiqueta ? FONDO : BLANCO, TextAlignment.LEFT).setPaddingTop(3).setPaddingBottom(3));
             }
         }
         return t;
@@ -258,13 +261,13 @@ public final class ReciboPdf {
     private static Div bloque(Fuentes f, String titulo, String segunda, List<Linea> lineas, int filas,
             String textoTotal, long total) {
         Div cabeza = new Div().add(centrado(f.negrita(), titulo, 12, BLANCO))
-                .setBackgroundColor(PdfEstilo.c(NEGRO))
+                .setBackgroundColor(PdfEstilo.c(ENCABEZADO))
                 .setBorderTopLeftRadius(new BorderRadius(4)).setBorderTopRightRadius(new BorderRadius(4))
                 .setPadding(4);
 
         Table t = columnas(48f, 24f, 28f);
         for (String encabezado : new String[] { "Concepto", segunda, "Valor" }) {
-            t.addCell(celdaGrilla(texto(f.negrita(), encabezado, 9.5f, NEGRO), GRIS, TextAlignment.CENTER));
+            t.addCell(celdaGrilla(texto(f.negrita(), encabezado, 9.5f, NEGRO), FONDO, TextAlignment.CENTER));
         }
         for (int i = 0; i < filas; i++) {
             Linea l = i < lineas.size() ? lineas.get(i) : null;
@@ -276,25 +279,25 @@ public final class ReciboPdf {
             }
         }
         t.addCell(new Cell(1, 2).add(texto(f.negrita(), textoTotal, 11, NEGRO))
-                .setBackgroundColor(PdfEstilo.c(GRIS)).setBorder(new SolidBorder(PdfEstilo.c(LINEA), 0.6f))
+                .setBackgroundColor(PdfEstilo.c(FONDO)).setBorder(new SolidBorder(PdfEstilo.c(LINEA), 0.6f))
                 .setPadding(4).setPaddingLeft(8));
-        t.addCell(celdaGrilla(texto(f.negrita(), pesos(total), 11, NEGRO), GRIS, TextAlignment.RIGHT));
+        t.addCell(celdaGrilla(texto(f.negrita(), pesos(total), 11, NEGRO), FONDO, TextAlignment.RIGHT));
         return new Div().add(cabeza).add(t);
     }
 
     private static Div caja(Fuentes f, String titulo, long valor) {
         Div cabeza = new Div().add(centrado(f.negrita(), titulo, 10, NEGRO))
-                .setBackgroundColor(PdfEstilo.c(GRIS)).setPadding(3);
+                .setBackgroundColor(PdfEstilo.c(FONDO)).setPadding(3);
         return new Div().add(cabeza)
-                .add(new Div().add(centrado(f.negrita(), pesos(valor), 17, NEGRO)).setPadding(5))
+                .add(new Div().add(centrado(f.negrita(), pesos(valor), 17, FUERTE)).setPadding(5))
                 .setBorder(new SolidBorder(PdfEstilo.c(LINEA), 0.8f));
     }
 
     private static Div cajaNeto(Fuentes f, long valor) {
-        Div monto = new Div().add(centrado(f.negrita(), pesos(valor), 19, NEGRO))
+        Div monto = new Div().add(centrado(f.negrita(), pesos(valor), 19, FUERTE))
                 .setBackgroundColor(PdfEstilo.c(BLANCO)).setBorderRadius(new BorderRadius(4)).setPadding(3);
         return new Div().add(centrado(f.negrita(), "NETO A PAGAR", 11, BLANCO).setMarginBottom(3)).add(monto)
-                .setBackgroundColor(PdfEstilo.c(NEGRO)).setBorderRadius(new BorderRadius(5)).setPadding(4);
+                .setBackgroundColor(PdfEstilo.c(FUERTE)).setBorderRadius(new BorderRadius(5)).setPadding(4);
     }
 
     private static Table firmas(Fuentes f) {
