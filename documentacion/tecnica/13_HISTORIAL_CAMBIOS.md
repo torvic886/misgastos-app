@@ -6,6 +6,7 @@ Enlaza las tareas, hallazgos, reglas, decisiones, pruebas y Markdown afectados q
 
 | Fecha | Descripción | Módulo | Referencias | Estado | Commit |
 |---|---|---|---|---|---|
+| 2026-12-31 | Corregir datos: diseño nuevo, textos por revisar y total negativo corregido | Clientes | [DEC-117](10_DECISIONES.md), [pruebas](08_PRUEBAS.md), [clases](03_INDICE_CLASES.md), [ficha](modulos/CLIENTES.md) | Implementado; falta verlo en la app y aplicar una corrección | Sin commit |
 | 2026-12-31 | Informes: vista previa a pantalla completa | Reportes | [DEC-116](10_DECISIONES.md), [pruebas](08_PRUEBAS.md), [clases](03_INDICE_CLASES.md), [ficha](modulos/REPORTES.md) | Implementado; falta verlo en la app | Sin commit |
 | 2026-12-31 | Informes: el usuario ordena la lista (botón ⇅) | Reportes | [DEC-115](10_DECISIONES.md), [pruebas](08_PRUEBAS.md), [clases](03_INDICE_CLASES.md), [ficha](modulos/REPORTES.md) | Implementado; falta verlo en la app y arrastrar con el ratón | Sin commit |
 | 2026-12-31 | Informe nuevo «Liquidación mensual de máquinas» y pestaña Parámetros en Máquinas (V32, tabla `parametro_liquidacion`) | Reportes, Contadores | [DEC-114](10_DECISIONES.md), [reglas](06_REGLAS_NEGOCIO.md), [migraciones](05_MIGRACIONES.md), [pruebas](08_PRUEBAS.md), [ficha](modulos/REPORTES.md) | Implementado; falta verlo en la app con datos reales y confirmar valores | Sin commit |

@@ -4,6 +4,7 @@ import com.misgastos.model.Ventana;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.hibernate.query.NativeQuery;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -80,10 +81,13 @@ public class CorreccionDatosService {
     @Transactional(readOnly = true)
     public List<ValorConteo> listar(Campo campo) {
         String c = campo.columna();
-        String sql = "SELECT " + c + ", COUNT(*), COALESCE(SUM(valor_total), 0) FROM gastos WHERE " + c
+        String sql = "SELECT " + c + " AS valor, COUNT(*) AS cantidad, COALESCE(SUM(valor_total), 0) AS total FROM gastos WHERE " + c
                 + " IS NOT NULL AND TRIM(" + c + ") <> '' GROUP BY " + c + " ORDER BY " + c + " COLLATE NOCASE";
         @SuppressWarnings("unchecked")
-        List<Object[]> filas = entityManager.createNativeQuery(sql).getResultList();
+        List<Object[]> filas = entityManager.createNativeQuery(sql).unwrap(NativeQuery.class)
+            // Sin decir el tipo, se toma el de la primera fila y una suma grande sale negativa (DEC-117)
+            .addScalar("valor", String.class).addScalar("cantidad", Long.class).addScalar("total", Double.class)
+            .getResultList();
         List<ValorConteo> lista = new ArrayList<>(filas.size());
         for (Object[] f : filas) {
         	lista.add(new ValorConteo((String) f[0], ((Number) f[1]).longValue(),

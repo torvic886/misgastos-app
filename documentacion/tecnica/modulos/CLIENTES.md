@@ -6,6 +6,8 @@ Mantener fichas, analizar movimientos, importar o exportar y corregir histórico
 
 **Entradas UI y FXML.** clientes y corregir-datos; registro-gasto vincula beneficios al cliente. [clientes](../../../src/main/resources/fxml/clientes.fxml) · [corregir-datos](../../../src/main/resources/fxml/corregir-datos.fxml) · [registro-gasto](../../../src/main/resources/fxml/registro-gasto.fxml)
 
+**Corregir datos ([DEC-117](../10_DECISIONES.md)).** Se marca con un clic; las etiquetas de «Por revisar» solo sugieren.
+
 **Controladores.** [ClientesController](../../../src/main/java/com/misgastos/controller/ClientesController.java), [CorregirDatosController](../../../src/main/java/com/misgastos/controller/CorregirDatosController.java), [RegistroGastoController](../../../src/main/java/com/misgastos/controller/RegistroGastoController.java).
 
 **Servicios y componentes.** [ClienteService](../../../src/main/java/com/misgastos/service/ClienteService.java), [ClienteMovimientoService](../../../src/main/java/com/misgastos/service/ClienteMovimientoService.java), [ClienteImportService](../../../src/main/java/com/misgastos/service/ClienteImportService.java), [ClienteExcelService](../../../src/main/java/com/misgastos/service/ClienteExcelService.java), [ClienteInformeService](../../../src/main/java/com/misgastos/service/ClienteInformeService.java), [CorreccionDatosService](../../../src/main/java/com/misgastos/service/CorreccionDatosService.java), [GastoService](../../../src/main/java/com/misgastos/service/GastoService.java).

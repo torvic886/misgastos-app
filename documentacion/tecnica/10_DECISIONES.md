@@ -43,6 +43,15 @@ Actual: se truncan fracciones antes de sumar billeteros y después de agregar ga
 
 La aprobación de DEC-001–008 y DEC-010 sigue pendiente. Las políticas operativas de autorización, revocación y límites de importación se precisan en los criterios de DT-015–019. Cualquier cambio de contrato se registra antes de implementarlo.
 
+### DEC-117 · Diseño nuevo de Corregir datos y total corregido
+**Aprobado por el propietario el 2026-12-31** sobre un mockup («Como el mockup»).
+- Se marca con un clic o con la barra espaciadora, sin Ctrl. Lo elegido se ve a la derecha y se conserva al buscar o filtrar.
+- Etiquetas «Parecido a», «Espacios de más» y «Solo números», y filtro «Por revisar». Solo sugieren: no corrigen nada.
+- Si el elegido se parece a otro más usado, ese otro es el texto que se propone.
+- **Error corregido:** el total de un valor salía negativo al pasar de 2.147.483.647, porque el tipo de la columna se tomaba de la primera fila. Solo afectaba lo que se mostraba.
+- Sin cambios en la corrección, la confirmación, la auditoría ni los permisos.
+- [CorregirDatosController](../../src/main/java/com/misgastos/controller/CorregirDatosController.java) · [TextoSospechoso](../../src/main/java/com/misgastos/util/TextoSospechoso.java) · [CorreccionDatosService](../../src/main/java/com/misgastos/service/CorreccionDatosService.java)
+
 ### DEC-116 · Vista previa de Informes a pantalla completa
 **Pedido por el propietario el 2026-12-31.** Solo aspecto.
 - Botón junto a Hoja y Texto: pasa la misma vista previa a una ventana maximizada. Vuelve con el botón, con Esc o con la X.

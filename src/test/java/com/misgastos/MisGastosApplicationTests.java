@@ -13,6 +13,7 @@ import com.misgastos.repository.GastoRepository;
 import com.misgastos.repository.UsuarioRepository;
 import com.misgastos.service.CategoriaService;
 import com.misgastos.service.ClienteService;
+import com.misgastos.service.CorreccionDatosService;
 import com.misgastos.service.GastoService;
 import com.misgastos.service.MaquinaService;
 import com.misgastos.service.PermisoDenegadoException;
@@ -117,6 +118,7 @@ class MisGastosApplicationTests {
     @Autowired private MaquinaService maquinaService;
     @Autowired private TareaService tareaService;
     @Autowired private TareaFijaService tareaFijaService;
+    @Autowired private CorreccionDatosService correccionDatosService;
 
     @AfterEach
     void cerrarSesion() {
@@ -191,6 +193,26 @@ class MisGastosApplicationTests {
         tareaFijaService.hacer(tarea.getId(), new TareaFijaService.GastoPedido(new BigDecimal("1000"),
                 cat.getId(), sub.getId(), LocalDate.now()));
         assertThat(gastos.findAll()).anyMatch(g -> "Tarea sintetica".equalsIgnoreCase(g.getProducto()));
+    }
+
+    /** DEC-117: con una primera fila pequeña, la suma grande salía negativa. */
+    @Test
+    void corregirDatosSumaBienLosTotalesGrandes() {
+        Long id = entrar("ADMINISTRADOR", null);
+        var cat = categoriaService.crearCategoria("Cat suma", "x", "#000000");
+        var sub = categoriaService.crearSubcategoria("Sub", cat.getId());
+        for (String[] g : new String[][] {{"0001", "8000"}, {"Suma sintetica", "2000000000"},
+                {"Suma sintetica", "1506330000"}}) {
+            gastoService.registrarGasto(id, cat.getId(), sub.getId(), g[0], 1, new BigDecimal(g[1]), null, null, null,
+                    LocalDate.now());
+        }
+        var valores = correccionDatosService.listar(CorreccionDatosService.Campo.PRODUCTO);
+        assertThat(valores.get(0).total()).isEqualTo(8000);
+        assertThat(valores).anySatisfy(v -> {
+            assertThat(v.valor()).isEqualTo("Suma sintetica");
+            assertThat(v.cantidad()).isEqualTo(2);
+            assertThat(v.total()).isEqualTo(3_506_330_000d);
+        });
     }
 
     @Test

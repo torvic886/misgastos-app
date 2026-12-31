@@ -4,7 +4,7 @@
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.shape.SVGPath?>
 
-<VBox spacing="12" styleClass="content, gasto-screen"
+<VBox spacing="12" styleClass="content, gasto-screen, cor-pantalla"
       xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="com.misgastos.controller.CorregirDatosController">
 
@@ -21,18 +21,29 @@
             <VBox spacing="2" HBox.hgrow="ALWAYS">
                 <Label text="Corregir datos" styleClass="panel-title" />
                 <Label wrapText="true"
-                       text="Corrige de una vez un texto mal escrito en todos los gastos ya registrados (también los de la papelera). Selecciona uno o varios valores de la lista y escribe cómo debe quedar."
+                       text="Corrige de una vez un texto mal escrito en todos los gastos ya registrados (también los de la papelera)."
                        styleClass="panel-subtitle" />
             </VBox>
-            <Label fx:id="lblResumen" text="" minWidth="-Infinity" styleClass="total-label" />
         </HBox>
 
         <!-- Campo y búsqueda -->
         <HBox spacing="10" alignment="CENTER_LEFT">
             <Label text="Campo a corregir" styleClass="form-label" minWidth="-Infinity" />
-            <ComboBox fx:id="cmbCampo" prefWidth="220" />
-            <TextField fx:id="txtBuscar" promptText="Buscar en la lista"
-                       prefWidth="260" minWidth="140" styleClass="search-field" />
+            <HBox minWidth="-Infinity">
+                <Button fx:id="btnProducto" text="Producto" onAction="#handleProducto" styleClass="seg, seg-primero" />
+                <Button fx:id="btnPersona" text="Nombre de la persona" onAction="#handlePersona" styleClass="seg, seg-ultimo" />
+            </HBox>
+            <StackPane alignment="CENTER_LEFT" minWidth="120">
+                <TextField fx:id="txtBuscar" promptText="Buscar en la lista"
+                           prefWidth="260" minWidth="120" styleClass="search-field, cor-buscar" />
+                <SVGPath mouseTransparent="true" styleClass="cor-lupa" scaleX="0.8" scaleY="0.8" translateX="9"
+                         content="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z" />
+            </StackPane>
+            <Region HBox.hgrow="ALWAYS" />
+            <HBox minWidth="-Infinity">
+                <Button fx:id="btnTodos" onAction="#handleTodos" styleClass="seg, seg-primero" />
+                <Button fx:id="btnRevisar" onAction="#handleRevisar" styleClass="seg, seg-ultimo" />
+            </HBox>
         </HBox>
 
         <HBox spacing="12" VBox.vgrow="ALWAYS">
@@ -44,24 +55,38 @@
                     <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
                 </columnResizePolicy>
                 <columns>
-                    <TableColumn fx:id="colValor" text="Como está escrito ahora"
-                                 prefWidth="420" minWidth="200" />
+                    <TableColumn fx:id="colElegir" sortable="false" resizable="false"
+                                 prefWidth="44" minWidth="44" maxWidth="44" />
+                    <TableColumn styleClass="cor-izquierda" fx:id="colValor" text="Como está escrito ahora"
+                                 prefWidth="420" minWidth="180" />
                     <TableColumn styleClass="col-numero" fx:id="colCantidad" text="Gastos"
                                  prefWidth="90" minWidth="90" maxWidth="90" />
                 	                    <TableColumn styleClass="col-numero" fx:id="colTotal" text="Total"
-                                 prefWidth="130" minWidth="130" maxWidth="130" />
+                                 prefWidth="140" minWidth="140" maxWidth="140" />
                 </columns>
             </TableView>
 
             <!-- Panel de corrección -->
             <VBox spacing="10" prefWidth="330" minWidth="330" maxWidth="330"
                   styleClass="form-card">
+                <VBox fx:id="cajaPasos" spacing="5">
+                    <Label text="¿Cómo se corrige?" styleClass="cor-titulo" />
+                    <Label text="1. Marca en la lista los que están mal escritos." wrapText="true" styleClass="cor-paso" />
+                    <Label text="2. Escribe cómo debe quedar." wrapText="true" styleClass="cor-paso" />
+                    <Label text="3. Pulsa Aplicar corrección. Antes de guardar te pregunta." wrapText="true" styleClass="cor-paso" />
+                </VBox>
+                <VBox fx:id="cajaElegidos" spacing="6">
+                    <Label fx:id="lblElegidos" styleClass="cor-titulo" />
+                    <ScrollPane fitToWidth="true" hbarPolicy="NEVER" maxHeight="170" styleClass="cor-elegidos">
+                        <VBox fx:id="listaElegidos" spacing="5" />
+                    </ScrollPane>
+                </VBox>
                 <Label text="Cómo debe quedar" styleClass="form-label" />
                 <TextField fx:id="txtCorrecto" promptText="Texto correcto"
                            styleClass="search-field" />
                 <CheckBox fx:id="chkClientes" wrapText="true"
                           text="Actualizar también la lista de Clientes con esa cédula" />
-                <Label fx:id="lblAviso" wrapText="true" text="" styleClass="panel-subtitle" />
+                <Label fx:id="lblAviso" wrapText="true" text="" maxWidth="Infinity" styleClass="cor-aviso" />
                 <HBox spacing="10">
                     <Button fx:id="btnAplicar" text="Aplicar corrección"
                             onAction="#handleAplicar" minWidth="-Infinity"
@@ -81,6 +106,12 @@
                 </HBox>
             </VBox>
 
+        </HBox>
+
+        <HBox alignment="CENTER_LEFT" spacing="10" styleClass="total-bar">
+            <Label fx:id="lblResumen" styleClass="total-label" />
+            <Region HBox.hgrow="ALWAYS" />
+            <Label fx:id="lblCuantos" styleClass="total-label" />
         </HBox>
     </VBox>
 </VBox>
