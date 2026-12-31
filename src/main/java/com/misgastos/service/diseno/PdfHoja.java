@@ -1,5 +1,6 @@
 package com.misgastos.service.diseno;
 
+import com.itextpdf.layout.element.Cell;
 import com.itextpdf.layout.element.Table;
 import com.itextpdf.layout.properties.TextAlignment;
 import com.misgastos.service.diseno.InformeHoja.Bloque;
@@ -69,12 +70,18 @@ public final class PdfHoja {
         Table tabla = pdf.tabla(new float[lados.length]);
         if (!bloque.columnas().isEmpty()) {
             pdf.encabezado(tabla, bloque.columnas().toArray(String[]::new), lados);
+            for (int i = lados.length - bloque.destacadas(); i < lados.length; i++) {
+                tabla.getHeader().getCell(0, i).setBackgroundColor(PdfEstilo.c(TemaPdf.VERDE.fuerte()));
+            }
         }
         for (FilaHoja fila : bloque.filas()) {
             for (int i = 0; i < lados.length; i++) {
-                boolean rojo = fila.negativa() && i == lados.length - 1;
-                tabla.addCell(pdf.celda(fila.textos().get(i), alineacion(fila.lado(i, bloque.lados())), fila.tipo(),
-                    rojo ? Diseno.NEGATIVO : null));
+                Cell celda = pdf.celda(fila.textos().get(i), alineacion(fila.lado(i, bloque.lados())), fila.tipo(),
+                    fila.roja(i) ? Diseno.NEGATIVO : null);
+                if (bloque.destacada(i)) {
+                    celda.setBackgroundColor(PdfEstilo.c(TemaPdf.VERDE.tarjeta()));
+                }
+                tabla.addCell(celda);
             }
         }
         pdf.agregar(tabla);

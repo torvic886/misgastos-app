@@ -6,6 +6,7 @@ import com.misgastos.service.diseno.InformeHoja.Bloque;
 import com.misgastos.service.diseno.InformeHoja.FilaHoja;
 import com.misgastos.service.diseno.InformeHoja.Lado;
 import java.util.List;
+import java.util.function.IntPredicate;
 import java.util.stream.IntStream;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -80,7 +81,8 @@ final class HojaInforme {
         GridPane tabla = new GridPane();
         int linea = 0;
         if (!bloque.columnas().isEmpty()) {
-            agregar(tabla, linea++, bloque.columnas(), bloque.lados(), "hoja-encabezado", false);
+            agregar(tabla, linea++, bloque.columnas(), bloque.lados(), "hoja-encabezado", c -> false,
+                    bloque::destacada);
         }
         int total = bloque.filas().size();
         for (int i = 0; i < total; i++) {
@@ -91,7 +93,7 @@ final class HojaInforme {
             FilaHoja fila = bloque.filas().get(i);
             List<Lado> lados = IntStream.range(0, fila.textos().size())
                     .mapToObj(c -> fila.lado(c, bloque.lados())).toList();
-            agregar(tabla, linea++, fila.textos(), lados, estilo(fila), fila.negativa());
+            agregar(tabla, linea++, fila.textos(), lados, estilo(fila), fila::roja, bloque::destacada);
         }
         return tabla;
     }
@@ -107,11 +109,14 @@ final class HojaInforme {
     }
 
     private static void agregar(GridPane tabla, int linea, List<String> textos, List<Lado> lados, String estilo,
-            boolean negativa) {
+            IntPredicate roja, IntPredicate destacada) {
         for (int c = 0; c < textos.size(); c++) {
             Label celda = texto(textos.get(c), "hoja-celda");
             celda.getStyleClass().add(estilo);
-            if (negativa && c == textos.size() - 1) {
+            if (destacada.test(c)) {
+                celda.getStyleClass().add("hoja-columna-total");
+            }
+            if (roja.test(c)) {
                 celda.getStyleClass().add("hoja-negativo");
             }
             celda.setMaxWidth(Double.MAX_VALUE);

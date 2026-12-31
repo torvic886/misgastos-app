@@ -5,6 +5,7 @@ import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.util.AvisoExportacion;
 import com.misgastos.util.NombreArchivo;
 import com.misgastos.util.PeriodoInforme;
+import com.misgastos.util.PeriodoInforme.Tramo;
 import com.misgastos.model.Categoria;
 import com.misgastos.model.Gasto;
 import com.misgastos.service.CategoriaService;
@@ -18,6 +19,7 @@ import com.misgastos.service.diseno.Diseno;
 import com.misgastos.util.SelectorFecha;
 import com.misgastos.service.ContadoresInformeService;
 import com.misgastos.service.InformeGestionService;
+import com.misgastos.service.UtilidadMensualService;
 import java.util.ArrayList;
 import java.util.prefs.Preferences;
 import javafx.animation.Animation;
@@ -50,6 +52,7 @@ import java.io.File;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.text.NumberFormat;
 import java.util.Locale;
@@ -70,6 +73,9 @@ public class InformesController {
 	private static final String CLAVE_CONTADORES = "Contadores por rango";
 	private static final String CLAVE_CASINO = "Casino Victory";
 	private static final String CLAVE_GESTION = "Mensual de Gestión";
+	private static final String CLAVE_UTILIDAD = UtilidadMensualService.NOMBRE;
+	/** Más meses harían una tabla imposible de leer; también evita un año mal escrito. */
+	private static final int MESES_MAXIMOS = 60;
 
 	@FXML
 	private ComboBox<String> cmbTipoInforme;
@@ -128,6 +134,24 @@ public class InformesController {
 	private ContadoresInformeService contadoresInformeService;
 	@Autowired
 	private InformeGestionService informeGestionService;
+	@Autowired
+	private UtilidadMensualService utilidadMensualService;
+
+	// Periodos de «Utilidad por meses» (DEC-113)
+	@FXML
+	private VBox cajaTramos;
+	@FXML
+	private Button btnAnio;
+	@FXML
+	private Button btnSemestre;
+	@FXML
+	private Button btnTrimestre;
+	@FXML
+	private Button btnMisFechas;
+	@FXML
+	private Label lblTramo;
+	/** Fechas que tenían los demás informes; vuelven al salir de «Utilidad por meses». */
+	private PeriodoInforme.Periodo fechasDeLosDemas;
 
 	private String informeActual = "";
 
@@ -244,7 +268,8 @@ public class InformesController {
 	/** Los informes que ya tienen vista «Hoja» (DEC-092, DEC-093). */
 	private boolean conHoja() {
 		String tipo = cmbTipoInforme.getValue();
-		return tipo != null && Stream.of("General Mensual", CLAVE_CAT_PROD, CLAVE_CLIENTES, CLAVE_CASINO, CLAVE_GESTION)
+		return tipo != null && Stream.of("General Mensual", CLAVE_CAT_PROD, CLAVE_CLIENTES, CLAVE_CASINO, CLAVE_GESTION,
+				CLAVE_UTILIDAD)
 				.anyMatch(tipo::contains);
 	}
 
@@ -277,7 +302,8 @@ public class InformesController {
                         "📈 Informe Mensual de Gestión", "🎰 Contadores por rango",
                         "📂 Informe por Categoría", "📦 Informe por Producto",
                         "⚖️ Informe Comparativo", "🎯 Dashboard Ejecutivo",
-                        "📋 Desglose por Subcategorías", "📅 Informe Anual");
+                        "📋 Desglose por Subcategorías", "📅 Informe Anual",
+                        "📆 " + CLAVE_UTILIDAD);
         cmbTipoInforme.setConverter(new StringConverter<>() {
             @Override
             public String toString(String tipo) {
@@ -305,6 +331,8 @@ public class InformesController {
 			return "Lecturas y utilidad de cada máquina.";
 		} else if (tipo.contains(CLAVE_CASINO)) {
 			return "Utilidad por máquina entre las fechas.";
+		} else if (tipo.contains(CLAVE_UTILIDAD)) {
+			return "Utilidad de cada máquina, mes por mes.";
 		} else if (tipo.contains(CLAVE_GESTION)) {
 			return "Utilidad y gastos del mes, en cuatro partes.";
 		} else if (tipo.contains("General Mensual")) {
@@ -348,6 +376,8 @@ public class InformesController {
 	private void configurarListeners() {
 		// Mostrar/ocultar filtros según el tipo de informe
 		cmbTipoInforme.setOnAction(e -> actualizarFiltrosVisibles());
+		dpFechaInicio.valueProperty().addListener(o -> marcarTramo());
+		dpFechaFin.valueProperty().addListener(o -> marcarTramo());
 		actualizarFiltrosVisibles(); // estado inicial
 	}
 
@@ -369,6 +399,7 @@ public class InformesController {
 		// El informe anual se mueve por años; los demás, por meses o por su rango de días
 		boolean anual = esAnual();
 		btnPeriodoActual.setText(anual ? "Este año" : "Este mes");
+		prepararTramos(esPorMeses());
 
 		if (!verProducto && popupProductos != null) {
 			popupProductos.hide();
@@ -702,7 +733,8 @@ public class InformesController {
 
 	@FXML
 	private void handlePeriodoActual() {
-		ponerPeriodo(PeriodoInforme.actual(esAnual(), LocalDate.now()));
+		Tramo tramo = esPorMeses() ? Tramo.de(dpFechaInicio.getValue(), dpFechaFin.getValue()) : null;
+		ponerPeriodo(tramo != null ? tramo.de(LocalDate.now()) : PeriodoInforme.actual(esAnual(), LocalDate.now()));
 	}
 
 	@FXML
@@ -721,6 +753,80 @@ public class InformesController {
 	private boolean esAnual() {
 		String tipo = cmbTipoInforme.getValue();
 		return tipo != null && tipo.contains("Anual");
+	}
+
+	// ==================== AÑO · SEMESTRE · TRIMESTRE · MIS FECHAS (DEC-113) ====================
+
+	private boolean esPorMeses() {
+		String tipo = cmbTipoInforme.getValue();
+		return tipo != null && tipo.contains(CLAVE_UTILIDAD);
+	}
+
+	/** Al entrar abre en el año actual; al salir, los demás informes recuperan sus fechas. */
+	private void prepararTramos(boolean porMeses) {
+		if (porMeses == cajaTramos.isVisible()) {
+			return;
+		}
+		mostrar(cajaTramos, porMeses);
+		mostrar(lblTramo, porMeses);
+		if (porMeses) {
+			fechasDeLosDemas = new PeriodoInforme.Periodo(dpFechaInicio.getValue(), dpFechaFin.getValue());
+			ponerPeriodo(Tramo.ANIO.de(LocalDate.now()));
+			marcarTramo();
+		} else if (fechasDeLosDemas != null) {
+			ponerPeriodo(fechasDeLosDemas);
+			fechasDeLosDemas = null;
+		}
+	}
+
+	@FXML
+	private void handleVerAnio() {
+		elegirTramo(Tramo.ANIO);
+	}
+
+	@FXML
+	private void handleVerSemestre() {
+		elegirTramo(Tramo.SEMESTRE);
+	}
+
+	@FXML
+	private void handleVerTrimestre() {
+		elegirTramo(Tramo.TRIMESTRE);
+	}
+
+	@FXML
+	private void handleMisFechas() {
+		pintarTramo(null, "Escribe las fechas en Desde y Hasta");
+		dpFechaInicio.requestFocus();
+	}
+
+	/** El tramo de hoy si hoy está entre las fechas; si no, el último tramo de lo que se está viendo. */
+	private void elegirTramo(Tramo tramo) {
+		LocalDate hoy = LocalDate.now();
+		LocalDate inicio = dpFechaInicio.getValue();
+		LocalDate fin = dpFechaFin.getValue();
+		boolean conHoy = inicio == null || fin == null || !hoy.isBefore(inicio) && !hoy.isAfter(fin);
+		ponerPeriodo(tramo.de(conHoy ? hoy : fin));
+		marcarTramo();
+	}
+
+	/** Marca el botón que corresponde a las fechas, también cuando se escriben a mano. */
+	private void marcarTramo() {
+		if (!esPorMeses()) {
+			return;
+		}
+		LocalDate inicio = dpFechaInicio.getValue();
+		Tramo tramo = Tramo.de(inicio, dpFechaFin.getValue());
+		pintarTramo(tramo, tramo == null ? "Fechas elegidas por ti" : tramo.nombre(inicio));
+	}
+
+	private void pintarTramo(Tramo tramo, String texto) {
+		marcar(btnAnio, tramo == Tramo.ANIO);
+		marcar(btnSemestre, tramo == Tramo.SEMESTRE);
+		marcar(btnTrimestre, tramo == Tramo.TRIMESTRE);
+		marcar(btnMisFechas, tramo == null);
+		btnPeriodoActual.setText(tramo == null ? "Este mes" : "Actual");
+		lblTramo.setText(texto);
 	}
 
 	/** Si quedaba un cambio por mostrar, genera la vista previa ya, para exportar lo mismo que se ve. */
@@ -778,6 +884,15 @@ public class InformesController {
 				lblTotalGastos.setText(String.valueOf(r.filas().size()));
 				lblMontoTotal.setText(Diseno.moneda(r.total()));
 				lblCategorias.setText(String.valueOf(r.filas().size()));
+			} else if (tipoInforme.contains(CLAVE_UTILIDAD)) {
+				esClientes = true;
+				rotularTotales("Máquinas", "Utilidad total", "Meses");
+				var r = utilidadMensualService.generar(inicio, fin);
+				informe = utilidadMensualService.texto(r, inicio, fin);
+				scrollHoja.setContent(HojaInforme.crear(utilidadMensualService.hoja(r, inicio, fin)));
+				lblTotalGastos.setText(String.valueOf(r.filas().size()));
+				lblMontoTotal.setText(Diseno.moneda(r.total()));
+				lblCategorias.setText(String.valueOf(r.meses().size()));
 			} else if (tipoInforme.contains(CLAVE_CAT_PROD)) {
 				informe = informeService.generarInformeCategoriaProducto(inicio, fin);
 				scrollHoja.setContent(HojaInforme.crear(informeService.datosCategoriaProducto(inicio, fin)));
@@ -936,6 +1051,8 @@ public class InformesController {
 					contadoresInformeService.exportarContadoresPDF(inicio, fin, archivo.getAbsolutePath());
 				} else if (tipoInforme.contains(CLAVE_CASINO)) {
 					contadoresInformeService.exportarCasinoPDF(inicio, fin, archivo.getAbsolutePath());
+				} else if (tipoInforme.contains(CLAVE_UTILIDAD)) {
+					utilidadMensualService.exportarPDF(inicio, fin, archivo.getAbsolutePath());
 				} else if (tipoInforme.contains(CLAVE_CAT_PROD)) {
 					informeService.exportarCategoriaProductoPDF(inicio, fin, archivo.getAbsolutePath());
 				} else if (gestion) {
@@ -1008,6 +1125,8 @@ public class InformesController {
 					contadoresInformeService.exportarContadoresExcel(inicio, fin, archivo.getAbsolutePath());
 				} else if (tipoInforme.contains(CLAVE_CASINO)) {
 					contadoresInformeService.exportarCasinoExcel(inicio, fin, archivo.getAbsolutePath());
+				} else if (tipoInforme.contains(CLAVE_UTILIDAD)) {
+					utilidadMensualService.exportarExcel(inicio, fin, archivo.getAbsolutePath());
 				} else if (tipoInforme.contains(CLAVE_CAT_PROD)) {
 					informeService.exportarCategoriaProductoExcel(inicio, fin, archivo.getAbsolutePath());
 				} else if (tipoInforme.contains(CLAVE_GESTION)) {
@@ -1053,6 +1172,7 @@ public class InformesController {
 
 	@FXML
 	public void handleLimpiar() {
+		fechasDeLosDemas = null; // vuelve a las fechas por defecto, no a las de antes
 		configurarFechasPorDefecto();
 		cmbCategoria.setValue(null);
 		txtProducto.clear();
@@ -1128,6 +1248,9 @@ public class InformesController {
 		LocalDate fin = dpFechaFin.getValue();
 		if (inicio == null || fin == null) {
 			return "Por favor seleccione ambas fechas";
+		}
+		if (esPorMeses() && ChronoUnit.MONTHS.between(YearMonth.from(inicio), YearMonth.from(fin)) >= MESES_MAXIMOS) {
+			return "Elige hasta " + MESES_MAXIMOS + " meses (5 años).";
 		}
 		return inicio.isAfter(fin) ? "La fecha de inicio debe ser anterior a la fecha fin" : null;
 	}

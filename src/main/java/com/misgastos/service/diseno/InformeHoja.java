@@ -2,6 +2,7 @@ package com.misgastos.service.diseno;
 
 import com.misgastos.service.diseno.PdfEstilo.Fila;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Contenido de un informe, ya escrito como se muestra. El PDF ({@link PdfHoja}) y la vista «Hoja»
@@ -20,12 +21,36 @@ public record InformeHoja(String nombre, String titulo, String periodo, List<Str
 
     public enum Lado { IZQUIERDA, CENTRO, DERECHA }
 
-    /** Una tabla. Sin columnas no lleva encabezado; sin sección no lleva título. */
-    public record Bloque(String seccion, List<String> columnas, List<Lado> lados, List<FilaHoja> filas) {
+    /**
+     * Una tabla. Sin columnas no lleva encabezado; sin sección no lleva título.
+     *
+     * @param destacadas cuántas de las últimas columnas llevan fondo, como el total y el promedio (DEC-113)
+     */
+    public record Bloque(String seccion, List<String> columnas, List<Lado> lados, List<FilaHoja> filas,
+            int destacadas) {
+
+        public Bloque(String seccion, List<String> columnas, List<Lado> lados, List<FilaHoja> filas) {
+            this(seccion, columnas, lados, filas, 0);
+        }
+
+        public boolean destacada(int columna) {
+            return columna >= lados.size() - destacadas;
+        }
     }
 
-    /** @param negativa la última celda es un valor negativo y va en rojo */
-    public record FilaHoja(Fila tipo, boolean negativa, List<String> textos) {
+    /**
+     * @param negativa la última celda es un valor negativo y va en rojo
+     * @param rojas    otras columnas con valor negativo, cuando la fila tiene varios valores (DEC-113)
+     */
+    public record FilaHoja(Fila tipo, boolean negativa, List<String> textos, Set<Integer> rojas) {
+
+        public FilaHoja(Fila tipo, boolean negativa, List<String> textos) {
+            this(tipo, negativa, textos, Set.of());
+        }
+
+        public boolean roja(int columna) {
+            return negativa && columna == textos.size() - 1 || rojas.contains(columna);
+        }
 
         public static FilaHoja de(Fila tipo, String... textos) {
             return new FilaHoja(tipo, false, List.of(textos));

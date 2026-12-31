@@ -100,6 +100,7 @@ Estas pruebas están pendientes. El registro de cada [hallazgo](09_DEUDA_TECNICA
 
 | Fecha | Alcance | Comando | Resultado real |
 |---|---|---|---|
+| 2026-12-31 | Utilidad por meses (DEC-113): `UtilidadMensualServiceTest` (7: cuadre con Casino Victory por rango y por mes, promedio, Excel, PDF) e `InformesPantallaTest` (9) | `mvnw -o test -DforkCount=3 -DreuseForks=true` | Suite: 865 pruebas, sin fallos. Falta verlo en la app con datos reales |
 | 2026-12-31 | Novedades (DEC-112): `NovedadesPantallaTest` (9) y `NovedadesQuincenaTest` (4) | `mvnw -o test -DforkCount=3 -DreuseForks=true` | Suite: 857 pruebas, sin fallos. Falta verlo en la app |
 | 2026-12-31 | Reparto (DEC-111): `RepartoPantallaTest` (8) y `RepartoTurnosServiceTest` (5) | `mvnw -o test -DforkCount=3 -DreuseForks=true` | Suite: 848 pruebas, sin fallos. Falta verlo en la app |
 | 2026-12-31 | Horas cambiadas (DEC-110): `HorasCambiadasPantallaTest` (8) y `HorasCambiadasServiceTest` (6) | `mvnw -o test -DforkCount=3 -DreuseForks=true` | Suite: 840 pruebas, sin fallos. Falta verlo en la app |

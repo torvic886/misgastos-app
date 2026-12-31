@@ -17,6 +17,8 @@ import com.misgastos.service.ContadoresInformeService;
 import com.misgastos.service.GastoService;
 import com.misgastos.service.InformeGestionService;
 import com.misgastos.service.InformeService;
+import com.misgastos.service.UtilidadMensualDatos;
+import com.misgastos.service.UtilidadMensualService;
 import com.misgastos.service.diseno.InformeHoja;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -83,6 +85,7 @@ class InformesPantallaTest {
             ReflectionTestUtils.setField(controlador, "clienteInformeService", clientes);
             ReflectionTestUtils.setField(controlador, "contadoresInformeService", contadores);
             ReflectionTestUtils.setField(controlador, "informeGestionService", gestion);
+            ReflectionTestUtils.setField(controlador, "utilidadMensualService", UtilidadMensualDatos.servicio());
             FXMLLoader fxml = new FXMLLoader(getClass().getResource("/fxml/informes.fxml"));
             fxml.setControllerFactory(t -> controlador);
             Parent raiz = fxml.load();
@@ -172,7 +175,7 @@ class InformesPantallaTest {
     @Test
     void losInformesVanEnElOrdenDelPropietario() {
         List<String> tipos = this.<ComboBox<String>>campo("cmbTipoInforme").getItems();
-        assertThat(tipos).hasSize(12);
+        assertThat(tipos).hasSize(13);
         assertThat(tipos.get(0)).contains("General Mensual");
         assertThat(tipos.get(1)).contains("Gastos por categoría y producto");
         assertThat(tipos.get(2)).contains("Consolidado por cliente");
@@ -206,6 +209,46 @@ class InformesPantallaTest {
             return siguiente.localToScene(siguiente.getBoundsInLocal()).getMaxX();
         });
         assertThat(derecha).isLessThan(310);
+    }
+
+    @Test
+    void utilidadPorMesesSeEligePorTramosYDevuelveLasFechasAlSalir() throws Exception {
+        LocalDate hoy = LocalDate.now();
+        elegirTipo("Utilidad por meses");
+        assertThat(this.<Node>campo("cajaTramos").isVisible()).isTrue();
+        assertThat(this.<Label>campo("lblTramo").getText()).isEqualTo("Año " + hoy.getYear());
+        assertThat(textosDeLaHoja()).contains(UtilidadMensualService.TITULO, "Ene " + hoy.getYear(),
+            "Dic " + hoy.getYear(), "Total utilidad", "Promedio mes");
+
+        pulsar("btnTrimestre");
+        LocalDate inicio = this.<DatePicker>campo("dpFechaInicio").getValue();
+        assertThat(inicio).isEqualTo(hoy.withDayOfMonth(1).withMonth((hoy.getMonthValue() - 1) / 3 * 3 + 1));
+        assertThat(this.<Button>campo("btnTrimestre").getStyleClass()).contains("seg-activo");
+        pulsar("btnPeriodoAnterior");
+        assertThat(this.<DatePicker>campo("dpFechaInicio").getValue()).isEqualTo(inicio.minusMonths(3));
+        assertThat(this.<DatePicker>campo("dpFechaFin").getValue()).isEqualTo(inicio.minusDays(1));
+        pulsar("btnPeriodoActual");
+        assertThat(this.<DatePicker>campo("dpFechaInicio").getValue()).isEqualTo(inicio);
+
+        enPantalla(() -> {
+            this.<DatePicker>campo("dpFechaInicio").setValue(inicio.plusDays(4));
+            return null;
+        });
+        assertThat(this.<Button>campo("btnMisFechas").getStyleClass()).contains("seg-activo");
+
+        elegirTipo("General Mensual");
+        assertThat(this.<Node>campo("cajaTramos").isVisible()).isFalse();
+        assertThat(this.<DatePicker>campo("dpFechaInicio").getValue()).isEqualTo(hoy.withDayOfMonth(1));
+        assertThat(this.<DatePicker>campo("dpFechaFin").getValue()).isEqualTo(hoy);
+        assertThat(this.<Button>campo("btnPeriodoActual").getText()).isEqualTo("Este mes");
+    }
+
+    private void pulsar(String boton) throws Exception {
+        enPantalla(() -> {
+            this.<Button>campo(boton).fire();
+            return null;
+        });
+        esperar();
     }
 
     private List<String> textosDeLaHoja() throws Exception {

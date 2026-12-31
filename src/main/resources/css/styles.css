@@ -3588,7 +3588,10 @@
 .gasto-screen .hoja-nota { -fx-text-fill: #5b6f68; -fx-font-size: 12px; -fx-padding: 12 0 0 0; }
 .gasto-screen .hoja-grupo { -fx-background-color: #f1f8f4; -fx-text-fill: #0e3b2e; -fx-font-weight: bold; -fx-border-color: #d7e7dd; -fx-border-width: 0 0 1 0; }
 .gasto-screen .hoja-subtotal { -fx-text-fill: #0e3b2e; -fx-font-weight: bold; -fx-border-color: #1f6f54 transparent #d7e7dd transparent; -fx-border-width: 1 0 1 0; }
+.gasto-screen .hoja-columna-total { -fx-background-color: #f1f8f4; -fx-font-weight: bold; }
+.gasto-screen .hoja-encabezado.hoja-columna-total { -fx-background-color: #0e3b2e; }
 .gasto-screen .hoja-negativo { -fx-text-fill: #b91c1c; }
+.gasto-screen .inf-periodo { -fx-text-fill: -primary; -fx-font-size: 12px; -fx-font-weight: bold; }
 
 /* ===== PRESUPUESTOS (DEC-097) ===== */
 .pantalla-presupuestos .pre-icono { -icono-color: -primary; }

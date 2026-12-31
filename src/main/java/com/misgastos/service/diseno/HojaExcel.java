@@ -318,7 +318,7 @@ public class HojaExcel {
     public static class FilaExcel {
         private final HojaExcel hoja;
         private final Row fila;
-        private final Rol rol;
+        private Rol rol;
         private final boolean zebra;
         private int columna = 0;
         private boolean completar = true;
@@ -329,6 +329,12 @@ public class HojaExcel {
             this.fila = fila;
             this.rol = rol;
             this.zebra = zebra;
+        }
+
+        /** Cambia el estilo de las celdas que siguen en esta fila (DEC-113). */
+        public FilaExcel rol(Rol nuevo) {
+            this.rol = nuevo;
+            return this;
         }
 
         private Cell nueva(Fmt fmt, int anchoEstimado) {

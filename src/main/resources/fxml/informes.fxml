@@ -45,8 +45,25 @@
 						</graphic>
 					</Label>
 					<ComboBox fx:id="cmbTipoInforme" maxWidth="Infinity"
-						promptText="Selecciona tipo" visibleRowCount="12" />
+						promptText="Selecciona tipo" visibleRowCount="13" />
 					<Label fx:id="lblDescripcion" wrapText="true" styleClass="informe-descripcion" />
+
+					<!-- Año, semestre, trimestre o fechas propias: solo «Utilidad por meses» (DEC-113) -->
+					<VBox fx:id="cajaTramos" spacing="4" visible="false" managed="false">
+						<Label text="Periodo:" styleClass="form-label, campo-sep" />
+						<HBox maxWidth="Infinity">
+							<Button fx:id="btnAnio" text="Año" onAction="#handleVerAnio" styleClass="seg, seg-primero"
+								HBox.hgrow="ALWAYS" prefWidth="130" maxWidth="Infinity" />
+							<Button fx:id="btnSemestre" text="Semestre" onAction="#handleVerSemestre" styleClass="seg, seg-ultimo"
+								HBox.hgrow="ALWAYS" prefWidth="130" maxWidth="Infinity" />
+						</HBox>
+						<HBox maxWidth="Infinity">
+							<Button fx:id="btnTrimestre" text="Trimestre" onAction="#handleVerTrimestre" styleClass="seg, seg-primero"
+								HBox.hgrow="ALWAYS" prefWidth="130" maxWidth="Infinity" />
+							<Button fx:id="btnMisFechas" text="Mis fechas" onAction="#handleMisFechas" styleClass="seg, seg-ultimo"
+								HBox.hgrow="ALWAYS" prefWidth="130" maxWidth="Infinity" />
+						</HBox>
+					</VBox>
 
 					<HBox spacing="8">
 						<VBox spacing="4" HBox.hgrow="ALWAYS" prefWidth="0"
@@ -81,6 +98,9 @@
 						<Button fx:id="btnPeriodoSiguiente" text="Siguiente ▶" onAction="#handlePeriodoSiguiente"
 							styleClass="seg, seg-ultimo" HBox.hgrow="ALWAYS" maxWidth="Infinity" minWidth="-Infinity" />
 					</HBox>
+
+					<Label fx:id="lblTramo" alignment="CENTER" maxWidth="Infinity" visible="false" managed="false"
+						styleClass="inf-periodo" />
 
 					<Label fx:id="lblCategoria" text="Categoría:" styleClass="form-label, campo-sep">
 						<graphic>

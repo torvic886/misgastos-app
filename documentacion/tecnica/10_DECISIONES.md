@@ -43,6 +43,16 @@ Actual: se truncan fracciones antes de sumar billeteros y después de agregar ga
 
 La aprobación de DEC-001–008 y DEC-010 sigue pendiente. Las políticas operativas de autorización, revocación y límites de importación se precisan en los criterios de DT-015–019. Cualquier cambio de contrato se registra antes de implementarlo.
 
+### DEC-113 · Informe «Utilidad por meses»
+**Aprobado por el propietario el 2026-12-31** sobre tres dibujos («opción A, como el dibujo pero sin dañar la lógica y estructura de lo demás»).
+- Informe aparte, al final de la lista para no mover el orden de DEC-092. Casino Victory queda igual.
+- Mismas máquinas y misma utilidad de Casino Victory (CON-004), una columna por mes («Ene 2026»), «Total utilidad», «Promedio mes» y fila Total. Regla REP-015.
+- El promedio divide solo entre los meses con utilidad registrada; la lectura inicial sola no cuenta el mes. La fila Total usa el mismo criterio, así los meses que no han llegado no la bajan.
+- Periodo por Año, Semestre, Trimestre o Mis fechas, hasta 60 meses. Al salir del informe, los demás recuperan sus fechas.
+- PDF carta horizontal: con más de 12 meses la tabla sigue en otra parte y el total va en la última. Excel con fórmulas y todas las columnas de Casino.
+- `InformeHoja` admite varias columnas en rojo y columnas finales con fondo; los informes anteriores no las usan.
+- [UtilidadMensualService](../../src/main/java/com/misgastos/service/UtilidadMensualService.java) · [PeriodoInforme](../../src/main/java/com/misgastos/util/PeriodoInforme.java)
+
 ### DEC-112 · Diseño de Novedades en Turnos
 **Aprobado por el propietario el 2026-12-31** sobre un mockup («Como el mockup… no toco nómina ni datos»).
 - Mismas columnas, botones y orden. Se agregan tarjetas, etiqueta de tipo con su efecto en la nómina, caritas, «en curso hoy», fecha de registro y una pantalla vacía que explica para qué sirve.
