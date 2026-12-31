@@ -16,6 +16,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.scene.text.TextAlignment;
 
 /**
  * Vista «Hoja» de un informe (DEC-092, DEC-093): los mismos textos y el mismo orden que su PDF.
@@ -121,6 +122,11 @@ final class HojaInforme {
             }
             celda.setMaxWidth(Double.MAX_VALUE);
             celda.setAlignment(posicion(lados.get(c)));
+            if (linea == 0) {
+                // Con títulos de uno y de dos renglones, todos llenan el alto del encabezado
+                celda.setMaxHeight(Double.MAX_VALUE);
+                celda.setTextAlignment(lados.get(c) == Lado.DERECHA ? TextAlignment.RIGHT : TextAlignment.CENTER);
+            }
             GridPane.setHgrow(celda, Priority.ALWAYS);
             tabla.add(celda, c, linea);
         }

@@ -167,6 +167,11 @@
 						</VBox>
 					</content>
 				</Tab>
+				<Tab fx:id="tabParametros" text="Parámetros">
+					<content>
+						<fx:include fx:id="parametrosLiquidacion" source="parametros-liquidacion.fxml" />
+					</content>
+				</Tab>
 			</tabs>
 		</TabPane>
 	</VBox>

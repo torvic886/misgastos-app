@@ -43,6 +43,15 @@ Actual: se truncan fracciones antes de sumar billeteros y después de agregar ga
 
 La aprobación de DEC-001–008 y DEC-010 sigue pendiente. Las políticas operativas de autorización, revocación y límites de importación se precisan en los criterios de DT-015–019. Cualquier cambio de contrato se registra antes de implementarlo.
 
+### DEC-114 · Informe «Liquidación mensual de máquinas» y sus parámetros
+**Aprobado por el propietario el 2026-12-31** sobre dos dibujos («hagámosla mientras tanto así… comiénzalo a hacer»). El nombre es provisional: el propietario no lo ha definido.
+- Informe aparte, de un solo mes y al final de la lista. Los demás informes quedan igual. Regla REP-016.
+- La fórmula se dedujo de la hoja de cálculo del propietario y coincide con sus totales por columna. IVA por las máquinas que se tienen; «Total a pagar» incluye la retención. **Por confirmar** por el propietario con quien hace la hoja: esa retención, y por qué su utilidad total supera en $7.704.218 la suma de las máquinas visibles.
+- **Ajuste aprobado el mismo día («A. Repartir»):** cada máquina muestra su IVA, su parte igual de Online y Gastos administrativos, su retención y su «Total a pagar». El total del mes no cambia. Repartir Online y gastos por igual es propuesta nuestra; la hoja del propietario los trae solo en el total.
+- Los seis valores cambian por mes en la pestaña nueva «Parámetros» de Máquinas. Los ve quien entra a Máquinas y solo los cambia un administrador; queda en el Registro de cambios.
+- V32 siembra los valores de diciembre de 2026. Los de Online y Gastos administrativos se leyeron de una foto y falta confirmarlos. Si a un mes le falta un valor, el informe lo dice y no calcula.
+- [LiquidacionMensualService](../../src/main/java/com/misgastos/service/LiquidacionMensualService.java) · [ParametroLiquidacionService](../../src/main/java/com/misgastos/service/ParametroLiquidacionService.java)
+
 ### DEC-113 · Informe «Utilidad por meses»
 **Aprobado por el propietario el 2026-12-31** sobre tres dibujos («opción A, como el dibujo pero sin dañar la lógica y estructura de lo demás»).
 - Informe aparte, al final de la lista para no mover el orden de DEC-092. Casino Victory queda igual.

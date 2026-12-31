@@ -43,6 +43,7 @@ Reconstrucción estática de **31 tablas**. El esquema real y el de la plantilla
 | turno_horario_especial · HorarioEspecial · V13 | id*, turno_id i, tipo_dia v(20), hora_inicio/hora_fin v(5) | FK turno CASCADE, UQ turno+tipo |
 | preferencia_empleado · PreferenciaEmpleado · V14 | id*, empleado_id i, dia_semana v(10), tipo v(30), nota v(200)? | FK empleado CASCADE, UQ empleado+día+tipo |
 | parametro_nomina · ParametroNomina · V15 | id*, clave v(50), valor i, fecha_desde v(255), nota v(200)? | UQ clave+vigencia |
+| parametro_liquidacion · ParametroLiquidacion · V32 | id*, clave v(30), valor NUMERIC(14,2), desde v(255) (día 1 del mes) | UQ clave+desde |
 | comprobante_nomina · ComprobanteNomina · V17 | id*, empleado_id i, anio/mes/quincena/consecutivo i | FK empleado, UQ empleado+año+mes+quincena y año+consecutivo |
 | exportacion_recibo · ExportacionRecibo · V17 | id*, comprobante_id i, exportado_en v(255), usuario_id i, carpeta v(300)? | FK comprobante, usuario escalar sin FK declarada |
 | promedio_mensual · auxiliar JDBC · V11 | anio i, mes i, bill/premios i DEFAULT 0 | PK año+mes, CHECK mes 1–12 |

@@ -6,6 +6,7 @@ Enlaza las tareas, hallazgos, reglas, decisiones, pruebas y Markdown afectados q
 
 | Fecha | Descripción | Módulo | Referencias | Estado | Commit |
 |---|---|---|---|---|---|
+| 2026-12-31 | Informe nuevo «Liquidación mensual de máquinas» y pestaña Parámetros en Máquinas (V32, tabla `parametro_liquidacion`) | Reportes, Contadores | [DEC-114](10_DECISIONES.md), [reglas](06_REGLAS_NEGOCIO.md), [migraciones](05_MIGRACIONES.md), [pruebas](08_PRUEBAS.md), [ficha](modulos/REPORTES.md) | Implementado; falta verlo en la app con datos reales y confirmar valores | Sin commit |
 | 2026-12-31 | Informe nuevo «Utilidad por meses» | Reportes | [DEC-113](10_DECISIONES.md), [reglas](06_REGLAS_NEGOCIO.md), [pruebas](08_PRUEBAS.md), [ficha](modulos/REPORTES.md) | Implementado; falta verlo en la app con datos reales | Sin commit |
 | 2026-12-31 | Diseño nuevo de Novedades | Turnos | [DEC-112](10_DECISIONES.md), [pruebas](08_PRUEBAS.md), [ficha](modulos/TURNOS.md) | Implementado; falta verlo en la app | Sin commit |
 | 2026-12-31 | Diseño nuevo de Reparto | Turnos | [DEC-111](10_DECISIONES.md), [pruebas](08_PRUEBAS.md), [ficha](modulos/TURNOS.md) | Implementado; falta verlo en la app | Sin commit |

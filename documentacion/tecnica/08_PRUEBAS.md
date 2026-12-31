@@ -100,6 +100,7 @@ Estas pruebas están pendientes. El registro de cada [hallazgo](09_DEUDA_TECNICA
 
 | Fecha | Alcance | Comando | Resultado real |
 |---|---|---|---|
+| 2026-12-31 | Liquidación mensual (DEC-114, V32): `LiquidacionMensualServiceTest` (7: cifras a mano, reparto por máquina, IVA, bajas, faltantes, PDF, Excel), `ParametroLiquidacionServiceTest` (4, base temporal con V32), `GestionMaquinasPantallaTest` (3 nuevas) e `InformesPantallaTest` (1 nueva) | `mvnw -o test -DforkCount=3 -DreuseForks=true` | Suite: 882 pruebas, sin fallos, con el reparto por máquina. PDF, Excel y pantallas revisados con datos inventados. Pendiente: verlo en la app con datos reales; guardar, editar y eliminar desde la ventana |
 | 2026-12-31 | Utilidad por meses (DEC-113): `UtilidadMensualServiceTest` (7: cuadre con Casino Victory por rango y por mes, promedio, Excel, PDF) e `InformesPantallaTest` (9) | `mvnw -o test -DforkCount=3 -DreuseForks=true` | Suite: 865 pruebas, sin fallos. Falta verlo en la app con datos reales |
 | 2026-12-31 | Novedades (DEC-112): `NovedadesPantallaTest` (9) y `NovedadesQuincenaTest` (4) | `mvnw -o test -DforkCount=3 -DreuseForks=true` | Suite: 857 pruebas, sin fallos. Falta verlo en la app |
 | 2026-12-31 | Reparto (DEC-111): `RepartoPantallaTest` (8) y `RepartoTurnosServiceTest` (5) | `mvnw -o test -DforkCount=3 -DreuseForks=true` | Suite: 848 pruebas, sin fallos. Falta verlo en la app |

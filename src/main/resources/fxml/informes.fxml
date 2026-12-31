@@ -45,7 +45,7 @@
 						</graphic>
 					</Label>
 					<ComboBox fx:id="cmbTipoInforme" maxWidth="Infinity"
-						promptText="Selecciona tipo" visibleRowCount="13" />
+						promptText="Selecciona tipo" visibleRowCount="14" />
 					<Label fx:id="lblDescripcion" wrapText="true" styleClass="informe-descripcion" />
 
 					<!-- Año, semestre, trimestre o fechas propias: solo «Utilidad por meses» (DEC-113) -->
@@ -65,7 +65,13 @@
 						</HBox>
 					</VBox>
 
-					<HBox spacing="8">
+					<!-- Un solo mes: «Liquidación mensual de máquinas» (DEC-114) -->
+					<VBox fx:id="cajaMes" spacing="4" visible="false" managed="false">
+						<Label text="Mes:" styleClass="form-label, campo-sep" />
+						<ComboBox fx:id="cmbMes" maxWidth="Infinity" />
+					</VBox>
+
+					<HBox fx:id="cajaFechas" spacing="8">
 						<VBox spacing="4" HBox.hgrow="ALWAYS" prefWidth="0"
 							maxWidth="Infinity">
 							<Label text="Desde:" styleClass="form-label, campo-sep">

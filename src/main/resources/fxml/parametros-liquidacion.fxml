@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox spacing="10" styleClass="maq-pestana, tur-empleados, tur-festivos, nom-parametros"
+	xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+	fx:controller="com.misgastos.controller.ParametrosLiquidacionController">
+
+	<HBox spacing="8" alignment="CENTER_LEFT">
+		<VBox spacing="1" HBox.hgrow="ALWAYS" minWidth="0">
+			<Label text="Valores de la liquidación mensual" styleClass="tur-dia-titulo" />
+			<Label text="Cada valor sirve desde el mes que elijas. Los meses anteriores conservan el suyo."
+				styleClass="nom-tenue" />
+		</VBox>
+		<Label text="Ver valores de:" styleClass="field-caption" minWidth="-Infinity" />
+		<ComboBox fx:id="cmbMes" prefWidth="170" minWidth="150" />
+	</HBox>
+
+	<HBox spacing="12" VBox.vgrow="ALWAYS">
+		<TableView fx:id="tabla" fixedCellSize="54" HBox.hgrow="ALWAYS">
+			<columnResizePolicy>
+				<TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
+			</columnResizePolicy>
+			<columns>
+				<TableColumn fx:id="colConcepto" text="Concepto" prefWidth="330" minWidth="230" sortable="false" />
+				<TableColumn fx:id="colValor" text="Valor" styleClass="nom-numero" prefWidth="105" minWidth="100" maxWidth="125" sortable="false" />
+				<TableColumn fx:id="colDesde" text="Desde" styleClass="tur-columna-centro" prefWidth="120" minWidth="115" maxWidth="140" sortable="false" />
+				<TableColumn fx:id="colAcciones" text="Acciones" styleClass="tur-columna-centro" prefWidth="180" minWidth="180" maxWidth="190" sortable="false" />
+			</columns>
+		</TableView>
+		<VBox spacing="3" styleClass="tur-dia" minWidth="230" prefWidth="230" maxWidth="230">
+			<Label fx:id="lblNombre" styleClass="tur-dia-titulo" wrapText="true" minHeight="-Infinity" />
+			<Label fx:id="lblValor" styleClass="nom-det-valor" minHeight="-Infinity" />
+			<Label fx:id="lblDesde" styleClass="nom-tenue" minHeight="-Infinity" />
+			<ScrollPane fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS" styleClass="tur-scroll">
+				<VBox spacing="4">
+					<Label text="Para qué se usa" styleClass="nom-det-titulo" />
+					<Label fx:id="lblUso" styleClass="nom-det-uso" wrapText="true" minHeight="-Infinity" />
+					<Label text="Historial" styleClass="nom-det-titulo" />
+					<VBox fx:id="cajaHistorial" />
+				</VBox>
+			</ScrollPane>
+			<Button fx:id="btnNuevo" text="Poner un valor nuevo" maxWidth="Infinity"
+				styleClass="toolbar-button, toolbar-blue" onAction="#handleNuevo" />
+		</VBox>
+	</HBox>
+</VBox>

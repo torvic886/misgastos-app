@@ -1,20 +1,25 @@
 package com.misgastos.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.misgastos.model.Lectura;
+import com.misgastos.model.ClaveLiquidacion;
 import com.misgastos.model.Maquina;
+import com.misgastos.model.ParametroLiquidacion;
 import com.misgastos.model.Ventana;
 import com.misgastos.service.ControlPermisos;
 import com.misgastos.service.FueraServicioService;
 import com.misgastos.service.LecturaService;
 import com.misgastos.service.MaquinaService;
+import com.misgastos.service.ParametroLiquidacionService;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Callable;
@@ -31,9 +36,11 @@ import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.TabPane;
+import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -47,6 +54,7 @@ class GestionMaquinasPantallaTest {
     private final LecturaService lecturas = mock(LecturaService.class);
     private final FueraServicioService fuera = mock(FueraServicioService.class);
     private final ControlPermisos permisos = mock(ControlPermisos.class);
+    private final ParametroLiquidacionService valores = mock(ParametroLiquidacionService.class);
     private GestionMaquinasController controlador;
     private Stage ventana;
 
@@ -68,7 +76,9 @@ class GestionMaquinasPantallaTest {
     @AfterEach
     void cerrar() throws Exception {
         enPantalla(() -> {
-            ventana.close();
+            if (ventana != null) {
+                ventana.close();
+            }
             return null;
         });
     }
@@ -190,6 +200,69 @@ class GestionMaquinasPantallaTest {
         });
     }
 
+    /** DEC-114: los seis valores del mes, su historial y sin botones de cambio para quien no administra. */
+    @Test
+    void laPestanaParametrosMuestraElValorDelMesYSuHistorial() throws Exception {
+        LocalDate mes = YearMonth.now().atDay(1);
+        when(valores.listar()).thenReturn(List.of(valor(200_000, mes.plusMonths(1)), valor(189_236, mes)));
+        abrirParametros();
+        ParametrosLiquidacionController p = campo("parametrosLiquidacionController");
+        TableView<ClaveLiquidacion> tabla = de(p, "tabla");
+        assertThat(tabla.getItems()).containsExactly(ClaveLiquidacion.values());
+        enPantalla(() -> {
+            tabla.getSelectionModel().select(ClaveLiquidacion.IVA);
+            return null;
+        });
+        assertThat(((Label) de(p, "lblValor")).getText()).isEqualTo("$189.236");
+        assertThat(((VBox) de(p, "cajaHistorial")).getChildren().size()).isEqualTo(2);
+        enPantalla(() -> {
+            tabla.getSelectionModel().select(ClaveLiquidacion.ONLINE);
+            return null;
+        });
+        assertThat(((Label) de(p, "lblValor")).getText()).isEqualTo("Falta");
+        assertThat(((Button) de(p, "btnNuevo")).isVisible()).isTrue();
+    }
+
+    @Test
+    void sinPermisoLosParametrosSoloSeConsultan() throws Exception {
+        when(permisos.puedeAdministrar(Ventana.MAQUINAS)).thenReturn(false);
+        abrirParametros();
+        ParametrosLiquidacionController p = campo("parametrosLiquidacionController");
+        assertThat(((Button) de(p, "btnNuevo")).isVisible()).isFalse();
+        assertThat(((TableColumn<?, ?>) de(p, "colAcciones")).isVisible()).isFalse();
+    }
+
+    @Test
+    void elPuntoSeparaMilesEnPesosYDecimalesEnPorcentajes() {
+        assertThat(ParametrosLiquidacionController.leer(ClaveLiquidacion.IVA, "$ 189.236")).isEqualByComparingTo("189236");
+        assertThat(ParametrosLiquidacionController.leer(ClaveLiquidacion.PORCENTAJE, "12,5 %")).isEqualByComparingTo("12.5");
+        for (String malo : List.of("18923.6", "", "abc", "-5")) {
+            assertThatThrownBy(() -> ParametrosLiquidacionController.leer(ClaveLiquidacion.IVA, malo))
+                .hasMessageContaining("sin centavos");
+        }
+    }
+
+    private void abrirParametros() throws Exception {
+        abrir();
+        enPantalla(() -> {
+            this.<TabPane>campo("tabPane").getSelectionModel().select(2);
+            return null;
+        });
+    }
+
+    private static ParametroLiquidacion valor(long valor, LocalDate desde) {
+        ParametroLiquidacion p = new ParametroLiquidacion();
+        p.setClave(ClaveLiquidacion.IVA);
+        p.setValor(BigDecimal.valueOf(valor));
+        p.setDesde(desde);
+        return p;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> T de(Object objeto, String nombre) {
+        return (T) ReflectionTestUtils.getField(objeto, nombre);
+    }
+
     private TableRow<?> fila(String tabla, int indice) {
         ventana.getScene().getRoot().applyCss();
         ventana.getScene().getRoot().layout();
@@ -205,7 +278,10 @@ class GestionMaquinasPantallaTest {
             ReflectionTestUtils.setField(controlador, "fueraServicioService", fuera);
             ReflectionTestUtils.setField(controlador, "controlPermisos", permisos);
             FXMLLoader fxml = new FXMLLoader(getClass().getResource("/fxml/gestion-maquinas.fxml"));
-            fxml.setControllerFactory(t -> controlador);
+            ParametrosLiquidacionController parametros = new ParametrosLiquidacionController();
+            ReflectionTestUtils.setField(parametros, "servicio", valores);
+            ReflectionTestUtils.setField(parametros, "controlPermisos", permisos);
+            fxml.setControllerFactory(t -> t == ParametrosLiquidacionController.class ? parametros : controlador);
             Parent raiz = fxml.load();
             ventana = new Stage();
             ventana.setOpacity(0);

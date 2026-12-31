@@ -8,6 +8,7 @@ import com.misgastos.service.diseno.InformeHoja.FilaHoja;
 import com.misgastos.service.diseno.InformeHoja.Lado;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 /** Escribe un {@link InformeHoja} en PDF con los colores verdes (DEC-093). No calcula nada. */
@@ -89,9 +90,16 @@ public final class PdfHoja {
 
     private static List<String[]> textos(Bloque bloque) {
         List<String[]> todos = new ArrayList<>();
-        todos.add(bloque.columnas().toArray(String[]::new));
+        // Sin encabezado no hay título que medir; en uno de dos renglones cuenta el más largo
+        if (!bloque.columnas().isEmpty()) {
+            todos.add(bloque.columnas().stream().map(PdfHoja::renglonMasLargo).toArray(String[]::new));
+        }
         bloque.filas().forEach(fila -> todos.add(fila.textos().toArray(String[]::new)));
         return todos;
+    }
+
+    private static String renglonMasLargo(String titulo) {
+        return titulo.lines().max(Comparator.comparingInt(String::length)).orElse("");
     }
 
     private static TextAlignment alineacion(Lado lado) {

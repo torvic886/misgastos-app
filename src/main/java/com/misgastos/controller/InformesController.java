@@ -17,8 +17,10 @@ import com.misgastos.service.GastoService;
 import com.misgastos.service.InformeService;
 import com.misgastos.service.diseno.Diseno;
 import com.misgastos.util.SelectorFecha;
+import com.misgastos.util.SelectorMes;
 import com.misgastos.service.ContadoresInformeService;
 import com.misgastos.service.InformeGestionService;
+import com.misgastos.service.LiquidacionMensualService;
 import com.misgastos.service.UtilidadMensualService;
 import java.util.ArrayList;
 import java.util.prefs.Preferences;
@@ -54,6 +56,7 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Objects;
 import java.text.NumberFormat;
 import java.util.Locale;
 import lombok.extern.slf4j.Slf4j;
@@ -74,6 +77,7 @@ public class InformesController {
 	private static final String CLAVE_CASINO = "Casino Victory";
 	private static final String CLAVE_GESTION = "Mensual de Gestión";
 	private static final String CLAVE_UTILIDAD = UtilidadMensualService.NOMBRE;
+	private static final String CLAVE_LIQUIDACION = LiquidacionMensualService.NOMBRE;
 	/** Más meses harían una tabla imposible de leer; también evita un año mal escrito. */
 	private static final int MESES_MAXIMOS = 60;
 
@@ -150,8 +154,20 @@ public class InformesController {
 	private Button btnMisFechas;
 	@FXML
 	private Label lblTramo;
-	/** Fechas que tenían los demás informes; vuelven al salir de «Utilidad por meses». */
+	/** Fechas que tenían los demás informes; vuelven al salir de uno con periodo propio. */
 	private PeriodoInforme.Periodo fechasDeLosDemas;
+	/** Informe con periodo propio que se está viendo: por meses, la liquidación o null. */
+	private String periodoPropio;
+
+	// Mes de la liquidación (DEC-114)
+	@Autowired
+	private LiquidacionMensualService liquidacionMensualService;
+	@FXML
+	private HBox cajaFechas;
+	@FXML
+	private VBox cajaMes;
+	@FXML
+	private ComboBox<YearMonth> cmbMes;
 
 	private String informeActual = "";
 
@@ -269,7 +285,7 @@ public class InformesController {
 	private boolean conHoja() {
 		String tipo = cmbTipoInforme.getValue();
 		return tipo != null && Stream.of("General Mensual", CLAVE_CAT_PROD, CLAVE_CLIENTES, CLAVE_CASINO, CLAVE_GESTION,
-				CLAVE_UTILIDAD)
+				CLAVE_UTILIDAD, CLAVE_LIQUIDACION)
 				.anyMatch(tipo::contains);
 	}
 
@@ -303,7 +319,7 @@ public class InformesController {
                         "📂 Informe por Categoría", "📦 Informe por Producto",
                         "⚖️ Informe Comparativo", "🎯 Dashboard Ejecutivo",
                         "📋 Desglose por Subcategorías", "📅 Informe Anual",
-                        "📆 " + CLAVE_UTILIDAD);
+                        "📆 " + CLAVE_UTILIDAD, "🧾 " + CLAVE_LIQUIDACION);
         cmbTipoInforme.setConverter(new StringConverter<>() {
             @Override
             public String toString(String tipo) {
@@ -333,6 +349,8 @@ public class InformesController {
 			return "Utilidad por máquina entre las fechas.";
 		} else if (tipo.contains(CLAVE_UTILIDAD)) {
 			return "Utilidad de cada máquina, mes por mes.";
+		} else if (tipo.contains(CLAVE_LIQUIDACION)) {
+			return "Utilidad del mes y lo que se paga por ella. Los valores se cambian en Máquinas › Parámetros.";
 		} else if (tipo.contains(CLAVE_GESTION)) {
 			return "Utilidad y gastos del mes, en cuatro partes.";
 		} else if (tipo.contains("General Mensual")) {
@@ -378,6 +396,8 @@ public class InformesController {
 		cmbTipoInforme.setOnAction(e -> actualizarFiltrosVisibles());
 		dpFechaInicio.valueProperty().addListener(o -> marcarTramo());
 		dpFechaFin.valueProperty().addListener(o -> marcarTramo());
+		SelectorMes.configurar(cmbMes, YearMonth.now().minusYears(5), YearMonth.now());
+		cmbMes.valueProperty().addListener((o, antes, mes) -> verMes(mes));
 		actualizarFiltrosVisibles(); // estado inicial
 	}
 
@@ -399,7 +419,7 @@ public class InformesController {
 		// El informe anual se mueve por años; los demás, por meses o por su rango de días
 		boolean anual = esAnual();
 		btnPeriodoActual.setText(anual ? "Este año" : "Este mes");
-		prepararTramos(esPorMeses());
+		prepararPeriodoPropio();
 
 		if (!verProducto && popupProductos != null) {
 			popupProductos.hide();
@@ -747,6 +767,9 @@ public class InformesController {
 	private void ponerPeriodo(PeriodoInforme.Periodo periodo) {
 		dpFechaInicio.setValue(periodo.inicio());
 		dpFechaFin.setValue(periodo.fin());
+		if (esLiquidacion()) {
+			cmbMes.setValue(YearMonth.from(periodo.inicio()));
+		}
 		log.debug("Periodo del informe: {} a {}", periodo.inicio(), periodo.fin());
 	}
 
@@ -762,20 +785,42 @@ public class InformesController {
 		return tipo != null && tipo.contains(CLAVE_UTILIDAD);
 	}
 
-	/** Al entrar abre en el año actual; al salir, los demás informes recuperan sus fechas. */
-	private void prepararTramos(boolean porMeses) {
-		if (porMeses == cajaTramos.isVisible()) {
+	private boolean esLiquidacion() {
+		String tipo = cmbTipoInforme.getValue();
+		return tipo != null && tipo.contains(CLAVE_LIQUIDACION);
+	}
+
+	/** Por meses abre en el año actual y la liquidación en este mes; al salir, los demás recuperan sus fechas. */
+	private void prepararPeriodoPropio() {
+		boolean porMeses = esPorMeses();
+		boolean liquidacion = esLiquidacion();
+		String propio = porMeses ? CLAVE_UTILIDAD : liquidacion ? CLAVE_LIQUIDACION : null;
+		if (Objects.equals(propio, periodoPropio)) {
 			return;
 		}
+		if (periodoPropio == null) {
+			fechasDeLosDemas = new PeriodoInforme.Periodo(dpFechaInicio.getValue(), dpFechaFin.getValue());
+		}
+		periodoPropio = propio;
 		mostrar(cajaTramos, porMeses);
 		mostrar(lblTramo, porMeses);
+		mostrar(cajaFechas, !liquidacion);
+		mostrar(cajaMes, liquidacion);
 		if (porMeses) {
-			fechasDeLosDemas = new PeriodoInforme.Periodo(dpFechaInicio.getValue(), dpFechaFin.getValue());
 			ponerPeriodo(Tramo.ANIO.de(LocalDate.now()));
 			marcarTramo();
+		} else if (liquidacion) {
+			ponerPeriodo(PeriodoInforme.actual(false, LocalDate.now()));
 		} else if (fechasDeLosDemas != null) {
 			ponerPeriodo(fechasDeLosDemas);
 			fechasDeLosDemas = null;
+		}
+	}
+
+	/** El mes elegido en la lista pone las fechas del mes completo. */
+	private void verMes(YearMonth mes) {
+		if (mes != null && esLiquidacion() && !mes.atDay(1).equals(dpFechaInicio.getValue())) {
+			ponerPeriodo(PeriodoInforme.actual(false, mes.atDay(1)));
 		}
 	}
 
@@ -884,6 +929,20 @@ public class InformesController {
 				lblTotalGastos.setText(String.valueOf(r.filas().size()));
 				lblMontoTotal.setText(Diseno.moneda(r.total()));
 				lblCategorias.setText(String.valueOf(r.filas().size()));
+			} else if (tipoInforme.contains(CLAVE_LIQUIDACION)) {
+				esClientes = true;
+				YearMonth mes = YearMonth.from(inicio);
+				String faltantes = liquidacionMensualService.faltantes(mes);
+				if (faltantes != null) {
+					vistaSinInforme(faltantes);
+					return;
+				}
+				rotularTotales("Máquinas", "Total a pagar", null);
+				var r = liquidacionMensualService.generar(mes);
+				informe = liquidacionMensualService.texto(r);
+				scrollHoja.setContent(HojaInforme.crear(liquidacionMensualService.hoja(r)));
+				lblTotalGastos.setText(String.valueOf(r.filas().size()));
+				lblMontoTotal.setText(Diseno.moneda(r.total()));
 			} else if (tipoInforme.contains(CLAVE_UTILIDAD)) {
 				esClientes = true;
 				rotularTotales("Máquinas", "Utilidad total", "Meses");
@@ -1051,6 +1110,8 @@ public class InformesController {
 					contadoresInformeService.exportarContadoresPDF(inicio, fin, archivo.getAbsolutePath());
 				} else if (tipoInforme.contains(CLAVE_CASINO)) {
 					contadoresInformeService.exportarCasinoPDF(inicio, fin, archivo.getAbsolutePath());
+				} else if (tipoInforme.contains(CLAVE_LIQUIDACION)) {
+					liquidacionMensualService.exportarPDF(YearMonth.from(inicio), archivo.getAbsolutePath());
 				} else if (tipoInforme.contains(CLAVE_UTILIDAD)) {
 					utilidadMensualService.exportarPDF(inicio, fin, archivo.getAbsolutePath());
 				} else if (tipoInforme.contains(CLAVE_CAT_PROD)) {
@@ -1125,6 +1186,8 @@ public class InformesController {
 					contadoresInformeService.exportarContadoresExcel(inicio, fin, archivo.getAbsolutePath());
 				} else if (tipoInforme.contains(CLAVE_CASINO)) {
 					contadoresInformeService.exportarCasinoExcel(inicio, fin, archivo.getAbsolutePath());
+				} else if (tipoInforme.contains(CLAVE_LIQUIDACION)) {
+					liquidacionMensualService.exportarExcel(YearMonth.from(inicio), archivo.getAbsolutePath());
 				} else if (tipoInforme.contains(CLAVE_UTILIDAD)) {
 					utilidadMensualService.exportarExcel(inicio, fin, archivo.getAbsolutePath());
 				} else if (tipoInforme.contains(CLAVE_CAT_PROD)) {

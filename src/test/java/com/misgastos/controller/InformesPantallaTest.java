@@ -17,11 +17,14 @@ import com.misgastos.service.ContadoresInformeService;
 import com.misgastos.service.GastoService;
 import com.misgastos.service.InformeGestionService;
 import com.misgastos.service.InformeService;
+import com.misgastos.service.LiquidacionMensualDatos;
+import com.misgastos.service.LiquidacionMensualService;
 import com.misgastos.service.UtilidadMensualDatos;
 import com.misgastos.service.UtilidadMensualService;
 import com.misgastos.service.diseno.InformeHoja;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
@@ -86,6 +89,8 @@ class InformesPantallaTest {
             ReflectionTestUtils.setField(controlador, "contadoresInformeService", contadores);
             ReflectionTestUtils.setField(controlador, "informeGestionService", gestion);
             ReflectionTestUtils.setField(controlador, "utilidadMensualService", UtilidadMensualDatos.servicio());
+            ReflectionTestUtils.setField(controlador, "liquidacionMensualService",
+                LiquidacionMensualDatos.servicio(YearMonth.now()));
             FXMLLoader fxml = new FXMLLoader(getClass().getResource("/fxml/informes.fxml"));
             fxml.setControllerFactory(t -> controlador);
             Parent raiz = fxml.load();
@@ -175,7 +180,8 @@ class InformesPantallaTest {
     @Test
     void losInformesVanEnElOrdenDelPropietario() {
         List<String> tipos = this.<ComboBox<String>>campo("cmbTipoInforme").getItems();
-        assertThat(tipos).hasSize(13);
+        assertThat(tipos).hasSize(14);
+        assertThat(tipos.get(13)).contains(LiquidacionMensualService.NOMBRE);
         assertThat(tipos.get(0)).contains("General Mensual");
         assertThat(tipos.get(1)).contains("Gastos por categoría y producto");
         assertThat(tipos.get(2)).contains("Consolidado por cliente");
@@ -241,6 +247,38 @@ class InformesPantallaTest {
         assertThat(this.<DatePicker>campo("dpFechaInicio").getValue()).isEqualTo(hoy.withDayOfMonth(1));
         assertThat(this.<DatePicker>campo("dpFechaFin").getValue()).isEqualTo(hoy);
         assertThat(this.<Button>campo("btnPeriodoActual").getText()).isEqualTo("Este mes");
+    }
+
+    @Test
+    void laLiquidacionSeEligePorMesYAvisaSiFaltanValores() throws Exception {
+        LocalDate hoy = LocalDate.now();
+        YearMonth mes = YearMonth.from(hoy);
+        elegirTipo(LiquidacionMensualService.NOMBRE);
+        assertThat(this.<Node>campo("cajaMes").isVisible()).isTrue();
+        assertThat(this.<Node>campo("cajaFechas").isVisible()).isFalse();
+        assertThat(this.<ComboBox<YearMonth>>campo("cmbMes").getValue()).isEqualTo(mes);
+        assertThat(this.<DatePicker>campo("dpFechaFin").getValue()).isEqualTo(mes.atEndOfMonth());
+        assertThat(this.<Label>campo("lblMontoTotal").getText()).isEqualTo("$10.846.084");
+        assertThat(textosDeLaHoja()).contains("Total sin retención", "Total a pagar", "$6.812.496");
+
+        pulsar("btnPeriodoAnterior");
+        assertThat(this.<ComboBox<YearMonth>>campo("cmbMes").getValue()).isEqualTo(mes.minusMonths(1));
+        assertThat(this.<TextArea>campo("txtPreview").getText()).contains("Máquinas › Parámetros");
+        assertThat(this.<String>campo("informeActual")).isEmpty();
+        enPantalla(() -> {
+            this.<ComboBox<YearMonth>>campo("cmbMes").setValue(mes);
+            return null;
+        });
+        esperar();
+        assertThat(this.<Label>campo("lblMontoTotal").getText()).isEqualTo("$10.846.084");
+
+        elegirTipo("Utilidad por meses");
+        assertThat(this.<Node>campo("cajaMes").isVisible()).isFalse();
+        assertThat(this.<Label>campo("lblTramo").getText()).isEqualTo("Año " + hoy.getYear());
+        elegirTipo("General Mensual");
+        assertThat(this.<Node>campo("cajaFechas").isVisible()).isTrue();
+        assertThat(this.<DatePicker>campo("dpFechaInicio").getValue()).isEqualTo(hoy.withDayOfMonth(1));
+        assertThat(this.<DatePicker>campo("dpFechaFin").getValue()).isEqualTo(hoy);
     }
 
     private void pulsar(String boton) throws Exception {

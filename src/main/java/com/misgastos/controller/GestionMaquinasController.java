@@ -69,6 +69,8 @@ public class GestionMaquinasController {
     @FXML private TextField txtBuscar;
     @FXML private Tab tabActivas;
     @FXML private Tab tabBajas;
+    @FXML private Tab tabParametros;
+    @FXML private ParametrosLiquidacionController parametrosLiquidacionController;
 
     @FXML private TableView<Maquina> tablaActivas;
     @FXML private TableColumn<Maquina, String> colActCodigo;
@@ -164,6 +166,7 @@ public class GestionMaquinasController {
         configurarColumnasDeFila();
         configurarBotones();
         configurarBusqueda();
+        configurarParametros();
 
         cargarDatos();
     }
@@ -222,6 +225,14 @@ public class GestionMaquinasController {
         filtroBajas.agregar(colBajaOut, "Contador OUT", m -> contadorBaja(m, 1));
         filtroBajas.agregar(colBajaPrem, "PREM", m -> contadorBaja(m, 2));
         filtroBajas.agregar(colBajaMotivo, "Motivo", m -> texto(m.getMotivoBaja()));
+    }
+
+    private void configurarParametros() {
+        tabParametros.setOnSelectionChanged(e -> {
+            if (tabParametros.isSelected()) {
+                parametrosLiquidacionController.recargar();
+            }
+        });
     }
 
     private void configurarBusqueda() {

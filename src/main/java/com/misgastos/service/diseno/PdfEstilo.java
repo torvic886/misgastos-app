@@ -122,6 +122,7 @@ public class PdfEstilo implements AutoCloseable {
      * @param filas textos de la tabla, con el encabezado incluido
      */
     public void ajustarTablaAlAncho(List<String[]> filas) {
+        medirPorRenglon = true;
         while (anchoNatural(filas) > anchoUtil() && tamTabla > LETRA_MINIMA) {
             tamTabla -= 0.25f;
             rellenoLado = 3f;
@@ -345,6 +346,8 @@ public class PdfEstilo implements AutoCloseable {
         }
     }
 
+    private boolean medirPorRenglon;
+
     /** Tamaño de letra más pequeño al que se reduce una tabla para que quepa. */
     private static final float LETRA_MINIMA = 5.5f;
 
@@ -353,6 +356,14 @@ public class PdfEstilo implements AutoCloseable {
 
     /** Ancho de una columna a partir del cual se considera de texto largo y recibe el espacio sobrante. */
     private static final float ANCHO_TEXTO_LARGO = 80f;
+
+    /** En las tablas que se ajustan al ancho, un título de dos renglones ocupa lo que su renglón más largo. */
+    private float anchoDe(String texto) {
+        if (!medirPorRenglon) {
+            return negrita.getWidth(texto, tamTabla);
+        }
+        return (float) texto.lines().mapToDouble(r -> negrita.getWidth(r, tamTabla)).max().orElse(0);
+    }
 
     private void medirFila(Table t, int fila, float[] natural) {
         for (int c = 0; c < natural.length; c++) {
@@ -365,7 +376,7 @@ public class PdfEstilo implements AutoCloseable {
                 if (hijo instanceof Paragraph) {
                     for (IElement parte : ((Paragraph) hijo).getChildren()) {
                         if (parte instanceof Text) {
-                            ancho += negrita.getWidth(((Text) parte).getText(), tamTabla);
+                            ancho += anchoDe(((Text) parte).getText());
                         }
                     }
                 }
