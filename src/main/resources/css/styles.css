@@ -3161,9 +3161,6 @@
    MÁQUINAS (gestion-maquinas.fxml): estilos que estaban escritos dentro de la pantalla (UI-01).
    Mismos valores; van bajo .pantalla-maquinas para que ganen a las reglas generales.
    =========================== */
-.pantalla-maquinas {
-	-fx-padding: 0;
-}
 .pantalla-maquinas .maq-tabla {
 	-fx-fixed-cell-size: 34px;
 }
@@ -3632,13 +3629,15 @@
 .pantalla-registro .reg-valor { -fx-font-size: 13px; -fx-text-fill: #1e293b; }
 
 /* ===== CLIENTES (DEC-101): botones apagados sin selección, ceros suaves y encabezados alineados ===== */
-.pantalla-clientes .toolbar-button:disabled {
+.pantalla-clientes .toolbar-button:disabled,
+.pantalla-maquinas .toolbar-button:disabled {
 	-fx-background-color: #f1f5f9;
 	-fx-border-color: #e2e8f0;
 	-fx-opacity: 1;
 	-fx-text-fill: #64748b;
 }
-.pantalla-clientes .toolbar-button:disabled .toolbar-icon { -fx-fill: #64748b; }
+.pantalla-clientes .toolbar-button:disabled .toolbar-icon,
+.pantalla-maquinas .toolbar-button:disabled .toolbar-icon { -fx-fill: #64748b; }
 .pantalla-clientes .button.seg.seg-activo,
 .pantalla-clientes .button.seg.seg-activo:hover { -fx-background-color: #e0e7ff; -fx-text-fill: #3730a3; }
 .pantalla-clientes .table-view .column-header > .label { -fx-alignment: CENTER_LEFT; }
@@ -3646,3 +3645,14 @@
 .pantalla-clientes .cli-suave { -fx-text-fill: #64748b; }
 .pantalla-clientes .cli-conteo { -fx-font-weight: bold; }
 .pantalla-clientes .boton-puntos { -fx-padding: 4 9; }
+
+/* ===== MÁQUINAS (DEC-102): encabezados alineados, «Fuera» y «Dar de baja» ===== */
+.pantalla-maquinas .maq-pestana { -fx-padding: 0; }
+.pantalla-maquinas .table-view .column-header.maq-columna > .label > HBox { -fx-alignment: CENTER_LEFT; }
+.pantalla-maquinas .table-view .column-header.maq-columna-2 > .label > HBox,
+.pantalla-maquinas .table-view .column-header.maq-columna-3 > .label > HBox { -fx-alignment: CENTER_RIGHT; }
+.pantalla-maquinas .maq-fuera { -fx-background-color: #fef3c7; -fx-text-fill: #78350f; -fx-font-weight: bold; -fx-padding: 1 6; }
+.pantalla-maquinas .maq-suave { -fx-text-fill: #64748b; }
+.pantalla-maquinas .maq-baja { -fx-border-color: #fca5a5; -fx-text-fill: #b91c1c; }
+.pantalla-maquinas .maq-baja:hover { -fx-background-color: #fef2f2; }
+.pantalla-maquinas .boton-puntos { -fx-padding: 4 9; }

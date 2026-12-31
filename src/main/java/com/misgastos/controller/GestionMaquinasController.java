@@ -10,6 +10,8 @@ import com.misgastos.model.Maquina;
 import com.misgastos.service.FueraServicioService;
 import com.misgastos.service.LecturaService;
 import com.misgastos.service.MaquinaService;
+import com.misgastos.util.CeldaElegir;
+import com.misgastos.util.CeldaPuntos;
 import com.misgastos.util.CopiarTabla;
 import com.misgastos.util.FiltroExcel;
 import com.misgastos.util.SelectorFecha;
@@ -52,9 +54,12 @@ import java.util.Locale;
 import java.util.Optional;
 import com.misgastos.util.Formatos;
 import com.misgastos.util.Avisos;
+import com.misgastos.util.Toast;
+import com.misgastos.util.Visibilidad;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -88,6 +93,19 @@ public class GestionMaquinasController {
     @FXML private TableColumn<Maquina, String> colActOut;
     @FXML private TableColumn<Maquina, String> colActPrem;
     @FXML private TabPane tabPane;
+    @FXML private TextField txtBuscarBajas;
+    @FXML private TableColumn<Maquina, Void> colActElegir;
+    @FXML private TableColumn<Maquina, Void> colActAcciones;
+    @FXML private TableColumn<Maquina, Void> colBajaElegir;
+    @FXML private TableColumn<Maquina, Void> colBajaAcciones;
+    @FXML private Button btnEditar;
+    @FXML private Button btnFueraServicio;
+    @FXML private Button btnDarDeBaja;
+    @FXML private Button btnReactivar;
+    @FXML private Button btnEliminar;
+    @FXML private Label lblResumenActivas;
+    @FXML private Label lblFueraHoy;
+    @FXML private Label lblResumenBajas;
     
     @Autowired
     private ControlPermisos controlPermisos;
@@ -115,6 +133,8 @@ public class GestionMaquinasController {
 
     private final ObservableList<Maquina> activas = FXCollections.observableArrayList();
     private final ObservableList<Maquina> bajas = FXCollections.observableArrayList();
+    /** Máquinas fuera de servicio hoy: solo para la etiqueta y el resumen. */
+    private Set<Long> fueraHoy = Set.of();
     private FilteredList<Maquina> activasFiltradas;
     private FilteredList<Maquina> bajasFiltradas;
     private FiltroExcel<Maquina> filtroActivas;
@@ -141,6 +161,8 @@ public class GestionMaquinasController {
         mostrarTextoCompletoAlPasar();
         configurarFiltrosColumnas();
         configurarMenus();
+        configurarColumnasDeFila();
+        configurarBotones();
         configurarBusqueda();
 
         cargarDatos();
@@ -155,8 +177,8 @@ public class GestionMaquinasController {
         bajasFiltradas = new FilteredList<>(bajas, m -> true);
         // La búsqueda de texto filtra primero; los filtros ▼ de los encabezados trabajan sobre
         // ese resultado y conservan lo que esté marcado al buscar o recargar.
-        filtroActivas = new FiltroExcel<>(tablaActivas, null);
-        filtroBajas = new FiltroExcel<>(tablaBajas, null);
+        filtroActivas = new FiltroExcel<>(tablaActivas, visibles -> alFiltrar(tablaActivas));
+        filtroBajas = new FiltroExcel<>(tablaBajas, visibles -> alFiltrar(tablaBajas));
         activasFiltradas.addListener((ListChangeListener<Maquina>) c ->
                 filtroActivas.actualizarDatos(new ArrayList<>(activasFiltradas)));
         bajasFiltradas.addListener((ListChangeListener<Maquina>) c ->
@@ -185,25 +207,147 @@ public class GestionMaquinasController {
         filtroActivas.agregar(colActNombre, "Nombre", m -> texto(m.getNombre()));
         filtroActivas.agregar(colActSerial, "Serial", m -> texto(m.getSerial()));
         filtroActivas.agregar(colActJuego, "Juego", m -> texto(m.getJuego()));
-        filtroActivas.agregar(colActDenominacion, "Denominación", m -> formatearMoneda(m.getDenominacion()));
+        filtroActivas.agregar(colActDenominacion, "Denomin.", m -> formatearMoneda(m.getDenominacion()));
         filtroActivas.agregar(colActIn, "Contador IN", m -> contadorBaja(m, 0));
         filtroActivas.agregar(colActOut, "Contador OUT", m -> contadorBaja(m, 1));
-        filtroActivas.agregar(colActPrem, "Contador PREM", m -> contadorBaja(m, 2));
+        filtroActivas.agregar(colActPrem, "PREM", m -> contadorBaja(m, 2));
         filtroActivas.agregar(colActFechaAlta, "Fecha de alta", m -> formatearFecha(m.getFechaAlta()));
 
         filtroBajas.agregar(colBajaCodigo, "Código", m -> String.valueOf(m.getCodigo()));
         filtroBajas.agregar(colBajaNombre, "Nombre", m -> texto(m.getNombre()));
         filtroBajas.agregar(colBajaJuego, "Juego", m -> texto(m.getJuego()));
-        filtroBajas.agregar(colBajaDenominacion, "Denominación", m -> formatearMoneda(m.getDenominacion()));
+        filtroBajas.agregar(colBajaDenominacion, "Denomin.", m -> formatearMoneda(m.getDenominacion()));
         filtroBajas.agregar(colBajaFecha, "Fecha de baja", m -> formatearFecha(m.getFechaBaja()));
         filtroBajas.agregar(colBajaIn, "Contador IN", m -> contadorBaja(m, 0));
         filtroBajas.agregar(colBajaOut, "Contador OUT", m -> contadorBaja(m, 1));
-        filtroBajas.agregar(colBajaPrem, "Contador PREM", m -> contadorBaja(m, 2));
+        filtroBajas.agregar(colBajaPrem, "PREM", m -> contadorBaja(m, 2));
         filtroBajas.agregar(colBajaMotivo, "Motivo", m -> texto(m.getMotivoBaja()));
     }
 
     private void configurarBusqueda() {
+        txtBuscarBajas.textProperty().bindBidirectional(txtBuscar.textProperty());
         txtBuscar.textProperty().addListener((obs, anterior, nuevo) -> filtrar(nuevo));
+    }
+
+    /** Al cambiar la lista se quita lo elegido: un botón nunca actúa sobre una máquina que ya no se ve. */
+    private void alFiltrar(TableView<Maquina> tabla) {
+        tabla.getSelectionModel().clearSelection();
+        actualizarResumen();
+    }
+
+    private void configurarColumnasDeFila() {
+        colActElegir.setCellFactory(c -> new CeldaElegir<>("Elegir máquina"));
+        colBajaElegir.setCellFactory(c -> new CeldaElegir<>("Elegir máquina"));
+        colActAcciones.setCellFactory(c -> new CeldaPuntos<>());
+        colBajaAcciones.setCellFactory(c -> new CeldaPuntos<>());
+        colActCodigo.setCellFactory(c -> new CeldaCodigo());
+        colActPrem.setCellFactory(c -> new CeldaPrem());
+        colBajaPrem.setCellFactory(c -> new CeldaPrem());
+    }
+
+    /** Código con la etiqueta «Fuera» si hoy está fuera de servicio. */
+    private final class CeldaCodigo extends TableCell<Maquina, String> {
+        private final Label etiqueta = new Label("Fuera");
+
+        CeldaCodigo() {
+            etiqueta.getStyleClass().addAll("insignia", "maq-fuera");
+            etiqueta.setTooltip(new Tooltip("Fuera de servicio hoy"));
+            setContentDisplay(ContentDisplay.RIGHT);
+        }
+
+        @Override
+        protected void updateItem(String codigo, boolean vacio) {
+            super.updateItem(codigo, vacio);
+            setText(vacio ? null : codigo);
+            Maquina m = vacio || getTableRow() == null ? null : getTableRow().getItem();
+            setGraphic(m != null && fueraHoy.contains(m.getId()) ? etiqueta : null);
+        }
+    }
+
+    /** Los premios en cero se ven más suaves. */
+    private static final class CeldaPrem extends TableCell<Maquina, String> {
+        @Override
+        protected void updateItem(String valor, boolean vacio) {
+            super.updateItem(valor, vacio);
+            setText(vacio ? null : valor);
+            getStyleClass().remove("maq-suave");
+            if (!vacio && "$ 0".equals(valor)) {
+                getStyleClass().add("maq-suave");
+            }
+        }
+    }
+
+    private void configurarBotones() {
+        var activasElegidas = tablaActivas.getSelectionModel().getSelectedItems();
+        var bajasElegidas = tablaBajas.getSelectionModel().getSelectedItems();
+        btnEditar.disableProperty().bind(Bindings.size(activasElegidas).isNotEqualTo(1));
+        btnFueraServicio.disableProperty().bind(Bindings.size(activasElegidas).isNotEqualTo(1));
+        btnDarDeBaja.disableProperty().bind(Bindings.isEmpty(activasElegidas));
+        btnReactivar.disableProperty().bind(Bindings.size(bajasElegidas).isNotEqualTo(1));
+        btnEliminar.disableProperty().bind(Bindings.isEmpty(bajasElegidas));
+        Visibilidad.mostrar(btnEliminar, controlPermisos.puedeAdministrar(Ventana.MAQUINAS));
+        activasElegidas.addListener((ListChangeListener<Maquina>) c -> actualizarResumen());
+        bajasElegidas.addListener((ListChangeListener<Maquina>) c -> actualizarResumen());
+    }
+
+    private void actualizarResumen() {
+        lblResumenActivas.setText(resumen(tablaActivas, activas));
+        lblResumenBajas.setText(resumen(tablaBajas, bajas));
+        long fuera = activas.stream().filter(m -> fueraHoy.contains(m.getId())).count();
+        lblFueraHoy.setText(fuera == 0 ? "" : fuera + " fuera de servicio hoy");
+    }
+
+    private static String resumen(TableView<Maquina> tabla, List<Maquina> todas) {
+        int elegidas = tabla.getSelectionModel().getSelectedItems().size();
+        return tabla.getItems().size() + " de " + todas.size() + " máquina(s)"
+                + (elegidas == 0 ? "" : "  ·  " + elegidas + " elegida(s)");
+    }
+
+    /** Si no se pueden leer los periodos, la lista se muestra igual, sin etiquetas. */
+    private void cargarFueraHoy() {
+        try {
+            LocalDate hoy = LocalDate.now();
+            fueraHoy = Set.copyOf(fueraServicioService.diasFuera(hoy, hoy, hoy).keySet());
+        } catch (Exception e) {
+            fueraHoy = Set.of();
+            log.warn("No se pudo consultar qué máquinas están fuera de servicio hoy", e);
+        }
+    }
+
+    @FXML
+    private void handleEditar() {
+        Maquina m = tablaActivas.getSelectionModel().getSelectedItem();
+        if (m != null) {
+            abrirModal(m);
+        }
+    }
+
+    @FXML
+    private void handleReactivarElegida() {
+        Maquina m = tablaBajas.getSelectionModel().getSelectedItem();
+        if (m != null) {
+            handleReactivar(m);
+        }
+    }
+
+    @FXML
+    private void handleDarDeBajaElegidas() {
+        List<Maquina> elegidas = new ArrayList<>(tablaActivas.getSelectionModel().getSelectedItems());
+        if (elegidas.size() == 1) {
+            handleDarDeBaja(elegidas.get(0));
+        } else if (elegidas.size() > 1) {
+            handleDarDeBajaVarias(elegidas);
+        }
+    }
+
+    @FXML
+    private void handleEliminarElegidas() {
+        List<Maquina> elegidas = new ArrayList<>(tablaBajas.getSelectionModel().getSelectedItems());
+        if (elegidas.size() == 1) {
+            handleEliminar(elegidas.get(0));
+        } else if (elegidas.size() > 1) {
+            handleEliminarVarias(elegidas);
+        }
     }
 
     // ==================== TABLAS ====================
@@ -262,11 +406,13 @@ public class GestionMaquinasController {
                 }
             }
 
+            cargarFueraHoy();
             activas.setAll(nuevasActivas);
             bajas.setAll(nuevasBajas);
             
             tabActivas.setText("Activas (" + activas.size() + ")");
             tabBajas.setText("Bajas (" + bajas.size() + ")");
+            actualizarResumen();
 
             log.debug("Máquinas cargadas: {} activas, {} de baja", activas.size(), bajas.size());
         } catch (Exception e) {
@@ -487,6 +633,9 @@ public class GestionMaquinasController {
             return;
         }
         DialogoFueraServicio.abrir(tablaActivas, seleccion.get(0), fueraServicioService);
+        cargarFueraHoy();
+        tablaActivas.refresh();
+        actualizarResumen();
     }
 
     @FXML
@@ -594,6 +743,7 @@ public class GestionMaquinasController {
             try {
                 maquinaService.darDeBaja(maquina.getId(), dpFecha.getValue(), txtMotivo.getText());
                 cargarDatos();
+                Toast.exito("Máquina dada de baja", "Código " + maquina.getCodigo());
             } catch (Exception e) {
                 mostrarError("Error al dar de baja", CodigoError.texto(e));
                 log.error("No se pudo dar de baja la máquina {}", maquina.getId(), e);
@@ -613,6 +763,7 @@ public class GestionMaquinasController {
             try {
                 maquinaService.reactivar(maquina.getId());
                 cargarDatos();
+                Toast.exito("Máquina reactivada", "Código " + maquina.getCodigo());
             } catch (Exception e) {
                 mostrarError("Error al reactivar", CodigoError.texto(e));
                 log.error("No se pudo reactivar la máquina {}", maquina.getId(), e);
@@ -636,6 +787,7 @@ public class GestionMaquinasController {
             try {
                 maquinaService.eliminarDefinitivamente(maquina.getId());
                 cargarDatos();
+                Toast.exito("Máquina eliminada", "Código " + maquina.getCodigo());
             } catch (Exception e) {
                 mostrarError("Error al eliminar", CodigoError.texto(e));
                 log.error("No se pudo eliminar la máquina {}", maquina.getId(), e);
@@ -710,8 +862,8 @@ public class GestionMaquinasController {
         tablaActivas.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
         tablaBajas.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
 
-        CopiarTabla.habilitar(tablaActivas);
-        CopiarTabla.habilitar(tablaBajas);
+        CopiarTabla.habilitar(tablaActivas, fila -> true, colActElegir, colActAcciones);
+        CopiarTabla.habilitar(tablaBajas, fila -> true, colBajaElegir, colBajaAcciones);
         
         tablaActivas.setRowFactory(tv -> {
             TableRow<Maquina> fila = new TableRow<>();
@@ -720,22 +872,15 @@ public class GestionMaquinasController {
                 if (fila.getItem() != null) abrirModal(fila.getItem());
             });
             MenuItem baja = new MenuItem("Dar de baja");
-            baja.setOnAction(e -> {
-                List<Maquina> elegidas =
-                        new ArrayList<>(tablaActivas.getSelectionModel().getSelectedItems());
-                if (elegidas.isEmpty() && fila.getItem() != null) {
-                    elegidas.add(fila.getItem());
-                }
-                if (elegidas.size() == 1) {
-                    handleDarDeBaja(elegidas.get(0));
-                } else if (elegidas.size() > 1) {
-                    handleDarDeBajaVarias(elegidas);
-                }
-            });
-            ContextMenu menu = new ContextMenu(editar, baja);
+            baja.getStyleClass().add("menu-peligro");
+            baja.setOnAction(e -> handleDarDeBajaElegidas());
+            MenuItem fuera = new MenuItem("Fuera de servicio");
+            fuera.setOnAction(e -> handleFueraServicio());
+            ContextMenu menu = new ContextMenu(editar, fuera, new SeparatorMenuItem(), baja);
             menu.setOnShowing(e -> {
                 int n = tablaActivas.getSelectionModel().getSelectedItems().size();
                 editar.setDisable(n > 1);
+                fuera.setDisable(n > 1);
                 baja.setText(n > 1 ? "Dar de baja (" + n + " máquinas)" : "Dar de baja");
             });
             fila.contextMenuProperty().bind(
@@ -750,18 +895,8 @@ public class GestionMaquinasController {
                 if (fila.getItem() != null) handleReactivar(fila.getItem());
             });
             MenuItem eliminar = new MenuItem("Eliminar");
-            eliminar.setOnAction(e -> {
-                List<Maquina> elegidas =
-                        new ArrayList<>(tablaBajas.getSelectionModel().getSelectedItems());
-                if (elegidas.isEmpty() && fila.getItem() != null) {
-                    elegidas.add(fila.getItem());
-                }
-                if (elegidas.size() == 1) {
-                    handleEliminar(elegidas.get(0));
-                } else if (elegidas.size() > 1) {
-                    handleEliminarVarias(elegidas);
-                }
-            });
+            eliminar.getStyleClass().add("menu-peligro");
+            eliminar.setOnAction(e -> handleEliminarElegidas());
             eliminar.setVisible(controlPermisos.puedeAdministrar(Ventana.MAQUINAS));
             ContextMenu menu = new ContextMenu(reactivar, eliminar);
             menu.setOnShowing(e -> {

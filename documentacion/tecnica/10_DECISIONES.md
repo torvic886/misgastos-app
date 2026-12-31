@@ -43,6 +43,16 @@ Actual: se truncan fracciones antes de sumar billeteros y después de agregar ga
 
 La aprobación de DEC-001–008 y DEC-010 sigue pendiente. Las políticas operativas de autorización, revocación y límites de importación se precisan en los criterios de DT-015–019. Cualquier cambio de contrato se registra antes de implementarlo.
 
+### DEC-102 · Diseño de Gestión de Máquinas
+**Aprobado por el propietario el 2026-12-31** sobre un mockup («opción A, recuerda no dañar su lógica, ya que funciona»).
+- Activas: Editar, Cambiar fecha de alta, Fuera de servicio y Dar de baja. Bajas: Reactivar y Eliminar (este, solo administradores).
+- Se encienden según lo elegido. Cambiar fecha de alta queda siempre activo porque también sirve para todas.
+- Casillas y tres puntos en cada fila, con el mismo menú del clic derecho. Al buscar o filtrar se quita lo elegido.
+- Etiqueta «Fuera» y resumen con las máquinas que hoy están fuera de servicio, leídas de `FueraServicioService.diasFuera`. Si esa consulta falla, la lista se muestra sin etiquetas.
+- Dar de baja, reactivar y eliminar una máquina avisan con un toast, sin Deshacer: la baja se revierte con Reactivar y eliminar borra las lecturas.
+- Títulos cortos en la tabla: «Denomin.» y «PREM»; también salen así al copiar con Ctrl + C.
+- Sin cambios en servicios, contadores, lecturas, confirmaciones, permisos ni Excel.
+
 ### DEC-101 · Diseño de Clientes y Deshacer al editar
 **Aprobado por el propietario el 2026-12-31** sobre un mockup, con «Eliminar y editar: Deshacer al eliminar, al editar en la ventana y con doble clic; no al agregar».
 - Los cinco botones conservan nombre y lugar. Editar se enciende con un cliente elegido; Eliminar, con uno o más.

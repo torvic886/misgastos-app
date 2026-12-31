@@ -21,6 +21,8 @@ import javafx.beans.property.SimpleObjectProperty;
 import com.misgastos.service.ClienteMovimientoService;
 import javafx.scene.control.DatePicker;
 
+import com.misgastos.util.CeldaElegir;
+import com.misgastos.util.CeldaPuntos;
 import com.misgastos.util.CopiarTabla;
 import com.misgastos.util.SelectorFecha;
 import com.misgastos.util.Toast;
@@ -72,12 +74,8 @@ import javafx.scene.control.TableRow;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import com.misgastos.util.Formatos;
-import com.misgastos.util.Iconos;
 import java.text.Normalizer;
-import javafx.beans.value.ChangeListener;
 import javafx.collections.ListChangeListener;
-import javafx.geometry.Side;
-import javafx.scene.input.MouseEvent;
 import java.text.Collator;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
@@ -182,57 +180,8 @@ public class ClientesController {
 
 	/** Casilla para elegir (suma o quita la fila de la selección) y tres puntos con el menú del clic derecho. */
 	private void configurarColumnasDeFila() {
-		colElegir.setCellFactory(c -> new CeldaElegir());
-		colAcciones.setCellFactory(c -> new TableCell<>() {
-			private final Button btnPuntos = Iconos.botonSoloIcono("puntos", "Más acciones");
-
-			{
-				btnPuntos.getStyleClass().add("boton-puntos");
-				btnPuntos.setOnAction(e -> getTableRow().getContextMenu().show(btnPuntos, Side.BOTTOM, 0, 0));
-			}
-
-			@Override
-			protected void updateItem(Void item, boolean empty) {
-				super.updateItem(item, empty);
-				setGraphic(empty ? null : btnPuntos);
-			}
-		});
-	}
-
-	private final class CeldaElegir extends TableCell<Cliente, Void> {
-		private final CheckBox casilla = new CheckBox();
-		private final ChangeListener<Boolean> alElegirFila = (o, a, elegida) -> casilla.setSelected(elegida);
-
-		CeldaElegir() {
-			casilla.setAccessibleText("Elegir cliente");
-			casilla.setOnAction(e -> {
-				if (casilla.isSelected()) {
-					tablaClientes.getSelectionModel().select(getIndex());
-				} else {
-					tablaClientes.getSelectionModel().clearSelection(getIndex());
-				}
-			});
-			// El clic es de la casilla: si llega a la tabla, dejaría elegida solo esta fila
-			casilla.addEventHandler(MouseEvent.ANY, MouseEvent::consume);
-			tableRowProperty().addListener((o, antes, fila) -> {
-				if (antes != null) {
-					antes.selectedProperty().removeListener(alElegirFila);
-				}
-				if (fila != null) {
-					fila.selectedProperty().addListener(alElegirFila);
-					casilla.setSelected(fila.isSelected());
-				}
-			});
-		}
-
-		@Override
-		protected void updateItem(Void item, boolean empty) {
-			super.updateItem(item, empty);
-			setGraphic(empty ? null : casilla);
-			if (getTableRow() != null) {
-				casilla.setSelected(getTableRow().isSelected());
-			}
-		}
+		colElegir.setCellFactory(c -> new CeldaElegir<>("Elegir cliente"));
+		colAcciones.setCellFactory(c -> new CeldaPuntos<>());
 	}
 
 	/** Clic derecho en cualquier parte de la fila: editar ese cliente o eliminar los seleccionados. */
