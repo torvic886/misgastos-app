@@ -6,7 +6,10 @@ import com.misgastos.model.ParametroNomina;
 import com.misgastos.service.ParametroNominaService;
 import com.misgastos.util.SelectorFecha;
 import javafx.collections.FXCollections;
+import com.misgastos.util.Visibilidad;
+import javafx.application.Platform;
 import javafx.fxml.FXML;
+import javafx.scene.layout.VBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
@@ -29,6 +32,9 @@ public class ModalParametroNominaController {
     @FXML private ComboBox<ClaveParametro> cmbConcepto;
     @FXML private TextField txtValor;
     @FXML private Label lblUnidad;
+    @FXML private VBox raiz;
+    @FXML private Label lblValorHoy;
+    @FXML private Label lblConserva;
     @FXML private DatePicker dpDesde;
     @FXML private TextField txtNota;
     @FXML private Label lblError;
@@ -77,6 +83,22 @@ public class ModalParametroNominaController {
             txtNota.clear();
         }
         log.debug("Modal de parámetro de nómina preparado: {}", parametro == null ? "nuevo" : "edición");
+    }
+
+    /** Un valor nuevo para un concepto que ya tiene otro: guarda una fila nueva y no toca la anterior (DEC-107). */
+    public void setValorNuevo(ClaveParametro clave, String valorHoy, LocalDate desde) {
+        setParametro(null);
+        cmbConcepto.setValue(clave);
+        dpDesde.setValue(desde);
+        lblValorHoy.setText(valorHoy);
+        Visibilidad.mostrar(lblValorHoy, !valorHoy.isEmpty());
+        Visibilidad.mostrar(lblConserva, true);
+        raiz.setPrefHeight(520);
+        cmbConcepto.valueProperty().addListener((o, a, b) -> {
+            Visibilidad.mostrar(lblValorHoy, b == clave && !valorHoy.isEmpty());
+            Visibilidad.mostrar(lblConserva, b == clave);
+        });
+        Platform.runLater(txtValor::requestFocus);
     }
 
     public void setOnGuardarCallback(Runnable callback) {

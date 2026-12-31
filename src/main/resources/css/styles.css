@@ -3718,3 +3718,17 @@
 .fes-aviso { -fx-background-color: #fffbeb; -fx-border-color: #fcd34d; -fx-background-radius: 10; -fx-border-radius: 10; -fx-padding: 8 14; }
 .fes-aviso .label { -fx-text-fill: #78350f; }
 .fes-aviso .fes-aviso-titulo { -fx-font-weight: bold; }
+
+/* ===== PARÁMETROS DE NÓMINA (DEC-107): valor destacado, detalle e historial ===== */
+.nom-parametros .nom-concepto { -fx-font-size: 12.5px; -fx-font-weight: bold; }
+.nom-parametros .nom-valor { -fx-font-size: 13.5px; -fx-font-weight: bold; -fx-padding: 0 4 0 0; }
+.nom-parametros .table-view .table-row-cell .table-cell.nom-numero { -fx-alignment: CENTER_RIGHT; }
+.nom-parametros .table-view .column-header.nom-numero > .label { -fx-alignment: CENTER_RIGHT; -fx-padding: 0 12 0 0; }
+.nom-det-valor { -fx-font-size: 23px; -fx-font-weight: bold; -fx-text-fill: #0f172a; }
+.nom-det-titulo { -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #334155; -fx-padding: 6 0 0 0; }
+.nom-det-uso { -fx-font-size: 12.5px; -fx-text-fill: #475569; }
+.nom-tenue { -fx-font-size: 11.5px; -fx-text-fill: #52617a; }
+.nom-hist-valor { -fx-font-weight: bold; -fx-text-fill: #1e293b; }
+.nom-hist-fila { -fx-border-color: #edf1f6 transparent transparent transparent; -fx-padding: 5 0 5 0; }
+.nom-valor-hoy { -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #475569; }
+.nom-conserva { -fx-background-color: #eef2ff; -fx-background-radius: 8; -fx-text-fill: #3730a3; -fx-padding: 9 12; }

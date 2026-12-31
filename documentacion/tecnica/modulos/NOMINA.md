@@ -14,6 +14,7 @@ Calcular horas y recibos, administrar parámetros, generar comprobantes y export
 
 **Entidades y tablas.** [ParametroNomina](../../../src/main/java/com/misgastos/model/ParametroNomina.java) → `parametro_nomina`, [ComprobanteNomina](../../../src/main/java/com/misgastos/model/ComprobanteNomina.java) → `comprobante_nomina`, [ExportacionRecibo](../../../src/main/java/com/misgastos/model/ExportacionRecibo.java) → `exportacion_recibo`, [Empleado](../../../src/main/java/com/misgastos/model/Empleado.java) → `empleado`, [Programacion](../../../src/main/java/com/misgastos/model/Programacion.java) → `programacion`, [Descanso](../../../src/main/java/com/misgastos/model/Descanso.java) → `descanso`, [Novedad](../../../src/main/java/com/misgastos/model/Novedad.java) → `novedad`, [Festivo](../../../src/main/java/com/misgastos/model/Festivo.java) → `festivo`. [Esquema y relaciones](../04_BASE_DATOS.md).
 
+- **Parámetros (DEC-107):** filtros por estado, detalle con historial, «Poner un valor nuevo» y aviso si faltan el salario mínimo o el auxilio del año. Pruebas: `ParametrosPantallaTest`.
 - **Estadísticas (DEC-045):** pestaña de solo lectura con indicadores, tendencia, composición, ranking del neto y recargos por persona; [EstadisticasService](../../../src/main/java/com/misgastos/service/EstadisticasService.java).
 
 ## Reglas, fórmulas y dependencias

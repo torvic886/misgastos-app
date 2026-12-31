@@ -2,13 +2,10 @@ package com.misgastos.controller;
 
 import javafx.scene.layout.VBox;
 import javafx.scene.Node;
-import javafx.geometry.Side;
 import javafx.geometry.Pos;
 import javafx.collections.transformation.SortedList;
 import javafx.collections.transformation.FilteredList;
 import java.util.function.Predicate;
-import java.util.function.BiFunction;
-import java.util.function.Consumer;
 import java.util.Comparator;
 import java.time.Period;
 import com.misgastos.util.Avatares;
@@ -16,6 +13,8 @@ import com.misgastos.util.Visibilidad;
 import com.misgastos.service.ControlPermisos;
 import com.misgastos.model.Ventana;
 import com.misgastos.diagnostico.CodigoError;
+import com.misgastos.util.CeldaAcciones;
+import com.misgastos.util.CeldaFila;
 import com.misgastos.util.Iconos;
 import com.misgastos.model.Empleado;
 import com.misgastos.service.EmpleadoService;
@@ -327,54 +326,6 @@ public class GestionTurnosController {
     }
 
     // ==================== LISTA DE EMPLEADOS (DEC-104) ====================
-
-    /** Celda que dibuja el elemento de su fila; el valor de texto de la columna sigue sirviendo para ordenar. */
-    private static final class CeldaFila<T> extends TableCell<T, String> {
-
-        private final BiFunction<T, CeldaFila<T>, Node> dibujo;
-
-        CeldaFila(BiFunction<T, CeldaFila<T>, Node> dibujo) {
-            this.dibujo = dibujo;
-            setGraphicTextGap(10);
-        }
-
-        @Override
-        protected void updateItem(String item, boolean empty) {
-            super.updateItem(item, empty);
-            setText(null);
-            setGraphic(empty ? null : dibujo.apply(getTableView().getItems().get(getIndex()), this));
-        }
-    }
-
-    /** Editar a la vista; los tres puntos abren el menú del clic derecho. Los dos eligen antes su fila. */
-    private static final class CeldaAcciones<T> extends TableCell<T, Void> {
-
-        private final HBox contenedor;
-
-        CeldaAcciones(Consumer<T> editar) {
-            Button btnEditar = Iconos.boton("editar", "Editar");
-            Button btnPuntos = Iconos.botonSoloIcono("puntos", "Más acciones");
-            contenedor = new HBox(5, btnEditar, btnPuntos);
-            contenedor.setAlignment(Pos.CENTER);
-            btnEditar.getStyleClass().add("secondary-button");
-            btnEditar.setStyle("-fx-font-size: 11px; -fx-padding: 5 10;");
-            btnPuntos.getStyleClass().add("boton-puntos");
-            btnEditar.setOnAction(e -> {
-                getTableView().getSelectionModel().select(getIndex());
-                editar.accept(getTableView().getItems().get(getIndex()));
-            });
-            btnPuntos.setOnAction(e -> {
-                getTableView().getSelectionModel().select(getIndex());
-                getTableRow().getContextMenu().show(btnPuntos, Side.BOTTOM, 0, 0);
-            });
-        }
-
-        @Override
-        protected void updateItem(Void item, boolean empty) {
-            super.updateItem(item, empty);
-            setGraphic(empty ? null : contenedor);
-        }
-    }
 
     private static Label insignia(String texto, String clase) {
         Label l = new Label(texto);

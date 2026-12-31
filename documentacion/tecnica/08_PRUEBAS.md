@@ -100,6 +100,7 @@ Estas pruebas están pendientes. El registro de cada [hallazgo](09_DEUDA_TECNICA
 
 | Fecha | Alcance | Comando | Resultado real |
 |---|---|---|---|
+| 2026-12-31 | Parámetros de nómina (DEC-107). Nuevo `ParametrosPantallaTest` (9 casos: orden, filtros, aviso del año, historial, tres puntos, sin permiso, valor nuevo que no edita el anterior y ancho de 1000 px sin cortes). Servicios simulados; aspecto revisado en dos anchos | `mvnw -o test -DforkCount=3 -DreuseForks=true` | Suite: 813 pruebas, sin fallos. Falta verlo en la app |
 | 2026-12-31 | Festivos (DEC-106). Nuevo `FestivosPantallaTest` (6 casos: año completo, año sin festivos, falta uno, cuándo y fin de semana largo, tres puntos y ancho de 1000 px sin cortes). Servicios simulados; aspecto revisado en dos anchos | `mvnw -o test -DforkCount=3 -DreuseForks=true` | Suite: 804 pruebas, sin fallos. Falta verlo en la app |
 | 2026-12-31 | Horarios (DEC-105). Nuevo `HorariosPantallaTest` (7 casos: duración, recaudo y mismo horario; barras por tipo de día y su proporción; turno inactivo; tres puntos; ancho de 1000 px sin cortes; sin turnos). Servicios simulados y datos inventados; aspecto revisado en dos anchos | `mvnw -o test -DforkCount=3 -DreuseForks=true` | Suite: 798 pruebas, sin fallos. Falta verlo en la app |
 | 2026-12-31 | Correcciones de Empleados. `EmpleadosPantallaTest` pasa a 9 casos: el segundo Guardar edita y no repite la creación, y las etiquetas se leen completas a 1000 px de ancho | `mvnw -o test -DforkCount=3 -DreuseForks=true` | Suite: 791 pruebas, sin fallos. Falta verlo en la app |

@@ -4,7 +4,8 @@ import com.misgastos.util.Visibilidad;
 import com.misgastos.service.ControlPermisos;
 import com.misgastos.model.Ventana;
 import com.misgastos.diagnostico.CodigoError;
-import com.misgastos.util.Iconos;
+import com.misgastos.util.CeldaAcciones;
+import com.misgastos.util.CeldaFila;
 import com.misgastos.model.ClaveParametro;
 import com.misgastos.model.ParametroNomina;
 import com.misgastos.service.ParametroNominaExcelService;
@@ -32,7 +33,10 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.Tooltip;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
+import javafx.geometry.Pos;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import lombok.extern.slf4j.Slf4j;
@@ -41,11 +45,14 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
+import java.time.Month;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import com.misgastos.util.Formatos;
@@ -53,6 +60,7 @@ import com.misgastos.util.Avisos;
 import com.misgastos.util.NombreArchivo;
 import java.io.File;
 import java.util.Locale;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.Dialog;
@@ -69,6 +77,22 @@ import javafx.stage.Window;
 public class NominaController {
 
 	private static final String TODOS = "Todos";
+	private static final String VIGENTE = "Vigente hoy";
+	private static final String FUTURO = "Futuro";
+	private static final String ANTERIOR = "Anterior";
+	/** Orden de la lista por tema (DEC-107). */
+	private static final List<ClaveParametro> ORDEN = List.of(ClaveParametro.SALARIO_MINIMO,
+			ClaveParametro.AUXILIO_TRANSPORTE, ClaveParametro.DIVISOR_HORA, ClaveParametro.JORNADA_SEMANAL_HORAS,
+			ClaveParametro.INICIO_JORNADA_NOCTURNA, ClaveParametro.FIN_JORNADA_NOCTURNA,
+			ClaveParametro.INICIO_NOCHE_DOMINICAL_FESTIVA, ClaveParametro.EXTRA_DIURNA, ClaveParametro.EXTRA_NOCTURNA,
+			ClaveParametro.RECARGO_NOCTURNO, ClaveParametro.RECARGO_DOMINICAL_FESTIVO,
+			ClaveParametro.PCT_SALUD_TRABAJADOR, ClaveParametro.PCT_PENSION_TRABAJADOR,
+			ClaveParametro.PCT_INCAPACIDAD_COMUN);
+	/** Los que cambian por ley cada 1 de enero. */
+	private static final List<ClaveParametro> DEL_ANIO = List.of(ClaveParametro.SALARIO_MINIMO,
+			ClaveParametro.AUXILIO_TRANSPORTE);
+	/** Estado que se ve en la lista; TODOS no filtra. */
+	private String estadoElegido = VIGENTE;
 
 	@FXML
 	private Label lblAviso;
@@ -95,6 +119,21 @@ public class NominaController {
 	private EstadisticasNominaController estadisticasNominaController;
 	@FXML
 	private ComboBox<String> cmbConcepto;
+	@FXML private Button btnParVigentes;
+	@FXML private Button btnParFuturos;
+	@FXML private Button btnParAnteriores;
+	@FXML private Button btnParTodos;
+	@FXML private HBox boxAvisoAnio;
+	@FXML private Label lblAvisoAnio;
+	@FXML private Label lblAvisoAnioDetalle;
+	@FXML private Label lblParVacio;
+	@FXML private Label lblDetNombre;
+	@FXML private Label lblDetValor;
+	@FXML private Label lblDetDesde;
+	@FXML private Label lblDetUso;
+	@FXML private VBox boxDetalle;
+	@FXML private VBox boxHistorial;
+	@FXML private Button btnValorNuevo;
 	@FXML
 	private TableView<ParametroNomina> tablaParametros;
 	@FXML
@@ -143,6 +182,7 @@ public class NominaController {
 		configurarFiltro();
 		configurarTabla();
 		configurarResumenDeFila();
+		configurarDetalle();
 		cargar();
 	}
 
@@ -215,7 +255,10 @@ public class NominaController {
 
 	private void configurarTabla() {
 		colParConcepto.setCellValueFactory(c -> new SimpleStringProperty(etiquetaDe(c.getValue().getClave())));
-		colParConcepto.setCellFactory(c -> celdaConTextoCompleto());
+		colParConcepto.setCellFactory(c -> new CeldaFila<>((p, celda) -> concepto(p)));
+		colParValor.setCellFactory(c -> new CeldaFila<>((p, celda) -> etiqueta(formatearValor(p), "nom-valor")));
+		colParEstado.setCellFactory(c -> new CeldaFila<>((p, celda) -> insigniaEstado(p)));
+		colParDesde.setComparator(Comparator.comparing(f -> LocalDate.parse(f, formatoFecha)));
 		colParNota.setCellFactory(c -> celdaConTextoCompleto());
 		colParValor.setCellValueFactory(c -> new SimpleStringProperty(formatearValor(c.getValue())));
 		colParDesde
@@ -224,30 +267,7 @@ public class NominaController {
 		colParNota.setCellValueFactory(
 				c -> new SimpleStringProperty(c.getValue().getNota() == null ? "" : c.getValue().getNota()));
 
-		colParAcciones.setCellFactory(column -> new TableCell<ParametroNomina, Void>() {
-			private final Button btnEditar = Iconos.boton("editar", "Editar");
-			private final Button btnEliminar = Iconos.botonSoloIcono("eliminar", "Eliminar");
-			private final HBox contenedor = new HBox(5, btnEditar, btnEliminar);
-
-			{
-				btnEditar.getStyleClass().add("secondary-button");
-				btnEditar.setStyle("-fx-font-size: 11px; -fx-padding: 5 10;");
-
-				btnEliminar.getStyleClass().add("danger-button");
-				btnEliminar.setStyle("-fx-font-size: 11px; -fx-padding: 5 10; "
-						+ "-fx-background-color: -danger; -fx-text-fill: white; -icono-color: white;");
-
-				btnEditar.setOnAction(e -> abrirModal(getTableView().getItems().get(getIndex())));
-				btnEliminar.setOnAction(e -> eliminar(getTableView().getItems().get(getIndex())));
-			}
-
-			@Override
-			protected void updateItem(Void item, boolean empty) {
-				super.updateItem(item, empty);
-				setGraphic(empty ? null : contenedor);
-			}
-		});
-
+		colParAcciones.setCellFactory(c -> new CeldaAcciones<>(this::abrirModal));
 		tablaParametros.setRowFactory(tv -> {
 			TableRow<ParametroNomina> fila = new TableRow<>();
 			MenuItem editar = new MenuItem("Editar");
@@ -262,7 +282,14 @@ public class NominaController {
 					eliminar(fila.getItem());
 				}
 			});
-			ContextMenu menu = new ContextMenu(editar, eliminar);
+			eliminar.getStyleClass().add("menu-peligro");
+			MenuItem valorNuevo = new MenuItem("Poner un valor nuevo");
+			valorNuevo.setOnAction(e -> {
+				if (fila.getItem() != null) {
+					abrirValorNuevo(ClaveParametro.deNombre(fila.getItem().getClave()));
+				}
+			});
+			ContextMenu menu = new ContextMenu(editar, valorNuevo, eliminar);
 			fila.contextMenuProperty()
 					.bind(Bindings.when(fila.emptyProperty().or(Bindings.createBooleanBinding(() -> !puedeAdministrar)))
 							.then((ContextMenu) null).otherwise(menu));
@@ -283,6 +310,7 @@ public class NominaController {
 			hoy = LocalDate.now();
 			recalcularVigentes();
 			actualizarAviso();
+			actualizarAvisoAnio();
 			aplicarFiltro();
 			log.debug("Parámetros de nómina cargados: {}", todos.size());
 		} catch (Exception e) {
@@ -318,21 +346,224 @@ public class NominaController {
 		lblAviso.setManaged(hayFaltantes);
 	}
 
+	/** Recuerda poner los valores del año nuevo; solo informa y no cambia ningún cálculo. */
+	private void actualizarAvisoAnio() {
+		int anio = anioPorRevisar(hoy);
+		List<String> faltan = DEL_ANIO.stream().filter(this::faltaDelAnio).map(ClaveParametro::getEtiqueta).toList();
+		Visibilidad.mostrar(boxAvisoAnio, !faltan.isEmpty());
+		lblAvisoAnio.setText("Revisa los valores de " + anio + ".");
+		lblAvisoAnioDetalle.setText("Sin valor de " + anio + ": " + String.join(" y ", faltan) + ".");
+	}
+
+	/** Desde diciembre se revisa el año siguiente. */
+	static int anioPorRevisar(LocalDate hoy) {
+		return hoy.getMonth() == Month.DECEMBER ? hoy.getYear() + 1 : hoy.getYear();
+	}
+
+	/** Ya tiene un valor vigente, pero ninguno desde el 1 de enero del año que toca revisar. */
+	private boolean faltaDelAnio(ClaveParametro c) {
+		LocalDate enero = LocalDate.of(anioPorRevisar(hoy), 1, 1);
+		return DEL_ANIO.contains(c) && vigenteDesde.containsKey(c.name()) && todos.stream()
+				.noneMatch(p -> c.name().equals(p.getClave()) && !p.getFechaDesde().isBefore(enero));
+	}
+
+	@FXML
+	private void handleParVigentes() {
+		elegirEstado(VIGENTE);
+	}
+
+	@FXML
+	private void handleParFuturos() {
+		elegirEstado(FUTURO);
+	}
+
+	@FXML
+	private void handleParAnteriores() {
+		elegirEstado(ANTERIOR);
+	}
+
+	@FXML
+	private void handleParTodos() {
+		elegirEstado(TODOS);
+	}
+
+	private void elegirEstado(String estado) {
+		estadoElegido = estado;
+		aplicarFiltro();
+	}
+
 	private void aplicarFiltro() {
+		ParametroNomina antes = tablaParametros.getSelectionModel().getSelectedItem();
 		String elegido = cmbConcepto.getValue();
-		if (elegido == null || TODOS.equals(elegido)) {
-			mostrados.setAll(todos);
-		} else {
-			mostrados.setAll(
-					todos.stream().filter(p -> etiquetaDe(p.getClave()).equals(elegido)).collect(Collectors.toList()));
+		List<ParametroNomina> delConcepto = todos.stream()
+				.filter(p -> elegido == null || TODOS.equals(elegido) || etiquetaDe(p.getClave()).equals(elegido))
+				.sorted(Comparator.comparingInt((ParametroNomina p) -> posicion(p.getClave()))
+						.thenComparing(ParametroNomina::getFechaDesde, Comparator.reverseOrder()))
+				.toList();
+		mostrados.setAll(delConcepto.stream()
+				.filter(p -> TODOS.equals(estadoElegido) || estadoDe(p).equals(estadoElegido)).toList());
+		tablaParametros.sort();
+		marcarEstado(btnParVigentes, "Vigentes hoy", VIGENTE, delConcepto);
+		marcarEstado(btnParFuturos, "Futuros", FUTURO, delConcepto);
+		marcarEstado(btnParAnteriores, "Anteriores", ANTERIOR, delConcepto);
+		marcarEstado(btnParTodos, TODOS, TODOS, delConcepto);
+		lblParVacio.setText(todos.isEmpty() ? "No hay parámetros cargados. Use «Nuevo parámetro»"
+				: "No hay valores para este filtro");
+		volverAElegir(antes);
+	}
+
+	private void marcarEstado(Button boton, String texto, String estado, List<ParametroNomina> filas) {
+		long cuantos = filas.stream().filter(p -> TODOS.equals(estado) || estadoDe(p).equals(estado)).count();
+		boton.setText(texto + " (" + cuantos + ")");
+		boton.getStyleClass().remove("seg-activo");
+		if (estado.equals(estadoElegido)) {
+			boton.getStyleClass().add("seg-activo");
 		}
+	}
+
+	/** Conserva la fila elegida; si ya no se ve, otra del mismo concepto. */
+	private void volverAElegir(ParametroNomina antes) {
+		tablaParametros.getSelectionModel().clearSelection();
+		if (antes != null) {
+			mostrados.stream().filter(p -> Objects.equals(p.getId(), antes.getId())).findFirst()
+					.or(() -> mostrados.stream().filter(p -> p.getClave().equals(antes.getClave())).findFirst())
+					.ifPresent(p -> tablaParametros.getSelectionModel().select(p));
+		}
+	}
+
+	private static int posicion(String nombreClave) {
+		int i = ORDEN.indexOf(ClaveParametro.deNombre(nombreClave));
+		return i < 0 ? ORDEN.size() : i;
+	}
+
+	private void configurarDetalle() {
+		tablaParametros.getSelectionModel().selectedItemProperty().addListener((o, a, p) -> mostrarDetalle(p));
+		mostrarDetalle(null);
+	}
+
+	private void mostrarDetalle(ParametroNomina p) {
+		boxDetalle.setVisible(p != null);
+		Visibilidad.mostrar(lblDetValor, p != null);
+		Visibilidad.mostrar(btnValorNuevo, p != null && puedeAdministrar && ClaveParametro.deNombre(p.getClave()) != null);
+		boxHistorial.getChildren().clear();
+		if (p == null) {
+			lblDetNombre.setText("Detalle");
+			lblDetDesde.setText("Elige una fila para ver su historial");
+			return;
+		}
+		lblDetNombre.setText(nombreCorto(p));
+		lblDetValor.setText(formatearValor(p));
+		lblDetDesde.setText(estadoDe(p) + " · desde el " + formatoFecha.format(p.getFechaDesde()));
+		lblDetUso.setText(usoDe(ClaveParametro.deNombre(p.getClave())));
+		todos.stream().filter(x -> x.getClave().equals(p.getClave()))
+				.sorted(Comparator.comparing(ParametroNomina::getFechaDesde).reversed())
+				.forEach(x -> boxHistorial.getChildren().add(filaHistorial(x)));
+	}
+
+	private VBox filaHistorial(ParametroNomina p) {
+		Region espacio = new Region();
+		HBox.setHgrow(espacio, Priority.ALWAYS);
+		HBox arriba = new HBox(6, etiqueta(formatearValor(p), "nom-hist-valor"), espacio, insigniaEstado(p));
+		arriba.setAlignment(Pos.CENTER_LEFT);
+		VBox fila = new VBox(1, arriba,
+				etiqueta("Desde el " + formatoFecha.format(p.getFechaDesde()), "nom-tenue"));
+		fila.getStyleClass().add("nom-hist-fila");
+		return fila;
+	}
+
+	private VBox concepto(ParametroNomina p) {
+		VBox caja = new VBox(etiqueta(nombreCorto(p), "nom-concepto"),
+				etiqueta(temaDe(ClaveParametro.deNombre(p.getClave())), "emp-tiempo"));
+		caja.setAlignment(Pos.CENTER_LEFT);
+		Tooltip.install(caja, new Tooltip(etiquetaDe(p.getClave())));
+		return caja;
+	}
+
+	private Label insigniaEstado(ParametroNomina p) {
+		String estado = estadoDe(p);
+		Label l = etiqueta(estado, "insignia");
+		l.getStyleClass().add(VIGENTE.equals(estado) ? "emp-activo"
+				: FUTURO.equals(estado) ? "emp-rotativo" : "emp-retirado");
+		l.setMinWidth(Region.USE_PREF_SIZE);
+		return l;
+	}
+
+	private static Label etiqueta(String texto, String clase) {
+		Label l = new Label(texto);
+		l.getStyleClass().add(clase);
+		return l;
+	}
+
+	/** Sin la aclaración entre paréntesis, que se lee al pasar el ratón. */
+	private String nombreCorto(ParametroNomina p) {
+		return etiquetaDe(p.getClave()).replaceAll(" \\(.*\\)$", "");
+	}
+
+	private static String temaDe(ClaveParametro c) {
+		if (c == null) {
+			return "";
+		}
+		return switch (c) {
+		case SALARIO_MINIMO, AUXILIO_TRANSPORTE -> "Valores del año";
+		case DIVISOR_HORA, JORNADA_SEMANAL_HORAS, INICIO_JORNADA_NOCTURNA, FIN_JORNADA_NOCTURNA,
+				INICIO_NOCHE_DOMINICAL_FESTIVA -> "Jornada";
+		case EXTRA_DIURNA, EXTRA_NOCTURNA, RECARGO_NOCTURNO, RECARGO_DOMINICAL_FESTIVO -> "Recargos y extras";
+		case PCT_SALUD_TRABAJADOR, PCT_PENSION_TRABAJADOR -> "Descuentos";
+		case PCT_INCAPACIDAD_COMUN -> "Incapacidad";
+		};
+	}
+
+	/** Explica cada valor según lo que hacen hoy ReciboService y HorasQuincenaService. */
+	private static String usoDe(ClaveParametro c) {
+		if (c == null) {
+			return "Este programa no usa este valor.";
+		}
+		return switch (c) {
+		case SALARIO_MINIMO -> "El pago de quienes ganan el salario mínimo, y quién recibe auxilio de transporte.";
+		case AUXILIO_TRANSPORTE -> "Se paga a quien gana hasta dos salarios mínimos, según sus días de la quincena.";
+		case DIVISOR_HORA -> "El valor de cada hora: el salario del mes dividido entre estas horas.";
+		case JORNADA_SEMANAL_HORAS ->
+			"Solo informa: no cambia los cálculos. El programa usa las horas de ley que ya trae por fecha.";
+		case INICIO_JORNADA_NOCTURNA -> "La hora en que empieza la noche los días que no son domingo ni festivo.";
+		case FIN_JORNADA_NOCTURNA -> "La hora en que termina la noche.";
+		case INICIO_NOCHE_DOMINICAL_FESTIVA ->
+			"La hora en que empieza la noche los domingos y festivos. Si falta, se usa 20:30.";
+		case EXTRA_DIURNA -> "Lo que se paga por cada hora extra de día, sobre el valor de la hora.";
+		case EXTRA_NOCTURNA -> "Lo que se paga por cada hora extra de noche, sobre el valor de la hora.";
+		case RECARGO_NOCTURNO -> "Lo que se suma al valor de la hora cuando se trabaja de noche.";
+		case RECARGO_DOMINICAL_FESTIVO -> "Lo que se suma al valor de la hora en domingos y festivos.";
+		case PCT_SALUD_TRABAJADOR, PCT_PENSION_TRABAJADOR ->
+			"Se descuenta al trabajador en cada recibo, sin contar el auxilio de transporte.";
+		case PCT_INCAPACIDAD_COMUN ->
+			"La parte del salario que se paga por cada día de incapacidad común. Si falta, se usa 66,67 %.";
+		};
+	}
+
+	@FXML
+	private void handleValorNuevo() {
+		ParametroNomina p = tablaParametros.getSelectionModel().getSelectedItem();
+		if (p != null) {
+			abrirValorNuevo(ClaveParametro.deNombre(p.getClave()));
+		}
+	}
+
+	private void abrirValorNuevo(ClaveParametro clave) {
+		if (clave == null) {
+			return;
+		}
+		LocalDate desde = faltaDelAnio(clave) ? LocalDate.of(anioPorRevisar(hoy), 1, 1) : LocalDate.now();
+		String valorHoy = todos.stream()
+				.filter(p -> p.getClave().equals(clave.name()) && VIGENTE.equals(estadoDe(p))).findFirst()
+				.map(p -> "Hoy vale " + formatearValor(p) + ", desde el " + formatoFecha.format(p.getFechaDesde()))
+				.orElse("");
+		abrirVentana("Poner un valor nuevo", c -> c.setValorNuevo(clave, valorHoy, desde));
 	}
 
 	private String estadoDe(ParametroNomina p) {
 		if (p.getFechaDesde().isAfter(hoy)) {
-			return "Futuro";
+			return FUTURO;
 		}
-		return p.getFechaDesde().equals(vigenteDesde.get(p.getClave())) ? "Vigente hoy" : "Anterior";
+		return p.getFechaDesde().equals(vigenteDesde.get(p.getClave())) ? VIGENTE : ANTERIOR;
 	}
 
 	/** Celda de texto que, si no cabe, muestra el texto completo al pasar el mouse. */
@@ -495,17 +726,21 @@ public class NominaController {
 	}
 
 	private void abrirModal(ParametroNomina parametro) {
+		abrirVentana(parametro == null ? "Nuevo parámetro" : "Editar parámetro", c -> c.setParametro(parametro));
+	}
+
+	private void abrirVentana(String titulo, Consumer<ModalParametroNominaController> preparar) {
 		try {
 			FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/modal-parametro-nomina.fxml"));
 			loader.setControllerFactory(springContext::getBean);
 			Parent root = loader.load();
 
 			ModalParametroNominaController controller = loader.getController();
-			controller.setParametro(parametro);
+			preparar.accept(controller);
 			controller.setOnGuardarCallback(this::cargar);
 
 			Stage stage = new Stage();
-			stage.setTitle(parametro == null ? "Nuevo parámetro" : "Editar parámetro");
+			stage.setTitle(titulo);
 			stage.initModality(Modality.APPLICATION_MODAL);
 			stage.setScene(new Scene(root));
 			stage.setResizable(false);

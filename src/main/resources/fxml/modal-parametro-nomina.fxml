@@ -4,7 +4,7 @@
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.shape.SVGPath?>
 
-<VBox xmlns="http://javafx.com/javafx/17"
+<VBox fx:id="raiz" xmlns="http://javafx.com/javafx/17"
 	xmlns:fx="http://javafx.com/fxml/1"
 	fx:controller="com.misgastos.controller.ModalParametroNominaController"
 	styleClass="content, gasto-screen" prefWidth="440" prefHeight="470">
@@ -35,6 +35,7 @@
 			<TextField fx:id="txtValor" promptText="Número entero"
 				styleClass="search-field" />
 			<Label fx:id="lblUnidad" text="" styleClass="card-hint" />
+			<Label fx:id="lblValorHoy" styleClass="nom-valor-hoy" managed="false" visible="false" />
 
 			<Label text="Vigente desde:" styleClass="form-label, campo-sep" />
 			<DatePicker fx:id="dpDesde" maxWidth="Infinity" />
@@ -44,6 +45,9 @@
 			<TextField fx:id="txtNota"
 				promptText="Ej: Ley 2466 de 2025" styleClass="search-field" />
 		</VBox>
+
+		<Label fx:id="lblConserva" text="El valor anterior se conserva para las fechas de antes."
+			styleClass="nom-conserva" maxWidth="Infinity" managed="false" visible="false" wrapText="true" />
 
 		<Label fx:id="lblError" text="" styleClass="error-message"
 			managed="false" visible="false" wrapText="true" />
