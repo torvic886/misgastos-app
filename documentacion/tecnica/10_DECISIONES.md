@@ -43,6 +43,13 @@ Actual: se truncan fracciones antes de sumar billeteros y después de agregar ga
 
 La aprobación de DEC-001–008 y DEC-010 sigue pendiente. Las políticas operativas de autorización, revocación y límites de importación se precisan en los criterios de DT-015–019. Cualquier cambio de contrato se registra antes de implementarlo.
 
+### DEC-106 · Diseño de Festivos (Turnos) y aviso de los que faltan
+**Aprobado por el propietario el 2026-12-31** sobre un mockup («Programo la lista, el resumen por mes y el aviso; no toco los festivos guardados»).
+- Lista con cuadro de fecha, «Fin de semana largo» (lunes o viernes) y cuándo es. Editar a la vista; Eliminar en los tres puntos y el clic derecho, con la misma pregunta.
+- «Mes a mes» con los festivos de los doce meses, total y próximo festivo.
+- Aviso si al año elegido le faltan festivos de ley (`FestivosColombia`); resalta «Generar festivos del año», que sigue pidiendo confirmación. Si se quita uno a propósito, el aviso lo sigue contando.
+- Sin cambios en festivos guardados, turnos, nómina ni permisos.
+
 ### DEC-105 · Diseño de Horarios (Turnos) y «Así queda el día»
 **Aprobado por el propietario el 2026-12-31** sobre un mockup («Programo la tabla mejorada y el dibujo del día; no toco los horarios»).
 - Tabla: etiqueta de color junto al nombre, horas que dura, «al otro día» si pasa de la medianoche, «Mismo horario» en lugar de «—» y personas en día de recaudo si el turno lo tiene marcado.

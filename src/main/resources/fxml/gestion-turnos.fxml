@@ -210,15 +210,15 @@
 
 				<Tab fx:id="tabFestivos" text="Festivos">
 					<content>
-						<VBox spacing="8">
+						<VBox spacing="8" styleClass="tur-empleados, tur-festivos">
 							<HBox spacing="10" alignment="CENTER_LEFT">
 								<Label text="Año:" styleClass="field-caption" />
 								<ComboBox fx:id="cmbAnioFestivos" prefWidth="110" />
 								<Region HBox.hgrow="ALWAYS" />
-								<Button text="Generar festivos del año"
+								<Button fx:id="btnGenerarFestivos" text="Generar festivos del año"
 									styleClass="toolbar-button, toolbar-neutral"
 									onAction="#handleGenerarFestivos" />
-								<Button text="Nuevo festivo"
+								<Button fx:id="btnNuevoFestivo" text="Nuevo festivo"
 									styleClass="toolbar-button, toolbar-blue"
 									onAction="#handleNuevoFestivo">
 									<graphic>
@@ -235,25 +235,42 @@
 									</graphic>
 								</Button>
 							</HBox>
-							<TableView fx:id="tablaFestivos" VBox.vgrow="ALWAYS">
+							<HBox fx:id="boxFaltanFestivos" spacing="8" alignment="CENTER_LEFT" styleClass="fes-aviso" visible="false" managed="false">
+								<Label fx:id="lblFaltanFestivos" styleClass="fes-aviso-titulo" minWidth="-Infinity" />
+								<Label text="Sin ellos, el calendario y la nómina toman esos días como normales." />
+							</HBox>
+							<HBox spacing="12" VBox.vgrow="ALWAYS">
+							<TableView fx:id="tablaFestivos" fixedCellSize="52" HBox.hgrow="ALWAYS">
 								<columnResizePolicy>
 									<TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
 								</columnResizePolicy>
 								<columns>
-									<TableColumn styleClass="tur-columna-centro" fx:id="colFesFecha" text="Fecha"
-										prefWidth="120" />
-									<TableColumn styleClass="tur-columna-centro" fx:id="colFesDia" text="Día"
-										prefWidth="120" />
-									<TableColumn fx:id="colFesNombre" text="Nombre"
-										prefWidth="300" />
+									<TableColumn fx:id="colFesFecha" text="Festivo"
+										prefWidth="280" minWidth="250" />
+									<TableColumn fx:id="colFesDia" text="Día"
+										prefWidth="135" minWidth="130" />
+									<TableColumn fx:id="colFesCuando" text="Cuándo"
+										prefWidth="100" minWidth="95" sortable="false" />
 									<TableColumn styleClass="tur-columna-centro" fx:id="colFesAcciones" text="Acciones"
-										prefWidth="170" minWidth="150" sortable="false" />
+										prefWidth="140" minWidth="130" sortable="false" />
 								</columns>
 								<placeholder>
-									<Label text="No hay festivos cargados para este año"
+									<Label fx:id="lblFesVacio" wrapText="true"
 										styleClass="card-hint" />
 								</placeholder>
 							</TableView>
+							<VBox spacing="4" styleClass="tur-dia" minWidth="290" prefWidth="290" maxWidth="290">
+								<Label fx:id="lblFesMeses" styleClass="tur-dia-titulo" />
+								<ScrollPane fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS" styleClass="tur-scroll">
+									<VBox fx:id="boxFesMeses" />
+								</ScrollPane>
+							</VBox>
+							</HBox>
+							<HBox alignment="CENTER_LEFT" styleClass="total-bar">
+								<Label fx:id="lblFesResumen" styleClass="total-label" />
+								<Region HBox.hgrow="ALWAYS" />
+								<Label fx:id="lblFesProximo" styleClass="total-label" />
+							</HBox>
 						</VBox>
 					</content>
 				</Tab>

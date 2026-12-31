@@ -61,6 +61,7 @@ import javafx.scene.control.ContextMenu;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableRow;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -68,7 +69,10 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
+import java.time.DayOfWeek;
 import java.time.LocalTime;
+import java.time.Month;
+import java.time.temporal.ChronoUnit;
 import java.time.format.DateTimeFormatter;
 import java.util.Optional;
 import com.misgastos.util.Formatos;
@@ -114,7 +118,16 @@ public class GestionTurnosController {
     @FXML private TableView<Festivo> tablaFestivos;
     @FXML private TableColumn<Festivo, String> colFesFecha;
     @FXML private TableColumn<Festivo, String> colFesDia;
-    @FXML private TableColumn<Festivo, String> colFesNombre;
+    @FXML private TableColumn<Festivo, String> colFesCuando;
+    @FXML private Button btnGenerarFestivos;
+    @FXML private Button btnNuevoFestivo;
+    @FXML private HBox boxFaltanFestivos;
+    @FXML private Label lblFaltanFestivos;
+    @FXML private Label lblFesVacio;
+    @FXML private Label lblFesMeses;
+    @FXML private VBox boxFesMeses;
+    @FXML private Label lblFesResumen;
+    @FXML private Label lblFesProximo;
     @FXML private TableColumn<Festivo, Void> colFesAcciones;
     @FXML private CalendarioTurnosController calendarioController;
     @FXML private Tab tabCalendario;
@@ -173,6 +186,7 @@ public class GestionTurnosController {
     /** La misma etiqueta con la que se guarda el medio turno (ModalTurnoController). */
     private static final String ETIQUETA_MEDIO = "½";
     private static final double ALTO_ENCABEZADO = 42;
+    private static final Locale ES = new Locale("es", "CO");
     private final ObservableList<Festivo> festivos = FXCollections.observableArrayList();
     private final ObservableList<Novedad> novedades = FXCollections.observableArrayList();
     private YearMonth mesNovedades = YearMonth.now();
@@ -522,31 +536,17 @@ public class GestionTurnosController {
     private void configurarTablaFestivos() {
         colFesFecha.setCellValueFactory(c -> new SimpleStringProperty(fecha(c.getValue().getFecha())));
         colFesDia.setCellValueFactory(c -> new SimpleStringProperty(diaSemana(c.getValue().getFecha())));
-        colFesNombre.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getNombre()));
+        colFesCuando.setCellValueFactory(c -> new SimpleStringProperty(cuando(c.getValue().getFecha(), LocalDate.now())));
+        colFesFecha.setComparator(Comparator.comparing(GestionTurnosController::fechaParaOrdenar));
+        colFesFecha.setCellFactory(c -> new CeldaFila<Festivo>((f, celda) -> {
+            HBox festivo = new HBox(12, cuadroFecha(f.getFecha()), dosLineas(f.getNombre(), fecha(f.getFecha())));
+            festivo.setAlignment(Pos.CENTER_LEFT);
+            return festivo;
+        }));
+        colFesDia.setCellFactory(c -> new CeldaFila<Festivo>((f, celda) -> dosLineas(diaSemana(f.getFecha()),
+                haceFinDeSemanaLargo(f.getFecha()) ? "Fin de semana largo" : null)));
 
-        colFesAcciones.setCellFactory(column -> new TableCell<Festivo, Void>() {
-            private final Button btnEditar = Iconos.boton("editar", "Editar");
-            private final Button btnEliminar = Iconos.botonSoloIcono("eliminar", "Eliminar");
-            private final HBox contenedor = new HBox(5, btnEditar, btnEliminar);
-
-            {
-                btnEditar.getStyleClass().add("secondary-button");
-                btnEditar.setStyle("-fx-font-size: 11px; -fx-padding: 5 10;");
-
-                btnEliminar.getStyleClass().add("danger-button");
-                btnEliminar.setStyle("-fx-font-size: 11px; -fx-padding: 5 10; "
-                        + "-fx-background-color: -danger; -fx-text-fill: white; -icono-color: white;");
-
-                btnEditar.setOnAction(e -> abrirModalFestivo(getTableView().getItems().get(getIndex())));
-                btnEliminar.setOnAction(e -> eliminarFestivo(getTableView().getItems().get(getIndex())));
-            }
-
-            @Override
-            protected void updateItem(Void item, boolean empty) {
-                super.updateItem(item, empty);
-                setGraphic(empty ? null : contenedor);
-            }
-        });
+        colFesAcciones.setCellFactory(c -> new CeldaAcciones<>(this::abrirModalFestivo));
 
         tablaFestivos.setRowFactory(tv -> {
             TableRow<Festivo> fila = new TableRow<>();
@@ -562,6 +562,7 @@ public class GestionTurnosController {
                     eliminarFestivo(fila.getItem());
                 }
             });
+            eliminar.getStyleClass().add("menu-peligro");
             ContextMenu menu = new ContextMenu(editar, eliminar);
             fila.contextMenuProperty().bind(
                     Bindings.when(fila.emptyProperty()).then((ContextMenu) null).otherwise(menu));
@@ -584,6 +585,84 @@ public class GestionTurnosController {
         cmbAnioFestivos.setValue(actual);
     }
 
+    // ---- Vista de Festivos (DEC-106): solo muestra; generar y guardar siguen igual ----
+
+    /** Aviso de los que faltan según la ley, meses y barra de total del año elegido. */
+    private void actualizarVistaFestivos(int anio) {
+        Set<LocalDate> fechas = festivos.stream().map(Festivo::getFecha).collect(Collectors.toSet());
+        long faltan = FestivosColombia.deAnio(anio).stream().filter(f -> !fechas.contains(f.fecha())).count();
+        Visibilidad.mostrar(boxFaltanFestivos, faltan > 0);
+        lblFaltanFestivos.setText(faltan == 1 ? "Falta 1 festivo de " + anio + "."
+                : "Faltan " + faltan + " festivos de " + anio + ".");
+        // El botón morado es el que conviene pulsar: generar si faltan, agregar si no
+        resaltar(btnGenerarFestivos, faltan > 0);
+        resaltar(btnNuevoFestivo, faltan == 0);
+        lblFesVacio.setText("No hay festivos en " + anio + ". Pulsa «Generar festivos del año» para agregarlos.");
+        lblFesResumen.setText(festivos.size() + (festivos.size() == 1 ? " festivo" : " festivos"));
+        LocalDate hoy = LocalDate.now();
+        lblFesProximo.setText(festivos.stream().filter(f -> !f.getFecha().isBefore(hoy))
+                .min(Comparator.comparing(Festivo::getFecha))
+                .map(f -> "Próximo: " + f.getNombre() + " · " + cuando(f.getFecha(), hoy).toLowerCase(ES)).orElse(""));
+        dibujarMeses(anio);
+    }
+
+    private static void resaltar(Button boton, boolean principal) {
+        boton.getStyleClass().removeAll("toolbar-blue", "toolbar-neutral");
+        boton.getStyleClass().add(principal ? "toolbar-blue" : "toolbar-neutral");
+    }
+
+    private void dibujarMeses(int anio) {
+        lblFesMeses.setText(anio + " mes a mes");
+        boxFesMeses.getChildren().clear();
+        for (Month mes : Month.values()) {
+            Label nombre = new Label(enMayuscula(mes.getDisplayName(TextStyle.FULL, ES)));
+            nombre.getStyleClass().add("fes-mes");
+            HBox fila = new HBox(6, nombre);
+            fila.setAlignment(Pos.CENTER_LEFT);
+            fila.getStyleClass().add("fes-fila-mes");
+            festivos.stream().filter(f -> f.getFecha().getMonth() == mes).sorted(Comparator.comparing(Festivo::getFecha))
+                    .forEach(f -> {
+                        Label dia = insignia(diaSemana(f.getFecha()).substring(0, 3).toLowerCase(ES) + " "
+                                + f.getFecha().getDayOfMonth(), "fes-dia");
+                        dia.setTooltip(new Tooltip(f.getNombre()));
+                        fila.getChildren().add(dia);
+                    });
+            if (fila.getChildren().size() == 1) {
+                Label ninguno = new Label("Sin festivos");
+                ninguno.getStyleClass().add("emp-tiempo");
+                fila.getChildren().add(ninguno);
+            }
+            boxFesMeses.getChildren().add(fila);
+        }
+    }
+
+    private static VBox cuadroFecha(LocalDate f) {
+        Label dia = new Label(String.valueOf(f.getDayOfMonth()));
+        dia.getStyleClass().add("fes-cuadro-dia");
+        Label mes = new Label(f.getMonth().getDisplayName(TextStyle.FULL, ES).substring(0, 3).toUpperCase(ES));
+        mes.getStyleClass().add("fes-cuadro-mes");
+        VBox cuadro = new VBox(dia, mes);
+        cuadro.getStyleClass().add("fes-cuadro");
+        return cuadro;
+    }
+
+    /** Lunes o viernes: queda pegado al sábado y al domingo. */
+    static boolean haceFinDeSemanaLargo(LocalDate f) {
+        return f.getDayOfWeek() == DayOfWeek.MONDAY || f.getDayOfWeek() == DayOfWeek.FRIDAY;
+    }
+
+    static String cuando(LocalDate f, LocalDate hoy) {
+        long dias = ChronoUnit.DAYS.between(hoy, f);
+        if (dias < 0) {
+            return "Ya pasó";
+        }
+        return dias == 0 ? "Hoy" : dias == 1 ? "Mañana" : "En " + dias + " días";
+    }
+
+    private static String enMayuscula(String texto) {
+        return texto.substring(0, 1).toUpperCase(ES) + texto.substring(1);
+    }
+
     private void cargarFestivos() {
         Integer anio = cmbAnioFestivos.getValue();
         if (anio == null) {
@@ -591,6 +670,7 @@ public class GestionTurnosController {
         }
         try {
             festivos.setAll(festivoService.listarPorAnio(anio));
+            actualizarVistaFestivos(anio);
             log.debug("Festivos cargados: {}", festivos.size());
         } catch (Exception e) {
             log.error("No se pudieron cargar los festivos", e);

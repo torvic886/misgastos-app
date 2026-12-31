@@ -3706,3 +3706,15 @@
 .tono-2 { -tono-fondo: #fce7f3; -tono-borde: #be185d; -tono-texto: #9d174d; }
 .tono-3 { -tono-fondo: #dcfce7; -tono-borde: #15803d; -tono-texto: #166534; }
 .tono-medio { -tono-fondo: #fef3c7; -tono-borde: #b45309; -tono-texto: #92400e; }
+
+/* ===== FESTIVOS DE TURNOS (DEC-106): cuadro de fecha, meses y aviso de los que faltan ===== */
+.tur-festivos .tur-scroll, .tur-festivos .tur-scroll > .viewport { -fx-background-color: transparent; -fx-padding: 0; -fx-background-insets: 0; }
+.fes-cuadro { -fx-background-color: #ffe4e6; -fx-background-radius: 8; -fx-min-width: 40; -fx-max-width: 40; -fx-min-height: 38; -fx-max-height: 38; -fx-alignment: CENTER; -fx-spacing: -3; }
+.table-view .table-cell .fes-cuadro-dia { -fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #9f1239; }
+.table-view .table-cell .fes-cuadro-mes { -fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #9f1239; }
+.fes-fila-mes { -fx-min-height: 28; -fx-border-color: #edf1f6 transparent transparent transparent; }
+.fes-mes { -fx-min-width: 82; -fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: #1e293b; }
+.tur-empleados .fes-dia { -fx-background-color: #ffe4e6; -fx-text-fill: #9f1239; -fx-background-radius: 6; -fx-padding: 2 7; -fx-font-size: 11.5px; }
+.fes-aviso { -fx-background-color: #fffbeb; -fx-border-color: #fcd34d; -fx-background-radius: 10; -fx-border-radius: 10; -fx-padding: 8 14; }
+.fes-aviso .label { -fx-text-fill: #78350f; }
+.fes-aviso .fes-aviso-titulo { -fx-font-weight: bold; }
