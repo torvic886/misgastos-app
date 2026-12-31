@@ -5,7 +5,7 @@
 <?import javafx.scene.shape.SVGPath?>
 <?import javafx.scene.control.ComboBox?>
 
-<VBox spacing="12" styleClass="content, gasto-screen"
+<VBox spacing="12" styleClass="content, gasto-screen, pantalla-clientes"
 	xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
 	fx:controller="com.misgastos.controller.ClientesController">
 
@@ -38,7 +38,7 @@
 							content="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
 					</graphic>
 				</Button>
-				<Button text="Editar cliente" onAction="#handleEditar"
+				<Button fx:id="btnEditar" text="Editar cliente" onAction="#handleEditar"
 					styleClass="toolbar-button, toolbar-neutral" minWidth="-Infinity">
 					<graphic>
 						<SVGPath styleClass="toolbar-icon"
@@ -73,13 +73,18 @@
 		<HBox spacing="10" alignment="CENTER_LEFT">
 			<TextField fx:id="txtBuscar"
 				promptText="Buscar por cédula o nombre" HBox.hgrow="ALWAYS"
-				maxWidth="520" minWidth="160" styleClass="search-field" />
+				maxWidth="Infinity" minWidth="160" styleClass="search-field" />
 			<Label text="Ordenar por" styleClass="form-label" minWidth="-Infinity" />
 			<ComboBox fx:id="cmbOrden" prefWidth="140" minWidth="-Infinity">
 				<tooltip>
 					<Tooltip text="Ordenar la lista por" />
 				</tooltip>
 			</ComboBox>
+			<HBox styleClass="segmentado" spacing="0" alignment="CENTER_LEFT" minWidth="-Infinity">
+				<Button fx:id="btnTodos" text="Todos" styleClass="seg, seg-primero" minWidth="-Infinity" />
+				<Button fx:id="btnConMovimientos" text="Con movimientos" styleClass="seg" minWidth="-Infinity" />
+				<Button fx:id="btnSinMovimientos" text="Sin movimientos" styleClass="seg, seg-ultimo" minWidth="-Infinity" />
+			</HBox>
 		</HBox>
 
 		<!-- Periodo de bonos y parqueaderos: fechas y atajos; bajan de línea si no caben -->
@@ -107,32 +112,38 @@
 				<TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
 			</columnResizePolicy>
 			<columns>
+				<TableColumn fx:id="colElegir" text="" prefWidth="40" minWidth="40" maxWidth="40"
+					sortable="false" reorderable="false" resizable="false" style="-fx-alignment: CENTER;" />
 				<TableColumn fx:id="colCedula" text="Cédula"
-					prefWidth="150" minWidth="150" maxWidth="150"
+					prefWidth="125" minWidth="125" maxWidth="150"
 					style="-fx-alignment: CENTER-LEFT;" />
 				<TableColumn fx:id="colNombre" text="Nombre"
-					prefWidth="320" minWidth="200"
+					prefWidth="240" minWidth="200"
 					style="-fx-alignment: CENTER-LEFT;" />
 				<TableColumn fx:id="colTelefono" text="Teléfono"
-					prefWidth="130" minWidth="130" maxWidth="130"
+					prefWidth="125" minWidth="125" maxWidth="130"
 					style="-fx-alignment: CENTER-LEFT;" />
 				<TableColumn fx:id="colEtiqueta" text="Etiqueta"
-					prefWidth="100" minWidth="100" maxWidth="100"
+					prefWidth="90" minWidth="90" maxWidth="100"
 					style="-fx-alignment: CENTER-LEFT;" />
 				<TableColumn fx:id="colCumple" text="Cumpleaños"
-					prefWidth="120" minWidth="120" maxWidth="120"
+					prefWidth="110" minWidth="110" maxWidth="120"
 					style="-fx-alignment: CENTER-LEFT;" />
-				<TableColumn fx:id="colBonos" text="Bonos"
-					prefWidth="80" minWidth="80" maxWidth="80"
+				<TableColumn fx:id="colBonos" text="Bonos" styleClass="cli-centro"
+					prefWidth="70" minWidth="70" maxWidth="80"
 					style="-fx-alignment: CENTER;" />
-				<TableColumn fx:id="colParqueaderos" text="Parqueaderos"
-					prefWidth="115" minWidth="115" maxWidth="115"
+				<TableColumn fx:id="colParqueaderos" text="Parqueaderos" styleClass="cli-centro"
+					prefWidth="110" minWidth="110" maxWidth="115"
 					style="-fx-alignment: CENTER;" />
-				<TableColumn fx:id="colBingos" text="Bingos"
-					prefWidth="80" minWidth="80" maxWidth="80"
+				<TableColumn fx:id="colBingos" text="Bingos" styleClass="cli-centro"
+					prefWidth="70" minWidth="70" maxWidth="80"
 					style="-fx-alignment: CENTER;" />
+				<TableColumn fx:id="colAcciones" text="" prefWidth="44" minWidth="44" maxWidth="44"
+					sortable="false" reorderable="false" resizable="false" style="-fx-alignment: CENTER;" />
 			</columns>
 		</TableView>
+		<Label text="Doble clic en el nombre, el teléfono, la etiqueta o el cumpleaños para cambiarlo ahí mismo"
+			styleClass="panel-subtitle" />
 
 		<!-- Resumen: clientes a la vista y sus movimientos del periodo -->
 		<HBox alignment="CENTER_LEFT" spacing="10" styleClass="total-bar">

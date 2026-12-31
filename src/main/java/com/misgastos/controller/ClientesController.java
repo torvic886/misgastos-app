@@ -72,6 +72,12 @@ import javafx.scene.control.TableRow;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import com.misgastos.util.Formatos;
+import com.misgastos.util.Iconos;
+import java.text.Normalizer;
+import javafx.beans.value.ChangeListener;
+import javafx.collections.ListChangeListener;
+import javafx.geometry.Side;
+import javafx.scene.input.MouseEvent;
 import java.text.Collator;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
@@ -128,21 +134,32 @@ public class ClientesController {
 	@Autowired private ControlPermisos controlPermisos;
 	@FXML private Button btnImportar;
 	@FXML private Button btnEliminar;
+	@FXML private Button btnEditar;
+	@FXML private Button btnTodos;
+	@FXML private Button btnConMovimientos;
+	@FXML private Button btnSinMovimientos;
+	@FXML private TableColumn<Cliente, Void> colElegir;
+	@FXML private TableColumn<Cliente, Void> colAcciones;
 	/** Borrar, importar y cambiar gastos ya registrados: solo administradores (DEC-075). */
 	private boolean puedeAdministrar;
 
 	private final ObservableList<Cliente> maestro = FXCollections.observableArrayList();
 	private FilteredList<Cliente> filtrados;
 
+	private enum FiltroMovimientos { TODOS, CON, SIN }
+	private FiltroMovimientos filtroMovimientos = FiltroMovimientos.TODOS;
+
 	@FXML
 	public void initialize() {
 		aplicarPermisos();
 		configurarSeleccionYCopia();
 		configurarMenuContextual();
+		configurarColumnasDeFila();
 		configurarColumnasDatos();
 		configurarOrdenYItems();
 		configurarEdicionEnCeldas();
 		configurarBusqueda();
+		configurarFiltroMovimientos();
 		configurarColumnasConteos();
 		configurarFiltroFechas();
 		cargar();
@@ -156,7 +173,66 @@ public class ClientesController {
 
 	private void configurarSeleccionYCopia() {
 		tablaClientes.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
-		CopiarTabla.habilitar(tablaClientes);
+		CopiarTabla.habilitar(tablaClientes, fila -> true, colElegir, colAcciones);
+		var elegidos = tablaClientes.getSelectionModel().getSelectedItems();
+		btnEditar.disableProperty().bind(Bindings.size(elegidos).isNotEqualTo(1));
+		btnEliminar.disableProperty().bind(Bindings.isEmpty(elegidos));
+		elegidos.addListener((ListChangeListener<Cliente>) c -> actualizarResumen());
+	}
+
+	/** Casilla para elegir (suma o quita la fila de la selección) y tres puntos con el menú del clic derecho. */
+	private void configurarColumnasDeFila() {
+		colElegir.setCellFactory(c -> new CeldaElegir());
+		colAcciones.setCellFactory(c -> new TableCell<>() {
+			private final Button btnPuntos = Iconos.botonSoloIcono("puntos", "Más acciones");
+
+			{
+				btnPuntos.getStyleClass().add("boton-puntos");
+				btnPuntos.setOnAction(e -> getTableRow().getContextMenu().show(btnPuntos, Side.BOTTOM, 0, 0));
+			}
+
+			@Override
+			protected void updateItem(Void item, boolean empty) {
+				super.updateItem(item, empty);
+				setGraphic(empty ? null : btnPuntos);
+			}
+		});
+	}
+
+	private final class CeldaElegir extends TableCell<Cliente, Void> {
+		private final CheckBox casilla = new CheckBox();
+		private final ChangeListener<Boolean> alElegirFila = (o, a, elegida) -> casilla.setSelected(elegida);
+
+		CeldaElegir() {
+			casilla.setAccessibleText("Elegir cliente");
+			casilla.setOnAction(e -> {
+				if (casilla.isSelected()) {
+					tablaClientes.getSelectionModel().select(getIndex());
+				} else {
+					tablaClientes.getSelectionModel().clearSelection(getIndex());
+				}
+			});
+			// El clic es de la casilla: si llega a la tabla, dejaría elegida solo esta fila
+			casilla.addEventHandler(MouseEvent.ANY, MouseEvent::consume);
+			tableRowProperty().addListener((o, antes, fila) -> {
+				if (antes != null) {
+					antes.selectedProperty().removeListener(alElegirFila);
+				}
+				if (fila != null) {
+					fila.selectedProperty().addListener(alElegirFila);
+					casilla.setSelected(fila.isSelected());
+				}
+			});
+		}
+
+		@Override
+		protected void updateItem(Void item, boolean empty) {
+			super.updateItem(item, empty);
+			setGraphic(empty ? null : casilla);
+			if (getTableRow() != null) {
+				casilla.setSelected(getTableRow().isSelected());
+			}
+		}
 	}
 
 	/** Clic derecho en cualquier parte de la fila: editar ese cliente o eliminar los seleccionados. */
@@ -226,18 +302,69 @@ public class ClientesController {
 			}
 		});
 		tablaClientes.setItems(ordenados);
-		tablaClientes.setPlaceholder(new Label(
-				"Todavía no hay clientes. Usa «Agregar cliente» o «Importar clientes desde Excel»."));
+		Label vacia = new Label();
+		vacia.textProperty().bind(Bindings.when(Bindings.isEmpty(maestro))
+				.then("Todavía no hay clientes. Usa «Agregar cliente» o «Importar desde Excel».")
+				.otherwise("Ningún cliente coincide con la búsqueda o el filtro."));
+		tablaClientes.setPlaceholder(vacia);
 	}
 
 	private void configurarBusqueda() {
-		txtBuscar.textProperty().addListener((obs, a, b) -> {
-			String t = b == null ? "" : b.trim().toLowerCase();
-			filtrados.setPredicate(c -> t.isEmpty()
-					|| c.getCedula().toLowerCase().contains(t)
-					|| c.getNombre().toLowerCase().contains(t));
-			actualizarResumen();
-		});
+		txtBuscar.textProperty().addListener((obs, a, b) -> aplicarFiltros());
+	}
+
+	private void configurarFiltroMovimientos() {
+		btnTodos.setOnAction(e -> filtrarMovimientos(FiltroMovimientos.TODOS));
+		btnConMovimientos.setOnAction(e -> filtrarMovimientos(FiltroMovimientos.CON));
+		btnSinMovimientos.setOnAction(e -> filtrarMovimientos(FiltroMovimientos.SIN));
+		filtrarMovimientos(FiltroMovimientos.TODOS);
+	}
+
+	private void filtrarMovimientos(FiltroMovimientos filtro) {
+		filtroMovimientos = filtro;
+		marcarFiltro(btnTodos, filtro == FiltroMovimientos.TODOS);
+		marcarFiltro(btnConMovimientos, filtro == FiltroMovimientos.CON);
+		marcarFiltro(btnSinMovimientos, filtro == FiltroMovimientos.SIN);
+		aplicarFiltros();
+	}
+
+	private static void marcarFiltro(Button boton, boolean activo) {
+		boton.getStyleClass().remove("seg-activo");
+		if (activo) {
+			boton.getStyleClass().add("seg-activo");
+		}
+	}
+
+	/** Filtra la lista. Lo elegido que deja de verse se quita: nada oculto se edita ni se elimina. */
+	private void aplicarFiltros() {
+		String texto = paraBuscar(txtBuscar.getText());
+		String cedula = texto.replaceAll("[\\s.,]", "");
+		List<Cliente> elegidos = List.copyOf(tablaClientes.getSelectionModel().getSelectedItems());
+		tablaClientes.getSelectionModel().clearSelection();
+		filtrados.setPredicate(c -> coincideMovimiento(c) && (texto.isEmpty()
+				|| paraBuscar(c.getNombre()).contains(texto)
+				|| (!cedula.isEmpty() && c.getCedula().toLowerCase().contains(cedula))));
+		for (Cliente c : elegidos) {
+			if (tablaClientes.getItems().contains(c)) {
+				tablaClientes.getSelectionModel().select(c);
+			}
+		}
+		actualizarResumen();
+	}
+
+	private boolean coincideMovimiento(Cliente c) {
+		if (filtroMovimientos == FiltroMovimientos.TODOS) {
+			return true;
+		}
+		ClienteMovimientoService.Conteo n = conteos.getOrDefault(c.getCedula().trim(), SIN_MOVIMIENTO);
+		boolean tiene = n.bonos() + n.parqueaderos() + n.bingos() > 0;
+		return tiene == (filtroMovimientos == FiltroMovimientos.CON);
+	}
+
+	/** Minúsculas, sin tildes y con un solo espacio entre palabras. */
+	private static String paraBuscar(String texto) {
+		return texto == null ? "" : Normalizer.normalize(texto, Normalizer.Form.NFD)
+				.replaceAll("\\p{M}", "").replaceAll("\\s+", " ").trim().toLowerCase();
 	}
 
 	private void configurarColumnasConteos() {
@@ -247,6 +374,22 @@ public class ClientesController {
 				conteos.getOrDefault(c.getValue().getCedula().trim(), SIN_MOVIMIENTO).parqueaderos()));
 		colBingos.setCellValueFactory(c -> new SimpleObjectProperty<>(
 				conteos.getOrDefault(c.getValue().getCedula().trim(), SIN_MOVIMIENTO).bingos()));
+		for (TableColumn<Cliente, Integer> col : List.of(colBonos, colParqueaderos, colBingos)) {
+			col.setCellFactory(c -> new CeldaConteo());
+		}
+	}
+
+	/** Los movimientos resaltan y los ceros quedan suaves. */
+	private static final class CeldaConteo extends TableCell<Cliente, Integer> {
+		@Override
+		protected void updateItem(Integer n, boolean empty) {
+			super.updateItem(n, empty);
+			setText(empty || n == null ? null : n.toString());
+			getStyleClass().removeAll("cli-suave", "cli-conteo");
+			if (!empty && n != null) {
+				getStyleClass().add(n == 0 ? "cli-suave" : "cli-conteo");
+			}
+		}
 	}
 
 	private void configurarFiltroFechas() {
@@ -322,8 +465,8 @@ public class ClientesController {
 			return;
 		}
 		conteos = movimientoService.contar(desde, hasta);
+		aplicarFiltros();
 		tablaClientes.refresh();
-		actualizarResumen();
 	}
 
 	// ==================== Exportar a Excel ====================
@@ -593,7 +736,9 @@ public class ClientesController {
 	}
 
 	private void actualizarResumen() {
-		lblResumen.setText(filtrados.size() + " de " + maestro.size() + " cliente(s)");
+		int elegidos = tablaClientes.getSelectionModel().getSelectedItems().size();
+		lblResumen.setText(filtrados.size() + " de " + maestro.size() + " cliente(s)"
+				+ (elegidos == 0 ? "" : "  ·  " + elegidos + " elegido(s)"));
 		int bonos = 0;
 		int parqueaderos = 0;
 		int bingos = 0;
@@ -712,16 +857,17 @@ public class ClientesController {
 		((Button) dialogo.getDialogPane().lookupButton(ButtonType.CANCEL)).setText("Cancelar");
 
 		// Guarda antes de cerrar; si algo no es válido, el formulario queda abierto
-		int[] gastosCorregidos = {0};
+		Runnable[] avisoEdicion = {null};
 		btnGuardar.addEventFilter(ActionEvent.ACTION, ev -> {
 			try {
 				String etiqueta = "Sin etiqueta".equals(cmbEtiquetaForm.getValue())
 						? null : cmbEtiquetaForm.getValue();
 				if (editando) {
+					Datos antes = Datos.de(existente);
 					ClienteService.ResultadoEdicion resultado = clienteService.actualizar(
 							existente.getCedula(), txtNombreForm.getText(), txtTelefonoForm.getText(),
 							etiqueta, dpCumpleForm.getValue(), chkCorregirGastos.isSelected());
-					gastosCorregidos[0] = resultado.gastosCorregidos();
+					avisoEdicion[0] = () -> avisarEdicion(antes, resultado);
 				} else {
 					clienteService.crear(txtCedulaForm.getText(), txtNombreForm.getText(),
 							txtTelefonoForm.getText(), etiqueta, dpCumpleForm.getValue());
@@ -742,8 +888,7 @@ public class ClientesController {
 		if (resp.isPresent() && resp.get() == ButtonType.OK) {
 			cargar();
 			if (editando) {
-				Toast.exito("Cliente actualizado", gastosCorregidos[0] == 0 ? tituloNombre(txtNombreForm.getText())
-						: "Se corrigió el nombre en " + gastosCorregidos[0] + " gasto(s) ya registrado(s).");
+				avisoEdicion[0].run();
 			} else {
 				Toast.exito("Cliente agregado", tituloNombre(txtNombreForm.getText()));
 			}
@@ -782,7 +927,17 @@ public class ClientesController {
 			super.updateItem(item, empty);
 			if (!editando) {
 				setGraphic(null);
-				setText(empty ? null : item);
+				mostrarTexto();
+			}
+		}
+
+		/** Un dato vacío se ve como «—»; al copiar o exportar sigue vacío. */
+		private void mostrarTexto() {
+			boolean vacio = !isEmpty() && (getItem() == null || getItem().isEmpty());
+			setText(isEmpty() ? null : vacio ? "—" : getItem());
+			getStyleClass().remove("cli-suave");
+			if (vacio) {
+				getStyleClass().add("cli-suave");
 			}
 		}
 
@@ -821,7 +976,7 @@ public class ClientesController {
 			Runnable cerrar = () -> {
 				editando = false;
 				setGraphic(null);
-				setText(getItem());
+				mostrarTexto();
 			};
 			Runnable guardar = () -> {
 				if (terminado[0]) {
@@ -876,6 +1031,58 @@ public class ClientesController {
 		}
 	}
 
+	/** Lo que se puede editar de un cliente, para poder volver atrás. */
+	private record Datos(String cedula, String nombre, String telefono, String etiqueta, LocalDate cumpleanos) {
+		static Datos de(Cliente c) {
+			return new Datos(c.getCedula(), c.getNombre(), c.getTelefono(), c.getEtiqueta(), c.getCumpleanos());
+		}
+	}
+
+	private void guardarYAvisar(Cliente c, String nombre, String telefono, String etiqueta,
+			LocalDate cumpleanos, boolean corregirGastos) {
+		Datos antes = Datos.de(c);
+		avisarEdicion(antes, clienteService.actualizar(c.getCedula(), nombre, telefono, etiqueta,
+				cumpleanos, corregirGastos));
+	}
+
+	/**
+	 * Aviso con Deshacer (DEC-101). Si también se corrigieron gastos no se ofrece: podían tener el
+	 * nombre escrito de varias formas y no volverían a quedar como estaban.
+	 */
+	private void avisarEdicion(Datos antes, ClienteService.ResultadoEdicion resultado) {
+		Datos despues = Datos.de(resultado.cliente());
+		if (resultado.gastosCorregidos() > 0) {
+			Toast.exito("Cliente actualizado",
+					"Se corrigió el nombre en " + resultado.gastosCorregidos() + " gasto(s) ya registrado(s).");
+		} else if (antes.equals(despues)) {
+			Toast.exito("Cliente actualizado", tituloNombre(despues.nombre()));
+		} else {
+			Toast.conAccion("Cliente actualizado", tituloNombre(despues.nombre()), "Deshacer",
+					() -> deshacerEdicion(antes, despues));
+		}
+	}
+
+	/** Devuelve los datos de antes, solo si el cliente sigue como quedó con esa edición. */
+	private void deshacerEdicion(Datos antes, Datos despues) {
+		try {
+			boolean igual = clienteService.listarTodos().stream().map(Datos::de).anyMatch(despues::equals);
+			if (!igual) {
+				mostrar(Alert.AlertType.INFORMATION, "No se pudo deshacer",
+						"El cliente cambió o se eliminó después de esa edición.", null);
+				cargar();
+				return;
+			}
+			clienteService.actualizar(antes.cedula(), antes.nombre(), antes.telefono(), antes.etiqueta(),
+					antes.cumpleanos(), false);
+			recargarYSeleccionar(antes.cedula(), false);
+			Toast.exito("Cambio deshecho", tituloNombre(antes.nombre()));
+		} catch (Exception e) {
+			log.error("No se pudo deshacer la edición del cliente", e);
+			mostrar(Alert.AlertType.ERROR, "No se pudo deshacer",
+					"El cliente quedó con los datos nuevos.\n\n" + CodigoError.texto(e), null);
+		}
+	}
+
 	/** Guarda el cambio de una celda editada en la tabla y recarga la lista. */
 	private void aplicarCambio(Cliente c, TipoCelda tipo, Object valor) {
 		boolean cambioNombre = false;
@@ -893,7 +1100,6 @@ public class ClientesController {
 
 	/** Valida y guarda un cambio. Lanza IllegalArgumentException con el mensaje para el usuario. */
 	private boolean guardarCambio(Cliente c, TipoCelda tipo, Object valor) {
-		String cedula = c.getCedula();
 		if (tipo == TipoCelda.NOMBRE) {
 			return guardarNombre(c, (String) valor);
 		}
@@ -901,20 +1107,17 @@ public class ClientesController {
 			String nuevo = valor == null ? "" : ((String) valor).trim();
 			String actual = c.getTelefono() == null ? "" : c.getTelefono();
 			if (!nuevo.equals(actual)) {
-				clienteService.actualizar(cedula, c.getNombre(), nuevo,
-						c.getEtiqueta(), c.getCumpleanos(), false);
+				guardarYAvisar(c, c.getNombre(), nuevo, c.getEtiqueta(), c.getCumpleanos(), false);
 			}
 		} else if (tipo == TipoCelda.ETIQUETA) {
 			String nueva = "Sin etiqueta".equals(valor) ? null : (String) valor;
 			if (!Objects.equals(nueva, c.getEtiqueta())) {
-				clienteService.actualizar(cedula, c.getNombre(), c.getTelefono(),
-						nueva, c.getCumpleanos(), false);
+				guardarYAvisar(c, c.getNombre(), c.getTelefono(), nueva, c.getCumpleanos(), false);
 			}
 		} else {
 			LocalDate nueva = (LocalDate) valor;
 			if (!Objects.equals(nueva, c.getCumpleanos())) {
-				clienteService.actualizar(cedula, c.getNombre(), c.getTelefono(),
-						c.getEtiqueta(), nueva, false);
+				guardarYAvisar(c, c.getNombre(), c.getTelefono(), c.getEtiqueta(), nueva, false);
 			}
 		}
 		return false;
@@ -950,8 +1153,7 @@ public class ClientesController {
 				return false;
 			}
 		}
-		clienteService.actualizar(c.getCedula(), nuevo, c.getTelefono(),
-				c.getEtiqueta(), c.getCumpleanos(), afectados > 0);
+		guardarYAvisar(c, nuevo, c.getTelefono(), c.getEtiqueta(), c.getCumpleanos(), afectados > 0);
 		return true;
 	}
 

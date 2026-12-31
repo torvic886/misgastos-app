@@ -18,13 +18,13 @@ Mantener fichas, analizar movimientos, importar o exportar y corregir histórico
 
 CLI-001–004, GAS-004, REP-002 en el [catálogo implementado](../06_REGLAS_NEGOCIO.md). Movimientos=conteo de filas por identificación y tipo. Informe monetario suma importes de bonos y parqueaderos; una subcategoría con «bingo» suma como bono en el informe, no en los movimientos ([DEC-073](../10_DECISIONES.md)).
 
-Eliminar pide confirmación y se puede deshacer durante 8 segundos con `ClienteService.restaurarEliminados`; no hay papelera de clientes ([DEC-077](../10_DECISIONES.md)).
+Eliminar pide confirmación y se puede deshacer durante 8 segundos con `ClienteService.restaurarEliminados`; no hay papelera de clientes ([DEC-077](../10_DECISIONES.md)). Editar en la ventana o con doble clic también se puede deshacer, salvo si se corrigieron gastos ya registrados ([DEC-101](../10_DECISIONES.md)).
 
 Dependencias principales: Gastos, Reportes, Seguridad. [Matriz de impacto](../07_DEPENDENCIAS_MODULOS.md).
 
 ## Pruebas y hallazgos
 
-Sin pruebas directas localizadas. [Inventario de pruebas](../08_PRUEBAS.md).
+`ClientesPantallaTest` (pantalla) y `ClienteEdicionBorradoTest` (servicio). [Inventario de pruebas](../08_PRUEBAS.md).
 
 DT-011, DT-014. Confirmar normalización entre canales y corrección de filas en papelera. [Deuda](../09_DEUDA_TECNICA.md) · [Decisiones pendientes](../10_DECISIONES.md).
 

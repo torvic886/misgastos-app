@@ -43,6 +43,15 @@ Actual: se truncan fracciones antes de sumar billeteros y después de agregar ga
 
 La aprobación de DEC-001–008 y DEC-010 sigue pendiente. Las políticas operativas de autorización, revocación y límites de importación se precisan en los criterios de DT-015–019. Cualquier cambio de contrato se registra antes de implementarlo.
 
+### DEC-101 · Diseño de Clientes y Deshacer al editar
+**Aprobado por el propietario el 2026-12-31** sobre un mockup, con «Eliminar y editar: Deshacer al eliminar, al editar en la ventana y con doble clic; no al agregar».
+- Los cinco botones conservan nombre y lugar. Editar se enciende con un cliente elegido; Eliminar, con uno o más.
+- El buscador acepta la cédula con puntos y el nombre sin tildes. Filtros Todos, Con movimientos y Sin movimientos, según las fechas.
+- Casillas para elegir varios y tres puntos con el menú del clic derecho. Lo elegido que un filtro oculta se quita de la selección.
+- Deshacer devuelve nombre, teléfono, etiqueta y cumpleaños, solo si el cliente sigue como quedó con esa edición.
+- Si la edición también corrigió gastos ya registrados, no se ofrece Deshacer: esos nombres podían estar escritos de varias formas.
+- Sin cambios en `ClienteService`, conteos, permisos, importación, exportación ni datos.
+
 ### DEC-100 · Diseño del inicio de sesión
 **Aprobado por el propietario el 2026-12-30** sobre una muestra («2. Aro dibujado. Lo programo con el aro propio, nítido y sin derechos de otra persona»).
 - Izquierda: arte y la frase «Todo bajo control». Derecha: formulario. Con menos de 760 px queda solo el formulario.
