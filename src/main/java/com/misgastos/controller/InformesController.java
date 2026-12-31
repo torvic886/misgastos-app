@@ -19,7 +19,15 @@ import com.misgastos.util.SelectorFecha;
 import com.misgastos.service.ContadoresInformeService;
 import com.misgastos.service.InformeGestionService;
 import java.util.ArrayList;
+import java.util.prefs.Preferences;
+import javafx.animation.Animation;
+import javafx.animation.PauseTransition;
+import javafx.beans.InvalidationListener;
+import javafx.beans.Observable;
+import javafx.util.Duration;
+import javafx.util.StringConverter;
 import java.util.Optional;
+import java.util.stream.Stream;
 import javafx.geometry.Insets;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
@@ -123,6 +131,34 @@ public class InformesController {
 
 	private String informeActual = "";
 
+	// Vista previa: «Hoja» (igual al PDF) o «Texto» (DEC-092)
+	private static final String CLAVE_VISTA_HOJA = "vistaHoja";
+	private static final String ELIGE_CATEGORIA = "Elige una categoría para ver el informe.";
+	private static final String ELIGE_PRODUCTO = "Elige un producto para ver el informe.";
+	@FXML
+	private Button btnHoja;
+	@FXML
+	private Button btnTexto;
+	@FXML
+	private ScrollPane scrollHoja;
+	@FXML
+	private HBox barraTotales;
+	@FXML
+	private Label lblDescripcion;
+	@FXML
+	private Label lblTituloGastos;
+	@FXML
+	private Label lblTituloMonto;
+	@FXML
+	private Label lblTituloCategorias;
+	@FXML
+	private Region separadorCategorias;
+	@FXML
+	private VBox cajaCategorias;
+	private boolean prefiereHoja;
+	/** Espera un momento tras el último cambio para no generar el informe en cada tecla. */
+	private final PauseTransition espera = new PauseTransition(Duration.millis(350));
+
 	@FXML
 	public void initialize() {
 		configurarTiposInforme();
@@ -131,28 +167,162 @@ public class InformesController {
 		configurarSugerenciasProducto();
 		configurarListeners();
 		configurarFiltrosClientes(); // NUEVO
-		mostrarMensajeInicial();
+		configurarVistaPrevia();
+		configurarActualizacionAutomatica();
 
 		log.debug("Módulo de informes cargado");
 	}
 
-	private void mostrarMensajeInicial() {
-		txtPreview
-				.setText("📊 Selecciona el tipo de informe, configura las fechas y presiona 'Generar Vista Previa'\n\n"
-						+ "El informe aparecerá aquí antes de exportarlo a PDF o Excel.");
+	private void configurarVistaPrevia() {
+		prefiereHoja = leerPreferenciaHoja();
+		mostrarVista();
+	}
+
+	private boolean leerPreferenciaHoja() {
+		try {
+			return Preferences.userNodeForPackage(InformesController.class).getBoolean(CLAVE_VISTA_HOJA, true);
+		} catch (RuntimeException e) {
+			log.debug("No se pudo leer la vista previa preferida", e);
+			return true;
+		}
+	}
+
+	private void guardarPreferenciaHoja() {
+		try {
+			Preferences.userNodeForPackage(InformesController.class).putBoolean(CLAVE_VISTA_HOJA, prefiereHoja);
+		} catch (RuntimeException e) {
+			log.debug("No se pudo guardar la vista previa preferida", e);
+		}
+	}
+
+	/** Cualquier cambio de tipo, fechas o filtros vuelve a generar la vista previa. */
+	private void configurarActualizacionAutomatica() {
+		espera.setOnFinished(e -> generarVista());
+		InvalidationListener cambio = o -> espera.playFromStart();
+		List.<Observable>of(cmbTipoInforme.valueProperty(), dpFechaInicio.valueProperty(), dpFechaFin.valueProperty(),
+				cmbCategoria.valueProperty(), txtProducto.textProperty(), cmbTipoCliente.valueProperty(),
+				cmbOrdenCliente.valueProperty(), txtBuscarCliente.textProperty())
+				.forEach(o -> o.addListener(cambio));
+		espera.playFromStart();
+	}
+
+	@FXML
+	private void handleVerHoja() {
+		elegirVista(true);
+	}
+
+	@FXML
+	private void handleVerTexto() {
+		elegirVista(false);
+	}
+
+	private void elegirVista(boolean hoja) {
+		prefiereHoja = hoja;
+		guardarPreferenciaHoja();
+		mostrarVista();
+	}
+
+	/** Los informes que todavía no tienen hoja se ven en texto. */
+	private void mostrarVista() {
+		boolean tieneHoja = conHoja();
+		boolean hoja = tieneHoja && prefiereHoja;
+		btnHoja.setDisable(!tieneHoja);
+		marcar(btnHoja, hoja);
+		marcar(btnTexto, !hoja);
+		mostrar(scrollHoja, hoja);
+		mostrar(txtPreview, !hoja);
+		mostrar(barraTotales, !hoja);
+	}
+
+	private static void marcar(Button boton, boolean activo) {
+		boton.getStyleClass().remove("seg-activo");
+		if (activo) {
+			boton.getStyleClass().add("seg-activo");
+		}
+	}
+
+	/** Los informes que ya tienen vista «Hoja» (DEC-092, DEC-093). */
+	private boolean conHoja() {
+		String tipo = cmbTipoInforme.getValue();
+		return tipo != null && Stream.of("General Mensual", CLAVE_CAT_PROD, CLAVE_CLIENTES, CLAVE_CASINO, CLAVE_GESTION)
+				.anyMatch(tipo::contains);
+	}
+
+	/** Deja la vista previa sin informe y dice qué falta. */
+	private void vistaSinInforme(String mensaje) {
+		informeActual = "";
+		txtPreview.setText(mensaje);
+		Label aviso = new Label(mensaje);
+		aviso.getStyleClass().add("hoja-aviso");
+		aviso.setWrapText(true);
+		scrollHoja.setContent(aviso);
+		lblTotalGastos.setText("0");
+		lblMontoTotal.setText("$ 0");
+		lblCategorias.setText("0");
+	}
+
+	/** Nombre correcto de cada total de abajo; el tercero se oculta cuando no aporta. */
+	private void rotularTotales(String cantidad, String monto, String grupos) {
+		lblTituloGastos.setText(cantidad);
+		lblTituloMonto.setText(monto);
+		lblTituloCategorias.setText(grupos == null ? "" : grupos);
+		mostrar(separadorCategorias, grupos != null);
+		mostrar(cajaCategorias, grupos != null);
 	}
 
 	private void configurarTiposInforme() {
-        cmbTipoInforme.getItems().addAll("📊 Informe General Mensual", "👥 Consolidado por cliente",
-                        "📦 Gastos por categoría y producto", // NUEVO
-                        "🎰 Contadores por rango", "🏆 Informe Casino Victory Armenia",
-                        "📈 Informe Mensual de Gestión", "📂 Informe por Categoría",
-                        "📦 Informe por Producto", "⚖️ Informe Comparativo", "🎯 Dashboard Ejecutivo",
+        // Orden elegido por el propietario (DEC-092). El texto completo también da nombre al archivo.
+        cmbTipoInforme.getItems().addAll("📊 Informe General Mensual", "📦 Gastos por categoría y producto",
+                        "👥 Consolidado por cliente", "🏆 Informe Casino Victory Armenia",
+                        "📈 Informe Mensual de Gestión", "🎰 Contadores por rango",
+                        "📂 Informe por Categoría", "📦 Informe por Producto",
+                        "⚖️ Informe Comparativo", "🎯 Dashboard Ejecutivo",
                         "📋 Desglose por Subcategorías", "📅 Informe Anual");
+        cmbTipoInforme.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(String tipo) {
+                return tipo == null ? "" : NombreArchivo.limpiar(tipo);
+            }
+
+            @Override
+            public String fromString(String texto) {
+                return texto;
+            }
+        });
         cmbTipoInforme.getSelectionModel().selectFirst();
 }
 
 	// NUEVO
+	private static String descripcion(String tipo) {
+		if (tipo == null) {
+			return "";
+		}
+		if (tipo.contains(CLAVE_CAT_PROD)) {
+			return "Qué productos se compraron en cada categoría.";
+		} else if (tipo.contains(CLAVE_CLIENTES)) {
+			return "Bonos y parqueaderos de cada cliente.";
+		} else if (tipo.contains(CLAVE_CONTADORES)) {
+			return "Lecturas y utilidad de cada máquina.";
+		} else if (tipo.contains(CLAVE_CASINO)) {
+			return "Utilidad por máquina entre las fechas.";
+		} else if (tipo.contains(CLAVE_GESTION)) {
+			return "Utilidad y gastos del mes, en cuatro partes.";
+		} else if (tipo.contains("General Mensual")) {
+			return "Gasto de cada categoría, mes por mes.";
+		} else if (tipo.contains("Subcategorías")) {
+			return "Cada categoría, abierta en sus subcategorías.";
+		} else if (tipo.contains("Categoría")) {
+			return "El detalle de una sola categoría.";
+		} else if (tipo.contains("Producto")) {
+			return "Cuánto se ha gastado en un producto.";
+		} else if (tipo.contains("Comparativo")) {
+			return "Compara los gastos de un mes con otro.";
+		} else if (tipo.contains("Dashboard")) {
+			return "Resumen con lo más importante.";
+		}
+		return "Los gastos de todo el año de la fecha inicial.";
+	}
+
 	private void configurarFiltrosClientes() {
 		cmbTipoCliente.getItems().addAll("Todos", "Solo bonos", "Solo parqueaderos");
 		cmbTipoCliente.getSelectionModel().selectFirst();
@@ -193,11 +363,12 @@ public class InformesController {
 		mostrar(txtProducto, verProducto);
 		mostrar(boxFiltrosClientes, verClientes);
 
+		lblDescripcion.setText(descripcion(tipo));
+		mostrarVista();
+
 		// El informe anual se mueve por años; los demás, por meses o por su rango de días
 		boolean anual = esAnual();
-		btnPeriodoAnterior.setText(anual ? "◀ Año anterior" : "◀ Anterior");
 		btnPeriodoActual.setText(anual ? "Este año" : "Este mes");
-		btnPeriodoSiguiente.setText(anual ? "Año siguiente ▶" : "Siguiente ▶");
 
 		if (!verProducto && popupProductos != null) {
 			popupProductos.hide();
@@ -212,7 +383,7 @@ public class InformesController {
 
     /** Pregunta los ingresos o gastos extraordinarios del mes. Devuelve null si se cancela. */
     private List<InformeGestionService.Extra> pedirExtras(int anio, int mes, LocalDate gastosDesde,
-            LocalDate gastosHasta) {
+            LocalDate gastosHasta, String formato) {
     List<InformeGestionService.Extra> sugeridos = informeGestionService.sugeridos(anio, mes, gastosDesde,
                     gastosHasta);
             String[] efectos = {"Suma a la utilidad", "Resta a la utilidad", "Solo informativo"};
@@ -338,7 +509,7 @@ public class InformesController {
             SVGPath iconoGenerar = new SVGPath();
             iconoGenerar.setContent("M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z");
             iconoGenerar.getStyleClass().add("toolbar-icon");
-            Button btnGenerarModal = new Button("Generar Excel");
+            Button btnGenerarModal = new Button("Generar " + formato);
             btnGenerarModal.setGraphic(iconoGenerar);
             btnGenerarModal.getStyleClass().addAll("toolbar-button", "toolbar-blue");
             btnGenerarModal.setDefaultButton(true);
@@ -540,14 +711,11 @@ public class InformesController {
 				LocalDate.now()));
 	}
 
-	/** Pone las fechas y, si ya había una vista previa, la vuelve a generar con el nuevo periodo. */
+	/** Pone las fechas; la vista previa se actualiza sola. */
 	private void ponerPeriodo(PeriodoInforme.Periodo periodo) {
 		dpFechaInicio.setValue(periodo.inicio());
 		dpFechaFin.setValue(periodo.fin());
 		log.debug("Periodo del informe: {} a {}", periodo.inicio(), periodo.fin());
-		if (informeActual != null && !informeActual.isEmpty()) {
-			handleGenerarVista();
-		}
 	}
 
 	private boolean esAnual() {
@@ -555,10 +723,20 @@ public class InformesController {
 		return tipo != null && tipo.contains("Anual");
 	}
 
-	@FXML
-	public void handleGenerarVista() {
-		if (!validarFechas())
+	/** Si quedaba un cambio por mostrar, genera la vista previa ya, para exportar lo mismo que se ve. */
+	private void terminarActualizacion() {
+		if (espera.getStatus() == Animation.Status.RUNNING) {
+			espera.stop();
+			generarVista();
+		}
+	}
+
+	private void generarVista() {
+		String fechas = problemaFechas();
+		if (fechas != null) {
+			vistaSinInforme(fechas);
 			return;
+		}
 
 		String tipoInforme = cmbTipoInforme.getValue();
 		LocalDate inicio = dpFechaInicio.getValue();
@@ -570,6 +748,7 @@ public class InformesController {
 		try {
 			String informe = "";
 			boolean esClientes = false;
+			rotularTotales("Gastos", "Total gastado", "Categorías");
 
 			if (tipoInforme.contains(CLAVE_GESTION)) {
 				esClientes = true; // pone sus propias cifras
@@ -577,11 +756,14 @@ public class InformesController {
                 var r = informeGestionService.resumen(inicio.getYear(), inicio.getMonthValue(), inicio, finGastos);
                 informe = informeGestionService.textoVistaPrevia(inicio.getYear(), inicio.getMonthValue(), r,
                                 inicio, finGastos);
+				scrollHoja.setContent(HojaInforme.crear(informeGestionService.hoja(inicio.getYear(),
+						inicio.getMonthValue(), r, inicio, finGastos)));
 				lblTotalGastos.setText(String.valueOf(r.transacciones()));
 				lblMontoTotal.setText(Diseno.moneda(r.gastos()));
 				lblCategorias.setText(String.valueOf(r.categorias()));
 			} else if (tipoInforme.contains(CLAVE_CONTADORES)) {
 				esClientes = true; // ya pone sus propias cifras abajo
+				rotularTotales("Lecturas", "Utilidad total", "Máquinas");
 				var r = contadoresInformeService.generarContadores(inicio, fin);
 				informe = contadoresInformeService.textoContadores(inicio, fin);
 				lblTotalGastos.setText(String.valueOf(r.lecturas()));
@@ -589,29 +771,36 @@ public class InformesController {
 				lblCategorias.setText(String.valueOf(r.grupos().size()));
 			} else if (tipoInforme.contains(CLAVE_CASINO)) {
 				esClientes = true;
+				rotularTotales("Máquinas", "Utilidad total", null);
 				var r = contadoresInformeService.generarCasino(inicio, fin);
 				informe = contadoresInformeService.textoCasino(inicio, fin);
+				scrollHoja.setContent(HojaInforme.crear(contadoresInformeService.hojaCasino(r, inicio, fin)));
 				lblTotalGastos.setText(String.valueOf(r.filas().size()));
 				lblMontoTotal.setText(Diseno.moneda(r.total()));
 				lblCategorias.setText(String.valueOf(r.filas().size()));
 			} else if (tipoInforme.contains(CLAVE_CAT_PROD)) {
 				informe = informeService.generarInformeCategoriaProducto(inicio, fin);
+				scrollHoja.setContent(HojaInforme.crear(informeService.datosCategoriaProducto(inicio, fin)));
 			} else if (tipoInforme.contains(CLAVE_CLIENTES)) { // NUEVO
 				esClientes = true;
+				rotularTotales("Clientes", "Total", null);
 				Resultado r = clienteInformeService.generar(inicio, fin, tipoCliente(), txtBuscarCliente.getText(),
 						ordenCliente());
 				informe = clienteInformeService.textoVistaPrevia(r, periodoCliente(inicio, fin), filtrosCliente());
+				scrollHoja.setContent(HojaInforme
+						.crear(clienteInformeService.hoja(r, periodoCliente(inicio, fin), filtrosCliente())));
 				lblTotalGastos.setText(String.valueOf(r.filas().size()));
 				lblMontoTotal.setText(Diseno.moneda(r.total()));
 				lblCategorias.setText("1");
 			} else if (tipoInforme.contains("General Mensual")) {
 				informe = informeService.generarInformeGeneralMensual(inicio, fin);
+				scrollHoja.setContent(HojaInforme.crear(informeService.datosInformeGeneral(inicio, fin)));
 				log.debug("Fecha inicio InformeGeneralMensual: {}", inicio);
 				log.debug("Fecha fin InformeGeneralMensual: {}", fin);
 			} else if (tipoInforme.contains("Categoría")) {
 				Categoria categoria = cmbCategoria.getValue();
 				if (categoria == null) {
-					mostrarAlerta("Validación", "Por favor seleccione una categoría", Alert.AlertType.WARNING);
+					vistaSinInforme(ELIGE_CATEGORIA);
 					return;
 				}
 				informe = informeService.generarInformePorCategoria(categoria.getNombre(), inicio, fin);
@@ -620,7 +809,7 @@ public class InformesController {
 			} else if (tipoInforme.contains("Producto")) {
 				String producto = txtProducto.getText();
 				if (producto == null || producto.trim().isEmpty()) {
-					mostrarAlerta("Validación", "Por favor ingrese el nombre del producto", Alert.AlertType.WARNING);
+					vistaSinInforme(ELIGE_PRODUCTO);
 					return;
 				}
 
@@ -647,6 +836,7 @@ public class InformesController {
 
 				informe = informeService.generarInformeSubcategorias(inicio, fin);
 			} else if (tipoInforme.contains("Anual")) {
+				rotularTotales("Gastos entre las fechas", "Total entre las fechas", "Categorías");
 				int anio = inicio.getYear();
 
 				log.debug("Fecha inicio InformeAnual: {}", inicio);
@@ -657,6 +847,7 @@ public class InformesController {
 
 			informeActual = informe;
 			txtPreview.setText(informe);
+			txtPreview.positionCaret(0);
 
 			// Actualizar estadísticas (el informe de parqueaderos y bonos ya puso las
 			// suyas)
@@ -668,7 +859,7 @@ public class InformesController {
 
 		} catch (Exception e) {
 			log.error("No se pudo generar el informe '{}'", tipoInforme, e);
-			mostrarAlerta("Error", "No se pudo generar el informe:\n" + CodigoError.texto(e), Alert.AlertType.ERROR);
+			vistaSinInforme("No se pudo generar el informe:\n" + CodigoError.texto(e));
 		}
 	}
 
@@ -706,20 +897,31 @@ public class InformesController {
 		}
 	}
 
+	/** Extraordinarios del informe de gestión, iguales para PDF y Excel; null si se cancela. */
+	private List<InformeGestionService.Extra> pedirExtrasDelMes(String formato) {
+		LocalDate inicio = dpFechaInicio.getValue();
+		List<InformeGestionService.Extra> extras = pedirExtras(inicio.getYear(), inicio.getMonthValue(), inicio,
+				recortarFinAlMes(inicio, dpFechaFin.getValue()), formato);
+		if (extras == null) {
+			log.debug("Informe de gestión: exportación cancelada en el diálogo de extraordinarios");
+		}
+		return extras;
+	}
+
 	@FXML
 	public void handleExportarPDF() {
+		terminarActualizacion();
 		if (informeActual.isEmpty()) {
-			mostrarAlerta("Advertencia", "Primero genere un informe", Alert.AlertType.WARNING);
+			mostrarAlerta("No hay informe para exportar", txtPreview.getText(), Alert.AlertType.WARNING);
 			return;
 		}
 
 		if (!validarFechas())
 			return;
 
-		if (cmbTipoInforme.getValue().contains(CLAVE_GESTION)) {
-			mostrarAlerta("Informe Mensual de Gestión",
-					"Este informe solo se exporta a Excel (4 hojas). Usa el botón Exportar Excel.",
-					Alert.AlertType.INFORMATION);
+		boolean gestion = cmbTipoInforme.getValue().contains(CLAVE_GESTION);
+		List<InformeGestionService.Extra> extrasGestion = gestion ? pedirExtrasDelMes("PDF") : null;
+		if (gestion && extrasGestion == null) {
 			return;
 		}
 
@@ -736,6 +938,9 @@ public class InformesController {
 					contadoresInformeService.exportarCasinoPDF(inicio, fin, archivo.getAbsolutePath());
 				} else if (tipoInforme.contains(CLAVE_CAT_PROD)) {
 					informeService.exportarCategoriaProductoPDF(inicio, fin, archivo.getAbsolutePath());
+				} else if (gestion) {
+					informeGestionService.exportarPDF(inicio.getYear(), inicio.getMonthValue(), inicio,
+							recortarFinAlMes(inicio, fin), extrasGestion, archivo.getAbsolutePath());
 				} else if (tipoInforme.contains(CLAVE_CLIENTES)) { // NUEVO
 					exportarClientes(false, archivo, inicio, fin);
 				} else if (tipoInforme.contains("General Mensual")) {
@@ -777,23 +982,19 @@ public class InformesController {
 
 	@FXML
 	public void handleExportarExcel() {
+		terminarActualizacion();
 		if (informeActual.isEmpty()) {
-			mostrarAlerta("Advertencia", "Primero genere un informe", Alert.AlertType.WARNING);
+			mostrarAlerta("No hay informe para exportar", txtPreview.getText(), Alert.AlertType.WARNING);
 			return;
 		}
 
 		if (!validarFechas())
 			return;
 
-		List<InformeGestionService.Extra> extrasGestion = null;
-		if (cmbTipoInforme.getValue().contains(CLAVE_GESTION)) {
-            LocalDate gIni = dpFechaInicio.getValue();
-            extrasGestion = pedirExtras(gIni.getYear(), gIni.getMonthValue(), gIni,
-                            recortarFinAlMes(gIni, dpFechaFin.getValue()));
-			if (extrasGestion == null) {
-				log.debug("Informe de gestión: exportación cancelada en el diálogo de extraordinarios");
-				return;
-			}
+		boolean gestion = cmbTipoInforme.getValue().contains(CLAVE_GESTION);
+		List<InformeGestionService.Extra> extrasGestion = gestion ? pedirExtrasDelMes("Excel") : null;
+		if (gestion && extrasGestion == null) {
+			return;
 		}
 
 		try {
@@ -858,16 +1059,6 @@ public class InformesController {
 		cmbTipoCliente.getSelectionModel().selectFirst(); // NUEVO
 		cmbOrdenCliente.getSelectionModel().selectFirst(); // NUEVO
 		txtBuscarCliente.clear(); // NUEVO
-		informeActual = "";
-
-		txtPreview
-				.setText("📊 Selecciona el tipo de informe, configura las fechas y presiona 'Generar Vista Previa'\n\n"
-						+ "El informe aparecerá aquí antes de exportarlo a PDF o Excel.");
-
-		lblTotalGastos.setText("0");
-		lblMontoTotal.setText("$ 0");
-		lblCategorias.setText("0");
-
 		cmbTipoInforme.getSelectionModel().selectFirst();
 	}
 
@@ -924,20 +1115,21 @@ public class InformesController {
 	// ==================== comunes ====================
 
 	private boolean validarFechas() {
+		String problema = problemaFechas();
+		if (problema != null) {
+			mostrarAlerta("Validación", problema, Alert.AlertType.WARNING);
+		}
+		return problema == null;
+	}
+
+	/** Qué está mal en las fechas, o null si sirven. */
+	private String problemaFechas() {
 		LocalDate inicio = dpFechaInicio.getValue();
 		LocalDate fin = dpFechaFin.getValue();
-
 		if (inicio == null || fin == null) {
-			mostrarAlerta("Validación", "Por favor seleccione ambas fechas", Alert.AlertType.WARNING);
-			return false;
+			return "Por favor seleccione ambas fechas";
 		}
-
-		if (inicio.isAfter(fin)) {
-			mostrarAlerta("Validación", "La fecha de inicio debe ser anterior a la fecha fin", Alert.AlertType.WARNING);
-			return false;
-		}
-
-		return true;
+		return inicio.isAfter(fin) ? "La fecha de inicio debe ser anterior a la fecha fin" : null;
 	}
 
 	/** «Guardar como» con un nombre que dice qué informe es: «Tipo - filtro - período». */
@@ -985,7 +1177,7 @@ public class InformesController {
 	}
 
 	private Window ventana() {
-		return txtPreview.getScene() == null ? null : txtPreview.getScene().getWindow();
+		return cmbTipoInforme.getScene() == null ? null : cmbTipoInforme.getScene().getWindow();
 	}
 
 	private void mostrarAlerta(String titulo, String mensaje, Alert.AlertType tipo) {

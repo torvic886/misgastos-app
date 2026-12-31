@@ -3803,3 +3803,29 @@
     -fx-background-radius: 0 4 4 0;
     -fx-min-height: 9px; -fx-pref-height: 9px; -fx-max-height: 9px;
 }
+
+/* ===== Informes: vista previa «Hoja», con los colores del PDF en verde (DEC-092) ===== */
+.gasto-screen .informe-descripcion { -fx-text-fill: -text-muted; -fx-font-size: 12px; }
+.gasto-screen .hoja-scroll { -fx-background-color: transparent; -fx-background: transparent; -fx-padding: 0; }
+.gasto-screen .hoja { -fx-background-color: white; -fx-border-color: #d7e7dd; -fx-border-width: 1; }
+.gasto-screen .hoja-franja { -fx-background-color: #0e3b2e; -fx-padding: 8 20 8 20; }
+.gasto-screen .hoja-franja-texto { -fx-text-fill: white; -fx-font-size: 12px; -fx-font-weight: bold; }
+.gasto-screen .hoja-cuerpo { -fx-padding: 16 20 20 20; }
+.gasto-screen .hoja-titulo { -fx-text-fill: #0e3b2e; -fx-font-size: 21px; -fx-font-weight: bold; }
+.gasto-screen .hoja-periodo { -fx-text-fill: #5b6f68; -fx-font-size: 12px; -fx-padding: 0 0 8 0; -fx-border-color: #d7e7dd; -fx-border-width: 0 0 1 0; }
+.gasto-screen .hoja-resumen { -fx-text-fill: #1f2937; -fx-font-size: 14px; -fx-padding: 12 0 12 0; }
+.gasto-screen .hoja-aviso { -fx-text-fill: -text-muted; -fx-font-size: 14px; -fx-padding: 24; }
+.gasto-screen .hoja-indicador { -fx-background-color: #f1f8f4; -fx-padding: 7 10 7 10; }
+.gasto-screen .hoja-etiqueta { -fx-text-fill: #5b6f68; -fx-font-size: 11px; }
+.gasto-screen .hoja-valor { -fx-text-fill: #0e3b2e; -fx-font-size: 16px; -fx-font-weight: bold; }
+.gasto-screen .hoja-seccion { -fx-text-fill: #0e3b2e; -fx-font-size: 11px; -fx-font-weight: bold; -fx-padding: 16 0 6 0; }
+.gasto-screen .hoja-celda { -fx-text-fill: #1f2937; -fx-font-size: 12px; -fx-padding: 6 8 6 8; }
+.gasto-screen .hoja-fila { -fx-border-color: #d7e7dd; -fx-border-width: 0 0 1 0; }
+.gasto-screen .hoja-encabezado { -fx-background-color: #1f6f54; -fx-text-fill: white; -fx-font-weight: bold; }
+.gasto-screen .hoja-destacada { -fx-background-color: #d7e7dd; -fx-text-fill: #0e3b2e; -fx-font-weight: bold; }
+.gasto-screen .hoja-total { -fx-text-fill: #0e3b2e; -fx-font-weight: bold; -fx-border-color: #0e3b2e; -fx-border-width: 1.5 0 1.5 0; }
+.gasto-screen .hoja-dato { -fx-text-fill: #1f2937; -fx-font-size: 12px; -fx-font-weight: bold; }
+.gasto-screen .hoja-nota { -fx-text-fill: #5b6f68; -fx-font-size: 12px; -fx-padding: 12 0 0 0; }
+.gasto-screen .hoja-grupo { -fx-background-color: #f1f8f4; -fx-text-fill: #0e3b2e; -fx-font-weight: bold; -fx-border-color: #d7e7dd; -fx-border-width: 0 0 1 0; }
+.gasto-screen .hoja-subtotal { -fx-text-fill: #0e3b2e; -fx-font-weight: bold; -fx-border-color: #1f6f54 transparent #d7e7dd transparent; -fx-border-width: 1 0 1 0; }
+.gasto-screen .hoja-negativo { -fx-text-fill: #b91c1c; }

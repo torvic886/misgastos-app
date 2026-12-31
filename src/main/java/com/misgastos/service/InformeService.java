@@ -6,6 +6,7 @@ import com.misgastos.model.Gasto;
 import java.time.Month;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.usermodel.Font;
+import org.apache.poi.xssf.usermodel.XSSFFont;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.stereotype.Service;
 import org.apache.poi.ss.usermodel.BorderStyle;
@@ -32,6 +33,12 @@ import com.misgastos.service.diseno.Diseno;
 import com.misgastos.service.diseno.PdfEstilo;
 import com.misgastos.service.diseno.PdfEstilo.Fila;
 import com.misgastos.service.diseno.Resumen;
+import com.misgastos.service.diseno.InformeHoja;
+import com.misgastos.service.diseno.InformeHoja.Bloque;
+import com.misgastos.service.diseno.InformeHoja.FilaHoja;
+import com.misgastos.service.diseno.InformeHoja.Lado;
+import com.misgastos.service.diseno.PdfHoja;
+import com.misgastos.service.diseno.TemaPdf;
 
 
 import java.text.Normalizer;
@@ -686,8 +693,12 @@ public class InformeService {
 
     // ==================== EXPORTACIÓN PDF ====================
 
-    public void exportarInformeGeneralPDF(LocalDate inicio, LocalDate fin, String rutaArchivo) throws Exception {
+    /** Reúne el informe general mensual para el PDF y para la vista «Hoja» de la pantalla. */
+    public InformeHoja datosInformeGeneral(LocalDate inicio, LocalDate fin) {
         List<Gasto> gastos = gastoService.listarPorPeriodo(inicio, fin);
+        if (gastos.isEmpty()) {
+            return InformeHoja.vacio(TITULO_GENERAL, TITULO_GENERAL, periodo(inicio, fin), List.of(), SIN_GASTOS);
+        }
 
         Map<YearMonth, Map<String, BigDecimal>> porMes = new TreeMap<>();
         for (Gasto g : gastos) {
@@ -705,84 +716,79 @@ public class InformeService {
                 totalGeneral = totalGeneral.add(v);
             }
         }
+        BigDecimal promedio = totalGeneral.divide(BigDecimal.valueOf(meses.size()), 0, RoundingMode.HALF_UP);
 
-        boolean horizontal = meses.size() > 4;
-        try (PdfEstilo pdf = new PdfEstilo(rutaArchivo, "Informe general mensual", horizontal)) {
-            pdf.titulo("Informe general mensual", Diseno.fecha(inicio) + " al " + Diseno.fecha(fin));
+        List<String> columnas = new ArrayList<>();
+        columnas.add("Categoría");
+        meses.forEach(mes -> columnas.add(Diseno.etiquetaMes(mes)));
+        columnas.add("Total");
+        columnas.add("% del total");
 
-            if (gastos.isEmpty()) {
-                pdf.nota("No hay gastos registrados en este período.");
-                return;
-            }
-
-            BigDecimal promedio = totalGeneral.divide(BigDecimal.valueOf(meses.size()), 0, RoundingMode.HALF_UP);
-            pdf.resumen(Resumen.gastos(gastos.size(), totalGeneral, porCategoria(gastos), "categoría"));
-            pdf.indicadores(
-                new String[] {"Total gastado", Diseno.moneda(totalGeneral)},
-                new String[] {"Promedio mensual", Diseno.moneda(promedio)},
-                new String[] {"Meses", Diseno.entero(meses.size())},
-                new String[] {"Categorías", Diseno.entero(categorias.size())},
-                new String[] {"Transacciones", Diseno.entero(gastos.size())});
-
-            pdf.seccion("Gasto por categoría y mes");
-
-            int n = meses.size();
-            float[] anchos = new float[n + 3];
-            anchos[0] = 3.2f;
-            for (int i = 1; i <= n; i++) {
-                anchos[i] = 1.5f;
-            }
-            anchos[n + 1] = 1.7f;
-            anchos[n + 2] = 1.1f;
-
-            String[] columnas = new String[n + 3];
-            TextAlignment[] alineaciones = new TextAlignment[n + 3];
-            columnas[0] = "Categoría";
-            alineaciones[0] = TextAlignment.LEFT;
-            for (int i = 0; i < n; i++) {
-                columnas[i + 1] = Diseno.etiquetaMes(meses.get(i));
-                alineaciones[i + 1] = TextAlignment.RIGHT;
-            }
-            columnas[n + 1] = "Total";
-            alineaciones[n + 1] = TextAlignment.RIGHT;
-            columnas[n + 2] = "% del total";
-            alineaciones[n + 2] = TextAlignment.RIGHT;
-
-            Table tabla = pdf.tabla(anchos);
-            pdf.encabezado(tabla, columnas, alineaciones);
-
-            boolean zebra = false;
-            for (String categoria : categorias) {
-                Fila tipo = zebra ? Fila.ZEBRA : Fila.DATO;
-                tabla.addCell(pdf.celda(categoria, TextAlignment.LEFT, tipo));
-
-                BigDecimal totalCategoria = BigDecimal.ZERO;
-                for (YearMonth mes : meses) {
-                    BigDecimal monto = porMes.get(mes).getOrDefault(categoria, BigDecimal.ZERO);
-                    tabla.addCell(pdf.celda(monto.signum() == 0 ? "-" : Diseno.moneda(monto),
-                        TextAlignment.RIGHT, tipo));
-                    totalCategoria = totalCategoria.add(monto);
-                }
-                double pct = totalGeneral.signum() == 0 ? 0
-                    : totalCategoria.doubleValue() / totalGeneral.doubleValue() * 100;
-                tabla.addCell(pdf.celda(Diseno.moneda(totalCategoria), TextAlignment.RIGHT, tipo));
-                tabla.addCell(pdf.celda(Diseno.porcentaje(pct), TextAlignment.RIGHT, tipo));
-                zebra = !zebra;
-            }
-
-            tabla.addCell(pdf.celda("Total", TextAlignment.LEFT, Fila.TOTAL));
+        Map<String, BigDecimal> montos = porCategoria(gastos);
+        Map.Entry<String, BigDecimal> mayor = Resumen.grupoMayor(montos);
+        List<FilaHoja> filas = new ArrayList<>();
+        for (String categoria : categorias) {
+            List<String> fila = new ArrayList<>();
+            fila.add(categoria);
+            BigDecimal totalCategoria = BigDecimal.ZERO;
             for (YearMonth mes : meses) {
-                BigDecimal totalMes = porMes.get(mes).values().stream()
-                    .reduce(BigDecimal.ZERO, BigDecimal::add);
-                tabla.addCell(pdf.celda(Diseno.moneda(totalMes), TextAlignment.RIGHT, Fila.TOTAL));
+                BigDecimal monto = porMes.get(mes).getOrDefault(categoria, BigDecimal.ZERO);
+                fila.add(monto.signum() == 0 ? "-" : Diseno.moneda(monto));
+                totalCategoria = totalCategoria.add(monto);
             }
-            tabla.addCell(pdf.celda(Diseno.moneda(totalGeneral), TextAlignment.RIGHT, Fila.TOTAL));
-            tabla.addCell(pdf.celda(Diseno.porcentaje(100), TextAlignment.RIGHT, Fila.TOTAL));
-
-            pdf.agregar(tabla);
+            double pct = totalGeneral.signum() == 0 ? 0
+                : totalCategoria.doubleValue() / totalGeneral.doubleValue() * 100;
+            fila.add(Diseno.moneda(totalCategoria));
+            fila.add(Diseno.porcentaje(pct));
+            filas.add(new FilaHoja(esLaMayor(mayor, categoria) ? Fila.DESTACADA : Fila.DATO, false, fila));
         }
+
+        List<String> total = new ArrayList<>();
+        total.add("Total");
+        for (YearMonth mes : meses) {
+            total.add(Diseno.moneda(porMes.get(mes).values().stream().reduce(BigDecimal.ZERO, BigDecimal::add)));
+        }
+        total.add(Diseno.moneda(totalGeneral));
+        total.add(Diseno.porcentaje(100));
+        filas.add(new FilaHoja(Fila.TOTAL, false, total));
+
+        List<Lado> lados = new ArrayList<>(Collections.nCopies(columnas.size(), Lado.DERECHA));
+        lados.set(0, Lado.IZQUIERDA);
+
+        List<String[]> indicadores = List.of(
+            new String[] {"Total gastado", Diseno.moneda(totalGeneral)},
+            new String[] {"Promedio mensual", Diseno.moneda(promedio)},
+            new String[] {"Meses", Diseno.entero(meses.size())},
+            new String[] {"Categorías", Diseno.entero(categorias.size())},
+            new String[] {"Transacciones", Diseno.entero(gastos.size())});
+
+        return new InformeHoja(TITULO_GENERAL, TITULO_GENERAL, periodo(inicio, fin), List.of(),
+            Resumen.gastos(gastos.size(), totalGeneral, montos, "categoría"), indicadores,
+            List.of(new Bloque("Gasto por categoría y mes", columnas, lados, filas)), "");
     }
-    
+
+    private static final String TITULO_GENERAL = "Informe general mensual";
+    private static final String SIN_GASTOS = "No hay gastos registrados en este período.";
+    /** Con más meses, el informe general va en hoja horizontal. */
+    private static final int MESES_EN_VERTICAL = 4;
+
+    private static String periodo(LocalDate inicio, LocalDate fin) {
+        return Diseno.fecha(inicio) + " al " + Diseno.fecha(fin);
+    }
+
+    /** La categoría que nombra la frase de resumen. */
+    private static boolean esLaMayor(Map.Entry<String, BigDecimal> mayor, String categoria) {
+        return mayor != null && mayor.getValue().signum() > 0 && categoria.equals(mayor.getKey());
+    }
+
+    public void exportarInformeGeneralPDF(LocalDate inicio, LocalDate fin, String rutaArchivo) throws Exception {
+        InformeHoja informe = datosInformeGeneral(inicio, fin);
+        // Las columnas que no son meses: Categoría, Total y % del total
+        boolean horizontal = informe.bloques().stream()
+            .anyMatch(bloque -> bloque.columnas().size() - 3 > MESES_EN_VERTICAL);
+        PdfHoja.exportar(informe, rutaArchivo, horizontal, 8f, true);
+    }
+
  //=============================================================   
 
     public void exportarInformeCategoriaPDF(String categoria, LocalDate inicio, LocalDate fin, String rutaArchivo) throws Exception {
@@ -791,6 +797,8 @@ public class InformeService {
             .collect(Collectors.toList());
 
         try (PdfEstilo pdf = new PdfEstilo(rutaArchivo, "Informe por categoría", false)) {
+
+            pdf.tema(TemaPdf.VERDE);
             pdf.titulo("Informe por categoría: " + categoria, Diseno.fecha(inicio) + " al " + Diseno.fecha(fin));
 
             if (gastos.isEmpty()) {
@@ -899,6 +907,8 @@ public class InformeService {
             .anyMatch(g -> g.getCedula() != null && !g.getCedula().isBlank());
 
         try (PdfEstilo pdf = new PdfEstilo(rutaArchivo, "Análisis de producto", conPersona)) {
+
+            pdf.tema(TemaPdf.VERDE);
             pdf.titulo("Análisis de producto: " + producto, Diseno.fecha(inicio) + " al " + Diseno.fecha(fin));
 
             if (gastos.isEmpty()) {
@@ -996,6 +1006,8 @@ public class InformeService {
         List<Gasto> gastos = gastoService.listarPorPeriodo(inicio, fin);
 
         try (PdfEstilo pdf = new PdfEstilo(rutaArchivo, "Dashboard ejecutivo", false)) {
+
+            pdf.tema(TemaPdf.VERDE);
             pdf.titulo("Dashboard ejecutivo", Diseno.fecha(inicio) + " al " + Diseno.fecha(fin));
 
             if (gastos.isEmpty()) {
@@ -1145,6 +1157,8 @@ public class InformeService {
         BigDecimal diferenciaTotal = total2.subtract(total1);
 
         try (PdfEstilo pdf = new PdfEstilo(rutaArchivo, "Comparación de períodos", false)) {
+
+            pdf.tema(TemaPdf.VERDE);
             pdf.titulo("Comparación de períodos", Diseno.fecha(inicio) + " al " + Diseno.fecha(fin));
             pdf.propiedad("Período 1", Diseno.fecha(inicio1) + " al " + Diseno.fecha(fin1));
             pdf.propiedad("Período 2", Diseno.fecha(inicio2) + " al " + Diseno.fecha(fin2));
@@ -1227,6 +1241,8 @@ public class InformeService {
         List<Gasto> gastos = gastoService.listarPorPeriodo(inicio, fin);
 
         try (PdfEstilo pdf = new PdfEstilo(rutaArchivo, "Desglose por subcategorías", false)) {
+
+            pdf.tema(TemaPdf.VERDE);
             pdf.titulo("Desglose por subcategorías", Diseno.fecha(inicio) + " al " + Diseno.fecha(fin));
 
             if (gastos.isEmpty()) {
@@ -1329,6 +1345,8 @@ public class InformeService {
         List<Gasto> gastos = gastoService.listarPorPeriodo(inicio, fin);
 
         try (PdfEstilo pdf = new PdfEstilo(rutaArchivo, "Informe anual " + anio, false)) {
+
+            pdf.tema(TemaPdf.VERDE);
             pdf.titulo("Informe anual " + anio, Diseno.fecha(inicio) + " al " + Diseno.fecha(fin));
 
             if (gastos.isEmpty()) {
@@ -1489,7 +1507,7 @@ public class InformeService {
     public void exportarInformeGeneralExcel(LocalDate inicio, LocalDate fin, String rutaArchivo) throws Exception {
         List<Gasto> gastos = gastoService.listarPorPeriodo(inicio, fin);
         String periodo = Diseno.fecha(inicio) + " - " + Diseno.fecha(fin);
-        ExcelEstilo estilos = new ExcelEstilo();
+        ExcelEstilo estilos = new ExcelEstilo(TemaPdf.VERDE);
 
         if (gastos.isEmpty()) {
             HojaExcel vacia = new HojaExcel(estilos, "Informe general", 3, false);
@@ -1721,7 +1739,7 @@ public class InformeService {
     /** Excel con un solo mensaje, para cuando no hay gastos en el período. */
     private void guardarExcelVacio(String nombreHoja, String titulo, String periodo,
                                    String mensaje, String rutaArchivo) throws Exception {
-        ExcelEstilo estilos = new ExcelEstilo();
+        ExcelEstilo estilos = new ExcelEstilo(TemaPdf.VERDE);
         HojaExcel vacia = new HojaExcel(estilos, nombreHoja, 3, false);
         vacia.titulo(titulo, periodo);
         vacia.nota(mensaje);
@@ -1769,7 +1787,7 @@ public class InformeService {
         BigDecimal total2 = sumarGastos(gastos2);
         BigDecimal diferenciaTotal = total2.subtract(total1);
 
-        ExcelEstilo estilos = new ExcelEstilo();
+        ExcelEstilo estilos = new ExcelEstilo(TemaPdf.VERDE);
         HojaExcel hoja = new HojaExcel(estilos, "Comparativo", 5, false);
         hoja.titulo("Comparación de períodos", periodo);
 
@@ -1835,7 +1853,7 @@ public class InformeService {
             .orElse(BigDecimal.ZERO);
         BigDecimal promedioTransaccion = totalGastado.divide(BigDecimal.valueOf(gastos.size()), 0, RoundingMode.HALF_UP);
 
-        ExcelEstilo estilos = new ExcelEstilo();
+        ExcelEstilo estilos = new ExcelEstilo(TemaPdf.VERDE);
         HojaExcel hoja = new HojaExcel(estilos, "Dashboard", 4, false);
         hoja.titulo("Dashboard ejecutivo", periodo);
 
@@ -1958,7 +1976,7 @@ public class InformeService {
             .collect(Collectors.toList());
         int totalSubcategorias = datos.values().stream().mapToInt(Map::size).sum();
 
-        ExcelEstilo estilos = new ExcelEstilo();
+        ExcelEstilo estilos = new ExcelEstilo(TemaPdf.VERDE);
         HojaExcel hoja = new HojaExcel(estilos, "Subcategorías", 4, false);
         hoja.titulo("Desglose por subcategorías", periodo);
 
@@ -2040,7 +2058,7 @@ public class InformeService {
             ? totalAnual.divide(BigDecimal.valueOf(mesesConGastos), 0, RoundingMode.HALF_UP)
             : BigDecimal.ZERO;
 
-        ExcelEstilo estilos = new ExcelEstilo();
+        ExcelEstilo estilos = new ExcelEstilo(TemaPdf.VERDE);
         HojaExcel hoja = new HojaExcel(estilos, "Anual " + anio, 4, false);
         hoja.titulo(titulo, periodo);
 
@@ -2146,7 +2164,7 @@ public class InformeService {
         font.setColor(IndexedColors.WHITE.getIndex());
         font.setFontHeightInPoints((short) 11);
         style.setFont(font);
-        style.setFillForegroundColor(IndexedColors.DARK_BLUE.getIndex());
+        style.setFillForegroundColor(ExcelEstilo.color(TemaPdf.VERDE.encabezado()));
         style.setFillPattern(FillPatternType.SOLID_FOREGROUND);
         style.setAlignment(HorizontalAlignment.CENTER);
         style.setVerticalAlignment(VerticalAlignment.CENTER);
@@ -2197,7 +2215,7 @@ public class InformeService {
         style.setFont(font);
         DataFormat format = workbook.createDataFormat();
         style.setDataFormat(format.getFormat("$#,##0.00"));
-        style.setFillForegroundColor(IndexedColors.LIGHT_YELLOW.getIndex());
+        style.setFillForegroundColor(ExcelEstilo.color(TemaPdf.VERDE.destacado()));
         style.setFillPattern(FillPatternType.SOLID_FOREGROUND);
         style.setAlignment(HorizontalAlignment.RIGHT);
         // Bordes más gruesos
@@ -2210,10 +2228,10 @@ public class InformeService {
 
     private CellStyle crearEstiloTitulo(Workbook workbook) {
         CellStyle style = workbook.createCellStyle();
-        Font font = workbook.createFont();
+        XSSFFont font = (XSSFFont) workbook.createFont();
         font.setBold(true);
         font.setFontHeightInPoints((short) 16);
-        font.setColor(IndexedColors.DARK_BLUE.getIndex());
+        font.setColor(ExcelEstilo.color(TemaPdf.VERDE.fuerte()));
         style.setFont(font);
         style.setAlignment(HorizontalAlignment.LEFT);
         return style;
@@ -2313,63 +2331,46 @@ public class InformeService {
 
     // ---------- PDF ----------
 
-    public void exportarCategoriaProductoPDF(LocalDate inicio, LocalDate fin, String rutaArchivo) throws Exception {
+    /** Reúne el informe por categoría y producto para el PDF y para la vista «Hoja» de la pantalla. */
+    public InformeHoja datosCategoriaProducto(LocalDate inicio, LocalDate fin) {
+        String nombre = "Informe por categoría y producto";
+        String titulo = "Informe de gastos por categoría y producto";
         List<Gasto> gastos = gastoService.listarPorPeriodo(inicio, fin);
+        if (gastos.isEmpty()) {
+            return InformeHoja.vacio(nombre, titulo, periodo(inicio, fin), List.of(), SIN_GASTOS);
+        }
 
-        try (PdfEstilo pdf = new PdfEstilo(rutaArchivo, "Informe por categoría y producto", false)) {
-            pdf.titulo("Informe de gastos por categoría y producto",
-                Diseno.fecha(inicio) + " al " + Diseno.fecha(fin));
+        Map<String, Map<String, BigDecimal>> datos = agruparCategoriaProducto(gastos);
+        BigDecimal totalGeneral = sumarGastos(gastos);
+        int totalProductos = datos.values().stream().mapToInt(Map::size).sum();
+        Map<String, BigDecimal> montos = porCategoria(gastos);
+        Map.Entry<String, BigDecimal> mayor = Resumen.grupoMayor(montos);
 
-            if (gastos.isEmpty()) {
-                pdf.nota("No hay gastos registrados en este período.");
-                return;
-            }
+        List<FilaHoja> filas = new ArrayList<>();
+        for (Map.Entry<String, Map<String, BigDecimal>> cat : datos.entrySet()) {
+            filas.add(FilaHoja.de(esLaMayor(mayor, cat.getKey()) ? Fila.DESTACADA : Fila.GRUPO,
+                cat.getKey(), "", "", ""));
+            cat.getValue().forEach((producto, valor) ->
+                filas.add(FilaHoja.de(Fila.DATO, "", producto, Diseno.moneda(valor), "")));
+            filas.add(FilaHoja.de(Fila.SUBTOTAL, "Subtotal " + cat.getKey(), "", "",
+                Diseno.moneda(sumarMontos(cat.getValue()))));
+        }
+        filas.add(FilaHoja.de(Fila.TOTAL, "Total general", "", "", Diseno.moneda(totalGeneral)));
 
-            Map<String, Map<String, BigDecimal>> datos = agruparCategoriaProducto(gastos);
-            BigDecimal totalGeneral = sumarGastos(gastos);
-            int totalProductos = datos.values().stream().mapToInt(Map::size).sum();
-
-            pdf.resumen(Resumen.gastos(gastos.size(), totalGeneral, porCategoria(gastos), "categoría"));
-            pdf.indicadores(
+        return new InformeHoja(nombre, titulo, periodo(inicio, fin), List.of(),
+            Resumen.gastos(gastos.size(), totalGeneral, montos, "categoría"),
+            List.of(
                 new String[] {"Total gastado", Diseno.moneda(totalGeneral)},
                 new String[] {"Categorías", Diseno.entero(datos.size())},
                 new String[] {"Productos", Diseno.entero(totalProductos)},
-                new String[] {"Transacciones", Diseno.entero(gastos.size())});
+                new String[] {"Transacciones", Diseno.entero(gastos.size())}),
+            List.of(new Bloque("Gasto por categoría y producto",
+                List.of("Categoría", "Producto", "Valor", "Total"),
+                List.of(Lado.IZQUIERDA, Lado.IZQUIERDA, Lado.DERECHA, Lado.DERECHA), filas)), "");
+    }
 
-            pdf.seccion("Gasto por categoría y producto");
-            Table tabla = pdf.tabla(3.2f, 3.8f, 2f, 2f);
-            pdf.encabezado(tabla,
-                new String[] {"Categoría", "Producto", "Valor", "Total"},
-                new TextAlignment[] {TextAlignment.LEFT, TextAlignment.LEFT, TextAlignment.RIGHT, TextAlignment.RIGHT});
-
-            for (Map.Entry<String, Map<String, BigDecimal>> cat : datos.entrySet()) {
-                tabla.addCell(pdf.celda(cat.getKey(), TextAlignment.LEFT, Fila.GRUPO));
-                tabla.addCell(pdf.celda("", TextAlignment.LEFT, Fila.GRUPO));
-                tabla.addCell(pdf.celda("", TextAlignment.RIGHT, Fila.GRUPO));
-                tabla.addCell(pdf.celda("", TextAlignment.RIGHT, Fila.GRUPO));
-
-                boolean zebra = false;
-                for (Map.Entry<String, BigDecimal> prod : cat.getValue().entrySet()) {
-                    Fila tipo = zebra ? Fila.ZEBRA : Fila.DATO;
-                    tabla.addCell(pdf.celda("", TextAlignment.LEFT, tipo));
-                    tabla.addCell(pdf.celda(prod.getKey(), TextAlignment.LEFT, tipo));
-                    tabla.addCell(pdf.celda(Diseno.moneda(prod.getValue()), TextAlignment.RIGHT, tipo));
-                    tabla.addCell(pdf.celda("", TextAlignment.RIGHT, tipo));
-                    zebra = !zebra;
-                }
-                tabla.addCell(pdf.celda("Subtotal " + cat.getKey(), TextAlignment.LEFT, Fila.SUBTOTAL));
-                tabla.addCell(pdf.celda("", TextAlignment.LEFT, Fila.SUBTOTAL));
-                tabla.addCell(pdf.celda("", TextAlignment.RIGHT, Fila.SUBTOTAL));
-                tabla.addCell(pdf.celda(Diseno.moneda(sumarMontos(cat.getValue())), TextAlignment.RIGHT, Fila.SUBTOTAL));
-            }
-
-            tabla.addCell(pdf.celda("Total general", TextAlignment.LEFT, Fila.TOTAL));
-            tabla.addCell(pdf.celda("", TextAlignment.LEFT, Fila.TOTAL));
-            tabla.addCell(pdf.celda("", TextAlignment.RIGHT, Fila.TOTAL));
-            tabla.addCell(pdf.celda(Diseno.moneda(totalGeneral), TextAlignment.RIGHT, Fila.TOTAL));
-
-            pdf.agregar(tabla);
-        }
+    public void exportarCategoriaProductoPDF(LocalDate inicio, LocalDate fin, String rutaArchivo) throws Exception {
+        PdfHoja.exportar(datosCategoriaProducto(inicio, fin), rutaArchivo, false, 8f, false);
     }
 
     // ---------- Excel ----------
@@ -2389,7 +2390,7 @@ public class InformeService {
         BigDecimal totalGeneral = sumarGastos(gastos);
         int totalProductos = datos.values().stream().mapToInt(Map::size).sum();
 
-        ExcelEstilo estilos = new ExcelEstilo();
+        ExcelEstilo estilos = new ExcelEstilo(TemaPdf.VERDE);
         HojaExcel hoja = new HojaExcel(estilos, "Categoría y producto", 4, false);
         hoja.titulo(titulo, periodo);
 

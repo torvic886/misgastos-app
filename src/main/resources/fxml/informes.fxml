@@ -12,8 +12,8 @@
 
 	<!-- ============ IZQUIERDA: CONFIGURACION ============ -->
 	<left>
-		<VBox spacing="8" styleClass="form-card" prefWidth="340"
-			minWidth="340" maxWidth="340">
+		<VBox spacing="8" styleClass="form-card" prefWidth="300"
+			minWidth="300" maxWidth="300">
 
 			<BorderPane.margin>
 				<Insets right="12" />
@@ -27,8 +27,8 @@
 					</graphic>
 				</Label>
 				<VBox spacing="2">
-					<Label text="Configuración del Informe" styleClass="panel-title" />
-					<Label text="Elige el tipo, las fechas y los filtros"
+					<Label text="Informes" styleClass="panel-title" />
+					<Label text="Elige qué quieres ver"
 						styleClass="panel-subtitle" />
 				</VBox>
 			</HBox>
@@ -45,12 +45,13 @@
 						</graphic>
 					</Label>
 					<ComboBox fx:id="cmbTipoInforme" maxWidth="Infinity"
-						promptText="Selecciona tipo" />
+						promptText="Selecciona tipo" visibleRowCount="12" />
+					<Label fx:id="lblDescripcion" wrapText="true" styleClass="informe-descripcion" />
 
 					<HBox spacing="8">
 						<VBox spacing="4" HBox.hgrow="ALWAYS" prefWidth="0"
 							maxWidth="Infinity">
-							<Label text="Fecha inicio:" styleClass="form-label, campo-sep">
+							<Label text="Desde:" styleClass="form-label, campo-sep">
 								<graphic>
 									<SVGPath styleClass="icon-field"
 										content="M9 11H7v2h2v-2zm4 0h-2v2h2v-2zm4 0h-2v2h2v-2zm2-7h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14v11z" />
@@ -60,7 +61,7 @@
 						</VBox>
 						<VBox spacing="4" HBox.hgrow="ALWAYS" prefWidth="0"
 							maxWidth="Infinity">
-							<Label text="Fecha fin:" styleClass="form-label, campo-sep">
+							<Label text="Hasta:" styleClass="form-label, campo-sep">
 								<graphic>
 									<SVGPath styleClass="icon-field"
 										content="M9 11H7v2h2v-2zm4 0h-2v2h2v-2zm4 0h-2v2h2v-2zm2-7h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14v11z" />
@@ -111,40 +112,20 @@
 							promptText="Cédula o nombre..." styleClass="search-field" />
 					</VBox>
 
-					<!-- Informacion -->
-					<VBox spacing="4" styleClass="info-box">
-						<Label text="Información sobre los informes" styleClass="info-title" />
-						<Label text="• General Mensual: vista panorámica por mes y categoría"
-							wrapText="true" styleClass="info-item" />
-						<Label text="• Por Categoría: análisis detallado de una categoría"
-							wrapText="true" styleClass="info-item" />
-						<Label text="• Por Producto: seguimiento de productos individuales"
-							wrapText="true" styleClass="info-item" />
-						<Label text="• Comparativo: compara períodos o categorías"
-							wrapText="true" styleClass="info-item" />
-					</VBox>
-
 				</VBox>
 			</ScrollPane>
 
 			<!-- Botones de accion -->
 			<VBox spacing="8">
-				<Button text="Generar Vista Previa" onAction="#handleGenerarVista"
-					styleClass="toolbar-button, toolbar-blue" maxWidth="Infinity">
-					<graphic>
-						<SVGPath styleClass="toolbar-icon"
-							content="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
-					</graphic>
-				</Button>
 				<HBox spacing="8">
-					<Button text="Exportar PDF" onAction="#handleExportarPDF"
+					<Button text="PDF" onAction="#handleExportarPDF"
 						styleClass="btn-guardar" HBox.hgrow="ALWAYS" maxWidth="Infinity">
 						<graphic>
 							<SVGPath styleClass="icon-white"
 								content="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z" />
 						</graphic>
 					</Button>
-					<Button text="Exportar Excel" onAction="#handleExportarExcel"
+					<Button text="Excel" onAction="#handleExportarExcel"
 						styleClass="btn-guardar" HBox.hgrow="ALWAYS" maxWidth="Infinity">
 						<graphic>
 							<SVGPath styleClass="icon-white"
@@ -174,34 +155,33 @@
 							content="M19 3h-4.18C14.4 1.84 13.3 1 12 1s-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm2 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z" />
 					</graphic>
 				</Label>
-				<Label text="Vista Previa del Informe" styleClass="panel-title" />
+				<Label text="Vista previa" styleClass="panel-title" />
 				<Region HBox.hgrow="ALWAYS" />
-				<Button text="Actualizar" onAction="#handleGenerarVista"
-					styleClass="toolbar-button, toolbar-neutral">
-					<graphic>
-						<SVGPath styleClass="toolbar-icon"
-							content="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" />
-					</graphic>
-				</Button>
+				<HBox alignment="CENTER" minWidth="-Infinity">
+					<Button fx:id="btnHoja" text="Hoja" onAction="#handleVerHoja" styleClass="seg, seg-primero" />
+					<Button fx:id="btnTexto" text="Texto" onAction="#handleVerTexto" styleClass="seg, seg-ultimo" />
+				</HBox>
 			</HBox>
+
+			<ScrollPane fx:id="scrollHoja" fitToWidth="true" VBox.vgrow="ALWAYS" styleClass="hoja-scroll" />
 
 			<TextArea fx:id="txtPreview" editable="false" wrapText="false"
 				VBox.vgrow="ALWAYS" styleClass="preview-area" />
 
-			<HBox spacing="24" alignment="CENTER" styleClass="stats-bar">
+			<HBox fx:id="barraTotales" spacing="24" alignment="CENTER" styleClass="stats-bar">
 				<VBox alignment="CENTER" spacing="1">
-					<Label text="Total gastos" styleClass="stat-caption" />
+					<Label fx:id="lblTituloGastos" text="Gastos" styleClass="stat-caption" />
 					<Label fx:id="lblTotalGastos" text="0" styleClass="stat-value" />
 				</VBox>
 				<Separator orientation="VERTICAL" />
 				<VBox alignment="CENTER" spacing="1">
-					<Label text="Monto total" styleClass="stat-caption" />
+					<Label fx:id="lblTituloMonto" text="Total gastado" styleClass="stat-caption" />
 					<Label fx:id="lblMontoTotal" text="0.00"
 						styleClass="stat-value, stat-value-blue" />
 				</VBox>
-				<Separator orientation="VERTICAL" />
-				<VBox alignment="CENTER" spacing="1">
-					<Label text="Categorías" styleClass="stat-caption" />
+				<Separator fx:id="separadorCategorias" orientation="VERTICAL" />
+				<VBox fx:id="cajaCategorias" alignment="CENTER" spacing="1">
+					<Label fx:id="lblTituloCategorias" text="Categorías" styleClass="stat-caption" />
 					<Label fx:id="lblCategorias" text="0" styleClass="stat-value" />
 				</VBox>
 			</HBox>

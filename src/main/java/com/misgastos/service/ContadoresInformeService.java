@@ -25,7 +25,13 @@ import com.misgastos.service.diseno.ExcelEstilo.Rol;
 import com.misgastos.service.diseno.HojaExcel;
 import com.misgastos.service.diseno.PdfEstilo;
 import com.misgastos.service.diseno.PdfEstilo.Fila;
+import com.misgastos.service.diseno.InformeHoja;
+import com.misgastos.service.diseno.InformeHoja.Bloque;
+import com.misgastos.service.diseno.InformeHoja.FilaHoja;
+import com.misgastos.service.diseno.InformeHoja.Lado;
+import com.misgastos.service.diseno.PdfHoja;
 import com.misgastos.service.diseno.Resumen;
+import com.misgastos.service.diseno.TemaPdf;
 
 /**
  * Informes de máquinas: "Contadores por rango" y "Casino Victory Armenia". Solo
@@ -176,6 +182,7 @@ public class ContadoresInformeService {
 	public void exportarContadoresPDF(LocalDate desde, LocalDate hasta, String ruta) throws Exception {
 		ResultadoContadores r = generarContadores(desde, hasta);
 		try (PdfEstilo pdf = new PdfEstilo(ruta, TITULO_CONTADORES, true)) {
+			pdf.tema(TemaPdf.VERDE);
 			pdf.tamTabla(8f);
 			pdf.titulo(TITULO_CONTADORES, "Del " + fechaLarga(desde) + " al " + fechaLarga(hasta));
 
@@ -246,7 +253,7 @@ public class ContadoresInformeService {
 	public void exportarContadoresExcel(LocalDate desde, LocalDate hasta, String ruta) throws Exception {
 		ResultadoContadores r = generarContadores(desde, hasta);
 		String periodo = "Del " + fechaLarga(desde) + " al " + fechaLarga(hasta);
-		ExcelEstilo estilos = new ExcelEstilo();
+		ExcelEstilo estilos = new ExcelEstilo(TemaPdf.VERDE);
 		HojaExcel hoja = new HojaExcel(estilos, "Contadores", 9, true);
 		hoja.titulo(TITULO_CONTADORES, periodo);
 
@@ -302,53 +309,42 @@ public class ContadoresInformeService {
 
 	// ==================== PDF: CASINO VICTORY ====================
 
-	public void exportarCasinoPDF(LocalDate desde, LocalDate hasta, String ruta) throws Exception {
-		ResultadoCasino r = generarCasino(desde, hasta);
-		try (PdfEstilo pdf = new PdfEstilo(ruta, TITULO_CASINO, false)) {
-			pdf.tamTabla(8.5f);
-			pdf.titulo(TITULO_CASINO, null);
-			pdf.propiedad("Fecha inicio", fechaLarga(desde));
-			pdf.propiedad("Fecha fin", fechaLarga(hasta));
-
-			if (r.filas().isEmpty()) {
-				pdf.nota("No hay máquinas para mostrar en este rango de fechas.");
-				return;
-			}
-
-			pdf.resumen(Resumen.cantidad(r.filas().size(), "máquina", "máquinas") + " con una utilidad neta de "
-					+ Diseno.moneda(r.total()) + ".");
-			pdf.indicadores(new String[] { "Máquinas", Diseno.entero(r.filas().size()) },
-					new String[] { "Total neto", Diseno.moneda(r.total()) });
-
-			TextAlignment izq = TextAlignment.LEFT;
-			TextAlignment cen = TextAlignment.CENTER;
-			TextAlignment der = TextAlignment.RIGHT;
-
-			Table tabla = pdf.tabla(1.3f, 1.3f, 2.2f, 2f, 2.2f, 2f);
-			pdf.encabezado(tabla, new String[] { "Código", "Denominación", "Nombre", "Serial", "Juego", "Utilidad" },
-					new TextAlignment[] { cen, cen, izq, izq, izq, der });
-
-			boolean zebra = false;
-			for (FilaCasino f : r.filas()) {
-				Maquina m = f.maquina();
-				Fila tipo = zebra ? Fila.ZEBRA : Fila.DATO;
-				tabla.addCell(pdf.celda(f.codigoTexto(), cen, tipo));
-				tabla.addCell(pdf.celda(den(m.getDenominacion()), cen, tipo));
-				tabla.addCell(pdf.celda(m.getNombre(), izq, tipo));
-				tabla.addCell(pdf.celda(m.getSerial(), izq, tipo));
-				tabla.addCell(pdf.celda(m.getJuego(), izq, tipo));
-				tabla.addCell(pdf.celda(Diseno.moneda(f.utilidad()), der, tipo, colorSigno(f.utilidad())));
-				zebra = !zebra;
-			}
-
-			tabla.addCell(pdf.celda("Total", izq, Fila.TOTAL));
-			for (int i = 0; i < 4; i++) {
-				tabla.addCell(pdf.celda("", izq, Fila.TOTAL));
-			}
-			tabla.addCell(pdf.celda(Diseno.moneda(r.total()), der, Fila.TOTAL, colorSigno(r.total())));
-
-			pdf.agregar(tabla);
+	/** Reúne el informe Casino para el PDF y para la vista «Hoja» de la pantalla. */
+	public InformeHoja hojaCasino(ResultadoCasino r, LocalDate desde, LocalDate hasta) {
+		List<String[]> fechas = List.of(new String[] { "Fecha inicio", fechaLarga(desde) },
+				new String[] { "Fecha fin", fechaLarga(hasta) });
+		if (r.filas().isEmpty()) {
+			return InformeHoja.vacio(TITULO_CASINO, TITULO_CASINO, null, fechas,
+					"No hay máquinas para mostrar en este rango de fechas.");
 		}
+
+		List<FilaHoja> filas = new ArrayList<>();
+		for (FilaCasino f : r.filas()) {
+			Maquina m = f.maquina();
+			filas.add(new FilaHoja(Fila.DATO, f.utilidad().signum() < 0,
+					List.of(f.codigoTexto(), den(m.getDenominacion()), vacioSiNulo(m.getNombre()),
+							vacioSiNulo(m.getSerial()), vacioSiNulo(m.getJuego()), Diseno.moneda(f.utilidad()))));
+		}
+		filas.add(new FilaHoja(Fila.TOTAL, r.total().signum() < 0,
+				List.of("Total", "", "", "", "", Diseno.moneda(r.total()))));
+
+		return new InformeHoja(TITULO_CASINO, TITULO_CASINO, null, fechas,
+				Resumen.cantidad(r.filas().size(), "máquina", "máquinas") + " con una utilidad neta de "
+						+ Diseno.moneda(r.total()) + ".",
+				List.of(new String[] { "Máquinas", Diseno.entero(r.filas().size()) },
+						new String[] { "Total neto", Diseno.moneda(r.total()) }),
+				List.of(new Bloque("", List.of("Código", "Denominación", "Nombre", "Serial", "Juego", "Utilidad"),
+						List.of(Lado.CENTRO, Lado.CENTRO, Lado.IZQUIERDA, Lado.IZQUIERDA, Lado.IZQUIERDA, Lado.DERECHA),
+						filas)),
+				"");
+	}
+
+	private static String vacioSiNulo(String texto) {
+		return texto == null ? "" : texto;
+	}
+
+	public void exportarCasinoPDF(LocalDate desde, LocalDate hasta, String ruta) throws Exception {
+		PdfHoja.exportar(hojaCasino(generarCasino(desde, hasta), desde, hasta), ruta, false, 8.5f, false);
 	}
 
 	// ==================== EXCEL: CASINO VICTORY ====================
@@ -356,7 +352,7 @@ public class ContadoresInformeService {
 	public void exportarCasinoExcel(LocalDate desde, LocalDate hasta, String ruta) throws Exception {
 		ResultadoCasino r = generarCasino(desde, hasta);
 		String periodo = "Fecha inicio: " + fechaLarga(desde) + "   |   Fecha fin: " + fechaLarga(hasta);
-		ExcelEstilo estilos = new ExcelEstilo();
+		ExcelEstilo estilos = new ExcelEstilo(TemaPdf.VERDE);
 		HojaExcel hoja = new HojaExcel(estilos, "Casino Victory", 6, false);
 		hoja.titulo(TITULO_CASINO, periodo);
 

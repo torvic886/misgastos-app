@@ -1,0 +1,279 @@
+package com.misgastos.controller;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.when;
+
+import com.misgastos.model.Categoria;
+import com.misgastos.model.Gasto;
+import com.misgastos.model.Maquina;
+import com.misgastos.repository.ClienteRepository;
+import com.misgastos.service.CategoriaService;
+import com.misgastos.service.ClienteInformeService;
+import com.misgastos.service.ContadoresInformeService;
+import com.misgastos.service.GastoService;
+import com.misgastos.service.InformeGestionService;
+import com.misgastos.service.InformeService;
+import com.misgastos.service.diseno.InformeHoja;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
+import java.util.prefs.Preferences;
+import javafx.application.Platform;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.DatePicker;
+import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextArea;
+import javafx.stage.Stage;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
+
+/** DEC-092 y DEC-093: Informes se actualiza solo y cinco informes se ven como hoja o como texto. */
+class InformesPantallaTest {
+
+    private static final Preferences PREFERENCIAS = Preferences.userNodeForPackage(InformesController.class);
+
+    private final GastoService gastos = mock(GastoService.class);
+    private final ContadoresInformeService contadores = spy(new ContadoresInformeService());
+    private InformesController controlador;
+    private Stage ventana;
+    private String preferenciaAnterior;
+
+    @BeforeEach
+    void abrir() throws Exception {
+        try {
+            Platform.startup(() -> { });
+        } catch (IllegalStateException e) {
+            // JavaFX ya estaba encendido por otra prueba
+        }
+        Platform.setImplicitExit(false);
+        preferenciaAnterior = PREFERENCIAS.get("vistaHoja", null);
+        PREFERENCIAS.putBoolean("vistaHoja", true);
+        when(gastos.listarPorPeriodo(any(), any())).thenReturn(datos(1));
+        doReturn(new ContadoresInformeService.ResultadoCasino(maquinas(), BigDecimal.valueOf(5_100_000)))
+            .when(contadores).generarCasino(any(), any());
+        ClienteInformeService clientes = new ClienteInformeService();
+        ReflectionTestUtils.setField(clientes, "gastoService", gastos);
+        ReflectionTestUtils.setField(clientes, "clienteRepository", mock(ClienteRepository.class));
+        InformeGestionService gestion = new InformeGestionService();
+        ReflectionTestUtils.setField(gestion, "gastoService", gastos);
+        ReflectionTestUtils.setField(gestion, "contadoresInformeService", contadores);
+        CategoriaService categorias = mock(CategoriaService.class);
+        when(categorias.listarCategorias()).thenReturn(List.of(categoria(1)));
+        enPantalla(() -> {
+            controlador = new InformesController();
+            ReflectionTestUtils.setField(controlador, "gastoService", gastos);
+            ReflectionTestUtils.setField(controlador, "categoriaService", categorias);
+            ReflectionTestUtils.setField(controlador, "informeService", new InformeService(gastos));
+            ReflectionTestUtils.setField(controlador, "clienteInformeService", clientes);
+            ReflectionTestUtils.setField(controlador, "contadoresInformeService", contadores);
+            ReflectionTestUtils.setField(controlador, "informeGestionService", gestion);
+            FXMLLoader fxml = new FXMLLoader(getClass().getResource("/fxml/informes.fxml"));
+            fxml.setControllerFactory(t -> controlador);
+            Parent raiz = fxml.load();
+            ventana = new Stage();
+            ventana.setX(-4000);
+            ventana.setScene(new Scene(raiz, 1185, 565));
+            ventana.getScene().getStylesheets().add(getClass().getResource("/css/styles.css").toExternalForm());
+            ventana.show();
+            return null;
+        });
+        esperar();
+    }
+
+    @AfterEach
+    void cerrar() throws Exception {
+        if (preferenciaAnterior == null) {
+            PREFERENCIAS.remove("vistaHoja");
+        } else {
+            PREFERENCIAS.put("vistaHoja", preferenciaAnterior);
+        }
+        enPantalla(() -> {
+            ventana.close();
+            return null;
+        });
+    }
+
+    @Test
+    void abreConLaHojaDelGeneralSinPulsarNada() throws Exception {
+        LocalDate hoy = LocalDate.now();
+        InformeHoja informe = new InformeService(gastos).datosInformeGeneral(hoy.withDayOfMonth(1), hoy);
+        assertThat(this.<Node>campo("scrollHoja").isVisible()).isTrue();
+        assertThat(this.<Node>campo("txtPreview").isVisible()).isFalse();
+        List<String> textos = textosDeLaHoja();
+        assertThat(textos).contains(informe.titulo(), informe.periodo(), informe.resumen());
+        informe.bloques().get(0).filas().forEach(fila -> assertThat(textos).containsAll(fila.textos()));
+    }
+
+    @Test
+    void textoMuestraElInformeDeSiempreYSeRecuerda() throws Exception {
+        enPantalla(() -> {
+            this.<Button>campo("btnTexto").fire();
+            return null;
+        });
+        assertThat(this.<Node>campo("txtPreview").isVisible()).isTrue();
+        assertThat(this.<Node>campo("barraTotales").isVisible()).isTrue();
+        LocalDate hoy = LocalDate.now();
+        assertThat(this.<TextArea>campo("txtPreview").getText())
+            .isEqualTo(new InformeService(gastos).generarInformeGeneralMensual(hoy.withDayOfMonth(1), hoy));
+        assertThat(PREFERENCIAS.getBoolean("vistaHoja", true)).isFalse();
+    }
+
+    @Test
+    void losOtrosInformesSeVenEnTextoYAlVolverSigueLaHoja() throws Exception {
+        elegirTipo("Dashboard");
+        assertThat(this.<Button>campo("btnHoja").isDisabled()).isTrue();
+        assertThat(this.<TextArea>campo("txtPreview").isVisible()).isTrue();
+        assertThat(this.<TextArea>campo("txtPreview").getText()).contains("DASHBOARD");
+        elegirTipo("General Mensual");
+        assertThat(this.<Node>campo("scrollHoja").isVisible()).isTrue();
+    }
+
+    @Test
+    void siFaltaUnFiltroOLasFechasEstanMalLoDiceSinDejarUnInformeViejo() throws Exception {
+        elegirTipo("por Categoría");
+        assertThat(this.<TextArea>campo("txtPreview").getText()).contains("Elige una categoría");
+        assertThat(this.<String>campo("informeActual")).isEmpty();
+        elegirTipo("General Mensual");
+        enPantalla(() -> {
+            this.<DatePicker>campo("dpFechaInicio").setValue(LocalDate.now().plusDays(3));
+            return null;
+        });
+        esperar();
+        assertThat(this.<String>campo("informeActual")).isEmpty();
+        assertThat(textosDeLaHoja().toString() + this.<TextArea>campo("txtPreview").getText()).contains("fecha de inicio");
+    }
+
+    @Test
+    void cadaTotalLlevaSuNombre() throws Exception {
+        elegirTipo("Casino");
+        assertThat(this.<Label>campo("lblTituloGastos").getText()).isEqualTo("Máquinas");
+        assertThat(this.<Node>campo("cajaCategorias").isVisible()).isFalse();
+        elegirTipo("Comparativo");
+        assertThat(this.<Label>campo("lblTituloGastos").getText()).isEqualTo("Gastos");
+        assertThat(this.<Node>campo("cajaCategorias").isVisible()).isTrue();
+    }
+
+    @Test
+    void losInformesVanEnElOrdenDelPropietario() {
+        List<String> tipos = this.<ComboBox<String>>campo("cmbTipoInforme").getItems();
+        assertThat(tipos).hasSize(12);
+        assertThat(tipos.get(0)).contains("General Mensual");
+        assertThat(tipos.get(1)).contains("Gastos por categoría y producto");
+        assertThat(tipos.get(2)).contains("Consolidado por cliente");
+        assertThat(tipos.get(3)).contains("Casino Victory");
+        assertThat(tipos.get(4)).contains("Mensual de Gestión");
+    }
+
+    @Test
+    void losCincoInformesPrincipalesTienenHoja() throws Exception {
+        comprobarHoja("Gastos por categoría y producto", "Subtotal Ahorro", "Total general");
+        comprobarHoja("Consolidado por cliente", ClienteInformeService.TITULO, "Parqueaderos", "TOTAL");
+        comprobarHoja("Casino", "Fecha inicio:", "Máquina inventada 1", "$5.100.000");
+        comprobarHoja("Mensual de Gestión", "Resultado antes de extraordinarios", "RESULTADO DEL MES",
+            "CATEGORÍAS CON MÁS GASTO");
+    }
+
+    private void comprobarHoja(String tipo, String... textos) throws Exception {
+        elegirTipo(tipo);
+        assertThat(this.<Button>campo("btnHoja").isDisabled()).as(tipo).isFalse();
+        assertThat(this.<Node>campo("scrollHoja").isVisible()).as(tipo).isTrue();
+        assertThat(textosDeLaHoja()).as(tipo).contains(textos);
+        assertThat(this.<TextArea>campo("txtPreview").getText()).as(tipo).isNotBlank();
+    }
+
+    @Test
+    void elAnualCabeEnElPanel() throws Exception {
+        elegirTipo("Anual");
+        assertThat(this.<Button>campo("btnPeriodoActual").getText()).isEqualTo("Este año");
+        double derecha = enPantalla(() -> {
+            Button siguiente = campo("btnPeriodoSiguiente");
+            return siguiente.localToScene(siguiente.getBoundsInLocal()).getMaxX();
+        });
+        assertThat(derecha).isLessThan(310);
+    }
+
+    private List<String> textosDeLaHoja() throws Exception {
+        return enPantalla(() -> this.<ScrollPane>campo("scrollHoja").getContent().lookupAll(".label").stream()
+            .map(n -> ((Label) n).getText()).toList());
+    }
+
+    private void elegirTipo(String parte) throws Exception {
+        enPantalla(() -> {
+            ComboBox<String> tipos = campo("cmbTipoInforme");
+            tipos.setValue(tipos.getItems().stream().filter(t -> t.contains(parte)).findFirst().orElseThrow());
+            return null;
+        });
+        esperar();
+    }
+
+    private static void esperar() throws InterruptedException {
+        Thread.sleep(900);
+    }
+
+    private static Categoria categoria(int i) {
+        String[] nombres = {"Ahorro", "Arrendamiento", "Beneficios Clientes", "Gastos Administrativos",
+            "Honorarios Profesionales", "Insumos Operacion", "Mantenimiento Activos", "Servicios Contratados",
+            "Servicios Generales", "Servicios Publicos", "Talento Humano", "Transporte Empleados"};
+        Categoria categoria = new Categoria();
+        categoria.setId((long) i);
+        categoria.setNombre(nombres[i]);
+        return categoria;
+    }
+
+    private static List<ContadoresInformeService.FilaCasino> maquinas() {
+        List<ContadoresInformeService.FilaCasino> filas = new ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            Maquina maquina = new Maquina();
+            maquina.setCodigo(101L + i);
+            maquina.setNombre("Máquina inventada " + i);
+            maquina.setSerial("SERIAL-" + i);
+            maquina.setJuego("Juego " + i);
+            maquina.setDenominacion(BigDecimal.ONE);
+            filas.add(new ContadoresInformeService.FilaCasino(maquina,
+                BigDecimal.valueOf(i == 1 ? -900_000 : 2_000_000), false));
+        }
+        return filas;
+    }
+
+    private static List<Gasto> datos(int meses) {
+        List<Gasto> lista = new ArrayList<>();
+        for (int mes = 0; mes < meses; mes++) {
+            for (int i = 0; i < 12; i++) {
+                Gasto gasto = new Gasto();
+                gasto.setFecha(LocalDate.of(2026, 12 - mes, i + 1));
+                gasto.setCategoria(categoria(i));
+                gasto.setProducto("Producto " + i);
+                gasto.setValorTotal(BigDecimal.valueOf(i == 10 ? 11_200_000 : 500_000 + i * 90_000L));
+                lista.add(gasto);
+            }
+        }
+        return lista;
+    }
+
+    @SuppressWarnings("unchecked")
+    private <T> T campo(String nombre) {
+        return (T) ReflectionTestUtils.getField(controlador, nombre);
+    }
+
+    private static <T> T enPantalla(Callable<T> accion) throws Exception {
+        FutureTask<T> tarea = new FutureTask<>(accion);
+        Platform.runLater(tarea);
+        return tarea.get(20, TimeUnit.SECONDS);
+    }
+}

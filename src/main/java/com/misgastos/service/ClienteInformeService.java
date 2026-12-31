@@ -12,8 +12,6 @@ import org.apache.poi.ss.usermodel.HorizontalAlignment;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import com.itextpdf.layout.element.Table;
-import com.itextpdf.layout.properties.TextAlignment;
 import com.misgastos.model.Cliente;
 import com.misgastos.model.Gasto;
 import com.misgastos.repository.ClienteRepository;
@@ -21,9 +19,14 @@ import com.misgastos.service.diseno.Diseno;
 import com.misgastos.service.diseno.ExcelEstilo;
 import com.misgastos.service.diseno.ExcelEstilo.Rol;
 import com.misgastos.service.diseno.HojaExcel;
-import com.misgastos.service.diseno.PdfEstilo;
 import com.misgastos.service.diseno.PdfEstilo.Fila;
+import com.misgastos.service.diseno.InformeHoja;
+import com.misgastos.service.diseno.InformeHoja.Bloque;
+import com.misgastos.service.diseno.InformeHoja.FilaHoja;
+import com.misgastos.service.diseno.InformeHoja.Lado;
+import com.misgastos.service.diseno.PdfHoja;
 import com.misgastos.service.diseno.Resumen;
+import com.misgastos.service.diseno.TemaPdf;
 
 /**
  * Informe "Total gastos (parqueaderos y bonos)": por cada cliente (cédula) suma sus
@@ -153,7 +156,7 @@ public class ClienteInformeService {
     // ==================== EXCEL ====================
 
     public void exportarExcel(Resultado r, String periodo, String filtros, String rutaArchivo) throws Exception {
-        ExcelEstilo estilos = new ExcelEstilo();
+        ExcelEstilo estilos = new ExcelEstilo(TemaPdf.VERDE);
         HojaExcel hoja = new HojaExcel(estilos, "Parqueaderos y bonos", 5, true);
 
         hoja.titulo(TITULO, subtitulo(periodo, filtros, r.filas().size()));
@@ -195,46 +198,36 @@ public class ClienteInformeService {
 
     // ==================== PDF ====================
 
-    public void exportarPDF(Resultado r, String periodo, String filtros, String rutaArchivo) throws Exception {
-        try (PdfEstilo pdf = new PdfEstilo(rutaArchivo, TITULO, true)) {
-            pdf.tamTabla(8.5f);
-            pdf.titulo(TITULO, periodo + (filtros == null || filtros.isBlank() ? "" : "  |  " + filtros));
-            pdf.resumen(Resumen.cantidad(r.filas().size(), "cliente recibió ", "clientes recibieron ")
-                + Diseno.moneda(r.total()) + ": " + Diseno.moneda(r.totalBonos()) + " en bonos y "
-                + Diseno.moneda(r.totalParqueaderos()) + " en parqueaderos.");
-            pdf.indicadores(
-                new String[] {"Clientes", Diseno.entero(r.filas().size())},
-                new String[] {"Bonos + parqueaderos", Diseno.moneda(r.total())});
-
-            TextAlignment izq = TextAlignment.LEFT;
-            TextAlignment der = TextAlignment.RIGHT;
-
-            Table tabla = pdf.tabla(16f, 42f, 14f, 14f, 14f);
-            pdf.encabezado(tabla,
-                new String[] {"Cédula", "Nombre", "Bonos", "Parqueaderos", "Total"},
-                new TextAlignment[] {izq, izq, der, der, der});
-
-            boolean zebra = false;
-            for (FilaCliente f : r.filas()) {
-                Fila tipo = zebra ? Fila.ZEBRA : Fila.DATO;
-                tabla.addCell(pdf.celda(f.cedula(), izq, tipo));
-                tabla.addCell(pdf.celda(f.nombre(), izq, tipo));
-                tabla.addCell(pdf.celda(Diseno.moneda(f.bonos()), der, tipo));
-                tabla.addCell(pdf.celda(Diseno.moneda(f.parqueaderos()), der, tipo));
-                tabla.addCell(pdf.celda(Diseno.moneda(f.total()), der, tipo));
-                zebra = !zebra;
-            }
-
-            tabla.addCell(pdf.celda("TOTAL", izq, Fila.TOTAL));
-            tabla.addCell(pdf.celda("", izq, Fila.TOTAL));
-            tabla.addCell(pdf.celda(Diseno.moneda(r.totalBonos()), der, Fila.TOTAL));
-            tabla.addCell(pdf.celda(Diseno.moneda(r.totalParqueaderos()), der, Fila.TOTAL));
-            tabla.addCell(pdf.celda(Diseno.moneda(r.total()), der, Fila.TOTAL));
-
-            pdf.agregar(tabla);
+    /** Reúne el informe para el PDF y para la vista «Hoja» de la pantalla. */
+    public InformeHoja hoja(Resultado r, String periodo, String filtros) {
+        List<FilaHoja> filas = new ArrayList<>();
+        for (FilaCliente f : r.filas()) {
+            filas.add(FilaHoja.de(Fila.DATO, vacioSiNulo(f.cedula()), vacioSiNulo(f.nombre()),
+                Diseno.moneda(f.bonos()), Diseno.moneda(f.parqueaderos()), Diseno.moneda(f.total())));
         }
+        filas.add(FilaHoja.de(Fila.TOTAL, "TOTAL", "", Diseno.moneda(r.totalBonos()),
+            Diseno.moneda(r.totalParqueaderos()), Diseno.moneda(r.total())));
+
+        return new InformeHoja(TITULO, TITULO,
+            periodo + (filtros == null || filtros.isBlank() ? "" : "  |  " + filtros), List.of(),
+            Resumen.cantidad(r.filas().size(), "cliente recibió ", "clientes recibieron ")
+                + Diseno.moneda(r.total()) + ": " + Diseno.moneda(r.totalBonos()) + " en bonos y "
+                + Diseno.moneda(r.totalParqueaderos()) + " en parqueaderos.",
+            List.of(
+                new String[] {"Clientes", Diseno.entero(r.filas().size())},
+                new String[] {"Bonos + parqueaderos", Diseno.moneda(r.total())}),
+            List.of(new Bloque("", List.of("Cédula", "Nombre", "Bonos", "Parqueaderos", "Total"),
+                List.of(Lado.IZQUIERDA, Lado.IZQUIERDA, Lado.DERECHA, Lado.DERECHA, Lado.DERECHA), filas)), "");
     }
-    
+
+    private static String vacioSiNulo(String texto) {
+        return texto == null ? "" : texto;
+    }
+
+    public void exportarPDF(Resultado r, String periodo, String filtros, String rutaArchivo) throws Exception {
+        PdfHoja.exportar(hoja(r, periodo, filtros), rutaArchivo, true, 8.5f, false);
+    }
+
     // ==================== VISTA PREVIA (texto) ====================
 
     public String textoVistaPrevia(Resultado r, String periodo, String filtros) {

@@ -26,10 +26,17 @@ import com.misgastos.service.diseno.Diseno;
 import com.misgastos.service.diseno.ExcelEstilo;
 import com.misgastos.service.diseno.ExcelEstilo.Rol;
 import com.misgastos.service.diseno.HojaExcel;
+import com.misgastos.service.diseno.InformeHoja;
+import com.misgastos.service.diseno.InformeHoja.Bloque;
+import com.misgastos.service.diseno.InformeHoja.FilaHoja;
+import com.misgastos.service.diseno.InformeHoja.Lado;
+import com.misgastos.service.diseno.PdfEstilo.Fila;
+import com.misgastos.service.diseno.PdfHoja;
+import com.misgastos.service.diseno.TemaPdf;
 
 /**
  * Informe Mensual de Gestión: un Excel con 4 hojas (Contadores, Categoría y producto,
- * Utilidad y Promedio). Venta y contadores cubren el mes completo; los gastos usan el rango elegido.
+ * Utilidad y Promedio) y un PDF con las mismas 4 partes (DEC-095). Venta y contadores cubren el mes completo; los gastos usan el rango elegido.
  */
 @Service
 public class InformeGestionService {
@@ -139,22 +146,9 @@ public class InformeGestionService {
     public String textoVistaPrevia(int anio, int mes, Resumen r, LocalDate gastosDesde, LocalDate gastosHasta) {
         YearMonth ym = YearMonth.of(anio, mes);
         List<Gasto> gastos = gastoService.listarPorPeriodo(gastosDesde, gastosHasta);
-        Map<String, BigDecimal> porCategoria = new HashMap<>();
-        BigDecimal inversiones = BigDecimal.ZERO;
-        BigDecimal coljuegos = BigDecimal.ZERO;
-        for (Gasto g : gastos) {
-            if (g.getValorTotal() == null || g.getCategoria() == null) {
-                continue;
-            }
-            String categoria = g.getCategoria().getNombre();
-            porCategoria.merge(categoria, g.getValorTotal(), BigDecimal::add);
-            if (norm(categoria).contains("inversion")) {
-                inversiones = inversiones.add(g.getValorTotal());
-            }
-            if (norm(g.getProducto()).equals("coljuegos")) {
-                coljuegos = coljuegos.add(g.getValorTotal());
-            }
-        }
+        Desglose desglose = desglosar(gastos);
+        BigDecimal inversiones = desglose.inversiones();
+        BigDecimal coljuegos = desglose.coljuegos();
         BigDecimal resultado = r.venta().subtract(r.gastos());
 
         StringBuilder sb = new StringBuilder();
@@ -177,13 +171,12 @@ public class InformeGestionService {
         sb.append("-".repeat(64)).append("\n");
         sb.append(linea("Resultado antes de extraordinarios", Diseno.monedaConSigno(resultado)));
         sb.append("\nAl exportar se suman o restan los extraordinarios que\n")
-            .append("indiques (retenciones, datáfonos, Nequi u otros) y el Excel\n")
+            .append("indiques (retenciones, datáfonos, Nequi u otros) y se\n")
             .append("calcula la Utilidad del local.\n");
 
-        if (!porCategoria.isEmpty()) {
+        List<Map.Entry<String, BigDecimal>> orden = desglose.categorias();
+        if (!orden.isEmpty()) {
             sb.append("\nCATEGORÍAS CON MÁS GASTO\n");
-            List<Map.Entry<String, BigDecimal>> orden = new ArrayList<>(porCategoria.entrySet());
-            orden.sort(Map.Entry.<String, BigDecimal>comparingByValue().reversed());
             for (int i = 0; i < Math.min(CATEGORIAS_VISTA_PREVIA, orden.size()); i++) {
                 Map.Entry<String, BigDecimal> e = orden.get(i);
                 double pct = r.gastos().signum() == 0 ? 0
@@ -198,9 +191,89 @@ public class InformeGestionService {
         if (coljuegos.signum() != 0) {
             sb.append("\n").append(linea("Coljuegos (informativo)", Diseno.moneda(coljuegos)));
         }
-        sb.append("\nSolo se exporta a Excel: Contadores, Categoría y producto,\n")
+        sb.append("\nSe exporta a PDF o Excel: Contadores, Categoría y producto,\n")
             .append("Utilidad y Promedio.\n");
         return sb.toString();
+    }
+
+    /** Categorías de mayor a menor gasto, y lo que fue inversión y Coljuegos. */
+    private record Desglose(List<Map.Entry<String, BigDecimal>> categorias, BigDecimal inversiones,
+            BigDecimal coljuegos) {
+    }
+
+    private static Desglose desglosar(List<Gasto> gastos) {
+        Map<String, BigDecimal> porCategoria = new HashMap<>();
+        BigDecimal inversiones = BigDecimal.ZERO;
+        BigDecimal coljuegos = BigDecimal.ZERO;
+        for (Gasto g : gastos) {
+            if (g.getValorTotal() == null || g.getCategoria() == null) {
+                continue;
+            }
+            String categoria = g.getCategoria().getNombre();
+            porCategoria.merge(categoria, g.getValorTotal(), BigDecimal::add);
+            if (norm(categoria).contains("inversion")) {
+                inversiones = inversiones.add(g.getValorTotal());
+            }
+            if (norm(g.getProducto()).equals("coljuegos")) {
+                coljuegos = coljuegos.add(g.getValorTotal());
+            }
+        }
+        List<Map.Entry<String, BigDecimal>> orden = new ArrayList<>(porCategoria.entrySet());
+        orden.sort(Map.Entry.<String, BigDecimal>comparingByValue().reversed());
+        return new Desglose(orden, inversiones, coljuegos);
+    }
+
+    /** Vista «Hoja» de la pantalla: el mismo resumen que {@link #textoVistaPrevia} (DEC-093). */
+    public InformeHoja hoja(int anio, int mes, Resumen r, LocalDate gastosDesde, LocalDate gastosHasta) {
+        YearMonth ym = YearMonth.of(anio, mes);
+        Desglose desglose = desglosar(gastoService.listarPorPeriodo(gastosDesde, gastosHasta));
+        BigDecimal resultado = r.venta().subtract(r.gastos());
+        boolean mesCompleto = gastosDesde.equals(ym.atDay(1)) && gastosHasta.equals(ym.atEndOfMonth());
+
+        List<FilaHoja> cuentas = new ArrayList<>();
+        cuentas.add(new FilaHoja(Fila.DATO, r.venta().signum() < 0,
+            List.of("Utilidad de las máquinas (contadores)", Diseno.moneda(r.venta()))));
+        cuentas.add(FilaHoja.de(Fila.DATO, "Gastos del periodo", "- " + Diseno.moneda(r.gastos())));
+        if (desglose.inversiones().signum() != 0) {
+            cuentas.add(FilaHoja.de(Fila.DATO, "   de los cuales, inversiones", Diseno.moneda(desglose.inversiones())));
+        }
+        cuentas.add(new FilaHoja(Fila.TOTAL, resultado.signum() < 0,
+            List.of("Resultado antes de extraordinarios", Diseno.monedaConSigno(resultado))));
+
+        List<Bloque> bloques = new ArrayList<>();
+        bloques.add(new Bloque("Resultado del mes", List.of(), List.of(Lado.IZQUIERDA, Lado.DERECHA), cuentas));
+        List<Map.Entry<String, BigDecimal>> orden = desglose.categorias();
+        if (!orden.isEmpty()) {
+            List<FilaHoja> filas = new ArrayList<>();
+            for (Map.Entry<String, BigDecimal> e : orden.subList(0, Math.min(CATEGORIAS_VISTA_PREVIA, orden.size()))) {
+                double pct = r.gastos().signum() == 0 ? 0
+                    : e.getValue().doubleValue() / r.gastos().doubleValue() * 100;
+                filas.add(FilaHoja.de(filas.isEmpty() ? Fila.DESTACADA : Fila.DATO, e.getKey(),
+                    Diseno.moneda(e.getValue()), Diseno.porcentaje(pct)));
+            }
+            if (orden.size() > CATEGORIAS_VISTA_PREVIA) {
+                filas.add(FilaHoja.de(Fila.DATO,
+                    "y " + (orden.size() - CATEGORIAS_VISTA_PREVIA) + " categoría(s) más", "", ""));
+            }
+            bloques.add(new Bloque("Categorías con más gasto", List.of("Categoría", "Gasto", "% del gasto"),
+                List.of(Lado.IZQUIERDA, Lado.DERECHA, Lado.DERECHA), filas));
+        }
+        if (desglose.coljuegos().signum() != 0) {
+            bloques.add(new Bloque("", List.of(), List.of(Lado.IZQUIERDA, Lado.DERECHA),
+                List.of(FilaHoja.de(Fila.DATO, "Coljuegos (informativo)", Diseno.moneda(desglose.coljuegos())))));
+        }
+
+        String nombreMes = Diseno.nombreMes(mes) + " " + anio;
+        return new InformeHoja("Informe mensual de gestión", "Informe mensual de gestión", nombreMes,
+            List.of(
+                new String[] {"Venta y contadores", Diseno.fecha(ym.atDay(1)) + " al " + Diseno.fecha(ym.atEndOfMonth())},
+                new String[] {"Gastos", Diseno.fecha(gastosDesde) + " al " + Diseno.fecha(gastosHasta)}),
+            mesCompleto ? "" : "¡Ojo! Los gastos no cubren el mes completo de la venta: el resultado compara "
+                + "periodos distintos.",
+            List.of(), bloques,
+            "Al exportar se suman o restan los extraordinarios que indiques (retenciones, datáfonos, Nequi u otros) "
+                + "y se calcula la Utilidad del local. Se exporta a PDF o Excel: Contadores, Categoría y "
+                + "producto, Utilidad y Promedio.");
     }
 
     /** "Concepto ............ valor" en 64 caracteres. */
@@ -229,7 +302,7 @@ public class InformeGestionService {
         log.debug("Informe de gestión: generando {} (gastos {} a {}, {} extras)", ym, gastosDesde, gastosHasta,
             extras == null ? 0 : extras.size());
 
-        ExcelEstilo estilos = new ExcelEstilo();
+        ExcelEstilo estilos = new ExcelEstilo(TemaPdf.VERDE);
 
         // 1) Contadores: fila del total (columna F) para la Venta
         int filaVenta = hojaContadores(estilos, desde, hasta);
@@ -457,6 +530,110 @@ public class InformeGestionService {
         }
         hoja.terminar(false, false);
         log.debug("Informe de gestión: hoja Promedio {} hasta el mes {}", anio, mes);
+    }
+
+    // ==================== PDF ====================
+
+    /** Las mismas cuatro partes, reglas y orden que {@link #exportarExcel}, cada una en su página (DEC-095). */
+    public void exportarPDF(int anio, int mes, LocalDate gastosDesde, LocalDate gastosHasta,
+            List<Extra> extras, String ruta) throws Exception {
+        PdfHoja.exportarPartes("Informe mensual de gestión",
+            partesPDF(anio, mes, gastosDesde, gastosHasta, extras), ruta, 8f);
+        log.info("Informe mensual de gestión exportado a PDF ({}-{})", anio, mes);
+    }
+
+    List<InformeHoja> partesPDF(int anio, int mes, LocalDate gastosDesde, LocalDate gastosHasta,
+            List<Extra> extras) {
+        YearMonth ym = YearMonth.of(anio, mes);
+        ResultadoCasino contadores = contadoresInformeService.generarCasino(ym.atDay(1), ym.atEndOfMonth());
+        Map<String, Map<String, BigDecimal>> gastos = agrupar(gastoService.listarPorPeriodo(gastosDesde, gastosHasta));
+        return List.of(
+            parteContadores(contadores, ym.atDay(1), ym.atEndOfMonth()),
+            parteCategorias(gastos, "Del " + Diseno.fecha(gastosDesde) + " al " + Diseno.fecha(gastosHasta)),
+            parteUtilidad(ym, contadores.total(), gastos, extras),
+            partePromedio(anio, mes));
+    }
+
+    private InformeHoja parteContadores(ResultadoCasino r, LocalDate desde, LocalDate hasta) {
+        InformeHoja casino = contadoresInformeService.hojaCasino(r, desde, hasta);
+        return parte(casino.titulo(),
+            "Fecha inicio: " + Diseno.fecha(desde) + "   |   Fecha fin: " + Diseno.fecha(hasta),
+            casino.bloques(), casino.nota());
+    }
+
+    private InformeHoja parteCategorias(Map<String, Map<String, BigDecimal>> gastos, String periodo) {
+        String titulo = "Informe de gastos por categoría y producto";
+        if (gastos.isEmpty()) {
+            return parte(titulo, periodo, List.of(), "No hay gastos registrados en este período.");
+        }
+        List<FilaHoja> filas = new ArrayList<>();
+        gastos.forEach((categoria, productos) -> {
+            filas.add(FilaHoja.de(Fila.GRUPO, categoria, "", "", Diseno.moneda(suma(productos))));
+            productos.forEach((producto, valor) ->
+                filas.add(FilaHoja.de(Fila.DATO, "", producto, Diseno.moneda(valor), "")));
+        });
+        filas.add(FilaHoja.de(Fila.TOTAL, "Total general", "", "", Diseno.moneda(sumaTotal(gastos))));
+        return parte(titulo, periodo, List.of(new Bloque("", List.of("Categoría", "Producto", "Valor", "Total"),
+            List.of(Lado.IZQUIERDA, Lado.IZQUIERDA, Lado.DERECHA, Lado.DERECHA), filas)), "");
+    }
+
+    /** Igual que la hoja Utilidad: venta - gastos + extraordinarios que suman - los que restan. */
+    private InformeHoja parteUtilidad(YearMonth ym, BigDecimal venta, Map<String, Map<String, BigDecimal>> gastos,
+            List<Extra> extras) {
+        BigDecimal totalGastos = sumaTotal(gastos);
+        BigDecimal utilidad = venta.subtract(totalGastos);
+        List<FilaHoja> filas = new ArrayList<>();
+        filas.add(filaValor(Fila.DATO, "Venta", venta));
+        filas.add(filaValor(Fila.DATO, "Gastos", totalGastos));
+        if (extras != null) {
+            for (Extra e : extras) {
+                if (e == null || e.valor() == null) {
+                    continue;
+                }
+                filas.add(filaValor(Fila.DATO,
+                    e.concepto() + (e.tipo() == Tipo.INFORMATIVO ? " (informativo)" : ""), e.valor()));
+                if (e.tipo() == Tipo.SUMA) {
+                    utilidad = utilidad.add(e.valor());
+                } else if (e.tipo() == Tipo.RESTA) {
+                    utilidad = utilidad.subtract(e.valor());
+                }
+            }
+        }
+        // Como en el Excel: la primera categoría de inversiones y el primer producto Coljuegos
+        BigDecimal inversiones = gastos.entrySet().stream()
+            .filter(c -> norm(c.getKey()).contains("inversion"))
+            .map(c -> suma(c.getValue())).findFirst().orElse(BigDecimal.ZERO);
+        BigDecimal coljuegos = gastos.values().stream().flatMap(productos -> productos.entrySet().stream())
+            .filter(p -> norm(p.getKey()).equals("coljuegos"))
+            .map(Map.Entry::getValue).findFirst().orElse(BigDecimal.ZERO);
+        filas.add(filaValor(Fila.DATO, "Inversiones", inversiones));
+        filas.add(filaValor(Fila.TOTAL, "Utilidad del local", utilidad));
+        filas.add(filaValor(Fila.DATO, "Coljuegos", coljuegos));
+        return parte("Utilidad del local", Diseno.nombreMes(ym.getMonthValue()) + " " + ym.getYear(),
+            List.of(new Bloque("", List.of("Concepto", "Valor"), List.of(Lado.IZQUIERDA, Lado.DERECHA), filas)), "");
+    }
+
+    private InformeHoja partePromedio(int anio, int mes) {
+        List<FilaHoja> filas = new ArrayList<>();
+        for (FilaPromedio f : promedioService.generar(anio, mes)) {
+            filas.add(new FilaHoja(Fila.DATO, f.diferencia().signum() < 0, List.of(Diseno.nombreMes(f.mes()),
+                Diseno.moneda(f.bill()), Diseno.moneda(f.premios()), Diseno.moneda(f.diferencia()))));
+        }
+        return parte("Promedio " + anio, "Acumulado de billetes y premios por mes",
+            List.of(new Bloque("", List.of("Mes", "Acumulado Bill", "Acumulado Premios", "Diferencia"),
+                List.of(Lado.IZQUIERDA, Lado.DERECHA, Lado.DERECHA, Lado.DERECHA), filas)), "");
+    }
+
+    private static InformeHoja parte(String titulo, String periodo, List<Bloque> bloques, String nota) {
+        return new InformeHoja(titulo, titulo, periodo, List.of(), "", List.of(), bloques, nota);
+    }
+
+    private static FilaHoja filaValor(Fila tipo, String concepto, BigDecimal valor) {
+        return new FilaHoja(tipo, valor.signum() < 0, List.of(concepto, Diseno.moneda(valor)));
+    }
+
+    private BigDecimal sumaTotal(Map<String, Map<String, BigDecimal>> gastos) {
+        return gastos.values().stream().map(this::suma).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     // ==================== AUXILIARES ====================

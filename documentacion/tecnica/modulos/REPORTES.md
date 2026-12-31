@@ -8,6 +8,8 @@ Consultar totales y emitir listados, informes gerenciales, operativos y de clien
 
 **Reportes de Billeteros.** La tabla carga sola, Por mes (cada fila es un mes) o Por día (cada fila acumula); los valores son los mismos del Excel y el PDF ([DEC-089](../10_DECISIONES.md)).
 
+**Informes.** Vista previa Hoja o Texto y PDF General mensual en verde en [DEC-092](../10_DECISIONES.md); extendido a Categoría y producto, Clientes, Casino y Gestión (solo hoja) en [DEC-093](../10_DECISIONES.md). El PDF y la hoja salen del mismo `InformeHoja`. Los doce informes exportan en verde desde [DEC-094](../10_DECISIONES.md). El Mensual de Gestión también sale en PDF, con las cuatro partes del Excel ([DEC-095](../10_DECISIONES.md)).
+
 **Consulta de totales.** Diseño y regreso del desglose en [DEC-091](../10_DECISIONES.md).
 
 **Controladores.** [InformesController](../../../src/main/java/com/misgastos/controller/InformesController.java), [ConsultaTotalesController](../../../src/main/java/com/misgastos/controller/ConsultaTotalesController.java), [ReportesController](../../../src/main/java/com/misgastos/controller/ReportesController.java), [ReportesBilleterosController](../../../src/main/java/com/misgastos/controller/ReportesBilleterosController.java), [ListaGastosController](../../../src/main/java/com/misgastos/controller/ListaGastosController.java).

@@ -29,13 +29,17 @@ public final class Resumen {
         return frase + mayor(porGrupo, total, grupo);
     }
 
+    /** El grupo con más gasto, el mismo que nombra la frase; null si no hay grupos. */
+    public static Map.Entry<String, BigDecimal> grupoMayor(Map<String, BigDecimal> porGrupo) {
+        return porGrupo.entrySet().stream().max(Map.Entry.comparingByValue()).orElse(null);
+    }
+
     /** " La categoría con más gasto fue X, con $Y (Z %)." o vacío si no hay datos. */
     public static String mayor(Map<String, BigDecimal> porGrupo, BigDecimal total, String grupo) {
         if (porGrupo == null || porGrupo.isEmpty() || total == null || total.signum() <= 0) {
             return "";
         }
-        Map.Entry<String, BigDecimal> mayor = porGrupo.entrySet().stream()
-            .max(Map.Entry.comparingByValue()).orElse(null);
+        Map.Entry<String, BigDecimal> mayor = grupoMayor(porGrupo);
         if (mayor == null || mayor.getValue() == null || mayor.getValue().signum() <= 0) {
             return "";
         }

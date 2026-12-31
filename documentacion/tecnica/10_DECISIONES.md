@@ -43,6 +43,35 @@ Actual: se truncan fracciones antes de sumar billeteros y después de agregar ga
 
 La aprobación de DEC-001–008 y DEC-010 sigue pendiente. Las políticas operativas de autorización, revocación y límites de importación se precisan en los criterios de DT-015–019. Cualquier cambio de contrato se registra antes de implementarlo.
 
+### DEC-095 · PDF del Informe Mensual de Gestión
+**Aprobado por el propietario el 2026-12-30** sobre un dibujo («Como el dibujo. Las cuatro partes en el orden del Excel, cada una en su propia página»). Reemplaza la limitación de DEC-093 y DEC-094 de exportarlo solo a Excel.
+- Partes: Contadores, Categoría y producto, Utilidad y Promedio, con las columnas y reglas del Excel (venta - gastos + extraordinarios que suman - los que restan; Inversiones y Coljuegos son los primeros que encuentra).
+- PDF y Excel piden los mismos extraordinarios en la misma ventana. En el PDF los valores quedan fijos. El Excel no cambió.
+- [InformeGestionService](../../src/main/java/com/misgastos/service/InformeGestionService.java) (`exportarPDF`, `partesPDF`) · [PdfHoja](../../src/main/java/com/misgastos/service/diseno/PdfHoja.java) (`exportarPartes`)
+
+### DEC-094 · PDF y Excel en verde en todos los informes
+**Pedido por el propietario el 2026-12-30** («no tomó el color verde. ¿Puedes revisar también en los otros también?», «al pdf también»). Extiende DEC-092 y DEC-093 a los PDF y Excel de los doce informes de la pantalla Informes.
+- Solo cambian los colores y el estilo visual: `ExcelEstilo` recibe un `TemaPdf`, y `PdfEstilo` usa el tema también en barras, notas y etiquetas. Datos, fórmulas, columnas, formatos y márgenes son los mismos.
+- El Informe Mensual de Gestión se exportaba solo a Excel; su PDF llegó con DEC-095.
+- Los demás archivos del programa (Consulta de totales, turnos, horas, máquinas, BI, billeteros y listas) conservan sus colores.
+- [ExcelEstilo](../../src/main/java/com/misgastos/service/diseno/ExcelEstilo.java) · [TemaPdf](../../src/main/java/com/misgastos/service/diseno/TemaPdf.java)
+
+### DEC-093 · Hoja y PDF verde en los informes principales
+**Aprobado por el propietario el 2026-12-30** («informe mensual de gestión y los 4 informes…, sin dañar su lógica y estructura porque ellos lo pidieron así»). Extiende DEC-092.
+- Gastos por categoría y producto, Consolidado por cliente y Casino tienen vista Hoja y PDF verde, con los mismos textos, columnas, orden, sumas, tamaño de hoja y márgenes.
+- El Informe Mensual de Gestión tiene vista Hoja con lo mismo que su texto (en DEC-095 se agregó su PDF). Va de quinto en la lista.
+- El PDF y la hoja salen del mismo `InformeHoja`. En pantalla se dibujan hasta 400 filas por tabla y se avisa; PDF, Excel y Texto las traen todas.
+- Los otros siete informes siguen en Texto (su PDF pasó a verde en DEC-094).
+- [InformeHoja](../../src/main/java/com/misgastos/service/diseno/InformeHoja.java) · [PdfHoja](../../src/main/java/com/misgastos/service/diseno/PdfHoja.java) · [HojaInforme](../../src/main/java/com/misgastos/controller/HojaInforme.java)
+
+### DEC-092 · Informes: hoja, texto y PDF en verde
+**Aprobado por el propietario el 2026-12-30** sobre un dibujo («aprobado pero no dañes la lógica y estructura de los informes, en pdf y Excel, cuida sus márgenes a la hora de imprimir»).
+- La vista previa del General mensual se ve como **Hoja** (mismo contenido y orden que su PDF) o como **Texto** (la de siempre); se recuerda la última en el equipo. Los otros once informes se ven solo en Texto hasta que el propietario apruebe pasarlos (cuatro ya pasaron en DEC-093).
+- El PDF del General mensual usa `TemaPdf.VERDE` y resalta la categoría con más gasto. Conserva título, período, frase, indicadores, columnas, orden, sumas, tamaño de hoja y márgenes. Los demás PDF y los Excel cambiaron de color después, en DEC-093 y DEC-094.
+- Corrección: con muchos meses la tabla se salía de la hoja por la derecha; ahora reduce la letra solo lo necesario (`ajustarTablaAlAncho`).
+- La vista previa se actualiza sola al cambiar tipo, fechas o filtros; se quitan «Generar Vista Previa», «Actualizar» y el cuadro de información. Los tipos van en el orden que marcó el propietario (General, Gastos por categoría y producto, Consolidado por cliente, Casino, Mensual de Gestión y después los demás como estaban), con una frase que explica el elegido, y los totales de abajo llevan el nombre correcto en cada informe.
+- [InformesController](../../src/main/java/com/misgastos/controller/InformesController.java) · [HojaInforme](../../src/main/java/com/misgastos/controller/HojaInforme.java) · [InformeHoja](../../src/main/java/com/misgastos/service/diseno/InformeHoja.java) · [TemaPdf](../../src/main/java/com/misgastos/service/diseno/TemaPdf.java)
+
 ### DEC-091 · Pantalla Consulta de totales
 **Aprobado por el propietario el 2026-12-30** sobre un dibujo («Como el dibujo»). Es un cambio de diseño: `ConsultaTotalesService`, `ConsultaExcelService` y REP-001 no cambian.
 - Total, número de gastos y promedio van en una franja, junto a Exportar Excel.

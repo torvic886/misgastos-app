@@ -15,11 +15,13 @@ import com.itextpdf.kernel.pdf.canvas.PdfCanvas;
 import com.itextpdf.layout.Document;
 import com.itextpdf.layout.borders.Border;
 import com.itextpdf.layout.borders.SolidBorder;
+import com.itextpdf.layout.element.AreaBreak;
 import com.itextpdf.layout.element.Cell;
 import com.itextpdf.layout.element.IElement;
 import com.itextpdf.layout.element.Paragraph;
 import com.itextpdf.layout.element.Table;
 import com.itextpdf.layout.element.Text;
+import com.itextpdf.layout.properties.AreaBreakType;
 import com.itextpdf.layout.properties.TextAlignment;
 import com.itextpdf.layout.properties.UnitValue;
 import com.itextpdf.layout.properties.VerticalAlignment;
@@ -27,6 +29,7 @@ import com.itextpdf.layout.properties.VerticalAlignment;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import org.slf4j.Logger;
@@ -41,7 +44,7 @@ public class PdfEstilo implements AutoCloseable {
     private static final Logger log = LoggerFactory.getLogger(PdfEstilo.class);
 
     /** Tipos de fila de una tabla. */
-    public enum Fila { DATO, ZEBRA, GRUPO, SUBTOTAL, TOTAL }
+    public enum Fila { DATO, ZEBRA, GRUPO, SUBTOTAL, TOTAL, DESTACADA }
 
     private static final float MARGEN = 40f;
     /** Alto de la barra superior (nombre del informe y «Página N de T»), DEC-035. */
@@ -57,6 +60,8 @@ public class PdfEstilo implements AutoCloseable {
     private final float extra;
     private float tamTabla = 8f;
     private float rellenoFila = 3.5f;
+    private float rellenoLado = 6f;
+    private TemaPdf tema = TemaPdf.AZUL_NOCHE;
     private boolean conEncabezado = true;
     private final Map<Table, TextAlignment[]> alineacionesPorTabla = new IdentityHashMap<>();
 
@@ -105,6 +110,45 @@ public class PdfEstilo implements AutoCloseable {
         this.rellenoFila = relleno;
     }
 
+    /** Colores del informe; se elige antes de agregar contenido. */
+    public void tema(TemaPdf tema) {
+        this.tema = tema;
+    }
+
+    /**
+     * Reduce la letra y el relleno de la tabla solo si no cabe entre los márgenes, para que al
+     * imprimir no se pierdan las últimas columnas. Se llama antes de crear las celdas.
+     *
+     * @param filas textos de la tabla, con el encabezado incluido
+     */
+    public void ajustarTablaAlAncho(List<String[]> filas) {
+        while (anchoNatural(filas) > anchoUtil() && tamTabla > LETRA_MINIMA) {
+            tamTabla -= 0.25f;
+            rellenoLado = 3f;
+        }
+    }
+
+    private float anchoNatural(List<String[]> filas) {
+        float suma = 0;
+        for (int col = 0; col < filas.get(0).length; col++) {
+            float mayor = 0;
+            for (String[] fila : filas) {
+                mayor = Math.max(mayor, negrita.getWidth(fila[col], tamTabla));
+            }
+            suma += mayor + aireLateral();
+        }
+        return suma;
+    }
+
+    private float anchoUtil() {
+        return pdf.getDefaultPageSize().getWidth() - 2 * margen - 1;
+    }
+
+    /** Relleno de los dos lados de la celda y un poco de aire. */
+    private float aireLateral() {
+        return 2 * rellenoLado + 4;
+    }
+
     public void sinEncabezado() {
         this.conEncabezado = false;
         doc.setTopMargin(54 + extra);
@@ -112,21 +156,32 @@ public class PdfEstilo implements AutoCloseable {
 
     // ==================== BLOQUES DE CONTENIDO ====================
 
+    /** Lo que sigue empieza en otra página. */
+    public void nuevaPagina() {
+        doc.add(new AreaBreak(AreaBreakType.NEXT_PAGE));
+    }
+
     /** Título grande, periodo debajo y una línea índigo a todo el ancho (DEC-035). */
     public void titulo(String titulo, String subtitulo) {
         doc.add(new Paragraph(titulo)
-            .setFont(negrita).setFontSize(18).setFontColor(c(Diseno.MEDIANOCHE))
+            .setFont(negrita).setFontSize(18).setFontColor(c(tema.fuerte()))
             .setMarginTop(0).setMarginBottom(subtitulo == null || subtitulo.isEmpty() ? 4 : 1));
         Paragraph debajo = new Paragraph(subtitulo == null ? "" : subtitulo)
-            .setFontSize(9).setFontColor(c(Diseno.TEXTO_SUAVE))
+            .setFontSize(9).setFontColor(c(tema.suave()))
             .setMarginTop(0).setMarginBottom(10).setPaddingBottom(7)
-            .setBorderBottom(new SolidBorder(c(Diseno.MARCA), 1.5f));
+            .setBorderBottom(tema.sobrio() ? new SolidBorder(c(tema.linea()), 1f)
+                : new SolidBorder(c(Diseno.MARCA), 1.5f));
         doc.add(debajo);
     }
 
     /** Frase destacada con lo más importante del informe, en un recuadro suave con borde índigo. */
     public void resumen(String texto) {
         if (texto == null || texto.isBlank()) {
+            return;
+        }
+        if (tema.sobrio()) {
+            doc.add(new Paragraph(texto).setFontSize(11).setMultipliedLeading(1.25f)
+                .setMarginTop(0).setMarginBottom(10));
             return;
         }
         doc.add(new Paragraph(texto)
@@ -141,6 +196,12 @@ public class PdfEstilo implements AutoCloseable {
     public void seccion(String texto) {
         String mayus = texto.toUpperCase(ES);
         float ancho = negrita.getWidth(mayus, 8.5f) + 2;
+        if (tema.sobrio()) {
+            doc.add(new Paragraph(mayus)
+                .setFont(negrita).setFontSize(8.5f).setFontColor(c(tema.fuerte()))
+                .setCharacterSpacing(0.3f).setMarginTop(14).setMarginBottom(5).setKeepWithNext(true));
+            return;
+        }
         doc.add(new Paragraph(mayus)
             .setFont(negrita).setFontSize(8.5f).setFontColor(c(Diseno.MEDIANOCHE))
             .setCharacterSpacing(0.3f)
@@ -152,7 +213,7 @@ public class PdfEstilo implements AutoCloseable {
 
     public void nota(String texto) {
         doc.add(new Paragraph(texto)
-            .setFontSize(8.5f).setFontColor(c(Diseno.TEXTO_SUAVE))
+            .setFontSize(8.5f).setFontColor(c(tema.suave()))
             .setMarginTop(4).setMarginBottom(4));
     }
 
@@ -163,7 +224,7 @@ public class PdfEstilo implements AutoCloseable {
 
     public Paragraph parrafoPropiedad(String etiqueta, String valor) {
         Paragraph p = new Paragraph().setMarginTop(0).setMarginBottom(2).setFontSize(9);
-        p.add(new Text(etiqueta + ": ").setFont(normal).setFontColor(c(Diseno.TEXTO_SUAVE)));
+        p.add(new Text(etiqueta + ": ").setFont(normal).setFontColor(c(tema.suave())));
         p.add(new Text(valor).setFont(negrita).setFontColor(c(Diseno.TINTA)));
         return p;
     }
@@ -172,7 +233,7 @@ public class PdfEstilo implements AutoCloseable {
     public Paragraph parrafoDato(String texto, boolean esValor) {
         return new Paragraph(texto)
             .setFont(esValor ? negrita : normal).setFontSize(9)
-            .setFontColor(c(esValor ? Diseno.TINTA : Diseno.TEXTO_SUAVE)).setMargin(0);
+            .setFontColor(c(esValor ? Diseno.TINTA : tema.suave())).setMargin(0);
     }
 
     /**
@@ -184,15 +245,15 @@ public class PdfEstilo implements AutoCloseable {
         t.setMarginTop(2).setMarginBottom(8);
         for (int i = 0; i < items.length; i++) {
             Cell tarjeta = new Cell()
-                .setBackgroundColor(c(Diseno.FONDO_INDICADOR))
-                .setBorder(new SolidBorder(c(Diseno.BORDE), 0.6f))
-                .setBorderLeft(new SolidBorder(c(Diseno.MARCA), 3f))
+                .setBackgroundColor(c(tema.tarjeta()))
+                .setBorder(tema.sobrio() ? Border.NO_BORDER : new SolidBorder(c(Diseno.BORDE), 0.6f))
+                .setBorderLeft(tema.sobrio() ? Border.NO_BORDER : new SolidBorder(c(Diseno.MARCA), 3f))
                 .setPaddingTop(6).setPaddingBottom(6).setPaddingLeft(8).setPaddingRight(6)
                 .setKeepTogether(true);
             tarjeta.add(new Paragraph(items[i][0])
-                .setFont(normal).setFontSize(7.5f).setFontColor(c(Diseno.TEXTO_INDICADOR)).setMargin(0));
+                .setFont(normal).setFontSize(7.5f).setFontColor(c(tema.sobrio() ? tema.suave() : Diseno.TEXTO_INDICADOR)).setMargin(0));
             tarjeta.add(new Paragraph(items[i][1])
-                .setFont(negrita).setFontSize(12.5f).setFontColor(c(Diseno.VALOR_INDICADOR))
+                .setFont(negrita).setFontSize(12.5f).setFontColor(c(tema.fuerte()))
                 .setMargin(0).setMarginTop(2));
             Table envoltura = new Table(1).useAllAvailableWidth().setBorder(Border.NO_BORDER);
             envoltura.addCell(tarjeta);
@@ -249,7 +310,7 @@ public class PdfEstilo implements AutoCloseable {
             medirFila(t, r, natural);
         }
 
-        float disponible = pdf.getDefaultPageSize().getWidth() - 2 * margen - 1;
+        float disponible = anchoUtil();
         float suma = 0;
         float sumaLargas = 0;
         boolean[] larga = new boolean[columnas];
@@ -284,6 +345,9 @@ public class PdfEstilo implements AutoCloseable {
         }
     }
 
+    /** Tamaño de letra más pequeño al que se reduce una tabla para que quepa. */
+    private static final float LETRA_MINIMA = 5.5f;
+
     /** Ancho mínimo de una columna de texto largo cuando la tabla no cabe. */
     private static final float ANCHO_MINIMO_TEXTO = 50f;
 
@@ -306,8 +370,7 @@ public class PdfEstilo implements AutoCloseable {
                     }
                 }
             }
-            // relleno de la celda (6 + 6) y un poco de aire
-            natural[c] = Math.max(natural[c], ancho + 16);
+            natural[c] = Math.max(natural[c], ancho + aireLateral());
         }
     }
 
@@ -318,9 +381,9 @@ public class PdfEstilo implements AutoCloseable {
         return new Cell().add(p)
             .setTextAlignment(alineacion)
             .setVerticalAlignment(VerticalAlignment.MIDDLE)
-            .setBackgroundColor(c(Diseno.AZUL_PROFUNDO))
+            .setBackgroundColor(c(tema.encabezado()))
             .setBorder(Border.NO_BORDER)
-            .setPaddingTop(5).setPaddingBottom(5).setPaddingLeft(6).setPaddingRight(6);
+            .setPaddingTop(5).setPaddingBottom(5).setPaddingLeft(rellenoLado).setPaddingRight(rellenoLado);
     }
 
     public Cell celda(String texto, TextAlignment alineacion, Fila tipo) {
@@ -336,12 +399,12 @@ public class PdfEstilo implements AutoCloseable {
      * @param sangria    sangría izquierda adicional, en puntos
      */
     public Cell celda(String texto, TextAlignment alineacion, Fila tipo, int[] colorTexto, float sangria) {
-        boolean fuerte = tipo == Fila.GRUPO || tipo == Fila.SUBTOTAL || tipo == Fila.TOTAL;
+        boolean fuerte = esFuerte(tipo);
         int[] color;
         if (colorTexto != null) {
             color = colorTexto;
         } else if (fuerte) {
-            color = Diseno.AZUL_PROFUNDO;
+            color = tema.fuerte();
         } else if ("$0".equals(texto)) {
             color = Diseno.CERO;   // los ceros no distraen
         } else {
@@ -358,12 +421,16 @@ public class PdfEstilo implements AutoCloseable {
      * formato que {@link #celda(String, TextAlignment, Fila, int[], float)}.
      */
     public Cell celdaUnida(String texto, TextAlignment alineacion, Fila tipo, int[] colorTexto, int columnas) {
-        boolean fuerte = tipo == Fila.GRUPO || tipo == Fila.SUBTOTAL || tipo == Fila.TOTAL;
-        int[] color = colorTexto != null ? colorTexto : fuerte ? Diseno.AZUL_PROFUNDO : Diseno.TINTA;
+        boolean fuerte = esFuerte(tipo);
+        int[] color = colorTexto != null ? colorTexto : fuerte ? tema.fuerte() : Diseno.TINTA;
         Paragraph p = new Paragraph(texto == null ? "" : texto)
             .setFont(fuerte ? negrita : normal).setFontSize(tamTabla)
             .setFontColor(c(color)).setMargin(0).setMultipliedLeading(1.1f);
         return formatear(new Cell(1, columnas).add(p), alineacion, tipo, 0);
+    }
+
+    private static boolean esFuerte(Fila tipo) {
+        return tipo != Fila.DATO && tipo != Fila.ZEBRA;
     }
 
     /** Encabezado de tabla con el relleno de las filas: para tablas compactas que no pasan por {@link #agregar}. */
@@ -387,7 +454,8 @@ public class PdfEstilo implements AutoCloseable {
     public Cell celdaBarra(double proporcion, PdfFont fuenteBloques, Fila tipo) {
         int n = (int) Math.round(Math.max(0, Math.min(1, proporcion)) * 24);
         String barras = (fuenteBloques == null || n == 0) ? "" : "\u2588".repeat(n);
-        Paragraph p = new Paragraph(barras).setFontSize(6).setFontColor(c(Diseno.MARCA)).setMargin(0);
+        Paragraph p = new Paragraph(barras).setFontSize(6)
+            .setFontColor(c(tema.sobrio() ? tema.encabezado() : Diseno.MARCA)).setMargin(0);
         if (fuenteBloques != null) {
             p.setFont(fuenteBloques);
         }
@@ -399,27 +467,38 @@ public class PdfEstilo implements AutoCloseable {
             .setVerticalAlignment(VerticalAlignment.MIDDLE)
             .setBorder(Border.NO_BORDER)
             .setPaddingTop(rellenoFila).setPaddingBottom(rellenoFila)
-            .setPaddingLeft(6 + sangria).setPaddingRight(6)
+            .setPaddingLeft(rellenoLado + sangria).setPaddingRight(rellenoLado)
             .setKeepTogether(true);
         switch (tipo) {
             case ZEBRA:
-                cell.setBackgroundColor(c(Diseno.FONDO_ALTERNO));
-                cell.setBorderBottom(new SolidBorder(c(Diseno.LINEA), 0.4f));
+                if (!tema.sobrio()) {
+                    cell.setBackgroundColor(c(Diseno.FONDO_ALTERNO));
+                }
+                cell.setBorderBottom(new SolidBorder(c(tema.linea()), 0.4f));
+                break;
+            case DESTACADA:
+                cell.setBackgroundColor(c(tema.destacado()));
+                cell.setBorderBottom(new SolidBorder(c(tema.linea()), 0.4f));
                 break;
             case GRUPO:
-                cell.setBackgroundColor(c(Diseno.FONDO_SUAVE));
-                cell.setBorderBottom(new SolidBorder(c(Diseno.BORDE), 0.4f));
+                cell.setBackgroundColor(c(tema.sobrio() ? tema.tarjeta() : Diseno.FONDO_SUAVE));
+                cell.setBorderBottom(new SolidBorder(c(tema.sobrio() ? tema.linea() : Diseno.BORDE), 0.4f));
                 break;
             case SUBTOTAL:
-                cell.setBorderTop(new SolidBorder(c(Diseno.MARCA), 0.8f));
-                cell.setBorderBottom(new SolidBorder(c(Diseno.LINEA), 0.4f));
+                cell.setBorderTop(new SolidBorder(c(tema.sobrio() ? tema.encabezado() : Diseno.MARCA), 0.8f));
+                cell.setBorderBottom(new SolidBorder(c(tema.linea()), 0.4f));
                 break;
             case TOTAL:
+                if (tema.sobrio()) {
+                    cell.setBorderTop(new SolidBorder(c(tema.fuerte()), 1.2f));
+                    cell.setBorderBottom(new SolidBorder(c(tema.fuerte()), 1.2f));
+                    break;
+                }
                 cell.setBackgroundColor(c(Diseno.FONDO_TOTAL));
                 cell.setBorderTop(new SolidBorder(c(Diseno.MEDIANOCHE), 1.2f));
                 break;
             default:
-                cell.setBorderBottom(new SolidBorder(c(Diseno.LINEA), 0.4f));
+                cell.setBorderBottom(new SolidBorder(c(tema.linea()), 0.4f));
                 break;
         }
         return cell;
@@ -470,7 +549,7 @@ public class PdfEstilo implements AutoCloseable {
         float an = tam.getWidth();
         float abajo = tam.getHeight() - ALTO_FRANJA;
         canvas.saveState();
-        canvas.setFillColor(c(Diseno.MEDIANOCHE)).rectangle(0, abajo, an, ALTO_FRANJA).fill();
+        canvas.setFillColor(c(tema.fuerte())).rectangle(0, abajo, an, ALTO_FRANJA).fill();
         canvas.restoreState();
         float yTexto = abajo + 8.5f;
         texto(canvas, negrita, 8.5f, Diseno.BLANCO, Diseno.APP + "  \u00b7  " + nombreInforme, margen, yTexto, false);
@@ -484,13 +563,13 @@ public class PdfEstilo implements AutoCloseable {
         float der = tam.getWidth() - margen;
         float yPie = 22 + extra;
         canvas.saveState();
-        canvas.setStrokeColor(c(Diseno.LINEA)).setLineWidth(0.6f)
+        canvas.setStrokeColor(c(tema.linea())).setLineWidth(0.6f)
             .moveTo(izq, yPie + 11).lineTo(der, yPie + 11).stroke();
         canvas.restoreState();
-        texto(canvas, normal, 7.5f, Diseno.TEXTO_SUAVE, Diseno.APP + " \u00b7 " + Diseno.LEMA, izq, yPie, false);
+        texto(canvas, normal, 7.5f, tema.suave(), Diseno.APP + " \u00b7 " + Diseno.LEMA, izq, yPie, false);
         String derecha = "Generado el " + Diseno.fechaHoraActual()
             + (conEncabezado ? "" : "   \u00b7   P\u00e1gina " + numero + " de " + total);
-        texto(canvas, normal, 7.5f, Diseno.TEXTO_SUAVE, derecha, der, yPie, true);
+        texto(canvas, normal, 7.5f, tema.suave(), derecha, der, yPie, true);
     }
 
     private void texto(PdfCanvas canvas, PdfFont fuente, float tamano, int[] color, String texto,
