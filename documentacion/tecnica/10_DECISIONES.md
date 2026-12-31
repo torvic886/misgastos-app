@@ -43,6 +43,24 @@ Actual: se truncan fracciones antes de sumar billeteros y después de agregar ga
 
 La aprobación de DEC-001–008 y DEC-010 sigue pendiente. Las políticas operativas de autorización, revocación y límites de importación se precisan en los criterios de DT-015–019. Cualquier cambio de contrato se registra antes de implementarlo.
 
+### DEC-097 · Diseño de la pantalla Presupuestos
+**Aprobado por el propietario el 2026-12-30** sobre un dibujo («Como el dibujo. Resumen, barras de uso y tope en la misma fila; no toco los cálculos»).
+- Resumen: categorías con tope, gastado de lo presupuestado (solo categorías con tope), cerca del tope y pasadas. Usa los límites de PRE-002: 80 % y 100 %.
+- Filas: primero las que tienen tope, de la más usada a la menos usada; después las demás. Se agrega Queda = tope − gastado.
+- El tope se escribe, cambia o quita en la misma fila (Enter guarda, Esc cancela), con lo gastado el mes pasado como referencia.
+- El porcentaje se redondea, pero no dice 80 ni 100 mientras no se llegue a ese límite.
+- `PresupuestoService`, los avisos al registrar gastos, los permisos, la auditoría y los datos no cambiaron.
+- [PresupuestosController](../../src/main/java/com/misgastos/controller/PresupuestosController.java) · [presupuestos.fxml](../../src/main/resources/fxml/presupuestos.fxml)
+
+### DEC-096 · Diseño de la pantalla Usuarios
+**Aprobado por el propietario el 2026-12-30** sobre un mockup («Lo programo como el mockup, sin tocar usuarios, contraseñas, roles ni permisos», «sin dañar su lógica, ni su seguridad»). Conserva la distribución: formulario a la izquierda, lista arriba y permisos abajo.
+- El botón morado es el que corresponde: Crear usuario sin nadie elegido, Guardar cambios al editar. Los que no aplican quedan apagados; crear mientras se edita exige pulsar antes Limpiar formulario.
+- Con el Administrador general se apagan Eliminar, el rol y el estado, y no salen la plantilla ni los botones de permisos. `UsuarioService` ya impedía esos cambios y sigue siendo quien los valida.
+- La contraseña va oculta; el ojo la muestra solo mientras se escribe y se cierra al vaciar el campo, guardar o cambiar de persona. Las contraseñas guardadas nunca se muestran.
+- Actualizar relee la lista sin borrar lo que se está escribiendo. Se quitó el cuadro «Información».
+- `UsuarioService`, los valores que recibe y los datos no cambiaron.
+- [GestionUsuariosController](../../src/main/java/com/misgastos/controller/GestionUsuariosController.java) · [gestion-usuarios.fxml](../../src/main/resources/fxml/gestion-usuarios.fxml)
+
 ### DEC-095 · PDF del Informe Mensual de Gestión
 **Aprobado por el propietario el 2026-12-30** sobre un dibujo («Como el dibujo. Las cuatro partes en el orden del Excel, cada una en su propia página»). Reemplaza la limitación de DEC-093 y DEC-094 de exportarlo solo a Excel.
 - Partes: Contadores, Categoría y producto, Utilidad y Promedio, con las columnas y reglas del Excel (venta - gastos + extraordinarios que suman - los que restan; Inversiones y Coljuegos son los primeros que encuentra).

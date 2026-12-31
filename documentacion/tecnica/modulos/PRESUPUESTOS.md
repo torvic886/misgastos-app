@@ -22,7 +22,7 @@ Dependencias principales: Gastos, Reportes. [Matriz de impacto](../07_DEPENDENCI
 
 ## Pruebas y hallazgos
 
-Sin pruebas directas localizadas. [Inventario de pruebas](../08_PRUEBAS.md).
+`PresupuestosPantallaTest` cubre la pantalla (DEC-097); el servicio sigue sin pruebas directas localizadas. [Inventario de pruebas](../08_PRUEBAS.md).
 
 Validar cruce exacto de umbrales, gasto fechado en mes anterior y gasto restaurado. [Deuda](../09_DEUDA_TECNICA.md) · [Decisiones pendientes](../10_DECISIONES.md).
 

@@ -4,230 +4,186 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 
+<!-- Diseño de DEC-096: misma distribución; el botón morado cambia entre crear y editar -->
 <BorderPane styleClass="pantalla-usuarios" xmlns="http://javafx.com/javafx/17"
             xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="com.misgastos.controller.GestionUsuariosController">
 
     <padding>
-        <Insets top="15" right="15" bottom="15" left="15"/>
+        <Insets top="12" right="14" bottom="12" left="14"/>
     </padding>
 
     <!-- PANEL IZQUIERDO: FORMULARIO -->
     <left>
-        <ScrollPane styleClass="usr-desplazable" fitToWidth="true">
-            <VBox styleClass="usr-tarjeta" spacing="10" 
-                  prefWidth="320" maxWidth="320">
-                
-                <VBox.margin>
-                    <Insets right="12"/>
-                </VBox.margin>
+        <ScrollPane styleClass="usr-desplazable" fitToWidth="true" fitToHeight="true" hbarPolicy="NEVER">
+            <BorderPane.margin>
+                <Insets right="12"/>
+            </BorderPane.margin>
+            <VBox styleClass="usr-tarjeta" spacing="9" prefWidth="304" minWidth="290">
 
-            <!-- Header del formulario -->
-            <HBox alignment="CENTER_LEFT" spacing="10">
-                <Label styleClass="icon-circle">
-                    <graphic>
-                        <Region styleClass="icono, icono-usuario" />
-                    </graphic>
-                </Label>
-                <VBox spacing="1">
-                    <Label styleClass="panel-title" text="Gestión de Usuarios"/>
-                    <Label styleClass="panel-subtitle" text="Administra usuarios del sistema"/>
-                </VBox>
-            </HBox>
-
-            <Separator styleClass="usr-separador"/>
-
-            <!-- Username -->
-            <VBox spacing="5">
-                <Label styleClass="usr-etiqueta" text="Usuario:"/>
-                <TextField styleClass="usr-campo" fx:id="txtUsername" 
-                           promptText="Nombre de usuario"/>
-            </VBox>
-
-            <!-- Contraseña -->
-            <VBox spacing="5">
-                <Label styleClass="usr-etiqueta" text="Contraseña:"/>
-                <PasswordField styleClass="usr-campo" fx:id="txtPassword" 
-                               promptText="Contraseña"/>
-            </VBox>
-
-            <!-- Rol -->
-            <VBox spacing="5">
-                <Label styleClass="usr-etiqueta" text="Rol:"/>
-                <ComboBox styleClass="usr-selector" fx:id="cmbRol" 
-                          maxWidth="Infinity"
-                          promptText="Seleccione rol"/>
-            </VBox>
-
-            <!-- Avatar -->
-            <VBox spacing="5">
-                <Label styleClass="usr-etiqueta" text="Avatar:"/>
-                <ComboBox styleClass="usr-selector" fx:id="cmbAvatar"
-                          maxWidth="Infinity"
-                          promptText="Seleccione avatar"/>
-            </VBox>
-
-            <!-- Usuario Activo -->
-            <HBox styleClass="usr-caja-activo" spacing="8" alignment="CENTER_LEFT">
-                <CheckBox styleClass="usr-casilla" fx:id="chkActivo" 
-                          selected="true"/>
-                <Label styleClass="usr-texto-casilla" text="Usuario activo"/>
-            </HBox>
-
-            <Separator styleClass="usr-separador"/>
-
-            <!-- Botones de acción -->
-            <VBox spacing="8">
-                <!-- Crear Usuario -->
-                <Button styleClass="usr-boton-crear" text="Crear Usuario" 
-                        onAction="#handleCrear"
-                        maxWidth="Infinity"
-                        prefHeight="34">
-                	<graphic>
-                		<Region styleClass="icono, icono-check" />
-                	</graphic>
-                </Button>
-
-                <!-- Guardar Cambios -->
-                <Button styleClass="usr-boton-secundario" text="Guardar Cambios" 
-                        onAction="#handleActualizar"
-                        maxWidth="Infinity"
-                        prefHeight="34">
-                	<graphic>
-                		<Region styleClass="icono, icono-guardar" />
-                	</graphic>
-                </Button>
-
-                <!-- Cambiar Contraseña y Eliminar: acciones sobre el usuario elegido -->
-                <HBox spacing="8">
-                    <Button styleClass="usr-boton-clave" text="Contraseña" 
-                            onAction="#handleCambiarPassword"
-                            maxWidth="Infinity" HBox.hgrow="ALWAYS"
-                            prefHeight="34">
-                        <tooltip><Tooltip text="Cambiar la contraseña del usuario elegido"/></tooltip>
-                    	<graphic>
-                    		<Region styleClass="icono, icono-contrasena" />
-                    	</graphic>
-                    </Button>
-
-                    <Button styleClass="usr-boton-eliminar" text="Eliminar" 
-                            onAction="#handleEliminar"
-                            maxWidth="Infinity" HBox.hgrow="ALWAYS"
-                            prefHeight="34">
-                        <tooltip><Tooltip text="Eliminar el usuario elegido"/></tooltip>
-                    	<graphic>
-                    		<Region styleClass="icono, icono-quitar-usuario" />
-                    	</graphic>
-                    </Button>
+                <HBox alignment="CENTER_LEFT" spacing="11">
+                    <Label styleClass="icon-circle" fx:id="lblIcono"/>
+                    <VBox spacing="1" HBox.hgrow="ALWAYS">
+                        <Label styleClass="usr-titulo" text="Gestión de Usuarios"/>
+                        <Label styleClass="usr-subtitulo" fx:id="lblModo" text="Crea una persona nueva"/>
+                    </VBox>
                 </HBox>
 
-                <!-- Limpiar Formulario -->
-                <Button styleClass="usr-boton-neutro" text="Limpiar Formulario" 
-                        onAction="#handleLimpiar"
-                        maxWidth="Infinity"
-                        prefHeight="32">
-                	<graphic>
-                		<Region styleClass="icono, icono-actualizar" />
-                	</graphic>
-                </Button>
-            </VBox>
+                <Region styleClass="usr-linea"/>
 
-            <Separator styleClass="usr-separador"/>
-
-            <!-- Panel de información adicional -->
-            <VBox styleClass="usr-caja-info" spacing="8">
-                <Label styleClass="usr-titulo-info" text="Información">
-                	<graphic>
-                		<Region styleClass="icono, icono-info" />
-                	</graphic>
-                </Label>
-                
                 <VBox spacing="4">
-                    <Label styleClass="usr-nota" text="• Al crear un usuario, asigne un rol apropiado"/>
-                    <Label styleClass="usr-nota" text="• Las contraseñas deben ser seguras"/>
-                    <Label styleClass="usr-nota" text="• Usuarios inactivos no pueden ingresar"/>
+                    <Label styleClass="usr-etiqueta" text="Usuario" labelFor="$txtUsername"/>
+                    <TextField styleClass="usr-campo" fx:id="txtUsername" promptText="Nombre de usuario"/>
+                </VBox>
+
+                <VBox spacing="4">
+                    <Label styleClass="usr-etiqueta" fx:id="lblPassword" text="Contraseña"/>
+                    <StackPane alignment="CENTER_RIGHT">
+                        <PasswordField styleClass="usr-campo, usr-campo-clave" fx:id="txtPassword" promptText="Contraseña"/>
+                        <TextField styleClass="usr-campo, usr-campo-clave" fx:id="txtPasswordVisible" visible="false"/>
+                        <ToggleButton styleClass="usr-ojo" fx:id="btnVerPassword" accessibleText="Mostrar la contraseña">
+                            <tooltip><Tooltip text="Mostrar u ocultar la contraseña"/></tooltip>
+                            <graphic><Region styleClass="icono, icono-ojo"/></graphic>
+                        </ToggleButton>
+                    </StackPane>
+                </VBox>
+
+                <VBox spacing="4">
+                    <Label styleClass="usr-etiqueta" text="Rol"/>
+                    <ComboBox styleClass="usr-selector" fx:id="cmbRol" maxWidth="Infinity" promptText="Seleccione rol"/>
+                </VBox>
+
+                <VBox spacing="4">
+                    <Label styleClass="usr-etiqueta" text="Avatar"/>
+                    <ComboBox styleClass="usr-selector" fx:id="cmbAvatar" maxWidth="Infinity" promptText="Seleccione avatar"/>
+                </VBox>
+
+                <HBox styleClass="usr-caja-activo" spacing="10" alignment="CENTER_LEFT">
+                    <CheckBox styleClass="usr-casilla" fx:id="chkActivo" selected="true" accessibleText="Usuario activo"/>
+                    <VBox HBox.hgrow="ALWAYS" onMouseClicked="#handleTextoActivo">
+                        <Label styleClass="usr-texto-casilla" text="Usuario activo"/>
+                        <Label styleClass="usr-subtitulo" text="Puede entrar al programa"/>
+                    </VBox>
+                </HBox>
+
+                <Region VBox.vgrow="ALWAYS"/>
+
+                <VBox spacing="7">
+                    <Button styleClass="usr-boton" fx:id="btnCrear" text="Crear usuario" onAction="#handleCrear" maxWidth="Infinity">
+                        <graphic><Region styleClass="icono, icono-check"/></graphic>
+                    </Button>
+
+                    <Button styleClass="usr-boton" fx:id="btnGuardar" text="Guardar cambios" onAction="#handleActualizar" maxWidth="Infinity">
+                        <graphic><Region styleClass="icono, icono-guardar"/></graphic>
+                    </Button>
+
+                    <!-- Acciones sobre el usuario elegido -->
+                    <HBox spacing="8">
+                        <Button styleClass="usr-boton, usr-boton-clave" fx:id="btnPassword" text="Contraseña"
+                                onAction="#handleCambiarPassword" maxWidth="Infinity" prefWidth="130" HBox.hgrow="ALWAYS">
+                            <tooltip><Tooltip text="Cambiar la contraseña del usuario elegido"/></tooltip>
+                            <graphic><Region styleClass="icono, icono-candado"/></graphic>
+                        </Button>
+                        <Button styleClass="usr-boton, usr-boton-eliminar" fx:id="btnEliminar" text="Eliminar"
+                                onAction="#handleEliminar" maxWidth="Infinity" prefWidth="130" HBox.hgrow="ALWAYS">
+                            <tooltip><Tooltip text="Eliminar el usuario elegido"/></tooltip>
+                            <graphic><Region styleClass="icono, icono-eliminar"/></graphic>
+                        </Button>
+                    </HBox>
+
+                    <Button styleClass="usr-boton, usr-boton-texto" text="Limpiar formulario" onAction="#handleLimpiar" maxWidth="Infinity">
+                        <graphic><Region styleClass="icono, icono-actualizar"/></graphic>
+                    </Button>
                 </VBox>
             </VBox>
-
-        </VBox>
         </ScrollPane>
     </left>
 
-    <!-- PANEL DERECHO: TABLA DE USUARIOS -->
+    <!-- PANEL DERECHO: TABLA Y PERMISOS -->
     <center>
-        <ScrollPane styleClass="usr-desplazable" fitToWidth="true" fitToHeight="true">
-        <VBox styleClass="usr-tarjeta" spacing="12" minHeight="560">
+        <ScrollPane styleClass="usr-desplazable" fitToWidth="true" fitToHeight="true" hbarPolicy="NEVER">
+            <VBox styleClass="usr-tarjeta" spacing="11">
 
-            <!-- Header de la tabla -->
-            <HBox alignment="CENTER_LEFT" spacing="10">
-                <HBox alignment="CENTER_LEFT" spacing="10" HBox.hgrow="ALWAYS">
-                    <Region styleClass="icono, icono-lista, icono-lg" />
-                    <VBox spacing="1">
+                <HBox alignment="CENTER_LEFT" spacing="11">
+                    <Label styleClass="icon-circle">
+                        <graphic><Region styleClass="icono, icono-md, icono-lista"/></graphic>
+                    </Label>
+                    <VBox spacing="1" HBox.hgrow="ALWAYS">
                         <Label styleClass="usr-titulo" text="Lista de Usuarios"/>
-                        <Label styleClass="usr-subtitulo" text="Visualiza y gestiona usuarios"/>
+                        <Label styleClass="usr-subtitulo" text="Elige una persona para ver sus datos y permisos"/>
                     </VBox>
-                </HBox>
-                
-                <HBox styleClass="usr-chip-total" spacing="5" alignment="CENTER">
-                    <Region styleClass="icono, icono-usuarios" />
-                    <Label styleClass="usr-total-valor" fx:id="lblTotalUsuarios" text="0" minWidth="-Infinity"/>
-                    <Label styleClass="usr-total-etiqueta" text="usuarios" minWidth="-Infinity"/>
-                </HBox>
 
-                <Button styleClass="usr-boton-suave" text="Actualizar" minWidth="-Infinity"
-                        onAction="#handleRefrescar">
-                	<graphic>
-                		<Region styleClass="icono, icono-actualizar" />
-                	</graphic>
-                </Button>
-            </HBox>
+                    <HBox styleClass="usr-chip-total" spacing="6" alignment="CENTER" maxHeight="-Infinity">
+                        <Region styleClass="icono, icono-usuarios"/>
+                        <Label styleClass="usr-total-valor" fx:id="lblTotalUsuarios" text="0" minWidth="-Infinity"/>
+                        <Label styleClass="usr-total-etiqueta" text="usuarios" minWidth="-Infinity"/>
+                    </HBox>
 
-            <Separator styleClass="usr-separador"/>
-
-            <!-- Tabla -->
-            <TableView styleClass="usr-tabla" fx:id="tblUsuarios" VBox.vgrow="ALWAYS" minHeight="190" prefHeight="230">
-                <columnResizePolicy>
-                    <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
-                </columnResizePolicy>
-                <columns>
-                    <TableColumn styleClass="usr-centro" fx:id="colId" text="ID" prefWidth="50" minWidth="45"/>
-                    <TableColumn fx:id="colUsername" text="Usuario" prefWidth="170" minWidth="120"/>
-                    <TableColumn fx:id="colRol" text="Rol" prefWidth="170" minWidth="150"/>
-                    <TableColumn styleClass="usr-centro" fx:id="colActivo" text="Estado" prefWidth="100" minWidth="90"/>
-                    <TableColumn fx:id="colFechaCreacion" text="Fecha de creación" prefWidth="160" minWidth="140"/>
-                </columns>
-            	<placeholder>
-            		<Label text="No hay usuarios registrados" styleClass="card-hint" />
-            	</placeholder>
-            </TableView>
-            
-                        <!-- PERMISOS POR VENTANA -->
-            <VBox styleClass="usr-panel-permisos" fx:id="panelPermisos" spacing="10" disable="true">
-
-                <HBox alignment="CENTER_LEFT" spacing="8">
-                    <Label styleClass="usr-titulo-permisos" fx:id="lblPermisosDe" text="Permisos: seleccione un usuario"
-                           maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
-                    <Label styleClass="usr-texto-plantilla" text="Plantilla:" minWidth="-Infinity"/>
-                    <ComboBox styleClass="usr-selector" fx:id="cmbPlantilla" prefWidth="170" minWidth="150"/>
-                    <Button styleClass="usr-boton-suave" text="Aplicar" minWidth="-Infinity" onAction="#handleAplicarPlantilla"/>
+                    <Button styleClass="usr-boton, usr-boton-suave" text="Actualizar" minWidth="-Infinity" onAction="#handleRefrescar">
+                        <graphic><Region styleClass="icono, icono-actualizar"/></graphic>
+                    </Button>
                 </HBox>
 
-                <Separator styleClass="usr-separador"/>
+                <!-- El alto lo pone el controlador según cuántos usuarios haya -->
+                <TableView styleClass="usr-tabla" fx:id="tblUsuarios" fixedCellSize="37">
+                    <columnResizePolicy>
+                        <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+                    </columnResizePolicy>
+                    <columns>
+                        <TableColumn fx:id="colId" text="ID" prefWidth="50" minWidth="45" maxWidth="60"/>
+                        <TableColumn fx:id="colUsername" text="Usuario" prefWidth="190" minWidth="130"/>
+                        <TableColumn fx:id="colRol" text="Rol" prefWidth="190" minWidth="160"/>
+                        <TableColumn fx:id="colActivo" text="Estado" prefWidth="120" minWidth="100"/>
+                        <TableColumn fx:id="colFechaCreacion" text="Fecha de creación" prefWidth="160" minWidth="140"/>
+                    </columns>
+                    <placeholder>
+                        <Label text="No hay usuarios registrados" styleClass="card-hint"/>
+                    </placeholder>
+                </TableView>
 
-                <!-- Cada grupo conserva su ancho; si no caben, bajan a la siguiente línea en vez de cortar los nombres -->
-                <FlowPane fx:id="boxPermisos" hgap="36" vgap="16"/>
+                <StackPane VBox.vgrow="ALWAYS">
+                    <!-- Sin nadie elegido -->
+                    <VBox styleClass="usr-panel-permisos" fx:id="boxSinSeleccion" alignment="CENTER" spacing="4" minHeight="150">
+                        <Label styleClass="icon-circle">
+                            <graphic><Region styleClass="icono, icono-md, icono-candado"/></graphic>
+                        </Label>
+                        <Label styleClass="usr-titulo-permisos" text="Permisos"/>
+                        <Label styleClass="usr-subtitulo" text="Elige una persona de la lista para ver y cambiar lo que puede abrir."/>
+                    </VBox>
 
-                <Separator styleClass="usr-separador"/>
+                    <!-- PERMISOS POR VENTANA -->
+                    <VBox styleClass="usr-panel-permisos" fx:id="panelPermisos" spacing="8" disable="true" visible="false" managed="false">
+                        <HBox alignment="CENTER_LEFT" spacing="8">
+                            <VBox HBox.hgrow="ALWAYS">
+                                <Label styleClass="usr-titulo-permisos" fx:id="lblPermisosDe"/>
+                                <Label styleClass="usr-subtitulo" fx:id="lblPermisosEstado"/>
+                            </VBox>
+                            <HBox fx:id="boxPlantilla" alignment="CENTER_LEFT" spacing="8">
+                                <Label styleClass="usr-subtitulo" text="Plantilla" minWidth="-Infinity"/>
+                                <ComboBox styleClass="usr-selector" fx:id="cmbPlantilla" prefWidth="145" minWidth="145"/>
+                                <Button styleClass="usr-boton, usr-boton-suave" text="Aplicar" minWidth="-Infinity" onAction="#handleAplicarPlantilla"/>
+                            </HBox>
+                        </HBox>
 
-                <HBox alignment="CENTER_LEFT" spacing="8">
-                    <Label styleClass="usr-subtitulo" fx:id="lblPermisosEstado" text=""
-                           maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
-                    <Button styleClass="usr-boton-neutro" text="Volver a los del rol" minWidth="-Infinity" prefHeight="32" onAction="#handleRestaurarPermisos"/>
-                    <Button styleClass="usr-boton-guardar" text="Guardar permisos" minWidth="-Infinity" prefHeight="32" onAction="#handleGuardarPermisos"/>
-                </HBox>
+                        <Region styleClass="usr-linea"/>
+
+                        <!-- Cada grupo conserva su ancho; si no caben, bajan a la siguiente línea en vez de cortar los nombres -->
+                        <FlowPane fx:id="boxPermisos" hgap="26" vgap="12"/>
+
+                        <Region VBox.vgrow="ALWAYS"/>
+
+                        <VBox fx:id="boxGuardarPermisos" spacing="8">
+                            <Region styleClass="usr-linea"/>
+                            <HBox alignment="CENTER_LEFT" spacing="8">
+                                <Label styleClass="usr-subtitulo" text="Se aplican la próxima vez que inicie sesión"
+                                       maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+                                <Button styleClass="usr-boton" text="Volver a los del rol" minWidth="-Infinity" onAction="#handleRestaurarPermisos"/>
+                                <Button styleClass="usr-boton, usr-boton-principal" text="Guardar permisos" minWidth="-Infinity" onAction="#handleGuardarPermisos"/>
+                            </HBox>
+                        </VBox>
+                    </VBox>
+                </StackPane>
             </VBox>
-
-        </VBox>
         </ScrollPane>
     </center>
 
