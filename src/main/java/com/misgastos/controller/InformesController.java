@@ -4,6 +4,8 @@ import com.misgastos.util.AvisoError;
 import com.misgastos.diagnostico.CodigoError;
 import com.misgastos.util.AvisoExportacion;
 import com.misgastos.util.NombreArchivo;
+import com.misgastos.util.OrdenInformes;
+import com.misgastos.util.Toast;
 import com.misgastos.util.PeriodoInforme;
 import com.misgastos.util.PeriodoInforme.Tramo;
 import com.misgastos.model.Categoria;
@@ -78,6 +80,14 @@ public class InformesController {
 	private static final String CLAVE_GESTION = "Mensual de Gestión";
 	private static final String CLAVE_UTILIDAD = UtilidadMensualService.NOMBRE;
 	private static final String CLAVE_LIQUIDACION = LiquidacionMensualService.NOMBRE;
+	/** Orden original, elegido por el propietario (DEC-092). El texto completo también da nombre al archivo. */
+	private static final List<String> TIPOS = List.of("📊 Informe General Mensual", "📦 Gastos por categoría y producto",
+			"👥 Consolidado por cliente", "🏆 Informe Casino Victory Armenia",
+			"📈 Informe Mensual de Gestión", "🎰 Contadores por rango",
+			"📂 Informe por Categoría", "📦 Informe por Producto",
+			"⚖️ Informe Comparativo", "🎯 Dashboard Ejecutivo",
+			"📋 Desglose por Subcategorías", "📅 Informe Anual",
+			"📆 " + CLAVE_UTILIDAD, "🧾 " + CLAVE_LIQUIDACION);
 	/** Más meses harían una tabla imposible de leer; también evita un año mal escrito. */
 	private static final int MESES_MAXIMOS = 60;
 
@@ -154,6 +164,11 @@ public class InformesController {
 	private Button btnMisFechas;
 	@FXML
 	private Label lblTramo;
+	@FXML
+	private Button btnOrdenar;
+	/** Al reordenar, la lista queda un instante sin elegido: eso no es un cambio de informe. */
+	private boolean reordenando;
+
 	/** Fechas que tenían los demás informes; vuelven al salir de uno con periodo propio. */
 	private PeriodoInforme.Periodo fechasDeLosDemas;
 	/** Informe con periodo propio que se está viendo: por meses, la liquidación o null. */
@@ -238,7 +253,11 @@ public class InformesController {
 	/** Cualquier cambio de tipo, fechas o filtros vuelve a generar la vista previa. */
 	private void configurarActualizacionAutomatica() {
 		espera.setOnFinished(e -> generarVista());
-		InvalidationListener cambio = o -> espera.playFromStart();
+		InvalidationListener cambio = o -> {
+			if (!reordenando) {
+				espera.playFromStart();
+			}
+		};
 		List.<Observable>of(cmbTipoInforme.valueProperty(), dpFechaInicio.valueProperty(), dpFechaFin.valueProperty(),
 				cmbCategoria.valueProperty(), txtProducto.textProperty(), cmbTipoCliente.valueProperty(),
 				cmbOrdenCliente.valueProperty(), txtBuscarCliente.textProperty())
@@ -312,14 +331,7 @@ public class InformesController {
 	}
 
 	private void configurarTiposInforme() {
-        // Orden elegido por el propietario (DEC-092). El texto completo también da nombre al archivo.
-        cmbTipoInforme.getItems().addAll("📊 Informe General Mensual", "📦 Gastos por categoría y producto",
-                        "👥 Consolidado por cliente", "🏆 Informe Casino Victory Armenia",
-                        "📈 Informe Mensual de Gestión", "🎰 Contadores por rango",
-                        "📂 Informe por Categoría", "📦 Informe por Producto",
-                        "⚖️ Informe Comparativo", "🎯 Dashboard Ejecutivo",
-                        "📋 Desglose por Subcategorías", "📅 Informe Anual",
-                        "📆 " + CLAVE_UTILIDAD, "🧾 " + CLAVE_LIQUIDACION);
+        cmbTipoInforme.getItems().setAll(OrdenInformes.leer(TIPOS));
         cmbTipoInforme.setConverter(new StringConverter<>() {
             @Override
             public String toString(String tipo) {
@@ -333,6 +345,32 @@ public class InformesController {
         });
         cmbTipoInforme.getSelectionModel().selectFirst();
 }
+
+	/** Ventana para cambiar el orden de la lista. El informe que se está viendo no cambia (DEC-115). */
+	@FXML
+	private void handleOrdenar() {
+		new DialogoOrdenInformes(btnOrdenar.getScene().getWindow(), new ArrayList<>(cmbTipoInforme.getItems()), TIPOS)
+			.pedir().ifPresent(this::cambiarOrden);
+	}
+
+	private void cambiarOrden(List<String> orden) {
+		try {
+			OrdenInformes.guardar(orden, TIPOS);
+		} catch (RuntimeException e) {
+			log.error("No se pudo guardar el orden de los informes", e);
+			mostrarAlerta("Error", "No se pudo guardar el orden: " + CodigoError.texto(e), Alert.AlertType.ERROR);
+			return;
+		}
+		String viendo = cmbTipoInforme.getValue();
+		reordenando = true;
+		try {
+			cmbTipoInforme.getItems().setAll(orden);
+			cmbTipoInforme.getSelectionModel().select(viendo);
+		} finally {
+			reordenando = false;
+		}
+		Toast.exito("Orden guardado", "Al entrar se abre: " + NombreArchivo.limpiar(orden.get(0)));
+	}
 
 	// NUEVO
 	private static String descripcion(String tipo) {
@@ -393,7 +431,11 @@ public class InformesController {
 
 	private void configurarListeners() {
 		// Mostrar/ocultar filtros según el tipo de informe
-		cmbTipoInforme.setOnAction(e -> actualizarFiltrosVisibles());
+		cmbTipoInforme.setOnAction(e -> {
+			if (!reordenando) {
+				actualizarFiltrosVisibles();
+			}
+		});
 		dpFechaInicio.valueProperty().addListener(o -> marcarTramo());
 		dpFechaFin.valueProperty().addListener(o -> marcarTramo());
 		SelectorMes.configurar(cmbMes, YearMonth.now().minusYears(5), YearMonth.now());

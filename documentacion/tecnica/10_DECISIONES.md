@@ -43,6 +43,13 @@ Actual: se truncan fracciones antes de sumar billeteros y después de agregar ga
 
 La aprobación de DEC-001–008 y DEC-010 sigue pendiente. Las políticas operativas de autorización, revocación y límites de importación se precisan en los criterios de DT-015–019. Cualquier cambio de contrato se registra antes de implementarlo.
 
+### DEC-115 · Orden propio de la lista de Informes
+**Aprobado por el propietario el 2026-12-31** sobre un dibujo («A. Ventana»). Complementa DEC-092, cuyo orden queda como el original.
+- Botón ⇅ junto a la lista: ventana para arrastrar o mover con flechas, con «Volver al orden original».
+- Se guarda en las preferencias de este equipo, no en la base. Un informe nuevo queda al final.
+- El primero es el que se abre al entrar y al pulsar Limpiar. Al reordenar, el informe que se está viendo no cambia ni se vuelve a generar.
+- [OrdenInformes](../../src/main/java/com/misgastos/util/OrdenInformes.java) · [DialogoOrdenInformes](../../src/main/java/com/misgastos/controller/DialogoOrdenInformes.java)
+
 ### DEC-114 · Informe «Liquidación mensual de máquinas» y sus parámetros
 **Aprobado por el propietario el 2026-12-31** sobre dos dibujos («hagámosla mientras tanto así… comiénzalo a hacer»). El nombre es provisional: el propietario no lo ha definido.
 - Informe aparte, de un solo mes y al final de la lista. Los demás informes quedan igual. Regla REP-016.

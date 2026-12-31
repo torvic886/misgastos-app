@@ -22,6 +22,7 @@ import com.misgastos.service.LiquidacionMensualService;
 import com.misgastos.service.UtilidadMensualDatos;
 import com.misgastos.service.UtilidadMensualService;
 import com.misgastos.service.diseno.InformeHoja;
+import com.misgastos.util.OrdenInformes;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -39,10 +40,13 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
+import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextArea;
 import javafx.stage.Stage;
+import javafx.stage.Window;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -53,11 +57,14 @@ class InformesPantallaTest {
 
     private static final Preferences PREFERENCIAS = Preferences.userNodeForPackage(InformesController.class);
 
+    private static final Preferences ORDEN = Preferences.userNodeForPackage(OrdenInformes.class);
+
     private final GastoService gastos = mock(GastoService.class);
     private final ContadoresInformeService contadores = spy(new ContadoresInformeService());
     private InformesController controlador;
     private Stage ventana;
     private String preferenciaAnterior;
+    private String ordenAnterior;
 
     @BeforeEach
     void abrir() throws Exception {
@@ -69,6 +76,8 @@ class InformesPantallaTest {
         Platform.setImplicitExit(false);
         preferenciaAnterior = PREFERENCIAS.get("vistaHoja", null);
         PREFERENCIAS.putBoolean("vistaHoja", true);
+        ordenAnterior = ORDEN.get(OrdenInformes.CLAVE, null);
+        ORDEN.remove(OrdenInformes.CLAVE);
         when(gastos.listarPorPeriodo(any(), any())).thenReturn(datos(1));
         doReturn(new ContadoresInformeService.ResultadoCasino(maquinas(), BigDecimal.valueOf(5_100_000)))
             .when(contadores).generarCasino(any(), any());
@@ -106,6 +115,11 @@ class InformesPantallaTest {
 
     @AfterEach
     void cerrar() throws Exception {
+        if (ordenAnterior == null) {
+            ORDEN.remove(OrdenInformes.CLAVE);
+        } else {
+            ORDEN.put(OrdenInformes.CLAVE, ordenAnterior);
+        }
         if (preferenciaAnterior == null) {
             PREFERENCIAS.remove("vistaHoja");
         } else {
@@ -279,6 +293,68 @@ class InformesPantallaTest {
         assertThat(this.<Node>campo("cajaFechas").isVisible()).isTrue();
         assertThat(this.<DatePicker>campo("dpFechaInicio").getValue()).isEqualTo(hoy.withDayOfMonth(1));
         assertThat(this.<DatePicker>campo("dpFechaFin").getValue()).isEqualTo(hoy);
+    }
+
+    /** DEC-115: subir un informe y guardar no cambia el que se está viendo ni lo vuelve a generar. */
+    @Test
+    void elUsuarioOrdenaLaLista() throws Exception {
+        elegirTipo("Utilidad por meses");
+        pulsar("btnTrimestre");
+        LocalDate desde = this.<DatePicker>campo("dpFechaInicio").getValue();
+        ComboBox<String> tipos = campo("cmbTipoInforme");
+        String viendo = tipos.getValue();
+        this.<TextArea>campo("txtPreview").setText("sin regenerar");
+        ordenar("Guardar", 1);
+        assertThat(tipos.getItems()).hasSize(14);
+        assertThat(tipos.getItems().get(0)).contains("Gastos por categoría y producto");
+        assertThat(tipos.getItems().get(1)).contains("General Mensual");
+        assertThat(tipos.getValue()).isEqualTo(viendo);
+        assertThat(tipos.getSelectionModel().getSelectedIndex()).isEqualTo(tipos.getItems().indexOf(viendo));
+        esperar();
+        assertThat(this.<TextArea>campo("txtPreview").getText()).isEqualTo("sin regenerar");
+        assertThat(this.<DatePicker>campo("dpFechaInicio").getValue()).isEqualTo(desde);
+        assertThat(this.<Node>campo("cajaTramos").isVisible()).isTrue();
+        assertThat(OrdenInformes.leer(List.copyOf(tipos.getItems()))).isEqualTo(tipos.getItems());
+
+        ordenar("Cancelar", 1);
+        assertThat(tipos.getItems().get(0)).contains("Gastos por categoría y producto");
+        ordenar("Volver al orden original", -1);
+        assertThat(tipos.getItems().get(0)).contains("General Mensual");
+        assertThat(ORDEN.get(OrdenInformes.CLAVE, null)).isNull();
+        elegirTipo("Casino");
+        assertThat(tipos.getSelectionModel().getSelectedIndex()).isEqualTo(3);
+    }
+
+    /** Abre la ventana, sube la fila indicada (si no es -1), pulsa ese botón y, si sigue abierta, guarda. */
+    private void ordenar(String boton, int subir) throws Exception {
+        Platform.runLater(() -> this.<Button>campo("btnOrdenar").fire());
+        Thread.sleep(700);
+        enPantalla(() -> {
+            if (subir >= 0) {
+                dialogo().lookupAll(".list-cell").stream().map(n -> (ListCell<?>) n)
+                    .filter(c -> c.getIndex() == subir).findFirst().map(c -> (Button) c.lookup(".orden-flecha"))
+                    .orElseThrow().fire();
+            }
+            boton(boton).fire();
+            return null;
+        });
+        enPantalla(() -> {
+            if (Window.getWindows().size() > 1 && boton.startsWith("Volver")) {
+                boton("Guardar").fire();
+            }
+            return null;
+        });
+        Thread.sleep(300);
+    }
+
+    private Parent dialogo() {
+        return Window.getWindows().stream().filter(w -> w != ventana && w.getScene().getRoot() instanceof DialogPane)
+            .findFirst().orElseThrow().getScene().getRoot();
+    }
+
+    private Button boton(String texto) {
+        return dialogo().lookupAll(".button").stream().filter(Button.class::isInstance).map(Button.class::cast)
+            .filter(b -> texto.equals(b.getText())).findFirst().orElseThrow();
     }
 
     private void pulsar(String boton) throws Exception {

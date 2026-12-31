@@ -44,8 +44,18 @@
 								content="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z" />
 						</graphic>
 					</Label>
-					<ComboBox fx:id="cmbTipoInforme" maxWidth="Infinity"
-						promptText="Selecciona tipo" visibleRowCount="14" />
+					<HBox spacing="6" alignment="CENTER_LEFT">
+						<ComboBox fx:id="cmbTipoInforme" maxWidth="Infinity" minWidth="0" HBox.hgrow="ALWAYS"
+							promptText="Selecciona tipo" visibleRowCount="14" />
+						<Button fx:id="btnOrdenar" onAction="#handleOrdenar" minWidth="-Infinity"
+							accessibleText="Ordenar la lista de informes" styleClass="toolbar-button, toolbar-neutral, inf-ordenar">
+							<tooltip><Tooltip text="Ordenar la lista de informes" /></tooltip>
+							<graphic>
+								<SVGPath styleClass="toolbar-icon"
+									content="M16 17.01V10h-2v7.01h-3L15 21l4-3.99h-3zM9 3L5 6.99h3V14h2V6.99h3L9 3z" />
+							</graphic>
+						</Button>
+					</HBox>
 					<Label fx:id="lblDescripcion" wrapText="true" styleClass="informe-descripcion" />
 
 					<!-- Año, semestre, trimestre o fechas propias: solo «Utilidad por meses» (DEC-113) -->
